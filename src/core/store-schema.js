@@ -1,0 +1,253 @@
+// Save-state schema, migrations, merge rules and derived totals (pure: no storage, no DOM; loads in Node).
+// The runtime that reads and writes storage is src/core/store.js. Shapes: docs/dev/CONTRACTS.md §4.
+(function (M) { 'use strict';
+  var SCHEMA = 1, LOG_MAX = 2000, SESS_MAX = 1000, ENC_MAX = 40, SUCC_MAX = 8, DAY = 86400000;
+  var DEFAULT_SETTINGS = { minutes: 15, retention: 0.85, split: 'grows', mode: 'guided', theme: 'auto', romaji: 'fade', playtest: false };
+  var OK_SETTINGS = {
+    minutes: function (v) { return [5, 10, 15, 20].indexOf(v) >= 0; },
+    retention: function (v) { return typeof v === 'number' && v >= 0.7 && v <= 0.97; },
+    split: function (v) { return typeof v === 'string' && v.length < 20; },
+    mode: function (v) { return typeof v === 'string' && v.length < 20; },
+    theme: function (v) { return v === 'auto' || v === 'light' || v === 'dark'; },
+    romaji: function (v) { return v === 'fade' || v === 'on' || v === 'off'; },
+    playtest: function (v) { return typeof v === 'boolean'; }
+  };
+
+  function isObj(x) { return !!x && typeof x === 'object' && !Array.isArray(x); }
+  function num(x, d) { return typeof x === 'number' && isFinite(x) ? x : d; }
+  function cmpVer(a, b) {
+    var pa = String(a || '0').split(/[.+-]/), pb = String(b || '0').split(/[.+-]/);
+    for (var i = 0; i < 3; i++) {
+      var x = parseInt(pa[i], 10) || 0, y = parseInt(pb[i], 10) || 0;
+      if (x !== y) return x > y ? 1 : -1;
+    }
+    return 0;
+  }
+
+  function blank(now, id, writer) {
+    return {
+      schema: SCHEMA, writer: writer || '0.0.0', rev: 0, created: now, updated: now,
+      profile: { id: id || 'local', nickname: '', stage: 0, placement: {}, settings: Object.assign({}, DEFAULT_SETTINGS), upd: 0, settingsUpd: 0 },
+      items: {}, sessions: [], log: [], game: {}, probes: {}, flags: {}, runs: {}
+    };
+  }
+
+  // Fill defaults and drop what cannot be used. Returns a new object in the canonical key order; counts drops.
+  function normalise(s, now, report) {
+    report = report || { dropped: 0 };
+    var b = blank(num(s.created, now), null, typeof s.writer === 'string' ? s.writer : '0.0.0');
+    b.rev = Math.max(0, Math.floor(num(s.rev, 0)));
+    b.updated = num(s.updated, b.created);
+    var p = isObj(s.profile) ? s.profile : {};
+    b.profile.id = typeof p.id === 'string' && p.id ? p.id.slice(0, 40) : 'local';
+    b.profile.nickname = typeof p.nickname === 'string' ? p.nickname.slice(0, 40) : '';
+    b.profile.stage = Math.max(0, Math.floor(num(p.stage, 0)));
+    b.profile.placement = isObj(p.placement) ? p.placement : {};
+    var st = isObj(p.settings) ? p.settings : {};
+    for (var k in DEFAULT_SETTINGS) if (st[k] !== undefined && OK_SETTINGS[k](st[k])) b.profile.settings[k] = st[k];
+    b.profile.upd = num(p.upd, 0); b.profile.settingsUpd = num(p.settingsUpd, 0);
+    var items = isObj(s.items) ? s.items : {};
+    for (var key in items) {
+      var r = items[key];
+      if (!isObj(r) || typeof key !== 'string') { report.dropped++; continue; }
+      if (typeof r.upd !== 'number') r.upd = num(r.seen, num(r.first, 0));
+      if (r.fsrs != null && !(isObj(r.fsrs) && num(r.fsrs.S, -1) > 0)) { delete r.fsrs; report.dropped++; }
+      b.items[key] = r;
+    }
+    var ses = Array.isArray(s.sessions) ? s.sessions : [];
+    b.sessions = ses.filter(function (x) { var ok = isObj(x) && typeof x.id === 'string'; if (!ok) report.dropped++; return ok; }).slice(-SESS_MAX);
+    var log = Array.isArray(s.log) ? s.log : [];
+    b.log = log.filter(function (x) { var ok = isObj(x) && typeof x.at === 'number'; if (!ok) report.dropped++; return ok; }).slice(-LOG_MAX);
+    b.game = isObj(s.game) ? s.game : {};
+    b.probes = isObj(s.probes) ? s.probes : {};
+    b.flags = isObj(s.flags) ? s.flags : {};
+    var runs = isObj(s.runs) ? s.runs : {};
+    for (var rid in runs) if (isObj(runs[rid]) && typeof runs[rid].id === 'string') b.runs[rid] = runs[rid];
+    for (var extra in s) if (!(extra in b) && extra !== 'by') b[extra] = s[extra]; // fields of other owners survive
+    return b;
+  }
+
+  // Forward migrations: MIGRATIONS[n] turns schema n into n + 1. Schema 0 = an unversioned early save.
+  var MIGRATIONS = {
+    0: function (s) {
+      var out = Object.assign({}, s);
+      if (Array.isArray(s.items)) { out.items = {}; s.items.forEach(function (r) { if (isObj(r) && r.key) out.items[r.key] = r; }); }
+      if (isObj(s.settings) && !isObj(s.profile)) out.profile = { settings: s.settings };
+      delete out.settings; out.schema = 1;
+      return out;
+    }
+  };
+
+  // Returns { state, from, newer, dropped }. Throws 'damaged' when the input is not a save.
+  function migrate(raw, now) {
+    if (!isObj(raw)) throw new Error('damaged');
+    var from = raw.schema === undefined ? 0 : raw.schema;
+    if (typeof from !== 'number' || from < 0 || Math.floor(from) !== from) throw new Error('damaged');
+    if (from > SCHEMA) return { state: null, from: from, newer: true, dropped: 0 };
+    var s = raw;
+    for (var v = from; v < SCHEMA; v++) s = MIGRATIONS[v](s);
+    var rep = { dropped: 0 };
+    return { state: normalise(s, now, rep), from: from, newer: false, dropped: rep.dropped };
+  }
+
+  // ---------- merge rules (two tabs, imports) ----------
+  function newerRec(a, b) {
+    var ua = num(a && a.upd, 0), ub = num(b && b.upd, 0);
+    if (ub !== ua) return ub > ua ? b : a;
+    var ra = a && a.fsrs ? num(a.fsrs.reps, 0) : 0, rb = b && b.fsrs ? num(b.fsrs.reps, 0) : 0;
+    return rb > ra ? b : a;
+  }
+  function mergeMap(a, b) {
+    var out = {}, k;
+    for (k in a) out[k] = a[k];
+    for (k in b) out[k] = (k in out && isObj(out[k]) && isObj(b[k])) ? newerRec(out[k], b[k]) : (k in out ? out[k] : b[k]);
+    return out;
+  }
+  function mergeSessions(a, b) {
+    var by = {}, order = [];
+    a.concat(b).forEach(function (x) {
+      var o = by[x.id];
+      if (!o) { by[x.id] = x; order.push(x.id); return; }
+      if (num(x.n, 0) > num(o.n, 0) || (num(x.n, 0) === num(o.n, 0) && num(x.end, 0) > num(o.end, 0))) by[x.id] = x;
+    });
+    return order.map(function (id) { return by[id]; }).sort(function (x, y) { return num(x.start, 0) - num(y.start, 0); }).slice(-SESS_MAX);
+  }
+  function logId(e) { return e.sid ? e.sid + '|' + e.id : 'x|' + e.at + '|' + e.key; }
+  function mergeLog(a, b) {
+    var seen = {}, out = [];
+    a.concat(b).forEach(function (e) { var id = logId(e); if (!seen[id]) { seen[id] = 1; out.push(e); } });
+    out.sort(function (x, y) { return x.at - y.at; });
+    return out.slice(-LOG_MAX);
+  }
+  function mergeFlags(a, b) {
+    var out = {}, k;
+    for (k in a) out[k] = a[k];
+    for (k in b) out[k] = (typeof out[k] === 'number' && typeof b[k] === 'number') ? Math.max(out[k], b[k]) : (k in out ? out[k] : b[k]);
+    return out;
+  }
+  function mergeRuns(a, b) {
+    var out = {}, k;
+    for (k in a) out[k] = a[k];
+    for (k in b) {
+      var x = out[k], y = b[k];
+      out[k] = !x ? y : (num(y.last, 0) > num(x.last, 0) || (num(y.last, 0) === num(x.last, 0) && num(y.n, 0) > num(x.n, 0))) ? y : x;
+    }
+    return out;
+  }
+  function mergeProfile(a, b, aFirst) {
+    var base = num(b.upd, 0) > num(a.upd, 0) ? b : a;
+    var sBase = num(b.settingsUpd, 0) > num(a.settingsUpd, 0) ? b : a;
+    return { id: aFirst ? a.id : b.id, nickname: base.nickname, stage: base.stage, placement: base.placement,
+      settings: Object.assign({}, sBase.settings), upd: Math.max(num(a.upd, 0), num(b.upd, 0)),
+      settingsUpd: Math.max(num(a.settingsUpd, 0), num(b.settingsUpd, 0)) };
+  }
+
+  // One rule per top-level field; '*' covers fields added later by other owners (the newer `updated` wins).
+  var RULES = {
+    schema: 'current schema (both sides are migrated first)', writer: 'higher version', rev: 'max + 1',
+    created: 'min', updated: 'max', profile: 'newer profile.upd (settings: newer settingsUpd; id: older install)',
+    items: 'by key, newest upd wins (tie: more reps)', sessions: 'union by id (same id: more answers)',
+    log: 'union by session id + trial id, last 2,000 by time', game: 'by key, newest upd wins',
+    probes: 'by key, newest upd wins', flags: 'by key, max', runs: 'by id, latest activity wins (tie: more answers)',
+    by: 'stamped by the writing tab, never merged', '*': 'whole field from the state with the newer updated'
+  };
+
+  function merge(a, b) {
+    var aFirst = num(a.created, 0) <= num(b.created, 0);
+    var out = {
+      schema: SCHEMA, writer: cmpVer(b.writer, a.writer) > 0 ? b.writer : a.writer,
+      rev: Math.max(num(a.rev, 0), num(b.rev, 0)) + 1,
+      created: Math.min(num(a.created, 0), num(b.created, 0)), updated: Math.max(num(a.updated, 0), num(b.updated, 0)),
+      profile: mergeProfile(a.profile, b.profile, aFirst),
+      items: mergeMap(a.items, b.items), sessions: mergeSessions(a.sessions, b.sessions), log: mergeLog(a.log, b.log),
+      game: mergeMap(a.game, b.game), probes: mergeMap(a.probes, b.probes), flags: mergeFlags(a.flags, b.flags),
+      runs: mergeRuns(a.runs, b.runs)
+    };
+    var newer = num(b.updated, 0) > num(a.updated, 0) ? b : a, k;
+    for (k in a) if (!(k in out) && k !== 'by') out[k] = (k in newer ? newer : a)[k];
+    for (k in b) if (!(k in out) && k !== 'by') out[k] = (k in newer ? newer : b)[k];
+    return out;
+  }
+
+  // ---------- derived totals (always rebuilt from rows, never stored or added) ----------
+  function itemOf(key) {
+    try { if (M.facets && typeof M.facets.parse === 'function') { var p = M.facets.parse(key); if (p && p.item) return p.item; } } catch (e) { /* fall back */ }
+    var i = Math.max(key.lastIndexOf('|'), key.lastIndexOf('#'), key.lastIndexOf('>'));
+    return i > 0 ? key.slice(0, i) : key;
+  }
+  function dayOf(t, tz) { return Math.floor((t - (tz || 0) * 60000) / DAY); }
+  // "Secured": successes on >= 3 later days (PLAN §4), read from the success history.
+  function isSecured(rec, tz) {
+    if (!rec || !Array.isArray(rec.succ) || typeof rec.first !== 'number') return false;
+    var d0 = dayOf(rec.first, tz), days = {};
+    rec.succ.forEach(function (s) { if (Array.isArray(s) && typeof s[0] === 'number') { var d = dayOf(s[0], tz); if (d > d0) days[d] = 1; } });
+    return Object.keys(days).length >= 3;
+  }
+  function recall(rec, now) {
+    var f = rec && rec.fsrs;
+    if (!f || !(f.S > 0) || typeof f.last !== 'number') return null;
+    var t = Math.max(0, (now - f.last) / DAY);
+    if (M.fsrs && typeof M.fsrs.R === 'function') return M.fsrs.R(t, f.S);
+    return Math.pow(1 + (Math.pow(0.9, -1 / 0.1542) - 1) * t / f.S, -0.1542); // FSRS-6 default decay
+  }
+  function derive(state, now, opts) {
+    opts = opts || {};
+    var target = num(opts.retention, num(state.profile && state.profile.settings && state.profile.settings.retention, 0.85));
+    var met = {}, secured = {}, organic = {}, due = 0, facets = 0;
+    var items = state.items || {};
+    for (var key in items) {
+      var rec = items[key];
+      if (!isObj(rec)) continue;
+      var it = itemOf(key);
+      facets++;
+      met[it] = 1;
+      if (isSecured(rec, opts.tz)) secured[it] = 1;
+      if (M.organic && typeof M.organic.check === 'function') {
+        try { if (M.organic.check(rec, opts.organicCfg).organic) organic[it] = 1; } catch (e) { /* engine absent or record too new */ }
+      }
+      var r = recall(rec, now);
+      if (r != null && r < target) due++;
+    }
+    var answers = 0;
+    (state.sessions || []).forEach(function (s) { answers += num(s.n, 0); });
+    return { met: Object.keys(met).length, secured: Object.keys(secured).length, organic: Object.keys(organic).length,
+      due: due, facets: facets, sessions: (state.sessions || []).length, answers: answers };
+  }
+
+  // Shrink records when storage runs short (level 1 early, level 2 when a write fails).
+  function compact(state, level) {
+    var logKeep = level >= 2 ? 300 : 1000, encKeep = level >= 2 ? 20 : ENC_MAX;
+    if (state.log.length > logKeep) state.log.splice(0, state.log.length - logKeep);
+    if (level >= 2 && state.sessions.length > 300) state.sessions.splice(0, state.sessions.length - 300);
+    for (var k in state.items) {
+      var r = state.items[k];
+      if (r && r.actr && Array.isArray(r.actr.enc) && r.actr.enc.length > encKeep) r.actr.enc = r.actr.enc.slice(-encKeep);
+      if (r && Array.isArray(r.succ) && r.succ.length > SUCC_MAX) r.succ = r.succ.slice(-SUCC_MAX);
+    }
+    return state;
+  }
+
+  // Backup copy: everything stored, minus per-tab runs and any private free text (Moments text never leaves).
+  function exportable(state) {
+    var o = JSON.parse(JSON.stringify(state));
+    delete o.runs; delete o.by;
+    if (Array.isArray(o.moments)) o.moments = o.moments.map(function (m) { var c = Object.assign({}, m); delete c.text; return c; });
+    return o;
+  }
+
+  // Validate a backup text. Returns { ok, state?, why?, dropped? }.
+  function parseImport(text, now) {
+    var raw;
+    try { raw = JSON.parse(String(text || '').trim()); } catch (e) { return { ok: false, why: 'not-json' }; }
+    if (!isObj(raw)) return { ok: false, why: 'not-machi' };
+    if (!isObj(raw.items) && !Array.isArray(raw.items) && !isObj(raw.profile)) return { ok: false, why: 'not-machi' };
+    var m;
+    try { m = migrate(raw, now); } catch (e) { return { ok: false, why: 'damaged' }; }
+    if (m.newer) return { ok: false, why: 'newer' };
+    return { ok: true, state: m.state, dropped: m.dropped, from: m.from };
+  }
+
+  M.storeSchema = { SCHEMA: SCHEMA, LOG_MAX: LOG_MAX, DEFAULT_SETTINGS: DEFAULT_SETTINGS, OK_SETTINGS: OK_SETTINGS, RULES: RULES,
+    MIGRATIONS: MIGRATIONS, blank: blank, normalise: normalise, migrate: migrate, merge: merge, derive: derive, compact: compact,
+    exportable: exportable, parseImport: parseImport, cmpVer: cmpVer, itemOf: itemOf, isSecured: isSecured, logId: logId, isObj: isObj };
+})(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));
