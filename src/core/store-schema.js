@@ -221,11 +221,14 @@
       facets++;
       met[it] = 1;
       if (isSecured(rec, opts.tz)) secured[it] = 1;
+      var facet = key.slice(key.lastIndexOf('#') + 1);
       if (M.organic && typeof M.organic.check === 'function') {
-        try { if (M.organic.check(rec, opts.organicCfg).organic) organic[it] = 1; } catch (e) { /* engine absent or record too new */ }
+        var cfg = Object.assign({ type: facet === 'form' || facet === 'read' ? 'recall' : 'tap' }, opts.organicCfg || {});
+        try { if (M.organic.check(rec, cfg).organic) organic[it] = 1; } catch (e) { /* engine absent or record too new */ }
       }
       var r = recall(rec, now);
-      if (r != null && r < target) due++;
+      // due as the session sees it: predicted recall under the target, or learned once on an earlier day
+      if (r != null && (r < target || (rec.fsrs.reps === 1 && dayOf(rec.fsrs.last, opts.tz) < dayOf(now, opts.tz)))) due++;
     }
     var answers = 0;
     (state.sessions || []).forEach(function (s) { answers += num(s.n, 0); });

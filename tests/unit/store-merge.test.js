@@ -134,7 +134,10 @@ test('due now counts facets whose predicted recall fell below the retention targ
   s.items['w:3#mean'] = { upd: T0, first: T0 }; // met, never scheduled
   assert.equal(S.derive(s, T0 + 2 * DAY).due, 1);
   assert.equal(S.derive(s, T0 + 60).due, 0);
-  assert.equal(S.derive(s, T0).met, 3);
+  s.items['w:4#mean'] = rec(T0); s.items['w:4#mean'].fsrs = { S: 30, D: 5, last: T0, reps: 1, lapses: 0 };
+  assert.equal(S.derive(s, T0 + 60, { tz: 0 }).due, 0, 'learned today: not due yet');
+  assert.equal(S.derive(s, T0 + DAY, { tz: 0 }).due, 2, 'learned once on an earlier day (w:1, w:4): due, as the session reviews them');
+  assert.equal(S.derive(s, T0).met, 4);
 });
 
 test('secured needs successes on three later days', () => {
