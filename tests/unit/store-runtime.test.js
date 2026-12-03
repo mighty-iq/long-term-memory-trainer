@@ -22,11 +22,11 @@ function rec(upd) { return { fsrs: { S: 3, D: 5, last: upd, reps: 1, lapses: 0 }
 function event(fs) { return { key: S.KEY, newValue: fs.getItem(S.KEY) }; }
 
 test('migration: an unversioned early save moves forward to the current schema', () => {
-  const old = { items: [{ key: 'w:1|mean', upd: 5, fsrs: { S: 2, D: 5, last: 5, reps: 1, lapses: 0 } }], settings: { minutes: 10, theme: 'dark' } };
+  const old = { items: [{ key: 'w:1#mean', upd: 5, fsrs: { S: 2, D: 5, last: 5, reps: 1, lapses: 0 } }], settings: { minutes: 10, theme: 'dark' } };
   const m = S.migrate(old, T0);
   assert.equal(m.from, 0);
   assert.equal(m.state.schema, S.SCHEMA);
-  assert.ok(m.state.items['w:1|mean']);
+  assert.ok(m.state.items['w:1#mean']);
   assert.equal(m.state.profile.settings.minutes, 10);
   assert.equal(m.state.profile.settings.theme, 'dark');
   assert.equal(m.state.profile.settings.retention, 0.85, 'missing settings get defaults');
@@ -162,7 +162,7 @@ test('quota: early compaction, then a lasting not-saved state when a write still
   for (let i = 0; i < 1500; i++) A.logAnswer({ sid: 's', id: 't' + i, at: T0 + i, key: 'k', correct: true, rtMs: 1234 });
   assert.equal(A.save('x'), true, 'compaction made room');
   assert.ok(A.state.log.length <= 300);
-  for (let i = 0; i < 400; i++) A.state.items['w:' + i + '|mean'] = rec(T0);
+  for (let i = 0; i < 400; i++) A.state.items['w:' + i + '#mean'] = rec(T0);
   assert.equal(A.save('x'), false);
   assert.equal(A.mode, 'memory'); assert.equal(A.reason, 'quota');
   assert.equal(A.save('x'), false, 'stays not-saved');

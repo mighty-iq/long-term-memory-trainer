@@ -1,10 +1,21 @@
 {
   "name": "Machi",
   "version": "0.1.0",
-  "css": [],
+  "css": [
+    "src/styles/font.css",
+    "src/styles/base.css",
+    "src/styles/layout.css",
+    "src/styles/components.css"
+  ],
   "core": [
+    "src/core/audio-pack.js",
+    "src/core/errors.js",
     "src/core/util.js",
-    "src/core/rng.js"
+    "src/core/rng.js",
+    "src/core/clock.js",
+    "src/core/save.js",
+    "src/core/store-schema.js",
+    "src/core/store.js"
   ],
   "engine": [
     "src/engine/fsrs.js",
@@ -23,7 +34,30 @@
   ],
   "content": [],
   "audio": [],
-  "shell": [],
+  "shell": [
+    "src/ui/dom.js",
+    "src/ui/onset.js",
+    "src/ui/audio.js",
+    "src/ui/dialog.js",
+    "src/ui/feedback.js",
+    "src/ui/choice.js",
+    "src/ui/tiles.js",
+    "src/ui/romaji.js",
+    "src/ui/places.js",
+    "src/ui/scene.js",
+    "src/ui/town.js",
+    "src/app/router.js",
+    "src/app/ex-registry.js",
+    "src/app/chimera.js",
+    "src/app/playtest.js",
+    "src/app/home.js",
+    "src/app/runner.js",
+    "src/app/results.js",
+    "src/app/settings.js",
+    "src/app/sources.js"
+  ],
   "ex": [],
-  "boot": []
+  "boot": [
+    "src/app/boot.js"
+  ]
 }

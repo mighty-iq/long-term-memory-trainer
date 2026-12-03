@@ -46,6 +46,7 @@
     var st = isObj(p.settings) ? p.settings : {};
     for (var k in DEFAULT_SETTINGS) if (st[k] !== undefined && OK_SETTINGS[k](st[k])) b.profile.settings[k] = st[k];
     b.profile.upd = num(p.upd, 0); b.profile.settingsUpd = num(p.settingsUpd, 0);
+    for (var pk in p) if (!(pk in b.profile)) b.profile[pk] = p[pk]; // engine fields (ladder, elo) survive
     var items = isObj(s.items) ? s.items : {};
     for (var key in items) {
       var r = items[key];
@@ -112,7 +113,8 @@
     });
     return order.map(function (id) { return by[id]; }).sort(function (x, y) { return num(x.start, 0) - num(y.start, 0); }).slice(-SESS_MAX);
   }
-  function logId(e) { return e.sid ? e.sid + '|' + e.id : 'x|' + e.at + '|' + e.key; }
+  // Trial ids from the session engine are '<session id>-<n>', unique across sessions.
+  function logId(e) { return e.sid ? e.sid + '|' + e.id : e.id ? 'i|' + e.id : 'x|' + e.at + '|' + e.key; }
   function mergeLog(a, b) {
     var seen = {}, out = [];
     a.concat(b).forEach(function (e) { var id = logId(e); if (!seen[id]) { seen[id] = 1; out.push(e); } });
@@ -134,18 +136,31 @@
     }
     return out;
   }
-  function mergeProfile(a, b, aFirst) {
+  function mergeElo(a, b) {
+    var out = {}, k;
+    for (k in a) out[k] = a[k];
+    for (k in b) out[k] = (isObj(out[k]) && num(out[k].n, 0) >= num(b[k] && b[k].n, 0)) ? out[k] : b[k];
+    return out;
+  }
+  // newerState: the profile of the state with the newer `updated` (engines change ladder/Elo without profile.upd).
+  function mergeProfile(a, b, aFirst, newerState) {
     var base = num(b.upd, 0) > num(a.upd, 0) ? b : a;
     var sBase = num(b.settingsUpd, 0) > num(a.settingsUpd, 0) ? b : a;
-    return { id: aFirst ? a.id : b.id, nickname: base.nickname, stage: base.stage, placement: base.placement,
+    var out = { id: aFirst ? a.id : b.id, nickname: base.nickname, stage: base.stage, placement: base.placement,
       settings: Object.assign({}, sBase.settings), upd: Math.max(num(a.upd, 0), num(b.upd, 0)),
       settingsUpd: Math.max(num(a.settingsUpd, 0), num(b.settingsUpd, 0)) };
+    if (isObj(a.elo) || isObj(b.elo)) out.elo = mergeElo(isObj(a.elo) ? a.elo : {}, isObj(b.elo) ? b.elo : {});
+    var other = newerState === a ? b : a, k;
+    for (k in newerState) if (!(k in out)) out[k] = newerState[k];
+    for (k in other) if (!(k in out)) out[k] = other[k];
+    return out;
   }
 
   // One rule per top-level field; '*' covers fields added later by other owners (the newer `updated` wins).
   var RULES = {
     schema: 'current schema (both sides are migrated first)', writer: 'higher version', rev: 'max + 1',
     created: 'min', updated: 'max', profile: 'newer profile.upd (settings: newer settingsUpd; id: older install)',
+    'profile.elo': 'per skill, the entry with more answers (n)', 'profile.*': 'other profile fields (ladder…): from the state with the newer updated',
     items: 'by key, newest upd wins (tie: more reps)', sessions: 'union by id (same id: more answers)',
     log: 'union by session id + trial id, last 2,000 by time', game: 'by key, newest upd wins',
     probes: 'by key, newest upd wins', flags: 'by key, max', runs: 'by id, latest activity wins (tie: more answers)',
@@ -158,7 +173,7 @@
       schema: SCHEMA, writer: cmpVer(b.writer, a.writer) > 0 ? b.writer : a.writer,
       rev: Math.max(num(a.rev, 0), num(b.rev, 0)) + 1,
       created: Math.min(num(a.created, 0), num(b.created, 0)), updated: Math.max(num(a.updated, 0), num(b.updated, 0)),
-      profile: mergeProfile(a.profile, b.profile, aFirst),
+      profile: mergeProfile(a.profile, b.profile, aFirst, num(b.updated, 0) > num(a.updated, 0) ? b.profile : a.profile),
       items: mergeMap(a.items, b.items), sessions: mergeSessions(a.sessions, b.sessions), log: mergeLog(a.log, b.log),
       game: mergeMap(a.game, b.game), probes: mergeMap(a.probes, b.probes), flags: mergeFlags(a.flags, b.flags),
       runs: mergeRuns(a.runs, b.runs)
@@ -171,7 +186,7 @@
 
   // ---------- derived totals (always rebuilt from rows, never stored or added) ----------
   function itemOf(key) {
-    try { if (M.facets && typeof M.facets.parse === 'function') { var p = M.facets.parse(key); if (p && p.item) return p.item; } } catch (e) { /* fall back */ }
+    try { if (M.facets && typeof M.facets.parse === 'function') { var p = M.facets.parse(key); if (p && p.itemId) return p.itemId; } } catch (e) { /* fall back */ }
     var i = Math.max(key.lastIndexOf('|'), key.lastIndexOf('#'), key.lastIndexOf('>'));
     return i > 0 ? key.slice(0, i) : key;
   }

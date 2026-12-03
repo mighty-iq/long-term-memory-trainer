@@ -1,0 +1,83 @@
+// Session results (≤ 30 s): the headline is delayed retention ("From yesterday: 9 of 11 came back today") and new
+// organic items, never practice accuracy (PLAN §5). Also what the engine changed and why, and the counts.
+(function (M) { 'use strict';
+  var DAY = 86400000;
+  function dayOf(t) { return Math.floor((t - new Date(t).getTimezoneOffset() * 60000) / DAY); }
+
+  // compute(run, engineSummary, totalsBefore, totalsAfter, { early, counted, rated, exCount })
+  function compute(run, sum, t0, t1, o) {
+    o = o || {};
+    var st = M.store.state, eng = run.eng || [];
+    var mine = (st.log || []).filter(function (e) { return e.id && eng.some(function (id) { return String(e.id).indexOf(id + '-') === 0; }); });
+    var firsts = {}, today = dayOf(run.start), y = { n: 0, ok: 0 }, older = { n: 0, ok: 0 };
+    mine.forEach(function (e) {
+      if (e.fmt === 'study' || firsts[e.key]) return;
+      firsts[e.key] = 1;
+      var rec = st.items[e.key];
+      if (!rec || typeof rec.first !== 'number' || rec.first >= run.start) return;
+      var g = dayOf(rec.first) === today - 1 ? y : dayOf(rec.first) < today ? older : null;
+      if (!g) return;
+      g.n++; if (e.correct) g.ok++;
+    });
+    var newN = run.newN || 0, head, sub = null;
+    if (y.n) head = 'From yesterday: ' + y.ok + ' of ' + y.n + ' came back today';
+    else if (older.n) head = 'From earlier sessions: ' + older.ok + ' of ' + older.n + ' came back';
+    else if (newN) head = newN + ' new ' + (newN === 1 ? 'item' : 'items') + ' met. Tomorrow shows what stayed';
+    else head = run.n ? 'Session saved' : 'No answers this time';
+    if (y.n && older.n) sub = 'From earlier sessions: ' + older.ok + ' of ' + older.n;
+    var orgGain = Math.max(0, (t1.organic || 0) - (t0.organic || 0)), secGain = Math.max(0, (t1.secured || 0) - (t0.secured || 0));
+    var SK = { 'mean:word': 'Meaning', 'form:word': 'Saying it in Japanese', 'listen:word': 'Listening', 'read:word': 'Kanji reading', 'kana:h': 'Hiragana', 'kana:k': 'Katakana' };
+    var events = ((sum && sum.events) || []).filter(function (e) { return e && e.reason; }).map(function (e) { return (SK[e.skill] || e.skill || 'Practice') + ': ' + e.reason; });
+    var milestone = null;
+    if (!t0.organic && t1.organic) milestone = 'Your first organic memory';
+    else if (t0.secured < 100 && t1.secured >= 100) milestone = '100 items secured';
+    else if (t0.met < 50 && t1.met >= 50) milestone = '50 items met';
+    return { head: head, sub: sub, organic: orgGain, organicTotal: t1.organic || 0, secured: secGain, newN: newN, answers: run.n || 0,
+      activeMs: run.activeMs || 0, events: events.slice(-4), early: !!o.early, counted: !!o.counted, milestone: milestone,
+      exs: Object.keys(o.exCount || {}).filter(function (k) { return !(o.rated || {})[k]; }) };
+  }
+
+  M.app.results = { compute: compute };
+  M.app.screens.results = {
+    render: function (root, r) {
+      var h = M.ui.h;
+      if (!r || !r.head) { M.app.go('home'); return null; }
+      var sheet = h('div.results');
+      sheet.appendChild(h('p.label', r.early ? 'Session ended early' : 'Session complete'));
+      sheet.appendChild(h('h1.res-head', r.head));
+      if (r.sub) sheet.appendChild(h('p.muted', r.sub));
+      var org;
+      if (r.organic > 0) org = h('div.res-org', h('span.res-num', String(r.organic)),
+        h('span.res-org-t', r.organic === 1 ? 'memory turned organic this session' : 'memories turned organic this session', h('span.label', ' · ' + r.organicTotal + ' organic in all')));
+      else if (r.organicTotal > 0) org = h('div.res-org', h('span.res-num', String(r.organicTotal)), h('span.res-org-t', 'organic memories so far'));
+      else org = h('div.res-org', h('span.res-org-t.muted', 'Organic memories come after a week or more: recalled without a hint, quickly, in three different contexts.'));
+      sheet.appendChild(org);
+      var facts = h('dl.res-facts',
+        h('div', h('dt', 'New'), h('dd.num', String(r.newN))),
+        h('div', h('dt', 'Newly secured'), h('dd.num', String(r.secured))),
+        h('div', h('dt', 'Answers'), h('dd.num', String(r.answers))),
+        h('div', h('dt', 'Active time'), h('dd.num', M.ui.fmtMs(r.activeMs))));
+      sheet.appendChild(facts);
+      if (r.events.length) {
+        sheet.appendChild(h('h2.res-sub', 'What changed'));
+        sheet.appendChild(h('ul.res-events', r.events.map(function (e) { return h('li', e); })));
+      }
+      if (r.milestone) sheet.appendChild(h('div.res-mile', h('p', h('b', r.milestone + '.')), M.app.chimera.invite('Share it with the Chimera community on Discord')));
+      if (M.app.playtest.on()) {
+        var row = h('div.pt-res', h('p.label', 'Playtest'));
+        r.exs.forEach(function (ex) {
+          var d = M.ex.get(ex);
+          var b = M.ui.button('Rate ' + (d ? d.title : ex), function () { M.app.playtest.rate(ex, d ? d.title : ex, function (x) { if (x) b.disabled = true; }); }, { cls: 'small' });
+          row.appendChild(b);
+        });
+        row.appendChild(M.app.playtest.button());
+        sheet.appendChild(row);
+      }
+      var back = M.app.link('home', 'Back to the town', 'btn primary big res-back');
+      sheet.appendChild(back);
+      root.appendChild(sheet);
+      setTimeout(function () { try { back.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }, 0);
+      return null;
+    }
+  };
+})(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

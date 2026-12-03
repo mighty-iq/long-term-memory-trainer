@@ -1,0 +1,101 @@
+// Settings: session length, retention target, theme, romaji crutch, playtest switch, backup export/import,
+// and reset with a two-step in-app confirmation. Also M.app.exportBackup (used by the "not saved" banner).
+(function (M) { 'use strict';
+  function seg(name, label, opts, value, onPick) {
+    var h = M.ui.h, group = h('div.seg', { role: 'radiogroup', 'aria-label': label, data: { name: name } });
+    opts.forEach(function (o) {
+      var b = h('button.seg-b', { type: 'button', role: 'radio', 'aria-checked': o.v === value ? 'true' : 'false', data: { v: String(o.v) } }, o.l);
+      if (o.v === value) b.classList.add('is-picked');
+      b.addEventListener('click', function () {
+        Array.prototype.forEach.call(group.children, function (c) { var sel = c === b; c.setAttribute('aria-checked', sel ? 'true' : 'false'); c.classList.toggle('is-picked', sel); });
+        onPick(o.v);
+      });
+      group.appendChild(b);
+    });
+    return group;
+  }
+  function field(title, help, control) {
+    var h = M.ui.h;
+    return h('div.field', h('h3', title), help ? h('p.label', help) : null, control);
+  }
+  function localDate() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+
+  function exportBackup(msgEl) {
+    var text = M.store.exportText();
+    return M.save.file('machi-backup-' + localDate() + '.json', text).then(function (r) {
+      var msg = r.how === 'downloads' || r.how === 'blob' ? 'Backup saved as a file.' : r.how === 'copy' ? 'Downloads are blocked here, so the backup was copied: paste it into a file to keep it.' : r.why === 'declined' ? 'Backup not saved.' : null;
+      if (!msg) { showText(text); msg = 'Copying is blocked here: select the text in the box and save it yourself.'; }
+      if (msgEl) { M.ui.clear(msgEl); msgEl.appendChild(M.ui.h('span', msg + ' ')); if (r.ok) msgEl.appendChild(M.app.chimera.invite('Comparing notes? Join the Chimera community on Discord')); }
+      else M.ui.announce(msg);
+      return r;
+    });
+  }
+  function showText(text) {
+    var h = M.ui.h, ta = h('textarea.pt-text', { rows: 8, readonly: true, 'aria-label': 'Backup text' });
+    ta.value = text;
+    M.ui.dialog({ title: 'Your backup', body: function (b) { b.appendChild(h('p.label', 'Select all of this text and keep it in a file.')); b.appendChild(ta); setTimeout(function () { ta.select(); }, 30); },
+      actions: [{ label: 'Done', kind: 'primary' }] });
+  }
+  function importText(text, msgEl) {
+    var r = M.store.importText(text);
+    var why = { 'not-json': 'That is not a Machi backup (not readable as JSON).', 'not-machi': 'That file is not a Machi backup.', damaged: 'That backup is damaged and could not be read.', newer: 'That backup comes from a newer version of Machi. Update first, then import it.' };
+    var msg = r.ok ? 'Backup merged: ' + r.added + ' new ' + (r.added === 1 ? 'record' : 'records') + (r.dropped ? ', ' + r.dropped + ' damaged parts skipped' : '') + (r.saved ? '.' : ' (not saved: storage unavailable).') : why[r.why] || 'Import failed.';
+    if (msgEl) msgEl.textContent = msg;
+    M.ui.announce(msg);
+    return r;
+  }
+
+  M.app.exportBackup = exportBackup;
+  M.app.screens.settings = {
+    render: function (root) {
+      var h = M.ui.h, s = M.store.settings(), B = window.MACHI_BUILD || {};
+      var put = function (k) { return function (v) { var p = {}; p[k] = v; M.store.setSettings(p); if (k === 'theme') M.app.applyTheme(v); }; };
+      var page = h('div.page.settings');
+      page.appendChild(h('header.page-head', M.app.link('home', '← Town', 'btn quiet small back'), h('h1', 'Settings')));
+      page.appendChild(field('Session length', 'Short sessions on most days beat one long one.',
+        seg('minutes', 'Session length', [{ v: 5, l: '5 min' }, { v: 10, l: '10 min' }, { v: 15, l: '15 min' }, { v: 20, l: '20 min' }], s.minutes, put('minutes'))));
+      page.appendChild(field('How much to keep', 'The share of items you should still recall when each review comes due. Higher keeps more and asks for more reviews.',
+        seg('retention', 'Retention target', [{ v: 0.8, l: 'Light 80%' }, { v: 0.85, l: 'Default 85%' }, { v: 0.9, l: 'Thorough 90%' }, { v: 0.95, l: 'Exam 95%' }], s.retention, put('retention'))));
+      page.appendChild(field('Look', null, seg('theme', 'Theme', [{ v: 'auto', l: 'Auto' }, { v: 'light', l: 'Day sheet' }, { v: 'dark', l: 'Night survey' }], s.theme, put('theme'))));
+      page.appendChild(field('Romaji help', 'Romaji under new kana during your first week, then it fades. You can keep it or switch it off.',
+        seg('romaji', 'Romaji help', [{ v: 'fade', l: 'Fade out' }, { v: 'on', l: 'Always' }, { v: 'off', l: 'Never' }], s.romaji, put('romaji'))));
+      var pt = h('input#pt-switch', { type: 'checkbox', checked: !!(s.playtest || B.test), disabled: !!B.test });
+      pt.addEventListener('change', function () { M.store.setSettings({ playtest: pt.checked }); M.app.go('settings', null, { replace: true }); });
+      page.appendChild(field('Playtest mode', B.test ? 'On in this test build.' : 'Ratings after each exercise, a note button on every screen and a report to copy. Off by default.',
+        h('label.switch', pt, h('span', 'Playtest mode'))));
+      if (M.app.playtest.on()) page.appendChild(h('div.row', M.app.playtest.button()));
+
+      var msg = h('p.label.msg', { role: 'status' });
+      var file = h('input.hidden', { type: 'file', accept: '.json,application/json,text/plain', 'aria-label': 'Choose a backup file' });
+      file.addEventListener('change', function () {
+        var f = file.files && file.files[0];
+        if (!f) return;
+        var rd = new FileReader();
+        rd.onload = function () { importText(String(rd.result || ''), msg); };
+        rd.onerror = function () { msg.textContent = 'That file could not be read.'; };
+        rd.readAsText(f);
+        file.value = '';
+      });
+      var paste = h('textarea.pt-text', { rows: 3, 'aria-label': 'Paste backup text', placeholder: 'Paste backup text here' });
+      var backup = h('div.field', h('h3', 'Backup'), h('p.label', 'Your progress lives only on this device. A backup moves it to another device or keeps it safe; importing merges, it never wipes.'),
+        h('div.row', M.ui.button('Export backup', function () { exportBackup(msg); }, { cls: 'small', data: { act: 'export' } }),
+          M.ui.button('Import backup', function () { file.click(); }, { cls: 'small', data: { act: 'import' } })),
+        file, msg,
+        h('details.paste', h('summary', 'Paste a backup instead'), paste, M.ui.button('Import pasted text', function () { importText(paste.value, msg); }, { cls: 'small' })));
+      page.appendChild(backup);
+
+      var danger = h('div.field.danger', h('h3', 'Reset'));
+      var step2 = h('div.confirm.hidden', h('p', 'This deletes all progress on this device. Export a backup first if you might want it back.'),
+        h('div.row', M.ui.button('Cancel', function () { step2.classList.add('hidden'); step1.classList.remove('hidden'); }, { cls: 'small' }),
+          M.ui.button('Delete everything', function () { M.store.reset(); M.app.applyTheme('auto'); M.app.go('home'); }, { cls: 'small primary', data: { act: 'reset-confirm' } })));
+      var step1 = M.ui.button('Reset progress…', function () { step1.classList.add('hidden'); step2.classList.remove('hidden'); }, { cls: 'small', data: { act: 'reset' } });
+      danger.appendChild(step1); danger.appendChild(step2);
+      page.appendChild(danger);
+
+      page.appendChild(h('footer.page-foot', h('nav.links', M.app.link('sources', 'Sources and licences'), M.app.chimera.link('Chimera Discord')),
+        h('p.label', 'Machi ' + (B.version || '') + (B.test ? ' · test build' : '') + ' · storage: ' + (M.store.mode === 'local' ? 'on this device' : 'not saved (' + (M.store.reason || '') + ')'))));
+      root.appendChild(page);
+      return null;
+    }
+  };
+})(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

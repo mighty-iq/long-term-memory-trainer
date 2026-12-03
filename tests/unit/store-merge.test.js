@@ -19,20 +19,22 @@ test('blank state has every contract field in canonical order', () => {
 test('every top-level field has a merge rule', () => {
   const s = state('p1');
   for (const k of Object.keys(s)) assert.ok(S.RULES[k], 'no merge rule for ' + k);
+  for (const k of Object.keys(s.profile)) assert.ok(S.RULES.profile.indexOf(k === 'settingsUpd' ? 'settings' : k === 'upd' ? 'profile.upd' : k) >= 0 || k === 'nickname' || k === 'stage' || k === 'placement', 'profile.' + k);
+  assert.ok(S.RULES['profile.*'] && S.RULES['profile.elo']);
   assert.ok(S.RULES['*'], 'fallback rule for fields added later');
 });
 
 test('items: newest upd wins per key; tie goes to more reps; union of keys', () => {
   const a = state('p1'), b = state('p1');
-  a.items['w:1|mean'] = rec(T0 + 10); b.items['w:1|mean'] = rec(T0 + 20, { tag: 'b' });
-  a.items['w:2|mean'] = rec(T0 + 30, { tag: 'a' }); b.items['w:2|mean'] = rec(T0 + 5);
-  a.items['w:3|mean'] = rec(T0 + 7); b.items['w:3|mean'] = rec(T0 + 7, { tag: 'more' }); b.items['w:3|mean'].fsrs.reps = 4;
-  b.items['w:4|form'] = rec(T0);
+  a.items['w:1#mean'] = rec(T0 + 10); b.items['w:1#mean'] = rec(T0 + 20, { tag: 'b' });
+  a.items['w:2#mean'] = rec(T0 + 30, { tag: 'a' }); b.items['w:2#mean'] = rec(T0 + 5);
+  a.items['w:3#mean'] = rec(T0 + 7); b.items['w:3#mean'] = rec(T0 + 7, { tag: 'more' }); b.items['w:3#mean'].fsrs.reps = 4;
+  b.items['w:4#form'] = rec(T0);
   const m = S.merge(a, b);
-  assert.equal(m.items['w:1|mean'].tag, 'b');
-  assert.equal(m.items['w:2|mean'].tag, 'a');
-  assert.equal(m.items['w:3|mean'].tag, 'more');
-  assert.deepEqual(Object.keys(m.items).sort(), ['w:1|mean', 'w:2|mean', 'w:3|mean', 'w:4|form']);
+  assert.equal(m.items['w:1#mean'].tag, 'b');
+  assert.equal(m.items['w:2#mean'].tag, 'a');
+  assert.equal(m.items['w:3#mean'].tag, 'more');
+  assert.deepEqual(Object.keys(m.items).sort(), ['w:1#mean', 'w:2#mean', 'w:3#mean', 'w:4#form']);
 });
 
 test('sessions: union by id; the copy with more answers wins; sorted by start', () => {
@@ -42,6 +44,18 @@ test('sessions: union by id; the copy with more answers wins; sorted by start', 
   const m = S.merge(a, b);
   assert.deepEqual(m.sessions.map((x) => x.id), ['s1', 's2', 's3']);
   assert.equal(m.sessions[0].n, 8);
+});
+
+test('log: engine trial ids (<session>-<n>) are unique across sessions', () => {
+  const a = state('p1'), b = state('p1');
+  a.log = [{ id: 'abc-1', at: 1, key: 'k' }, { id: 'abc-2', at: 2, key: 'k' }];
+  b.log = [{ id: 'abc-2', at: 2, key: 'k' }, { id: 'xyz-1', at: 3, key: 'k' }];
+  assert.deepEqual(S.merge(a, b).log.map((e) => e.id), ['abc-1', 'abc-2', 'xyz-1']);
+});
+
+test('item ids come from the engine key format <itemId>#<facet>', () => {
+  assert.equal(S.itemOf('w:0001#mean'), 'w:0001');
+  assert.equal(S.itemOf('k:h:あ#kana'), 'k:h:あ');
 });
 
 test('log: union by session id + trial id, sorted by time, capped at 2,000', () => {
@@ -74,6 +88,22 @@ test('profile and settings merge separately; install id from the older record; f
   assert.equal(m.rev, Math.max(a.rev, b.rev) + 1);
 });
 
+test('engine fields inside the profile survive normalise and merge (Elo per skill by n; ladder from the newer state)', () => {
+  const a = state('p1'), b = state('p1');
+  a.updated = T0 + 9; b.updated = T0 + 5;
+  a.profile.elo = { 'mean:word': { theta: 0.5, n: 40 }, 'kana:h': { theta: 0.1, n: 3 } };
+  b.profile.elo = { 'mean:word': { theta: 0.2, n: 41 }, 'form:word': { theta: -0.3, n: 7 } };
+  a.profile.ladder = { 'mean:word': { fmt: 2, ctx: 1 } }; b.profile.ladder = { 'mean:word': { fmt: 0, ctx: 0 } };
+  const m = S.merge(a, b);
+  assert.equal(m.profile.elo['mean:word'].n, 41);
+  assert.equal(m.profile.elo['kana:h'].n, 3);
+  assert.equal(m.profile.elo['form:word'].n, 7);
+  assert.equal(m.profile.ladder['mean:word'].fmt, 2, 'a is the newer state');
+  const back = S.migrate(JSON.parse(JSON.stringify(m)), T0).state;
+  assert.equal(back.profile.ladder['mean:word'].fmt, 2);
+  assert.equal(back.profile.elo['form:word'].theta, -0.3);
+});
+
 test('fields added later by other owners survive a merge (newer state wins the whole field)', () => {
   const a = state('p1'), b = state('p1');
   a.ladder = { recall: { fmt: 1 } }; a.updated = T0 + 5;
@@ -86,8 +116,8 @@ test('fields added later by other owners survive a merge (newer state wins the w
 
 test('derived totals are rebuilt from merged rows, never added', () => {
   const a = state('p1'), b = state('p1');
-  a.items['w:1|mean'] = rec(T0); a.items['w:1|form'] = rec(T0); a.items['w:2|mean'] = rec(T0);
-  b.items['w:1|mean'] = rec(T0 + 1); b.items['w:3|mean'] = rec(T0);
+  a.items['w:1#mean'] = rec(T0); a.items['w:1#form'] = rec(T0); a.items['w:2#mean'] = rec(T0);
+  b.items['w:1#mean'] = rec(T0 + 1); b.items['w:3#mean'] = rec(T0);
   a.sessions = [{ id: 's1', n: 10 }]; b.sessions = [{ id: 's1', n: 10 }, { id: 's2', n: 5 }];
   const ta = S.derive(a, T0), tb = S.derive(b, T0), m = S.derive(S.merge(a, b), T0);
   assert.equal(ta.met + tb.met, 4);
@@ -99,9 +129,9 @@ test('derived totals are rebuilt from merged rows, never added', () => {
 
 test('due now counts facets whose predicted recall fell below the retention target', () => {
   const s = state('p1');
-  s.items['w:1|mean'] = rec(T0); s.items['w:1|mean'].fsrs = { S: 1, D: 5, last: T0, reps: 1, lapses: 0 };
-  s.items['w:2|mean'] = rec(T0); s.items['w:2|mean'].fsrs = { S: 100, D: 5, last: T0, reps: 3, lapses: 0 };
-  s.items['w:3|mean'] = { upd: T0, first: T0 }; // met, never scheduled
+  s.items['w:1#mean'] = rec(T0); s.items['w:1#mean'].fsrs = { S: 1, D: 5, last: T0, reps: 1, lapses: 0 };
+  s.items['w:2#mean'] = rec(T0); s.items['w:2#mean'].fsrs = { S: 100, D: 5, last: T0, reps: 3, lapses: 0 };
+  s.items['w:3#mean'] = { upd: T0, first: T0 }; // met, never scheduled
   assert.equal(S.derive(s, T0 + 2 * DAY).due, 1);
   assert.equal(S.derive(s, T0 + 60).due, 0);
   assert.equal(S.derive(s, T0).met, 3);
