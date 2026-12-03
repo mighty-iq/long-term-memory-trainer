@@ -40,7 +40,7 @@
     const ix = index(content);
     if (!ix.hira.length) return 1;
     let n = 0;
-    for (const k of ix.hira) { const r = state.items[F().key(k.id, 'kana')]; if (r && r.fsrs && r.fsrs.S >= params.hiraganaS) n++; }
+    for (const k of ix.hira) { const r = state.items[F().key(k.id, 'kana')]; if (r && r.fsrs && r.fsrs.reps >= 2 && r.fsrs.S >= params.hiraganaS) n++; }
     return n / ix.hira.length;
   }
   // Which scripts are being taught now.
@@ -56,9 +56,9 @@
     return true;
   }
   // Next set of kana from the current row of one script: unmet items of one row/kind, up to 5, in batches of 3-4.
-  function nextKanaBatch(state, content, size, exclude) {
+  function nextKanaBatch(state, content, size, exclude, prefer) {
     const ix = index(content), w = kanaWanted(state, content);
-    for (const sc of ['h', 'k']) {
+    for (const sc of (prefer === 'k' ? ['k', 'h'] : ['h', 'k'])) {
       if (!w[sc]) continue;
       const list = sc === 'h' ? ix.hira : ix.kata;
       const open = list.filter((k) => !hasRec(state, k.id, 'kana') && !(exclude && exclude.has(k.id)));

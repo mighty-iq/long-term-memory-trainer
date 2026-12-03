@@ -2,7 +2,7 @@
 (function (M) { 'use strict';
   const params = { alpha: 1, beta: 0.05 };
   const sig = (x) => 1 / (1 + Math.exp(-x));
-  function p(theta, d, k) { k = k || 1; return 1 / k + (1 - 1 / k) * sig(theta - d); }
+  function p(theta, d, k) { const g = k > 1 ? 1 / k : 0; return g + (1 - g) * sig(theta - d); } // k: number of options (no guessing for k <= 1)
   // n = number of earlier updates (uncertainty function U(n) = alpha / (1 + beta n)). Returns new { theta, d, p }.
   function update(theta, d, correct, n, k) {
     const P = p(theta, d, k), U = params.alpha / (1 + params.beta * (n || 0)), e = (correct ? 1 : 0) - P;

@@ -2,8 +2,25 @@
   "name": "Machi",
   "version": "0.1.0",
   "css": [],
-  "core": [],
-  "engine": [],
+  "core": [
+    "src/core/util.js",
+    "src/core/rng.js"
+  ],
+  "engine": [
+    "src/engine/fsrs.js",
+    "src/engine/actr.js",
+    "src/engine/facets.js",
+    "src/engine/organic.js",
+    "src/engine/match.js",
+    "src/engine/ladder.js",
+    "src/engine/intake.js",
+    "src/engine/elo.js",
+    "src/engine/contexts.js",
+    "src/engine/teach.js",
+    "src/engine/options.js",
+    "src/engine/trials.js",
+    "src/engine/session.js"
+  ],
   "content": [],
   "audio": [],
   "shell": [],

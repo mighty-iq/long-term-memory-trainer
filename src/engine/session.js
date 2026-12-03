@@ -55,7 +55,7 @@
     const intakeStats = M.intake.stats(state, retention);
     let quota = M.intake.target(intakeStats, { minutes, maxNew: opts.maxNew });
 
-    let n = 0, recent = [], open = {}, batch = [], checkQ = [], closeQ = null, sinceCheck = 0, lastKind = null, lastSet = null, extended = 0, lastAt = now;
+    let n = 0, recent = [], open = {}, batch = [], checkQ = [], closeQ = null, sinceCheck = 0, lastKind = null, lastScript = null, lastSet = null, extended = 0, lastAt = now;
     const active = new Map(), touched = new Set(), failed = new Set(), planned = new Set(), introduced = [], setCount = {};
     let checkTarget = params.checkMin + rng.int(params.checkSpread);
     const sum = { n: 0, correct: 0, newN: 0, newKana: 0, newWords: 0, phase: {}, retest: { n: 0, correct: 0 }, due0, events: [], newKeys: [] };
@@ -97,12 +97,13 @@
       const left = quota - newDoneRef.n;
       if (left <= 0) return null;
       const size = Math.min(left, 3 + rng.int(2));
-      const kb = M.teach.nextKanaBatch(state, content, size, planned);
+      const kb = M.teach.nextKanaBatch(state, content, size, planned, lastScript === 'h' ? 'k' : 'h');
       const wb = M.teach.nextWordBatch(state, content, size, { setCount, lastSet }, planned);
       let pick, kind;
       if (lastKind === 'kana' && wb.length) { pick = wb; kind = 'word'; } else if (kb.length) { pick = kb; kind = 'kana'; } else if (wb.length) { pick = wb; kind = 'word'; }
       if (!pick) return null;
       lastKind = kind;
+      if (kind === 'kana') lastScript = pick[0].script;
       for (const it of pick) {
         planned.add(it.id);
         if (it.set) { setCount[it.set] = (setCount[it.set] || 0) + 1; lastSet = it.set; }
@@ -175,7 +176,7 @@
         active.set(key, { key, notBefore: n + params.minGap, reps: 0, isNew: true });
         introduced.push(key); sum.newN++; sum.newKeys.push(key);
         if (p.facet === 'kana') sum.newKana++; else sum.newWords++;
-        if (++sinceCheck >= checkTarget && !batch.length) {
+        if (++sinceCheck >= 1 && !batch.length && (sinceCheck >= checkTarget || sinceCheck > params.checkMin)) {
           checkQ = rng.shuffle(introduced.slice(-sinceCheck)); sinceCheck = 0; checkTarget = params.checkMin + rng.int(params.checkSpread);
         }
       } else {
