@@ -169,9 +169,13 @@
     return L.join('\n');
   }
 
+  // In a claude.ai artifact with a database, the report is also stored there (never blocks the UI).
+  function saveDb(text) {
+    try { if (db && M.store.state) db.doc('playtest/' + M.store.state.profile.id).set({ text: text || report(), at: Date.now() }).catch(function () {}); } catch (e) { /* no database here */ }
+  }
   function copyReport() {
     var text = report();
-    try { if (db && M.store.state) db.doc('playtest/' + M.store.state.profile.id).set({ text: text, at: Date.now() }).catch(function () {}); } catch (e) { /* no database here */ }
+    saveDb(text);
     return M.save.copy(text).then(function (ok) {
       if (ok) { M.ui.announce('Playtest report copied'); return true; }
       var h = M.ui.h, ta = h('textarea.pt-text', { rows: 10, readonly: true, 'aria-label': 'Playtest report' });
@@ -192,5 +196,5 @@
     if (M.store && M.store.on) M.store.on('settings', function () { if (!on && enabled()) start(); });
   }
   M.app = M.app || {};
-  M.app.playtest = { init: init, on: function () { return on; }, rate: rate, note: note, report: report, copyReport: copyReport, button: button, markQuit: markQuit };
+  M.app.playtest = { init: init, on: function () { return on; }, rate: rate, note: note, report: report, copyReport: copyReport, saveDb: saveDb, button: button, markQuit: markQuit };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

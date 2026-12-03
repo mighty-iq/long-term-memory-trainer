@@ -64,6 +64,7 @@
       }
       if (r.milestone) sheet.appendChild(h('div.res-mile', h('p', h('b', r.milestone + '.')), M.app.chimera.invite('Share it with the Chimera community on Discord')));
       if (M.app.playtest.on()) {
+        M.app.playtest.saveDb();
         var row = h('div.pt-res', h('p.label', 'Playtest'));
         r.exs.forEach(function (ex) {
           var d = M.ex.get(ex);

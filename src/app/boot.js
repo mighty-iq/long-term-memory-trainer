@@ -29,8 +29,8 @@
       M.store.on('settings', function (s) { applyTheme(s.theme); });
       M.app.runner.recover();
       if (M.store.damaged) M.app.notice('damaged', { cls: 'warn', text: 'Saved progress on this device could not be read, so Machi started fresh. A copy of the old data was kept.' });
-      M.app.go('home', null, { keepFocus: true });
       M.app.playtest.init();
+      M.app.go('home', null, { keepFocus: true });
       inAppNotice();
       M.app.chimera.onOpen();
       root.setAttribute('data-ready', '1');
