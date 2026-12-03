@@ -1,6 +1,6 @@
 # PLAN — organic long-term memory, trained through Japanese (v1)
 
-Status: DRAFT v2 for the owner's go (phase 1 → plan gate), revised 2026-12-03 UTC after the owner's instruction to drop scaffold/offloading techniques (memory palace and the like) and aim at organic memory: facts kept and recalled even when relaxed and not paying much attention. Working name below: "the app" (name options on the decision board).
+Status: **APPROVED** 2026-12-03 23:10 UTC — the owner accepted all recommendations (name **Machi**, look **survey sheet**, session split **grows with level**, every card kept) and asked to build about half now and finish later. Plan revised 2026-12-03 UTC after the owner's instruction to drop scaffold/offloading techniques (memory palace and the like) and aim at organic memory: facts kept and recalled even when relaxed and not paying much attention. Working name below: "the app" (name options on the decision board).
 Evidence: `docs/research/R0`–`R5`, `O1` (organic memory), `O2` (incidental language learning). Parameters marked *(ours)* are our own choices, tuned by simulation and logged in DECISIONS.md.
 
 ## 1. Concept
@@ -223,6 +223,13 @@ Session length 15 min (5/10/20 options); audio pre-rendered with an open voice (
 7. Shport (2011) dissertation — pitch-accent training (R4 flag 2).
 8. Palmer (2012) MA thesis — the only furigana study found (O2 flag 5).
 No longer needed after the owner's instruction: the keyword-mnemonic papers flagged by O1 (Wang et al. 1992; van Hell & Candia Mahn 1997; Crutcher & Ericsson 2000) and Chen et al. 2015 on if–then plans. Closed by the lead with open copies: Dresler 2017, Wagner 2021, Clemenson & Stark 2015, Clement et al. 2015, Sense et al. 2018 (R0).
+
+## 22. Build in two halves (owner's instruction, 2026-12-03 23:10 UTC)
+
+The owner's weekly budget is tight, so phase 2 runs in two halves; each half ends with everything committed, pushed and resumable.
+- **Half 1 (now):** M0 scaffolding and contracts; M1 core engines (FSRS-6, ACT-R controller, facets, organic state, composer for warm/review/new/close, intake, format and context ladders, Elo, answer matching with our own romaji→kana converter); M2 content pipeline with all kana and the first ~300 words (anchor scenes, 2–3 contexts each, audio, kanji they need); M3 shell and storage (versioned save, two-tab merge, export/import, Chimera pop-up, settings, playtest mode); M4-lite exercises (kana path, First meeting, Recall with Scene shift, placement-lite) → first playable test build sent to the owner.
+- **Half 2 (when the owner says finish):** the rest of M2 (1,500 words, stories), M4 rest (Twins, Stakes, Flow), M5 (Stories, Sparks, Cues, Drift, Moments, Ear, Wayfinding), M6 town and game layer, M7 full placement and modes, M8 measurement, M9–M11 integration, reviews, guide, release.
+- Economy rules for both halves: few parallel builders (three at most), smaller models for mechanical work, no new research rounds unless a build question needs one.
 
 ## 21. Backlog for the next version
 
