@@ -1,0 +1,49 @@
+// Simulated learners with a ground-truth memory that differs from the model the engines assume:
+// exponential forgetting with a per-learner rate, per-item difficulty, multiplicative stability gains, a short-term trace,
+// guessing on choice formats, and a small cost for distant contexts. M.sim.learner(rate, seed) -> learner.
+(function (M) { 'use strict';
+  const DAY = 86400000;
+  function learner(rho, seed, o) {
+    o = o || {};
+    const rng = M.rng.make('learner/' + seed), mem = {};
+    const L = { rho, mem, trials: 0, log: [] };
+    const diff = (key) => 0.75 + 0.6 * (M.util.hash(key + '/' + seed) % 1000) / 1000;
+    function pLong(m, now, dist) {
+      if (!m) return 0;
+      const t = (now - m.last) / DAY;
+      return Math.pow(0.9, (t * rho) / m.S) * (1 - 0.06 * (dist || 0));
+    }
+    function pShort(m, now) { return m && m.enc ? Math.exp(-((now - m.last) / 1000) / (35 * (1 + 0.5 * m.n))) : 0; }
+    // Respond to a trial at time now; returns { result, pTrue, ms }.
+    L.respond = function (tr, now, tz) {
+      const m = mem[tr.key], study = tr.fmt === 'study';
+      let ms, correct = true, p = 0, pl = 0;
+      if (!study) {
+        pl = pLong(m, now, tr.dist);
+        const ps = pShort(m, now);
+        p = 1 - (1 - pl) * (1 - ps * 0.9);
+        const k = M.ladder.nOptions(tr.fmt);
+        let pc = tr.fmt === 'type' ? Math.pow(p, 1.2) : tr.fmt === 'tiles' ? Math.pow(p, 1.05) + (1 - p) * 0.05 : p + (1 - p) / (k || 1);
+        if (o.slip) pc = Math.min(pc, 0.97);
+        correct = rng.next() < pc;
+        const base = 0.9 + 2.6 * Math.pow(1 - p, 1.0) + (tr.fmt === 'type' ? 1.5 : 0);
+        ms = Math.round(1000 * (correct ? base : 3.2) * Math.exp(0.25 * (rng.next() + rng.next() + rng.next() - 1.5) * 2));
+      } else ms = 2500;
+      const at = now + ms;
+      const p0 = study ? 0 : pLong(m, now, 0);
+      // update the true memory
+      const dayNow = M.util.dayIndex(at, tz || 0);
+      if (!m) mem[tr.key] = { S: 0.5 / diff(tr.key), last: at, n: 1, day: dayNow, enc: true };
+      else if (m.day === dayNow) { m.n++; m.S = Math.max(m.S, (0.5 / diff(tr.key)) * (1 + 0.35 * Math.min(m.n, 6))); m.last = at; }
+      else {
+        const pr = pLong(m, now, 0);
+        if (correct) m.S = m.S * (2.2 + 4.0 * (1 - pr)); else m.S = Math.max(0.25, m.S * 0.3);
+        m.last = at; m.day = dayNow; m.n = 1;
+      }
+      L.trials++;
+      return { pTrue: p0, result: { id: tr.id, key: tr.key, correct, near: false, diag: null, rtMs: ms, hint: false, ctxId: tr.ctx.id, at }, ms: ms + 1500, study };
+    };
+    return L;
+  }
+  M.sim = { learner };
+})(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));
