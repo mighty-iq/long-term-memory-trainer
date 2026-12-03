@@ -41,9 +41,14 @@
       link('Join us'), close);
     close.addEventListener('click', closeLight);
     document.body.appendChild(lightCard);
+    document.documentElement.classList.add('has-light');
     return lightCard;
   }
-  function closeLight() { if (lightCard && lightCard.parentNode) lightCard.parentNode.removeChild(lightCard); lightCard = null; }
+  function closeLight() {
+    if (lightCard && lightCard.parentNode) lightCard.parentNode.removeChild(lightCard);
+    lightCard = null;
+    document.documentElement.classList.remove('has-light');
+  }
 
   // On app open: full welcome the first time, the light card after that.
   function onOpen(onClose) {

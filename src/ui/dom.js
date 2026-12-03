@@ -74,6 +74,20 @@
     var a = document.activeElement;
     return !!a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable);
   }
+  // Programmatic focus, skipped where the frame forbids focus without a user gesture (sandboxed previews log an
+  // error otherwise). Tab-key moves inside dialogs are user gestures and stay allowed.
+  function canFocus() {
+    try {
+      var pp = document.permissionsPolicy || document.featurePolicy;
+      if (pp && pp.allowsFeature && !pp.allowsFeature('focus-without-user-activation')) return !!(navigator.userActivation && navigator.userActivation.isActive);
+    } catch (e) { /* no policy API: allowed */ }
+    return true;
+  }
+  function focus(el) {
+    if (!el || !el.focus || !canFocus()) return false;
+    try { el.focus({ preventScroll: true }); } catch (e) { try { el.focus(); } catch (e2) { return false; } }
+    return true;
+  }
   function fmtMs(ms) {
     var s = Math.round((ms || 0) / 1000), m = Math.floor(s / 60);
     return m ? m + ' min' + (s % 60 ? ' ' + (s % 60) + ' s' : '') : s + ' s';
@@ -81,5 +95,5 @@
 
   M.ui = M.ui || {};
   M.ui.esc = esc; M.ui.isJa = isJa; M.ui.h = h; M.ui.svg = svg; M.ui.ja = ja; M.ui.txt = txt; M.ui.clear = clear;
-  M.ui.cls = cls; M.ui.button = button; M.ui.ext = ext; M.ui.on = on; M.ui.typing = typing; M.ui.fmtMs = fmtMs;
+  M.ui.cls = cls; M.ui.focus = focus; M.ui.canFocus = canFocus; M.ui.button = button; M.ui.ext = ext; M.ui.on = on; M.ui.typing = typing; M.ui.fmtMs = fmtMs;
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

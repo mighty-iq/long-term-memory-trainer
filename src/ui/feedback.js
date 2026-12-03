@@ -40,7 +40,7 @@
     announce([o.title || v.word, o.answer && o.answer.text, o.detail].filter(Boolean).join('. '));
     return {
       el: el, next: nextBtn,
-      focusNext: function () { if (nextBtn) try { nextBtn.focus({ preventScroll: true }); } catch (e) { nextBtn.focus(); } },
+      focusNext: function () { M.ui.focus(nextBtn); },
       remove: function () { if (el.parentNode) el.parentNode.removeChild(el); }
     };
   }

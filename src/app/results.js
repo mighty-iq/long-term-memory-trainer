@@ -76,7 +76,7 @@
       var back = M.app.link('home', 'Back to the town', 'btn primary big res-back');
       sheet.appendChild(back);
       root.appendChild(sheet);
-      setTimeout(function () { try { back.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }, 0);
+      setTimeout(function () { M.ui.focus(back); }, 0);
       return null;
     }
   };

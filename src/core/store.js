@@ -169,17 +169,19 @@
       finalizeRun: function (id) {
         var r = rt.state.runs[id];
         if (!r) return null;
+        if (r.ended) return null;
         delete rt.state.runs[id];
-        var row = null;
+        var row = null, now = rt.now();
         if (r.n >= 1) {
           row = { id: r.id, start: r.start, end: r.last || r.start, activeMs: r.activeMs || 0, n: r.n, correct: r.correct || 0, newN: r.newN || 0 };
           if (!rt.state.sessions.some(function (s) { return s.id === r.id; })) rt.state.sessions.push(row);
-        }
+        } else rt.state.runs[id] = { id: id, ended: now, last: now, n: 0 }; // tombstone so another tab cannot revive it
+        for (var k in rt.state.runs) { var t = rt.state.runs[k]; if (t.ended && now - t.ended > 2 * 86400000) delete rt.state.runs[k]; }
         return row;
       },
       staleRuns: function (now, mineId) {
         var out = [];
-        for (var id in rt.state.runs) { var r = rt.state.runs[id]; if (id !== mineId && (now - (r.last || r.start || 0)) > STALE_RUN_MS) out.push(id); }
+        for (var id in rt.state.runs) { var r = rt.state.runs[id]; if (!r.ended && id !== mineId && (now - (r.last || r.start || 0)) > STALE_RUN_MS) out.push(id); }
         return out;
       },
       // sessionStorage mirror of this tab's running session: the run plus the records it touched.

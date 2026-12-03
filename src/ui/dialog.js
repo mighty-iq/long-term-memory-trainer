@@ -51,7 +51,7 @@
       if (i >= 0) stack.splice(i, 1);
       if (back.parentNode) back.parentNode.removeChild(back);
       notify();
-      if (prev && prev.focus && document.contains(prev)) { try { prev.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
+      if (prev && document.contains(prev)) M.ui.focus(prev);
       if (o.onClose) o.onClose(result);
     };
     (o.root || document.body).appendChild(back);
@@ -59,7 +59,7 @@
     notify();
     var f = focusables(box);
     var target = o.focus ? box.querySelector(o.focus) : (f.length ? f[f.length - 1] : box);
-    try { (target || box).focus({ preventScroll: true }); } catch (e) { box.focus(); }
+    M.ui.focus(target || box);
     return api;
   }
 

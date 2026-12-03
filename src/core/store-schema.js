@@ -132,7 +132,9 @@
     for (k in a) out[k] = a[k];
     for (k in b) {
       var x = out[k], y = b[k];
-      out[k] = !x ? y : (num(y.last, 0) > num(x.last, 0) || (num(y.last, 0) === num(x.last, 0) && num(y.n, 0) > num(x.n, 0))) ? y : x;
+      if (!x || (y.ended && !x.ended)) out[k] = y;
+      else if (x.ended && !y.ended) continue;
+      else out[k] = (num(y.last, 0) > num(x.last, 0) || (num(y.last, 0) === num(x.last, 0) && num(y.n, 0) > num(x.n, 0))) ? y : x;
     }
     return out;
   }
@@ -163,7 +165,7 @@
     'profile.elo': 'per skill, the entry with more answers (n)', 'profile.*': 'other profile fields (ladder…): from the state with the newer updated',
     items: 'by key, newest upd wins (tie: more reps)', sessions: 'union by id (same id: more answers)',
     log: 'union by session id + trial id, last 2,000 by time', game: 'by key, newest upd wins',
-    probes: 'by key, newest upd wins', flags: 'by key, max', runs: 'by id, latest activity wins (tie: more answers)',
+    probes: 'by key, newest upd wins', flags: 'by key, max', runs: 'by id; an ended mark wins, else latest activity (tie: more answers); dropped once a session row has its id',
     by: 'stamped by the writing tab, never merged', '*': 'whole field from the state with the newer updated'
   };
 
@@ -178,6 +180,8 @@
       game: mergeMap(a.game, b.game), probes: mergeMap(a.probes, b.probes), flags: mergeFlags(a.flags, b.flags),
       runs: mergeRuns(a.runs, b.runs)
     };
+    // A finished run has a session row (or an `ended` mark): a stale copy from another tab must not bring it back.
+    out.sessions.forEach(function (x) { delete out.runs[x.id]; });
     var newer = num(b.updated, 0) > num(a.updated, 0) ? b : a, k;
     for (k in a) if (!(k in out) && k !== 'by') out[k] = (k in newer ? newer : a)[k];
     for (k in b) if (!(k in out) && k !== 'by') out[k] = (k in newer ? newer : b)[k];

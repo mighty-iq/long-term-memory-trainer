@@ -144,7 +144,7 @@
       R.phase = 'feedback';
       var b = M.ui.button('Next', advance, { cls: 'primary big fb-next' });
       R.fb.el.appendChild(b);
-      try { b.focus({ preventScroll: true }); } catch (e) { b.focus(); }
+      M.ui.focus(b);
     };
     if (def && def.reproduce) { try { def.reproduce(t, { el: el, content: M.content, rng: R.rng, ui: M.ui, audio: M.audio }, done); return; } catch (e) { M.errors.add('ex.reproduce', e.message); M.ui.clear(el); } }
     M.ex.reproduce(t, el, { content: M.content, rng: R.rng.fork('repro' + t.id), touch: touch(), onDone: done });
@@ -217,6 +217,7 @@
     if (mir) M.store.absorb(mir);
     M.store.staleRuns(Date.now(), mine).forEach(function (id) { var row = M.store.finalizeRun(id); if (row) rows.push(row); });
     var run = mine ? M.store.state.runs[mine] : null;
+    if (run && run.ended) run = null;
     if (run && run.n >= 1 && run.activeMs < run.minutes * 60000) interrupted = run;
     else if (run) { var row = M.store.finalizeRun(mine); if (row) rows.push(row); M.store.mirrorClear(); }
     if (mir || rows.length) M.store.save('recover');

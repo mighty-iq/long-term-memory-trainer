@@ -203,6 +203,23 @@ test('running session: mirror in sessionStorage, recovery folds newer records ba
   assert.deepEqual(B.staleRuns(T0 + 31 * 60000, 'fresh'), ['old']);
 });
 
+test('a finished session never comes back from a stale copy of its run in another tab', () => {
+  const fs = fakeStorage();
+  const A = inst(fs, 'aaa'), B = inst(fs, 'bbb');
+  A.runPut({ id: 'ra', start: T0, last: T0 + 10, n: 3, activeMs: 1 }); A.save('x');
+  B.onStorage(event(fs)); // B now holds a copy of A's running session
+  assert.ok(B.state.runs.ra);
+  A.finalizeRun('ra'); A.save('x');
+  B.runPut({ id: 'rb', start: T0, last: T0 + 20, n: 0 }); B.save('x'); // B writes with its stale copy in memory
+  A.runPut({ id: 'rz', start: T0, last: T0, n: 0 }); A.finalizeRun('rz'); A.save('x');
+  B.state.runs.rz = { id: 'rz', start: T0, last: T0 + 99, n: 0 }; B.save('x'); // a stale live copy of a run that ended with no answer
+  const fin = JSON.parse(fs.getItem(S.KEY));
+  assert.equal(fin.runs.ra, undefined, 'finished run stays finished');
+  assert.equal(fin.sessions.length, 1);
+  assert.ok(fin.runs.rz.ended, 'the tombstone wins over a later live copy');
+  assert.deepEqual(B.staleRuns(T0 + 3600e3, null), ['rb']);
+});
+
 test('settings: only valid values are stored, with their own timestamp', () => {
   const fs = fakeStorage(); const A = inst(fs, 'aaa');
   clock = T0 + 500;

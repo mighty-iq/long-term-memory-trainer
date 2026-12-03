@@ -118,6 +118,7 @@
 .chimera-light > span { flex: 1; }
 .chimera-light a { white-space: nowrap; min-height: var(--tap); display: inline-flex; align-items: center; }
 .light-x { min-width: var(--tap); min-height: var(--tap); border: 0; background: transparent; font-size: 24px; line-height: 1; cursor: pointer; color: var(--ink-2); border-radius: 10px; }
+html.has-light .screen { padding-bottom: 96px; }
 .invite { margin: 0; font-size: 15px; color: var(--ink-2); }
 
 /* Playtest */

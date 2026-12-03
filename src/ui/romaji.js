@@ -44,7 +44,7 @@
     render();
     return {
       el: el, input: input, value: value,
-      focus: function () { try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); } },
+      focus: function () { M.ui.focus(input); },
       lock: function () { locked = true; input.readOnly = true; ok.disabled = true; },
       clear: function () { input.value = ''; render(); }
     };

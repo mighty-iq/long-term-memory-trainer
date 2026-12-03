@@ -48,7 +48,7 @@
         M.ui.h('a.btn', { href: '#home', data: { go: 'home' } }, 'Back to the town')));
     }
     try { window.scrollTo(0, 0); } catch (e) { /* ignore */ }
-    if (!o.keepFocus) { try { f.main.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
+    if (!o.keepFocus) M.ui.focus(f.main);
     listeners.forEach(function (fn) { try { fn(name, from); } catch (e) { /* ignore */ } });
     renderBanners();
     return true;
