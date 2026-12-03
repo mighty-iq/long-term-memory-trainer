@@ -1,0 +1,274 @@
+# Machi word list, half 1: the first 250 lemmas in teaching order (CC BY-SA 4.0, see DATA-LICENSES.md).
+# Order: frequency-led (wordfreq re-lemmatised with UniDic), curated, in situational sets inside bands of 125.
+# Columns (tab-separated): lemma (display form) | kana | set (semantic category, used for spreading) |
+#   jm (JMdict idseq when the lookup is ambiguous) | pos override | gloss override (';'-separated) | rankas (lemma:kana)
+# Lines starting with '##' name the situational set that follows (documentation only).
+## A. Who and what
+何	なに	question	1577100		what
+これ	これ	pointing	1628530		this (one)
+それ	それ	pointing	1006970		that (one)
+私	わたし	people	1311110		I; me
+誰	だれ	question	1416830		who
+名前	なまえ	identity	1531710		name
+人	ひと	people	1580640		person; people
+はい	はい	reply	1010080		yes
+いいえ	いいえ	reply	1583250		no
+友達	ともだち	people	1540170		friend
+先生	せんせい	people	1387990		teacher
+学生	がくせい	people	1206900		student
+あの	あの	pointing	1000420		that … (over there)
+この	この	pointing	1582920		this …
+## B. Where
+どこ	どこ	question	1577140		where
+ここ	ここ	pointing	1288810		here
+駅	えき	place	1175140		station
+そこ	そこ	pointing	1006670		there (near you)
+店	みせ	place			shop; store
+あそこ	あそこ	pointing	1000320		over there
+学校	がっこう	place			school
+家	いえ	place	1191730		house; home
+その	その	pointing	1006830		that …
+あれ	あれ	pointing	1000580		that (one) over there
+本	ほん	object	1522150		book
+日本	にほん	country			Japan
+日本語	にほんご	language			Japanese (language)
+英語	えいご	language			English (language)
+そう	そう	reply	2137720	adv	so; that way
+## C. Being somewhere, going
+ある	ある	existence	1296400		to be (things); to have
+いる	いる	existence	1577980		to be (people, animals)
+行く	いく	motion	1578850		to go
+来る	くる	motion	1547720		to come
+帰る	かえる	motion	1221270		to go home; to return
+今	いま	time	1288850		now
+今日	きょう	time	1579110		today
+明日	あした	time	1584660		tomorrow
+昨日	きのう	time	1579260		yesterday
+電車	でんしゃ	transport			train
+乗る	のる	motion			to ride; to get on
+一緒	いっしょ	manner	1163400	adv	together
+## D. At the café
+カフェ	カフェ	place			café
+コーヒー	コーヒー	drink	1049180		coffee
+飲む	のむ	eat-drink			to drink
+水	みず	drink			water
+好き	すき	liking			liked; to like
+食べる	たべる	eat-drink			to eat
+パン	パン	food			bread
+お茶	おちゃ	drink	1002430		tea; green tea
+ください	ください	request	1184270	expr	please (give me)
+いくら	いくら	question	1219980		how much
+円	えん	money	1175570	counter	yen
+百	ひゃく	number	1488000	num	hundred
+二	に	number	1461140	num	two
+三	さん	number	1579350	num	three
+高い	たかい	price	1283190		expensive; high; tall
+安い	やすい	price			cheap
+おいしい	おいしい	taste	1486650		tasty; delicious
+ありがとう	ありがとう	greeting	1586820		thank you
+すみません	すみません	greeting	1295060	expr	excuse me; sorry
+## E. Town and things
+大きい	おおきい	size			big
+小さい	ちいさい	size			small
+新しい	あたらしい	age			new
+古い	ふるい	age			old (of things)
+いい	いい	evaluation	2820690		good	良い:よい
+町	まち	place	1603990		town
+道	みち	place	1454080		road; street; way
+車	くるま	transport			car
+見る	みる	senses	1259290		to see; to look; to watch
+待つ	まつ	action			to wait
+会う	あう	social	1198180		to meet
+公園	こうえん	place			park
+犬	いぬ	animal			dog
+猫	ねこ	animal			cat
+花	はな	nature	1194500		flower
+木	き	nature	1534520		tree
+前	まえ	position	1392580		front; before
+中	なか	position	1423310		inside; in
+上	うえ	position	1352130		on; above
+下	した	position	1184140		under; below
+外	そと	position	1203250		outside
+## F. Day and time
+朝	あさ	time	1428280		morning
+夜	よる	time	1536350		night; evening
+毎日	まいにち	time			every day
+時	じ	time	2020680	counter	o'clock
+一	いち	number	1160790	num	one
+四	よん	number	1579470	num	four
+五	ご	number	1268060	num	five
+六	ろく	number	1585310	num	six
+七	なな	number	1319210	num	seven
+八	はち	number	1583090	num	eight
+九	きゅう	number	1578150	num	nine
+十	じゅう	number	1579840	num	ten
+起きる	おきる	daily			to get up; to wake up
+寝る	ねる	daily			to sleep; to go to bed
+時間	じかん	time			time; hours
+いつ	いつ	question	1188760		when
+## G. Work and study
+会社	かいしゃ	place			company; office
+仕事	しごと	work			work; job
+働く	はたらく	work			to work
+勉強	べんきょう	study			study
+する	する	action	1157170		to do
+読む	よむ	study			to read
+書く	かく	study	1343950		to write
+言葉	ことば	language			word; language
+分かる	わかる	mind	1606560		to understand
+知る	しる	mind			to know
+話す	はなす	communication			to speak; to talk
+聞く	きく	communication	1591110		to listen; to hear; to ask
+意味	いみ	language			meaning
+言う	いう	communication			to say
+覚える	おぼえる	mind			to remember; to learn by heart
+忘れる	わすれる	mind			to forget
+## H. Home and family
+部屋	へや	home			room
+家族	かぞく	family			family
+母	はは	family			(my) mother
+父	ちち	family			(my) father
+子供	こども	people			child
+電話	でんわ	object			phone; phone call
+写真	しゃしん	media			photo
+テレビ	テレビ	media			TV; television
+映画	えいが	media			film; movie
+音楽	おんがく	media			music
+とても	とても	degree	1008630		very
+少し	すこし	degree			a little; a bit
+## I. Feelings and weather
+楽しい	たのしい	feeling			fun; enjoyable
+面白い	おもしろい	feeling			interesting; funny
+元気	げんき	feeling			well; lively
+大丈夫	だいじょうぶ	feeling			all right; OK
+雨	あめ	weather	1171900		rain
+天気	てんき	weather			weather
+暑い	あつい	weather	1343460		hot (weather)
+寒い	さむい	weather			cold (weather)
+## J. Getting around
+歩く	あるく	motion			to walk
+近い	ちかい	distance			near; close
+遠い	とおい	distance			far
+バス	バス	transport	1098390		bus
+次	つぎ	order			next
+降りる	おりる	motion			to get off; to go down
+右	みぎ	direction			right
+左	ひだり	direction			left
+病院	びょういん	place			hospital
+図書館	としょかん	place			library
+レストラン	レストラン	place			restaurant
+銀行	ぎんこう	place			bank
+ホテル	ホテル	place			hotel
+入る	はいる	motion	1465590		to enter; to go in
+出る	でる	motion			to leave; to go out
+切符	きっぷ	object			ticket
+## K. Shopping
+買う	かう	shopping			to buy
+お金	おかね	money	1001820		money
+千	せん	number	1388740	num	thousand
+万	まん	number	1584460	num	ten thousand
+多い	おおい	amount			many; a lot
+たくさん	たくさん	amount	1415870	adv	a lot; many
+ちょっと	ちょっと	degree	1163940		a little; a moment
+## L. When and how often
+もう	もう	time-adv	1012480		already; (not) any more
+まだ	まだ	time-adv	1527110		still; (not) yet
+また	また	time-adv	1524930		again
+いつも	いつも	frequency	1188890		always
+よく	よく	frequency	1605870		often; well
+すぐ	すぐ	time-adv	1430610		soon; right away
+## M. Likes and skills
+悪い	わるい	evaluation			bad
+嫌い	きらい	liking			disliked; to dislike
+大好き	だいすき	liking			love; really like
+上手	じょうず	skill	1353320		good at; skilful
+料理	りょうり	food			cooking; dish
+作る	つくる	action	1597890		to make; to cook
+ご飯	ごはん	food	1270590		meal; cooked rice
+肉	にく	food	1463520		meat
+魚	さかな	food	1578010		fish
+野菜	やさい	food			vegetables
+使う	つかう	action	1305990		to use
+持つ	もつ	action			to hold; to carry
+## N. Body and senses
+手	て	body	1327190		hand
+目	め	body	1604890		eye
+顔	かお	body			face
+頭	あたま	body	1582310		head
+足	あし	body	1404630		foot; leg
+声	こえ	sound			voice
+音	おと	sound	1576900		sound
+色	いろ	colour	1357600		colour
+赤い	あかい	colour			red
+白い	しろい	colour			white
+黒い	くろい	colour			black
+青い	あおい	colour			blue
+## O. Outdoors
+山	やま	nature	1302680		mountain
+海	うみ	nature			sea
+空	そら	nature	1245290		sky
+鳥	とり	animal	1430250		bird
+遊ぶ	あそぶ	leisure			to play; to have fun
+走る	はしる	motion			to run
+休む	やすむ	daily			to rest; to take a day off
+## P. Thinking and telling
+呼ぶ	よぶ	communication			to call
+教える	おしえる	study			to teach; to tell
+思う	おもう	mind	1589350		to think
+思い出す	おもいだす	mind			to recall; to remember
+どう	どう	question	1008910		how
+本当	ほんとう	truth	1523060		truth; real (本当に: really)
+話	はなし	communication	1600900		talk; story
+物	もの	object	1502390		thing
+## Q. People and qualities
+大学	だいがく	place			university
+国	くに	place	1592250		country
+男	おとこ	people			man
+女	おんな	people			woman
+忙しい	いそがしい	feeling			busy
+静か	しずか	quality			quiet
+きれい	きれい	quality	1591900		pretty; clean
+有名	ゆうめい	quality			famous
+大切	たいせつ	quality			important; precious
+簡単	かんたん	quality			easy; simple
+難しい	むずかしい	quality			difficult
+便利	べんり	quality			convenient; handy
+嬉しい	うれしい	feeling			happy; glad
+長い	ながい	size	1429750		long
+早い	はやい	speed	1404975		early; fast
+遅い	おそい	speed	1421970		late; slow
+少ない	すくない	amount			few; not many
+全部	ぜんぶ	amount			all; everything
+同じ	おなじ	quality		adn	same
+## R. At home
+窓	まど	home			window
+ドア	ドア	home			door
+開ける	あける	action	1202450		to open
+閉める	しめる	action			to close; to shut
+椅子	いす	home			chair
+時計	とけい	object			clock; watch
+かばん	かばん	object	1208910		bag
+傘	かさ	object			umbrella
+トイレ	トイレ	place			toilet; restroom
+後ろ	うしろ	position			behind; back
+隣	となり	position			next to; next door
+自転車	じてんしゃ	transport			bicycle
+地図	ちず	object			map
+## S. Greetings and seasons
+どうぞ	どうぞ	greeting			please; go ahead
+お願い	おねがい	request	2036870		request (お願いします: please)
+こんにちは	こんにちは	greeting	1289400		hello; good afternoon
+おはよう	おはよう	greeting	1612820		good morning
+こんばんは	こんばんは	greeting	1289480		good evening
+さようなら	さようなら	greeting	1291050		goodbye
+夏	なつ	season			summer
+冬	ふゆ	season			winter
+春	はる	season			spring
+秋	あき	season	1332650		autumn
+週末	しゅうまつ	time		noun	weekend
+服	ふく	object			clothes
+着る	きる	action	1423000		to wear; to put on
+手紙	てがみ	object			letter
+送る	おくる	action	1402730		to send
+歌	うた	media	1193180		song
+歌う	うたう	media	1588120		to sing

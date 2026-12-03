@@ -1,0 +1,504 @@
+# Machi sentences, half 1 (original, written for this app; CC BY-SA 4.0).
+# Two per word, in word order: the anchor scene first, then one alternate context (other place, other person).
+# Each uses only words taught at or before its target, plus stage 1–2 grammar (PLAN §10).
+# Columns: target | place | who | Japanese | English | flags (frame = bare minimum frame; unsure = naturalness to review)
+何	shop	yuki	何ですか。	What is it?
+何	home	mika	ケン、何ですか。	Ken, what is it?
+これ	cafe	ken	これは何ですか。	What is this?
+これ	shop	aya	これですか。	This one?	frame
+それ	park	riku	それは何ですか。	What is that?
+それ	shop	mika	これですか、それですか。	This one, or that one?
+私	school	yuki	私はユキです。	I'm Yuki.
+私	cafe	ken	それは私のです。	That's mine.
+誰	home	aya	誰ですか。	Who is it?
+誰	school	riku	これは誰のですか。	Whose is this?
+名前	school	ken	名前は何ですか。	What's your name?
+名前	cafe	mika	私の名前はミカです。	My name is Mika.
+人	library	emi	それは人の名前ですか。	Is that a person's name?
+人	park	taku	それは人ですか。	Is that a person?
+はい	home	ken	はい、私です。	Yes, it's me.
+はい	shop	mika	はい、これです。	Yes, this one.
+いいえ	school	riku	いいえ、私じゃないです。	No, it isn't me.
+いいえ	shop	aya	いいえ、それじゃないです。	No, not that one.
+友達	park	yuki	ケンは私の友達です。	Ken is my friend.
+友達	cafe	mika	誰の友達ですか。	Whose friend is that?
+先生	school	nao	私は先生です。	I'm a teacher.
+先生	library	emi	先生の名前は何ですか。	What's the teacher's name?
+学生	school	mika	私は学生です。	I'm a student.
+学生	cafe	taku	ユキは学生ですか。	Is Yuki a student?
+あの	station	aya	あの人は誰ですか。	Who is that person?
+あの	school	jun	あの人は先生です。	That person is a teacher.
+この	cafe	yuki	この人は私の友達です。	This is my friend.
+この	library	riku	この人は学生ですか。	Is this person a student?
+どこ	school	ken	ユキはどこですか。	Where is Yuki?
+どこ	library	mari	先生はどこですか。	Where is the teacher?
+ここ	street	riku	ここはどこですか。	Where are we?
+ここ	cafe	nao	ここですか。	Is it here?	frame
+駅	street	emi	駅はどこですか。	Where is the station?
+駅	platform	aya	駅の名前は何ですか。	What's the name of the station?
+そこ	street	jun	そこは駅ですか。	Is that the station there?
+そこ	home	mika	そこですか。	Is it there?	frame
+店	street	yuki	ここは何の店ですか。	What kind of shop is this?
+店	station	ken	店はどこですか。	Where is the shop?
+あそこ	street	nao	駅はあそこです。	The station is over there.
+あそこ	station	aya	あそこは何の店ですか。	What shop is that over there?
+学校	school	riku	ここは私の学校です。	This is my school.
+学校	station	emi	学校はどこですか。	Where is the school?
+家	home	mari	ここは私の家です。	This is my house.
+家	street	yuki	ケンの家はどこですか。	Where is Ken's house?
+その	cafe	taku	その人は誰ですか。	Who is that person?
+その	street	jun	その店はどこですか。	Where is that shop?
+あれ	park	mika	あれは何ですか。	What's that over there?
+あれ	station	ken	あれは学校ですか。	Is that a school over there?
+本	school	emi	これは私の本です。	This is my book.
+本	library	riku	その本は誰のですか。	Whose book is that?
+日本	shop	aya	日本の本ですか。	Is it a Japanese book?
+日本	school	nao	ここは日本の学校です。	This is a Japanese school.
+日本語	library	ken	これは日本語の本です。	This is a book in Japanese.
+日本語	school	yuki	日本語の先生はどこですか。	Where is the Japanese teacher?
+英語	shop	mika	それは英語の本ですか。	Is that an English book?
+英語	school	jun	私は英語の先生です。	I'm an English teacher.
+そう	cafe	riku	はい、そうです。	Yes, that's right.
+そう	park	aya	そうですか。	I see.
+ある	street	taku	駅はどこにありますか。	Where is the station?
+ある	library	emi	ここに本があります。	There's a book here.
+いる	school	mari	ユキはどこにいますか。	Where is Yuki?
+いる	home	ken	先生は学校にいます。	The teacher is at school.
+行く	street	nao	駅に行きます。	I'm going to the station.
+行く	home	yuki	どこに行きますか。	Where are you going?
+来る	cafe	mika	ケンは来ますか。	Is Ken coming?
+来る	school	riku	先生が来ました。	The teacher is here.
+帰る	street	aya	私は家に帰ります。	I'm going home.
+帰る	school	jun	ミカは帰りました。	Mika has gone home.
+今	station	ken	今どこですか。	Where are you now?
+今	platform	emi	今、駅にいます。	I'm at the station now.
+今日	home	riku	今日は学校に行きません。	I'm not going to school today.
+今日	cafe	mari	今日、ケンが来ます。	Ken is coming today.
+明日	home	aya	明日、学校に行きますか。	Are you going to school tomorrow?
+明日	cafe	nao	明日は家にいます。	I'll be at home tomorrow.
+昨日	street	yuki	昨日、駅に行きました。	I went to the station yesterday.
+昨日	school	ken	昨日は学校に行きませんでした。	I didn't go to school yesterday.
+電車	platform	mika	電車が来ました。	The train is here.
+電車	station	riku	これは何の電車ですか。	What train is this?
+乗る	platform	aya	電車に乗ります。	I'll take the train.
+乗る	street	emi	ケンは電車に乗りましたか。	Did Ken get on the train?
+一緒	street	jun	一緒に行きますか。	Are you coming along?
+一緒	school	mari	一緒に帰りますか。	Shall we go home together?
+カフェ	street	yuki	カフェに行きます。	I'm going to a café.
+カフェ	cafe	taku	このカフェは私の店です。	This café is my shop.
+コーヒー	cafe	ken	これは私のコーヒーです。	This is my coffee.
+コーヒー	restaurant	mika	コーヒーはありますか。	Do you have coffee?
+飲む	cafe	riku	コーヒーを飲みます。	I'll have a coffee.
+飲む	home	aya	何を飲みますか。	What will you drink?
+水	park	nao	水を飲みます。	I'll drink some water.
+水	restaurant	emi	水はありますか。	Is there any water?
+好き	cafe	mari	私はコーヒーが好きです。	I like coffee.
+好き	school	jun	何が好きですか。	What do you like?
+食べる	restaurant	yuki	何を食べますか。	What will you eat?
+食べる	home	ken	今日は家で食べます。	I'm eating at home today.
+パン	cafe	mika	パンを食べます。	I'll have some bread.
+パン	shop	riku	パンが好きですか。	Do you like bread?
+お茶	home	aya	お茶を飲みますか。	Would you like some tea?
+お茶	cafe	nao	お茶が好きです。	I like tea.
+ください	cafe	emi	コーヒーをください。	A coffee, please.
+ください	restaurant	taku	水をください。	Water, please.
+いくら	shop	mari	これはいくらですか。	How much is this?
+いくら	cafe	jun	コーヒーはいくらですか。	How much is the coffee?
+円	shop	yuki	何円ですか。	How many yen is it?
+円	street	ken	これは日本の円ですか。	Is this Japanese yen?
+百	shop	mika	百円です。	It's a hundred yen.
+百	cafe	riku	これは百円ですか。	Is this a hundred yen?
+二	cafe	aya	二百円です。	It's two hundred yen.
+二	shop	nao	パンは二百円です。	The bread is two hundred yen.
+三	shop	emi	三百円です。	It's three hundred yen.
+三	cafe	taku	コーヒーは三百円です。	The coffee is three hundred yen.
+高い	cafe	mari	このコーヒーは高いです。	This coffee is expensive.
+高い	shop	jun	あの本は高いですか。	Is that book expensive?
+安い	shop	yuki	このパンは安いです。	This bread is cheap.
+安い	street	ken	安いカフェはどこですか。	Where's a cheap café?
+おいしい	cafe	mika	このパンはおいしいです。	This bread is good.
+おいしい	home	riku	お茶はおいしいですか。	Is the tea good?
+ありがとう	shop	aya	ありがとうございます。	Thank you very much.
+ありがとう	cafe	nao	コーヒー、ありがとう。	Thanks for the coffee.
+すみません	street	emi	すみません、駅はどこですか。	Excuse me, where is the station?
+すみません	restaurant	taku	すみません、水をください。	Excuse me, some water, please.
+大きい	station	mari	大きい駅ですね。	What a big station.
+大きい	library	jun	この本は大きいです。	This book is big.
+小さい	street	yuki	小さい店です。	It's a small shop.
+小さい	home	ken	私の家は小さいです。	My house is small.
+新しい	library	mika	これは新しい本です。	This is a new book.
+新しい	cafe	riku	新しいカフェに行きました。	I went to a new café.
+古い	school	aya	この学校は古いです。	This school is old.
+古い	library	nao	古い本が好きです。	I like old books.
+いい	shop	emi	いい店ですね。	Nice shop, isn't it?
+いい	school	taku	いい名前ですね。	That's a nice name.
+町	street	mari	小さい町です。	It's a small town.
+町	station	jun	この町に駅はありますか。	Is there a station in this town?
+道	street	yuki	この道は駅に行きますか。	Does this road go to the station?
+道	park	ken	新しい道です。	It's a new road.
+車	street	mika	あれは私の車です。	That's my car.
+車	school	riku	車で来ましたか。	Did you come by car?
+見る	home	aya	何を見ますか。	What will you watch?
+見る	street	nao	あの車を見ましたか。	Did you see that car?
+待つ	station	emi	駅で待ちます。	I'll wait at the station.
+待つ	cafe	taku	ここで待ちますか。	Will you wait here?
+会う	station	mari	駅で友達に会います。	I'm meeting a friend at the station.
+会う	school	jun	昨日、先生に会いました。	I met the teacher yesterday.
+公園	park	yuki	公園に行きます。	I'm going to the park.
+公園	street	ken	公園はどこにありますか。	Where is the park?
+犬	park	mika	公園に犬がいます。	There's a dog in the park.
+犬	home	riku	これは私の犬です。	This is my dog.
+猫	home	aya	家に猫がいます。	There's a cat at home.
+猫	street	nao	あの猫は小さいですね。	That cat is small, isn't it?
+花	park	emi	公園に花があります。	There are flowers in the park.
+花	shop	taku	花が好きです。	I like flowers.
+木	park	mari	大きい木ですね。	What a big tree.
+木	school	jun	学校に古い木があります。	There's an old tree at the school.
+前	station	yuki	駅の前で待ちます。	I'll wait in front of the station.
+前	school	ken	学校の前に店があります。	There's a shop in front of the school.
+中	shop	mika	店の中にいます。	I'm inside the shop.
+中	home	riku	家の中に猫がいます。	The cat is inside the house.
+上	home	aya	本の上に猫がいます。	The cat is on the book.
+上	park	nao	木の上に何がありますか。	What's up in the tree?
+下	park	emi	木の下で待ちます。	I'll wait under the tree.
+下	street	taku	犬は車の下にいます。	The dog is under the car.
+外	cafe	mari	外で待ちます。	I'll wait outside.
+外	home	jun	猫は外にいますか。	Is the cat outside?
+朝	home	yuki	朝、コーヒーを飲みます。	I drink coffee in the morning.
+朝	street	ken	明日の朝、駅に行きます。	I'm going to the station tomorrow morning.
+夜	park	mika	夜、公園に行きました。	I went to the park at night.
+夜	home	riku	今日の夜は家にいます。	I'll be at home tonight.
+毎日	station	aya	毎日、駅に行きます。	I go to the station every day.
+毎日	cafe	nao	毎日、コーヒーを飲みます。	I drink coffee every day.
+時	street	emi	何時ですか。	What time is it?
+時	school	taku	二時に来ます。	I'll come at two.
+一	office	mari	一時です。	It's one o'clock.
+一	cafe	jun	一時に会いますか。	Are we meeting at one?
+四	school	yuki	四時です。	It's four o'clock.
+四	shop	ken	四百円です。	It's four hundred yen.
+五	office	mika	五時に帰ります。	I'll go home at five.
+五	shop	riku	五百円です。	It's five hundred yen.
+六	cafe	aya	六百円です。	It's six hundred yen.
+六	station	nao	六時に会います。	We're meeting at six.
+七	street	emi	七時に家に帰ります。	I'll go home at seven.
+七	restaurant	taku	七百円です。	It's seven hundred yen.
+八	home	mari	八時に学校に行きます。	I go to school at eight.
+八	shop	jun	八百円です。	It's eight hundred yen.
+九	office	yuki	九時です。	It's nine o'clock.
+九	shop	ken	九百円ですか。	Nine hundred yen?
+十	cafe	mika	十時に会います。	We're meeting at ten.
+十	shop	riku	十円ですか。	Ten yen?
+起きる	home	aya	毎日、六時に起きます。	I get up at six every day.
+起きる	school	nao	今日は七時に起きました。	Today I got up at seven.
+寝る	home	emi	毎日、十時に寝ます。	I go to bed at ten every day.
+寝る	hospital	taku	昨日は何時に寝ましたか。	What time did you go to bed last night?
+時間	office	mari	今、時間がありますか。	Do you have time now?
+時間	station	jun	時間がありません。	I don't have time.
+いつ	cafe	yuki	いつ日本に来ましたか。	When did you come to Japan?
+いつ	school	ken	先生はいつ来ますか。	When is the teacher coming?
+会社	office	mika	私の会社はここです。	My company is here.
+会社	home	riku	明日は会社に行きません。	I'm not going to the office tomorrow.
+仕事	station	aya	今日は仕事です。	I'm working today.
+仕事	cafe	nao	仕事は何ですか。	What do you do for work?
+働く	office	emi	会社で働きます。	I work at a company.
+働く	cafe	taku	毎日、カフェで働きます。	I work at a café every day.
+勉強	school	mari	勉強の時間です。	It's study time.
+勉強	library	jun	毎日、勉強の時間があります。	I have time to study every day.
+する	home	yuki	家で日本語の勉強をします。	I study Japanese at home.
+する	cafe	ken	今日は何をしますか。	What are you doing today?
+読む	library	mika	毎日、本を読みます。	I read every day.
+読む	cafe	riku	何を読みましたか。	What did you read?
+書く	office	aya	名前を書きます。	I'll write my name.
+書く	school	nao	ここに名前を書きますか。	Do I write my name here?
+言葉	school	taku	日本語の言葉です。	It's a Japanese word.
+言葉	library	mari	新しい言葉を書きます。	I'll write down the new word.
+分かる	school	jun	分かりますか。	Do you understand?
+分かる	station	yuki	日本語が分かりません。	I don't understand Japanese.
+知る	street	ken	私は知りません。	I don't know.
+知る	cafe	mika	その人の名前を知りませんか。	Don't you know that person's name?
+話す	cafe	riku	日本語を話しますか。	Do you speak Japanese?
+話す	school	aya	先生と話しました。	I talked with the teacher.
+聞く	school	nao	先生に聞きます。	I'll ask the teacher.
+聞く	home	emi	毎日、日本語を聞きます。	I listen to Japanese every day.
+意味	library	taku	この言葉の意味は何ですか。	What does this word mean?
+意味	school	mari	意味が分かりません。	I don't understand what it means.
+言う	school	jun	日本語で何と言いますか。	How do you say it in Japanese?
+言う	library	yuki	先生は何と言いましたか。	What did the teacher say?
+覚える	library	ken	新しい言葉を覚えます。	I'll learn the new words.
+覚える	cafe	mika	私の名前を覚えましたか。	Do you remember my name?
+忘れる	street	riku	名前を忘れました。	I've forgotten the name.
+忘れる	school	aya	本を忘れました。	I forgot my book.
+部屋	home	nao	私の部屋は小さいです。	My room is small.
+部屋	school	emi	先生の部屋はどこですか。	Where is the teacher's room?
+家族	station	taku	家族と会います。	I'm meeting my family.
+家族	cafe	mari	家族は日本にいます。	My family is in Japan.
+母	home	jun	母は先生です。	My mother is a teacher.
+母	station	yuki	母と駅で会います。	I'm meeting my mother at the station.
+父	office	ken	父は会社で働きます。	My father works for a company.
+父	street	mika	父の車は古いです。	My father's car is old.
+子供	park	riku	公園に子供がいます。	There are children in the park.
+子供	street	aya	子供と一緒に行きます。	I'm going with my child.
+電話	home	nao	母に電話します。	I'll call my mother.
+電話	station	emi	電話はどこにありますか。	Where is the phone?
+写真	home	taku	これは家族の写真です。	This is a photo of my family.
+写真	office	mari	駅の写真ですか。	Is it a photo of the station?
+テレビ	home	jun	夜、テレビを見ます。	I watch TV in the evening.
+テレビ	cafe	yuki	テレビで何を見ましたか。	What did you watch on TV?
+映画	cafe	ken	昨日、映画を見ました。	I saw a film yesterday.
+映画	school	mika	何の映画が好きですか。	What kind of films do you like?
+音楽	home	riku	音楽を聞きます。	I listen to music.
+音楽	cafe	aya	日本の音楽が好きです。	I like Japanese music.
+とても	cafe	nao	このコーヒーはとてもおいしいです。	This coffee is really good.
+とても	library	emi	この本はとても古いです。	This book is very old.
+少し	school	taku	日本語が少し分かります。	I understand a little Japanese.
+少し	restaurant	mari	水を少しください。	A little water, please.
+楽しい	school	jun	日本語の勉強は楽しいです。	Studying Japanese is fun.
+楽しい	park	yuki	公園は楽しいですね。	The park is fun, isn't it?
+面白い	library	ken	この本は面白いです。	This book is interesting.
+面白い	home	mika	面白い映画ですね。	It's a fun film, isn't it?
+元気	hospital	riku	元気ですか。	How are you?
+元気	cafe	aya	母は元気です。	My mother is well.
+大丈夫	street	nao	大丈夫ですか。	Are you all right?
+大丈夫	hospital	emi	はい、大丈夫です。	Yes, I'm fine.
+雨	station	taku	今日は雨です。	It's raining today.
+雨	home	mari	明日も雨ですか。	Will it rain tomorrow too?
+天気	park	jun	今日はいい天気ですね。	Lovely weather today, isn't it?
+天気	station	yuki	明日の天気は雨です。	Tomorrow's weather is rain.
+暑い	street	ken	今日は暑いですね。	It's hot today, isn't it?
+暑い	home	mika	部屋の中は暑いです。	It's hot in the room.
+寒い	home	riku	外は寒いです。	It's cold outside.
+寒い	station	aya	朝は寒いですね。	It's cold in the mornings, isn't it?
+歩く	street	nao	駅まで歩きます。	I'll walk to the station.
+歩く	park	emi	毎日、公園を歩きます。	I walk in the park every day.
+近い	street	taku	駅は近いですか。	Is the station close?
+近い	school	mari	私の家は学校に近いです。	My house is close to the school.
+遠い	home	jun	学校は遠いです。	The school is far.
+遠い	station	yuki	遠い町から来ました。	I came from a faraway town.
+バス	street	ken	バスで行きます。	I'll go by bus.
+バス	school	mika	バスが来ました。	The bus is here.
+次	platform	riku	次の電車は何時ですか。	What time is the next train?
+次	shop	aya	次は私です。	I'm next.
+降りる	platform	nao	次の駅で降ります。	I'm getting off at the next station.
+降りる	street	emi	ここで降りますか。	Are you getting off here?
+右	street	taku	駅は右です。	The station is on the right.
+右	station	mari	右の店です。	It's the shop on the right.
+左	street	jun	公園は左にあります。	The park is on the left.
+左	school	yuki	左の人は誰ですか。	Who is the person on the left?
+病院	street	ken	病院はどこですか。	Where is the hospital?
+病院	home	mika	昨日、病院に行きました。	I went to the hospital yesterday.
+図書館	library	riku	図書館で本を読みます。	I read at the library.
+図書館	station	aya	図書館は駅の前にあります。	The library is in front of the station.
+レストラン	restaurant	nao	このレストランはおいしいです。	The food at this restaurant is good.
+レストラン	station	emi	駅の前にレストランがあります。	There's a restaurant in front of the station.
+銀行	street	taku	銀行は何時までですか。	Until what time is the bank open?
+銀行	office	mari	銀行に行きます。	I'm going to the bank.
+ホテル	station	jun	ホテルはどこですか。	Where is the hotel?
+ホテル	street	yuki	大きいホテルですね。	What a big hotel.
+入る	street	ken	店に入ります。	I'll go into the shop.
+入る	home	mika	部屋に入りますか。	Are you coming into the room?
+出る	home	riku	七時に家を出ます。	I leave home at seven.
+出る	station	aya	駅を出ました。	I've left the station.
+切符	station	nao	切符はどこですか。	Where are the tickets?
+切符	platform	emi	切符を忘れました。	I forgot my ticket.
+買う	shop	taku	店でパンを買います。	I'll buy bread at the shop.
+買う	home	mari	何を買いましたか。	What did you buy?
+お金	shop	jun	お金がありません。	I don't have any money.
+お金	office	yuki	お金は銀行にあります。	The money is in the bank.
+千	shop	ken	千円です。	It's a thousand yen.
+千	home	mika	三千円でした。	It was three thousand yen.
+万	shop	riku	一万円です。	It's ten thousand yen.
+万	street	aya	この車は百万円です。	This car is a million yen.
+多い	station	nao	駅は人が多いです。	The station is crowded.
+多い	park	emi	この町は木が多いですね。	This town has a lot of trees.
+たくさん	park	taku	公園に人がたくさんいます。	There are lots of people in the park.
+たくさん	library	mari	本をたくさん読みます。	I read a lot of books.
+ちょっと	shop	jun	ちょっと高いです。	It's a bit expensive.
+ちょっと	cafe	yuki	日本語がちょっと分かります。	I understand a bit of Japanese.
+もう	office	ken	もう帰りますか。	Are you going home already?
+もう	platform	mika	電車はもう来ました。	The train has already come.
+まだ	station	riku	まだ時間があります。	There's still time.
+まだ	school	aya	ケンはまだ学校にいます。	Ken is still at school.
+また	street	nao	また明日。	See you tomorrow.
+また	shop	emi	また来ます。	I'll come again.
+いつも	station	taku	いつもここで待ちます。	I always wait here.
+いつも	cafe	mari	朝はいつもコーヒーです。	In the morning it's always coffee.
+よく	park	jun	よく公園に行きます。	I often go to the park.
+よく	cafe	yuki	このカフェによく来ますか。	Do you come to this café often?
+すぐ	home	ken	すぐ行きます。	I'll be right there.
+すぐ	street	mika	駅はすぐそこです。	The station is just over there.
+悪い	station	riku	今日は天気が悪いです。	The weather is bad today.
+悪い	cafe	aya	私が悪いです。	It's my fault.
+嫌い	home	nao	私は雨が嫌いです。	I don't like rain.
+嫌い	school	emi	何が嫌いですか。	What don't you like?
+大好き	home	taku	私は猫が大好きです。	I love cats.
+大好き	cafe	mari	日本の音楽が大好きです。	I love Japanese music.
+上手	cafe	jun	日本語が上手ですね。	Your Japanese is good.
+上手	school	yuki	ケンは英語が上手です。	Ken is good at English.
+料理	home	ken	父は料理が上手です。	My father is a good cook.
+料理	restaurant	mika	日本の料理が好きですか。	Do you like Japanese food?
+作る	home	riku	毎日、料理を作ります。	I cook every day.
+作る	school	aya	何を作りますか。	What will you make?
+ご飯	home	nao	ご飯を食べましたか。	Have you eaten?
+ご飯	office	emi	一緒にご飯を食べますか。	Shall we eat together?
+肉	restaurant	taku	肉が好きです。	I like meat.
+肉	shop	mari	今日は肉を買います。	I'll buy meat today.
+魚	restaurant	jun	魚を食べますか。	Do you eat fish?
+魚	shop	yuki	この店の魚は安いです。	The fish at this shop is cheap.
+野菜	home	ken	毎日、野菜を食べます。	I eat vegetables every day.
+野菜	restaurant	mika	この野菜はおいしいですね。	These vegetables are tasty.
+使う	office	riku	この電話を使いますか。	Will you use this phone?
+使う	street	aya	毎日、車を使います。	I use the car every day.
+持つ	station	nao	私が持ちます。	I'll carry it.
+持つ	library	emi	その本は私が持ちます。	I'll carry that book.
+手	home	taku	手が小さいですね。	Your hands are small.
+手	park	mari	手に何がありますか。	What's in your hand?
+目	street	jun	目が大きい猫ですね。	What a big-eyed cat.
+目	hospital	yuki	目がいいですね。	You have good eyes.
+顔	station	ken	その人の顔を覚えました。	I remembered that person's face.
+顔	street	mika	あの人の顔を見ましたか。	Did you see that person's face?
+頭	school	riku	頭がいいですね。	You're clever.
+頭	home	aya	猫が頭の上にいます。	The cat is on my head.
+足	park	nao	犬の足は小さいです。	The dog's paws are small.
+足	shop	emi	足が大きいですね。	You have big feet.
+声	cafe	taku	いい声ですね。	What a nice voice.
+声	home	mari	母の声が好きです。	I like my mother's voice.
+音	home	jun	何の音ですか。	What's that sound?
+音	platform	yuki	電車の音が大きいです。	The train is loud.
+色	shop	ken	何色ですか。	What colour is it?
+色	park	mika	いい色ですね。	What a nice colour.
+赤い	street	riku	赤い車ですね。	That's a red car.
+赤い	park	aya	赤い花が好きです。	I like red flowers.
+白い	street	nao	白い猫がいます。	There's a white cat.
+白い	library	emi	この白い本は誰のですか。	Whose is this white book?
+黒い	park	taku	黒い犬ですね。	That's a black dog.
+黒い	street	mari	私の車は黒いです。	My car is black.
+青い	street	jun	青い車は私のです。	The blue car is mine.
+青い	shop	yuki	青い色が好きです。	I like the colour blue.
+山	park	ken	大きい山ですね。	What a big mountain.
+山	station	mika	明日、山に行きます。	I'm going to the mountains tomorrow.
+海	cafe	riku	海に行きましたか。	Did you go to the sea?
+海	station	aya	海が好きです。	I like the sea.
+空	park	nao	今日は空が青いですね。	The sky is blue today.
+空	street	emi	空を見ます。	I look up at the sky.
+鳥	park	taku	木の上に鳥がいます。	There's a bird up in the tree.
+鳥	station	mari	空に鳥がたくさんいます。	There are lots of birds in the sky.
+遊ぶ	park	jun	公園で遊びます。	I'll play in the park.
+遊ぶ	home	yuki	子供と遊びました。	I played with the children.
+走る	park	ken	毎日、公園を走ります。	I run in the park every day.
+走る	station	mika	駅まで走りました。	I ran to the station.
+休む	hospital	riku	今日は会社を休みます。	I'm taking the day off work today.
+休む	park	aya	ちょっと休みますか。	Shall we rest a bit?
+呼ぶ	school	nao	先生を呼びます。	I'll call the teacher.
+呼ぶ	home	emi	母が私を呼びました。	My mother called me.
+教える	school	taku	先生は英語を教えます。	The teacher teaches English.
+教える	cafe	mari	ユキは日本語を教えます。	Yuki teaches Japanese.
+思う	cafe	jun	私もそう思います。	I think so too.
+思う	school	yuki	はい、そう思います。	Yes, I think so.
+思い出す	street	ken	名前を思い出しました。	I've remembered the name.
+思い出す	restaurant	mika	母の料理を思い出します。	It reminds me of my mother's cooking.
+どう	restaurant	riku	日本の料理はどうですか。	How do you like Japanese food?
+どう	school	aya	どう思いますか。	What do you think?
+本当	cafe	nao	本当ですか。	Really?
+本当	restaurant	emi	本当においしいです。	It's really delicious.
+話	cafe	taku	面白い話ですね。	What an interesting story.
+話	school	mari	先生の話を聞きました。	I listened to the teacher's talk.
+物	office	jun	これは誰の物ですか。	Whose is this?
+物	cafe	yuki	好きな物は何ですか。	What things do you like?
+大学	school	ken	大学で日本語を勉強します。	I study Japanese at university.
+大学	station	mika	大学はどこですか。	Where is the university?
+国	cafe	riku	どこの国の人ですか。	Which country are you from?
+国	school	aya	私の国は遠いです。	My country is far away.
+男	street	nao	あの男の人は誰ですか。	Who is that man?
+男	school	emi	男の先生です。	It's a male teacher.
+女	office	taku	女の人が来ました。	A woman came.
+女	school	mari	あの女の人は先生です。	That woman is a teacher.
+忙しい	office	jun	今日は忙しいです。	I'm busy today.
+忙しい	home	yuki	母はいつも忙しいです。	My mother is always busy.
+静か	library	ken	図書館は静かです。	The library is quiet.
+静か	street	mika	静かな町ですね。	What a quiet town.
+きれい	park	riku	きれいな花ですね。	What pretty flowers.
+きれい	home	aya	部屋はきれいですか。	Is the room clean?
+有名	shop	nao	この店は有名です。	This shop is famous.
+有名	station	emi	有名な人に会いました。	I met a famous person.
+大切	home	taku	家族は大切です。	Family is important.
+大切	library	mari	これは大切な本です。	This is an important book.
+簡単	school	jun	この言葉は簡単です。	This word is easy.
+簡単	home	yuki	簡単な料理を作ります。	I'll make a simple dish.
+難しい	cafe	ken	日本語は難しいですか。	Is Japanese difficult?
+難しい	library	mika	この本は難しいです。	This book is difficult.
+便利	office	riku	この電話は便利です。	This phone is handy.
+便利	street	aya	この町はとても便利です。	This town is very convenient.
+嬉しい	cafe	nao	とても嬉しいです。	I'm very happy.
+嬉しい	school	emi	嬉しい話ですね。	That's happy news.
+長い	street	taku	長い道ですね。	What a long road.
+長い	school	mari	先生の話は長いです。	The teacher's talks are long.
+早い	station	jun	朝が早いですね。	You're up early.
+早い	platform	yuki	今日は早い電車に乗ります。	Today I'm taking an early train.
+遅い	platform	ken	電車が遅いです。	The train is late.
+遅い	office	mika	今日は遅いですね。	You're late today.
+少ない	cafe	riku	今日は人が少ないです。	There aren't many people today.
+少ない	street	aya	この町は店が少ないです。	This town has few shops.
+全部	shop	nao	全部でいくらですか。	How much is it altogether?
+全部	library	emi	本を全部読みました。	I read the whole book.
+同じ	library	taku	同じ本ですね。	It's the same book.
+同じ	restaurant	mari	私も同じ物をください。	The same for me, please.
+窓	home	jun	大きい窓ですね。	What a big window.
+窓	school	yuki	窓の外に木があります。	There's a tree outside the window.
+ドア	street	ken	あの赤いドアの店です。	It's the shop with the red door.
+ドア	home	mika	新しいドアですね。	That's a new door.
+開ける	home	riku	窓を開けますか。	Shall I open the window?
+開ける	office	aya	ドアを開けました。	I opened the door.
+閉める	home	nao	ドアを閉めます。	I'll close the door.
+閉める	school	emi	窓を閉めましたか。	Did you close the window?
+椅子	home	taku	椅子の上に猫がいます。	There's a cat on the chair.
+椅子	office	mari	この椅子は新しいです。	This chair is new.
+時計	home	jun	時計はどこですか。	Where's the clock?
+時計	station	yuki	駅の時計は大きいです。	The station clock is big.
+かばん	school	ken	これは私のかばんです。	This is my bag.
+かばん	cafe	mika	かばんを忘れました。	I forgot my bag.
+傘	station	riku	傘がありますか。	Do you have an umbrella?
+傘	cafe	aya	傘を忘れました。	I forgot my umbrella.
+トイレ	restaurant	nao	トイレはどこですか。	Where's the restroom?
+トイレ	station	emi	トイレは右にあります。	The restroom is on the right.
+後ろ	street	taku	後ろに誰がいますか。	Who's behind you?
+後ろ	school	mari	学校の後ろに公園があります。	There's a park behind the school.
+隣	cafe	jun	隣の人は誰ですか。	Who's the person next to you?
+隣	station	yuki	駅の隣にホテルがあります。	There's a hotel next to the station.
+自転車	street	ken	自転車で学校に行きます。	I go to school by bike.
+自転車	park	mika	新しい自転車ですね。	That's a new bike.
+地図	station	riku	地図はありますか。	Do you have a map?
+地図	street	aya	この地図は古いです。	This map is old.
+どうぞ	home	nao	どうぞ、お茶です。	Here, have some tea.
+どうぞ	shop	emi	はい、どうぞ。	Here you are.
+お願い	cafe	taku	コーヒーをお願いします。	A coffee, please.
+お願い	office	mari	お願いがあります。	I have a favour to ask.
+こんにちは	school	jun	こんにちは、先生。	Hello, teacher.
+こんにちは	street	yuki	ケン、こんにちは。	Hi, Ken.
+おはよう	office	ken	おはようございます。	Good morning.
+おはよう	school	mika	先生、おはようございます。	Good morning, teacher.
+こんばんは	restaurant	riku	こんばんは。	Good evening.	frame
+こんばんは	street	aya	こんばんは、いい夜ですね。	Good evening. Lovely night, isn't it?
+さようなら	school	nao	さようなら、また明日。	Goodbye, see you tomorrow.
+さようなら	station	emi	先生、さようなら。	Goodbye, teacher.
+夏	park	taku	夏は暑いです。	Summer is hot.
+夏	station	mari	夏に海に行きます。	I'm going to the sea in the summer.
+冬	street	jun	冬は寒いですね。	Winter is cold, isn't it?
+冬	home	yuki	冬が好きです。	I like winter.
+春	park	ken	春は花がきれいです。	The flowers are pretty in spring.
+春	school	mika	春に日本に来ました。	I came to Japan in the spring.
+秋	street	riku	秋の山はきれいです。	The mountains are beautiful in autumn.
+秋	school	aya	秋に大学に入ります。	I start university in the autumn.
+週末	cafe	nao	週末は何をしますか。	What are you doing at the weekend?
+週末	station	emi	週末、山に行きました。	I went to the mountains at the weekend.
+服	shop	taku	新しい服を買いました。	I bought some new clothes.
+服	street	mari	その服はいいですね。	Those clothes are nice.
+着る	home	jun	今日は何を着ますか。	What are you wearing today?
+着る	office	yuki	白い服を着ます。	I'll wear white.
+手紙	home	ken	母に手紙を書きます。	I'll write a letter to my mother.
+手紙	school	mika	友達から手紙が来ました。	A letter came from a friend.
+送る	office	riku	写真を送ります。	I'll send the photo.
+送る	street	aya	母に手紙を送りました。	I sent a letter to my mother.
+歌	cafe	nao	いい歌ですね。	What a nice song.
+歌	school	emi	日本の歌が好きです。	I like Japanese songs.
+歌う	park	taku	一緒に歌いますか。	Shall we sing together?
+歌う	home	mari	母はよく歌います。	My mother often sings.

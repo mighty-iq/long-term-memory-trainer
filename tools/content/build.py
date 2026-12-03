@@ -1,0 +1,123 @@
+#!/usr/bin/env python3
+"""Machi content pipeline (build time only). Writes src/content/*.js and src/audio/pack-XX.js.
+
+Usage (from the repository root, with the content venv — see docs/dev/CONTENT.md):
+  tmp/venv-content/bin/python tools/content/build.py            # build and write
+  tmp/venv-content/bin/python tools/content/build.py --check    # rebuild in memory, fail if files differ
+  tmp/venv-content/bin/python tools/content/build.py --no-audio # data only (fast; for editing sentences)
+Output is deterministic: sorted keys, fixed seeds, teaching order; audio clips are cached by input hash."""
+import argparse
+import datetime
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from common import CACHE, DATA, OUT_AUDIO, OUT_CONTENT, ROOT, BuildError, read_tsv, rel  # noqa: E402
+
+STAMP = os.path.join(DATA, "stamp.json")
+
+
+def load_world():
+    places = [{"id": c[0], "jp": c[1], "kana": c[2], "en": c[3]} for _, c in read_tsv(os.path.join(DATA, "places.tsv"), 4)]
+    people = [{"id": c[0], "jp": c[1], "en": c[2], "hue": int(c[3])} for _, c in read_tsv(os.path.join(DATA, "people.tsv"), 4)]
+    return places, people
+
+
+def build_all(args, stamp):
+    import wordfreq
+    import accent
+    import analyse
+    import freq
+    import kana as kana_mod
+    import kanji as kanji_mod
+    import kvg as kvg_mod
+    import pseudo as pseudo_mod
+    import sents as sents_mod
+    import tts as tts_mod
+    import words as words_mod
+    from jmdict import JMdict
+
+    report = {"log": [], "flags": {}}
+    jd = JMdict()
+    ranks = freq.Ranks(freq.load())
+    wf = wordfreq.get_frequency_dict("ja", wordlist="large")
+    an = analyse.Analysers()
+    tts = tts_mod.TTS()
+    K = kvg_mod.KanjiVG()
+    acc = accent.Accents(an.fugashi, tts)
+
+    words = words_mod.build(jd, ranks, wf, acc, report["log"])
+    report["accent"] = dict(acc.stats)
+    jm_entries = {w["id"]: jd.entry(w["_jm"]) for w in words}
+    places, people = load_world()
+    sb = sents_mod.Sentences(words, jm_entries, people, places, an, tts)
+    sents, errors = sb.build(report["flags"])
+    report["log"] += sb.log
+    if errors:
+        raise BuildError("sentence errors (%d):\n  " % len(errors) + "\n  ".join(errors))
+    kana_items = kana_mod.build(K)
+    kanji_items = kanji_mod.build(jd, K, words)
+    pseudo = pseudo_mod.build(jd, wf, words, kana_items)
+    return {"jd": jd, "tts": tts, "words": words, "sents": sents, "kana": kana_items, "kanji": kanji_items,
+            "places": places, "people": people, "pseudo": pseudo, "report": report, "acc": acc}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--check", action="store_true")
+    ap.add_argument("--no-audio", action="store_true")
+    args = ap.parse_args()
+    import emit
+    stamp = json.load(open(STAMP, encoding="utf-8")) if os.path.exists(STAMP) else {"version": "0.1.0", "built": None}
+    try:
+        data = build_all(args, stamp)
+        audio = None
+        if not args.no_audio:
+            import audio as audio_mod
+            audio = audio_mod.build(data, check=args.check)
+        files = emit.files(data, audio, stamp)
+    except BuildError as e:
+        print("BUILD FAILED:", e)
+        sys.exit(1)
+    if args.no_audio:
+        files = {k: v for k, v in files.items() if not k.startswith(("src/audio/", "src/content/audio-index"))}
+    changed = [p for p, text in files.items() if not os.path.exists(os.path.join(ROOT, p)) or
+               open(os.path.join(ROOT, p), encoding="utf-8").read() != text]
+    if args.check:
+        stale_audio = []
+        if not args.no_audio:
+            present = {os.path.join("src/audio", f) for f in os.listdir(OUT_AUDIO) if f.startswith("pack-")}
+            stale_audio = sorted(present - set(files))
+        if changed or stale_audio:
+            print("content check FAILED; stale:", ", ".join(changed + stale_audio))
+            sys.exit(1)
+        print("content check OK (%d files)" % len(files))
+        return
+    if changed and stamp.get("built") != today():
+        # the content changed: stamp today's UTC date and render again so meta.built matches
+        stamp["built"] = today()
+        with open(STAMP, "w", encoding="utf-8") as fh:
+            fh.write(json.dumps(stamp, ensure_ascii=False, indent=1, sort_keys=True) + "\n")
+        files = emit.files(data, audio, stamp)
+        if args.no_audio:
+            files = {k: v for k, v in files.items() if not k.startswith(("src/audio/", "src/content/audio-index"))}
+    if not args.no_audio:
+        for f in os.listdir(OUT_AUDIO):
+            if f.startswith("pack-") and os.path.join("src/audio", f) not in files:
+                os.remove(os.path.join(OUT_AUDIO, f))
+    for p, text in files.items():
+        full = os.path.join(ROOT, p)
+        os.makedirs(os.path.dirname(full), exist_ok=True)
+        with open(full, "w", encoding="utf-8") as fh:
+            fh.write(text)
+    emit.write_report(data, audio, files)
+    print("wrote %d files; report in %s" % (len(files), rel(os.path.join(CACHE, "report.md"))))
+
+
+def today():
+    return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
+
+
+if __name__ == "__main__":
+    main()
