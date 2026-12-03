@@ -15,7 +15,7 @@
 名前	school	ken	名前は何ですか。	What's your name?
 名前	cafe	mika	私の名前はミカです。	My name is Mika.
 人	library	emi	それは人の名前ですか。	Is that a person's name?
-人	park	taku	それは人ですか。	Is that a person?
+人	park	taku	それは人ですか。	Is that a person?	unsure
 はい	home	ken	はい、私です。	Yes, it's me.
 はい	shop	mika	はい、これです。	Yes, this one.
 いいえ	school	riku	いいえ、私じゃないです。	No, it isn't me.
@@ -105,7 +105,7 @@
 いくら	shop	mari	これはいくらですか。	How much is this?
 いくら	cafe	jun	コーヒーはいくらですか。	How much is the coffee?
 円	shop	yuki	何円ですか。	How many yen is it?
-円	street	ken	これは日本の円ですか。	Is this Japanese yen?
+円	street	ken	これは日本の円ですか。	Is this Japanese yen?	unsure
 百	shop	mika	百円です。	It's a hundred yen.
 百	cafe	riku	これは百円ですか。	Is this a hundred yen?
 二	cafe	aya	二百円です。	It's two hundred yen.
@@ -200,7 +200,7 @@
 会社	home	riku	明日は会社に行きません。	I'm not going to the office tomorrow.
 仕事	station	aya	今日は仕事です。	I'm working today.
 仕事	cafe	nao	仕事は何ですか。	What do you do for work?
-働く	office	emi	会社で働きます。	I work at a company.
+働く	office	emi	会社で働きます。	I work at a company.	unsure
 働く	cafe	taku	毎日、カフェで働きます。	I work at a café every day.
 勉強	school	mari	勉強の時間です。	It's study time.
 勉強	library	jun	毎日、勉強の時間があります。	I have time to study every day.
@@ -225,7 +225,7 @@
 言う	school	jun	日本語で何と言いますか。	How do you say it in Japanese?
 言う	library	yuki	先生は何と言いましたか。	What did the teacher say?
 覚える	library	ken	新しい言葉を覚えます。	I'll learn the new words.
-覚える	cafe	mika	私の名前を覚えましたか。	Do you remember my name?
+覚える	cafe	mika	私の名前を覚えましたか。	Have you learned my name?
 忘れる	street	riku	名前を忘れました。	I've forgotten the name.
 忘れる	school	aya	本を忘れました。	I forgot my book.
 部屋	home	nao	私の部屋は小さいです。	My room is small.
@@ -234,7 +234,7 @@
 家族	cafe	mari	家族は日本にいます。	My family is in Japan.
 母	home	jun	母は先生です。	My mother is a teacher.
 母	station	yuki	母と駅で会います。	I'm meeting my mother at the station.
-父	office	ken	父は会社で働きます。	My father works for a company.
+父	office	ken	父は会社で働きます。	My father works for a company.	unsure
 父	street	mika	父の車は古いです。	My father's car is old.
 子供	park	riku	公園に子供がいます。	There are children in the park.
 子供	street	aya	子供と一緒に行きます。	I'm going with my child.
@@ -245,7 +245,7 @@
 テレビ	home	jun	夜、テレビを見ます。	I watch TV in the evening.
 テレビ	cafe	yuki	テレビで何を見ましたか。	What did you watch on TV?
 映画	cafe	ken	昨日、映画を見ました。	I saw a film yesterday.
-映画	school	mika	何の映画が好きですか。	What kind of films do you like?
+映画	school	mika	映画が好きですか。	Do you like films?
 音楽	home	riku	音楽を聞きます。	I listen to music.
 音楽	cafe	aya	日本の音楽が好きです。	I like Japanese music.
 とても	cafe	nao	このコーヒーはとてもおいしいです。	This coffee is really good.
@@ -263,7 +263,7 @@
 雨	station	taku	今日は雨です。	It's raining today.
 雨	home	mari	明日も雨ですか。	Will it rain tomorrow too?
 天気	park	jun	今日はいい天気ですね。	Lovely weather today, isn't it?
-天気	station	yuki	明日の天気は雨です。	Tomorrow's weather is rain.
+天気	station	yuki	明日の天気は雨です。	The forecast for tomorrow is rain.
 暑い	street	ken	今日は暑いですね。	It's hot today, isn't it?
 暑い	home	mika	部屋の中は暑いです。	It's hot in the room.
 寒い	home	riku	外は寒いです。	It's cold outside.
@@ -339,7 +339,7 @@
 作る	home	riku	毎日、料理を作ります。	I cook every day.
 作る	school	aya	何を作りますか。	What will you make?
 ご飯	home	nao	ご飯を食べましたか。	Have you eaten?
-ご飯	office	emi	一緒にご飯を食べますか。	Shall we eat together?
+ご飯	office	emi	一緒にご飯を食べますか。	Shall we eat together?	unsure
 肉	restaurant	taku	肉が好きです。	I like meat.
 肉	shop	mari	今日は肉を買います。	I'll buy meat today.
 魚	restaurant	jun	魚を食べますか。	Do you eat fish?
@@ -354,7 +354,7 @@
 手	park	mari	手に何がありますか。	What's in your hand?
 目	street	jun	目が大きい猫ですね。	What a big-eyed cat.
 目	hospital	yuki	目がいいですね。	You have good eyes.
-顔	station	ken	その人の顔を覚えました。	I remembered that person's face.
+顔	station	ken	その人の顔を覚えました。	I've memorised that person's face.
 顔	street	mika	あの人の顔を見ましたか。	Did you see that person's face?
 頭	school	riku	頭がいいですね。	You're clever.
 頭	home	aya	猫が頭の上にいます。	The cat is on my head.
@@ -387,7 +387,7 @@
 走る	park	ken	毎日、公園を走ります。	I run in the park every day.
 走る	station	mika	駅まで走りました。	I ran to the station.
 休む	hospital	riku	今日は会社を休みます。	I'm taking the day off work today.
-休む	park	aya	ちょっと休みますか。	Shall we rest a bit?
+休む	park	aya	ちょっと休みますか。	Shall we rest a bit?	unsure
 呼ぶ	school	nao	先生を呼びます。	I'll call the teacher.
 呼ぶ	home	emi	母が私を呼びました。	My mother called me.
 教える	school	taku	先生は英語を教えます。	The teacher teaches English.
@@ -446,7 +446,7 @@
 窓	school	yuki	窓の外に木があります。	There's a tree outside the window.
 ドア	street	ken	あの赤いドアの店です。	It's the shop with the red door.
 ドア	home	mika	新しいドアですね。	That's a new door.
-開ける	home	riku	窓を開けますか。	Shall I open the window?
+開ける	home	riku	窓を開けますか。	Do you want the window open?
 開ける	office	aya	ドアを開けました。	I opened the door.
 閉める	home	nao	ドアを閉めます。	I'll close the door.
 閉める	school	emi	窓を閉めましたか。	Did you close the window?
@@ -477,7 +477,7 @@
 おはよう	office	ken	おはようございます。	Good morning.
 おはよう	school	mika	先生、おはようございます。	Good morning, teacher.
 こんばんは	restaurant	riku	こんばんは。	Good evening.	frame
-こんばんは	street	aya	こんばんは、いい夜ですね。	Good evening. Lovely night, isn't it?
+こんばんは	street	aya	こんばんは、いい夜ですね。	Good evening. Lovely night, isn't it?	unsure
 さようなら	school	nao	さようなら、また明日。	Goodbye, see you tomorrow.
 さようなら	station	emi	先生、さようなら。	Goodbye, teacher.
 夏	park	taku	夏は暑いです。	Summer is hot.
