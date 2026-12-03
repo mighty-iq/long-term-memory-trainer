@@ -1,0 +1,10 @@
+BRIEF.md
+RULES.md
+PLAYBOOK.md
+.privacy.local
+node_modules/
+__pycache__/
+*.pyc
+.DS_Store
+out/
+tmp/
