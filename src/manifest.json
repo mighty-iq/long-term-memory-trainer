@@ -32,8 +32,25 @@
     "src/engine/trials.js",
     "src/engine/session.js"
   ],
-  "content": [],
-  "audio": [],
+  "content": [
+    "src/content/meta.js",
+    "src/content/kana.js",
+    "src/content/words.js",
+    "src/content/kanji.js",
+    "src/content/sents.js",
+    "src/content/world.js",
+    "src/content/pseudo.js",
+    "src/content/audio-index.js"
+  ],
+  "audio": [
+    "src/audio/pack-01.js",
+    "src/audio/pack-02.js",
+    "src/audio/pack-03.js",
+    "src/audio/pack-04.js",
+    "src/audio/pack-05.js",
+    "src/audio/pack-06.js",
+    "src/audio/pack-07.js"
+  ],
   "shell": [
     "src/ui/dom.js",
     "src/ui/onset.js",

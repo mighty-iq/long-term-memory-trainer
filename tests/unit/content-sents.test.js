@@ -1,0 +1,121 @@
+// Sentences, scenes, pseudowords, audio packs and the manifest (CONTRACTS §2).
+for (const f of ['meta', 'kana', 'words', 'kanji', 'sents', 'world', 'pseudo', 'audio-index']) load('src/content/' + f + '.js');
+const C = globalThis.M.content;
+const isKanji = (ch) => /[一-鿿々]/.test(ch);
+const hira = (s) => s.replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
+const wordIdx = new Map(C.words.map((w, i) => [w.id, i]));
+const placeIds = new Set(C.places.map((p) => p.id));
+const personIds = new Set(C.people.map((p) => p.id));
+
+test('sentences: ids, parts rebuild the sentence, furigana on kanji parts, target linked', () => {
+  C.sents.forEach((s, i) => assert.equal(s.id, 's:' + String(i + 1).padStart(5, '0')));
+  for (const s of C.sents) {
+    assert.ok(Array.isArray(s.parts) && s.parts.length >= 2, s.id);
+    const text = s.parts.map((p) => p.t).join('');
+    assert.ok(text.length >= 2 && /[。？！]$/.test(text), s.id + ' ends with punctuation');
+    for (const p of s.parts) {
+      assert.ok(typeof p.t === 'string' && p.t.length > 0, s.id);
+      const hasK = [...p.t].some(isKanji);
+      assert.equal(hasK, typeof p.r === 'string', s.id + ' furigana exactly on kanji parts: ' + p.t);
+      if (p.r) assert.ok(/^[ぁ-ゖー]+$/.test(p.r), s.id + ' reading in hiragana: ' + p.r);
+      if (p.w !== undefined) assert.ok(wordIdx.has(p.w), s.id + ' link ' + p.w);
+    }
+    const linked = [...new Set(s.parts.filter((p) => p.w).map((p) => p.w))];
+    assert.deepEqual(s.words, linked, s.id + ' words = linked words in order');
+    assert.ok(s.words.includes(s.target), s.id + ' contains its target');
+    assert.ok(typeof s.en === 'string' && /^[A-Z].*[.?!]$/.test(s.en), s.id + ' English sentence');
+    assert.ok(placeIds.has(s.place), s.id + ' place');
+    assert.ok(personIds.has(s.who), s.id + ' person');
+    assert.ok(s.level === 1 || s.level === 2, s.id + ' level');
+    assert.equal(s.audio, s.id);
+    assert.ok(C.audioIndex[s.audio], s.id + ' audio');
+    assert.ok(text.replace(/[。、？！]/g, '').length <= 20, s.id + ' short');
+  }
+});
+
+test('sentences use only words taught at or before their target', () => {
+  for (const s of C.sents) {
+    const t = wordIdx.get(s.target);
+    for (const w of s.words) assert.ok(wordIdx.get(w) <= t, s.id + ' uses ' + w + ' before it is taught');
+  }
+});
+
+test('every word: anchor and alternate differ in place and person; every kanji in a sentence is taught', () => {
+  for (const w of C.words) {
+    const [a, b] = w.sents.map((id) => C.sents[Number(id.slice(2)) - 1]);
+    assert.equal(a.target, w.id);
+    assert.equal(b.target, w.id);
+    assert.notEqual(a.place, b.place, w.id + ' place');
+    assert.notEqual(a.who, b.who, w.id + ' person');
+  }
+  for (const s of C.sents) for (const p of s.parts) if (p.r) assert.ok(p.w, s.id + ' kanji part belongs to a taught word: ' + p.t);
+});
+
+test('places and people', () => {
+  assert.ok(C.places.length >= 10 && C.places.length <= 14);
+  assert.ok(C.people.length >= 8 && C.people.length <= 12);
+  assert.equal(new Set(C.places.map((p) => p.id)).size, C.places.length);
+  assert.equal(new Set(C.people.map((p) => p.id)).size, C.people.length);
+  for (const p of C.places) for (const f of ['id', 'jp', 'kana', 'en']) assert.ok(typeof p[f] === 'string' && p[f]);
+  for (const p of C.people) {
+    assert.ok(/^[ァ-ヺー]+$/.test(p.jp), p.id + ' name in katakana');
+    assert.ok(Number.isInteger(p.hue) && p.hue >= 0 && p.hue < 360);
+    assert.ok(!C.words.some((w) => hira(w.kana) === hira(p.jp)), p.id + ' name is not a taught word');
+  }
+});
+
+test('pseudowords: hiragana, 2–4 morae, unique, disjoint from (and not one edit from) taught words', () => {
+  const small = /[ゃゅょぁぃぅぇぉ]/g;
+  const morae = (s) => s.replace(small, '').length;
+  const words = C.words.map((w) => hira(w.kana));
+  const edit1 = (a, b) => {
+    if (a === b) return true;
+    if (Math.abs(a.length - b.length) > 1) return false;
+    if (a.length === b.length) { let d = 0; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) d++; return d === 1; }
+    const [s, l] = a.length < b.length ? [a, b] : [b, a];
+    for (let i = 0; i < l.length; i++) if (l.slice(0, i) + l.slice(i + 1) === s) return true;
+    return false;
+  };
+  assert.ok(C.pseudo.length >= 120);
+  assert.equal(new Set(C.pseudo).size, C.pseudo.length);
+  for (const p of C.pseudo) {
+    assert.ok(/^[ぁ-ん]+$/.test(p), p);
+    assert.ok(morae(p) >= 2 && morae(p) <= 4, p + ' morae');
+    assert.ok(!/^[んっ]/.test(p) && !/っ$/.test(p), p + ' legal start/end');
+    for (const w of words) assert.ok(!edit1(p, w), p + ' too close to ' + w);
+  }
+});
+
+test('audio: index points at packs that hold every key; manifest lists the content and audio files', () => {
+  const got = {};
+  globalThis.M.audioPack = (o) => Object.assign(got, o);
+  const packs = [...new Set(Object.values(C.audioIndex))].sort();
+  for (const p of packs) { assert.match(p, /^pack-\d{2}$/); load('src/audio/' + p + '.js'); }
+  for (const [k, p] of Object.entries(C.audioIndex)) {
+    assert.ok(typeof got[k] === 'string' && got[k].length > 100, 'clip for ' + k);
+    // first frame header: sync, MPEG-2 Layer III, 32 kbps, 22.05 kHz, mono (no ID3 tag)
+    const h = Buffer.from(got[k].slice(0, 8), 'base64');
+    assert.equal(h[0], 0xff, 'frame sync for ' + k);
+    assert.equal(h[1] & 0xfe, 0xf2, 'MPEG-2 Layer III for ' + k);
+    assert.equal(h[2] >> 4, 4, '32 kbps for ' + k);
+    assert.equal((h[2] >> 2) & 3, 0, '22.05 kHz for ' + k);
+    assert.equal(h[3] >> 6, 3, 'mono for ' + k);
+  }
+  assert.equal(Object.keys(got).length, Object.keys(C.audioIndex).length, 'no stray clips');
+  const man = readJSON('src/manifest.json');
+  for (const f of ['meta', 'kana', 'words', 'kanji', 'sents', 'world', 'pseudo', 'audio-index'])
+    assert.ok(man.content.includes('src/content/' + f + '.js'), 'manifest content: ' + f);
+  for (const p of packs) assert.ok(man.audio.includes('src/audio/' + p + '.js'), 'manifest audio: ' + p);
+});
+
+test('romaji of every word converts back to its kana with the engine converter (when present)', () => {
+  try { load('src/core/util.js'); load('src/engine/match.js'); } catch (e) { return; }
+  const m = globalThis.M.match;
+  if (!m || typeof m.romajiToKana !== 'function') return;
+  for (const w of C.words) {
+    const kat = w.loan;
+    const back = m.romajiToKana(w.romaji, { katakana: kat });
+    assert.equal(kat ? back : hira(back), kat ? w.kana : hira(w.kana).replace(/は$/, w.pos === 'interj' ? 'わ' : 'は'),
+      w.id + ' ' + w.romaji);
+  }
+});
