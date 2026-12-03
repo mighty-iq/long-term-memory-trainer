@@ -166,6 +166,7 @@
     if (!R || R.ended || R.paused) return;
     R.paused = true;
     R.clock.pause('user');
+    if (R.ui) R.ui.stage.parentNode.classList.add('paused'); // the item is hidden while paused
     clearTimeout(R.timer);
     if (R.phase === 'trial' && R.ctl) R.ctl.host.voidRt(); // the response time now spans a pause
     M.store.runPut(R.run); R.run.activeMs = R.clock.read(); M.store.save('pause'); M.store.mirror(R.run, R.touched);
@@ -183,6 +184,7 @@
     if (!R || R.ended || !R.paused) return;
     R.paused = false;
     R.clock.resume('user');
+    if (R.ui) R.ui.stage.parentNode.classList.remove('paused');
     if (R.phase === 'feedback' && R.fb) R.fb.focusNext();
   }
   function onVisibility() {

@@ -93,6 +93,7 @@
 .trial { display: flex; flex-direction: column; gap: 14px; width: 100%; padding: 6px 0; }
 .ex-top { display: flex; flex-direction: column; gap: 10px; }
 .ex-ask { text-align: center; color: var(--ink-2); margin: 0; }
+.session.paused .stage, .session.paused .fbzone { visibility: hidden; }
 .fbzone:empty { display: none; }
 .fbzone { padding-top: 6px; }
 @media (orientation: landscape) and (max-height: 520px) {
