@@ -15,3 +15,4 @@
 - 2026-12-03 20:45 — Measurement per R3 5c (N1 continuous α + learning efficiency as headline; N2, M1, M2, F1–F4 probes; two baselines after an unscored run-in; bursts every 3 weeks; meter with personal intervals).
 - 2026-12-03 20:45 — No sleep cueing (TMR): home use harmed some users and a web page cannot stage sleep (R1 2.10).
 - 2026-12-03 20:45 — Level labels: own stages; JLPT only as an unofficial comparison in the guide (R4 3.5).
+- 2026-12-03 22:25 — Owner's instruction (before the go): no techniques that work as scaffolds or offloading (memory palace is his example); the goal is organic long-term memory that keeps facts when relaxed and not paying much attention. Dropped at once: Palace walk, keyword images and invented kanji stories in First meeting, the Strategist mode, external-aid bridging in Errands. Two research agents (O1 organic memory, O2 incidental language learning) decide the form of the replacement; plan and board to be revised before the go.

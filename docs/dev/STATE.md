@@ -1,9 +1,9 @@
 # STATE (rewritten at every milestone; under 100 lines; times UTC)
 
-Updated: 2026-12-03 20:58 UTC
+Updated: 2026-12-03 22:25 UTC
 
 ## Phase
-1 — research and plan: DONE. **Plan gate: waiting for the owner's go** (plan message sent with the decision board). Do not start phase 2 before the go.
+1 — research and plan, **revision round**: the owner asked (22:22 UTC) to drop scaffold/offloading techniques and aim at organic memory (BRIEF.md). Research O1/O2 running; then revise PLAN.md, republish the board (v2), send a short revised-plan message, and wait for the go. Do not start phase 2 before the go.
 
 ## Done
 - Rules and playbook read; BRIEF.md and RULES.md (git-ignored) kept up to date.
@@ -13,7 +13,9 @@ Updated: 2026-12-03 20:58 UTC
 - Decision board published privately (link in BRIEF.md, not here); its answers land in the page's database document `answers/owner`; source and build script live outside the repository in the container's checkin/board folder.
 
 ## In progress
-- Nothing running. Waiting for the owner.
+- O1 → docs/research/O1-organic-memory.md (organic/incidental memory, offloading, spontaneous retrieval, measurement)
+- O2 → docs/research/O2-incidental-language-learning.md (incidental vocabulary, reading/listening, Japanese specifics)
+- Lead: board v2 (palace card and sketch out; voice samples in; organic exercises in) and PLAN.md revision.
 
 ## Next three steps (after the go)
 1. Read the board answers (db_get answers/owner) or the pasted block; save them to BRIEF.md word for word; apply name/look/balance/keep-drop to PLAN.md; mark PLAN approved.
