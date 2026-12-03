@@ -1,0 +1,37 @@
+// Small pure helpers. No DOM, no Date, no Math.random.
+(function (M) { 'use strict';
+  const DAY = 86400000;
+  const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
+  const mean = (a) => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : NaN);
+  const median = (a) => {
+    if (!a.length) return NaN;
+    const b = a.slice().sort((x, y) => x - y), m = b.length >> 1;
+    return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2;
+  };
+  const sd = (a) => {
+    if (a.length < 2) return NaN;
+    const m = mean(a);
+    return Math.sqrt(a.reduce((s, x) => s + (x - m) * (x - m), 0) / (a.length - 1));
+  };
+  // FNV-1a, 32 bit.
+  function hash(str) {
+    let h = 0x811c9dc5;
+    str = String(str);
+    for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+    return h >>> 0;
+  }
+  function uid(rng) {
+    let s = '';
+    for (let i = 0; i < 12; i++) s += '0123456789abcdefghijklmnopqrstuvwxyz'[rng.int(36)];
+    return s;
+  }
+  // Local day number. tzOffsetMin follows Date.getTimezoneOffset(): minutes UTC minus local (UTC+9 gives -540).
+  function dayIndex(now, tzOffsetMin) { return Math.floor((now - (tzOffsetMin || 0) * 60000) / DAY); }
+  const sigmoid = (x) => 1 / (1 + Math.exp(-x));
+  function quantile(a, q) {
+    if (!a.length) return NaN;
+    const b = a.slice().sort((x, y) => x - y), p = (b.length - 1) * q, lo = Math.floor(p), hi = Math.ceil(p);
+    return b[lo] + (b[hi] - b[lo]) * (p - lo);
+  }
+  M.util = { DAY, clamp, mean, median, sd, hash, uid, dayIndex, sigmoid, quantile };
+})(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));
