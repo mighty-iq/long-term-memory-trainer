@@ -1,6 +1,6 @@
 # ACCESS — sources the research agents could not open (or opened only in part)
 
-Merged from the access lists of R1–R5 on 2026-12-03 (UTC). R0 closes five flags with open copies (Dresler 2017, Wagner 2021, Clemenson & Stark 2015, Clement et al. 2015, Sense et al. 2018). Ranked list of what the design leans on: PLAN.md section 20.
+Merged from the access lists of R1–R5, O1 and O2 on 2026-12-03 (UTC). R0 closes five flags with open copies (Dresler 2017, Wagner 2021, Clemenson & Stark 2015, Clement et al. 2015, Sense et al. 2018). Ranked list of what the design leans on: PLAN.md section 20.
 
 ## From R1-ltm-components-training-transfer.md
 
@@ -105,3 +105,49 @@ Not a block, for the record: one Cambridge link and one Wikipedia link redirecte
 
 ---------------------------------------------------------------------
 
+
+## From O1-organic-memory.md
+
+| Source | Link tried | What blocked me |
+|---|---|---|
+| "Spontaneous memory retrieval varies based on familiarity with a spatial context" (Toronto lab PDF) | https://neuropsychologylab.psych.utoronto.ca/files/Spontaneousmemoryretrievalvariesbasedonfamiliaritywithaspatialcontext.pdf | JavaScript bot-check page; not bypassed |
+| Test-expectancy manuscript, University of Reading repository | https://centaur.reading.ac.uk/67946/3/TEX%20Manuscript_accepted.pdf | Bot-protection "access denied" page |
+| Jing, Szpunar & Schacter 2016 (interpolated testing, mind wandering) | https://sites.harvard.edu/schacter-memory/files/2022/08/jing2016-1-1.pdf | Redirect to a CDN host that no search returned; not followed |
+| Wolf & Kluge 2017 commentary via PMC | https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5348509/ | Redirect; read on the publisher site instead (full text) |
+| Barense & Hong 2025 via PMC | https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12739307/ | Fetch redirect; read in the cloud browser (it is a conference abstract) |
+| Symons & Johnson 1997 meta-analysis PDF | https://typeset.io/pdf/the-self-reference-effect-in-memory-a-meta-analysis-420gaemnqu.pdf | Redirect to another host; not followed (its d = 0.65 is taken secondary from the 2017 PLOS ONE paper) |
+| Smith & Vela 2001 | https://doi.org/10.3758%2fBF03196157 | Abstract and reference list only |
+| Smith 2018 thesis (Tufts) | https://dl.tufts.edu/concern/pdfs/1n79hg77d | Record page with abstract; the PDF is a download (not attempted) |
+| Smith, Floerke & Thomas 2016 main article | (only the supplementary PDF and an abstract record were returned) | Main text not opened; methods and results read in the supplement |
+| Wang, Thomas & Ouellette 1992 | https://stars.library.ucf.edu/facultybib1990/601 | Library record with abstract only |
+| van Hell & Candia Mahn 1997 | https://dare.uva.nl/id/a5f6262e-538b-4b47-831b-c3ead6155f87 | Repository record without abstract or PDF |
+| Berntsen, Staugaard & Sørensen 2013 | https://scite.ai/reports/why-am-i-remembering-this-blenpN | Citation-index page with a truncated abstract |
+| Solovyeva & DeKeyser 2018 | https://www.cambridge.org/core/journals/studies-in-second-language-acquisition/article/response-time-variability-signatures-of-novel-word-learning/5D072CAEE00E61FF64B7604636FC9D3A | Paywall; abstract only |
+| Navigation-aid article, Cognitive Research: Principles and Implications 2024 | https://link.springer.com/article/10.1186/s41235-024-00545-x | Site returned a client error |
+| Sherman & Morrissey 2026 chapter | https://www.cambridge.org/core/books/abs/why-the-arts-matter/arts-and-becoming-a-better-observer/8ED34B2879BBA741C7357653944DBCBF | Paywall; abstract only |
+| Gurwin et al. 2018 (art observation RCT) | https://aao.org/eyenet/article/using-art-observation-to-improve-skills | Only a magazine summary was read |
+| Popov & Dames 2023; Scullin et al. 2013; Gruber et al. 2014; Martin et al. 2022; Dahmani & Bohbot 2020; Kvavilashvili & Mandler 2004; Berntsen et al. 2015; Suzuki et al. 2025; Middlebrooks et al. 2017 | (links in References) | Long pages: the reader stopped at ~100k characters for some (Popov & Dames read in two parts, fully); the unread tails were reference lists or supplementary sections |
+
+Not searched (budget of ~20 searches spent): Grinschgl et al. 2021; Sparrow et al. 2011 and its large-scale replication; Storm & Stone 2015 (saving-enhanced memory); Henkel 2014 and later photo-taking-impairment work; Stare et al. 2018; Murphy et al. 2021; behavioural tagging and novelty (e.g., Ballarini et al. 2013); Szpunar, Khan & Schacter 2013; Rohrer et al. 2005 and Driskell et al. 1992 (overlearning); Shields et al. 2017 (stress and memory meta-analysis); survival-processing meta-analyses; Kvavilashvili & Anthony on inducing mind-pops; Chen et al. 2015 and Gollwitzer & Sheeran 2006 (implementation-intention meta-analyses); Ericsson & Chase 1982; Maguire et al. 2003 (memory athletes); "din in the head" (involuntary L2 rehearsal) reports.
+
+## From O2-incidental-language-learning.md
+
+| Source | Link tried | What blocked it |
+|---|---|---|
+| Uchihara, Webb & Yanagisawa 2019 | https://zendy.io/title/10.1111/lang.12343 ; https://scinapse.io/papers/2920898950 | Empty page; reCAPTCHA browser check |
+| Yanagisawa, Webb & Uchihara 2020 (glossing) | https://cambridge.org/core/journals/studies-in-second-language-acquisition/article/how-do-different-forms-of-glossing-contribute-to-l2-vocabulary-learning-from-reading/38124150D59DF3039EE1FF5AE88FE922 | Abstract and references only |
+| Puimège, Caltabellotta & Peters 2025 | https://www.cambridge.org/core/product/8D819C67CC7562CDC3DB6F60C46B30E0 | Paywall; abstract only |
+| Robb & Ewert 2024 | https://www.cambridge.org/core/journals/language-teaching/article/classroombased-extensive-reading-a-review-of-recent-research/30D66954997FCF1236B077AED3D3D8C1 | Paywall; abstract only |
+| Pagán & Nation 2019 | https://figshare.le.ac.uk/articles/journal_contribution/Learning_Words_Via_Reading_Contextual_Diversity_Spacing_and_Retrieval_Effects_in_Adults/10199570 | Repository embargo; abstract only |
+| Mohar 2024 (RFL) and another RFL article on Japanese ER | https://scholarspace.manoa.hawaii.edu/server/api/core/bitstreams/7724a5cd-614c-4548-b775-b738e5db91cf/content ; https://nflrc.hawaii.edu/rfl/item-detail/604 | Cloudflare browser check on the repository; NFLRC page gives the abstract |
+| RFL 33(2) article (title unknown) | https://scholarspace.manoa.hawaii.edu/bitstream/10125/67407/1/33_2_10125-67407.pdf | Cloudflare browser check |
+| Language Teaching Research 2022 article (Reading repository) | https://centaur.reading.ac.uk/108688/8/13621688221140521.pdf | Bot protection (Anubis) |
+| Palmer 2012; Wang 2022 (BYU theses) | https://scholarsarchive.byu.edu/etd/3235 ; https://scholarsarchive.byu.edu/etd/9461/ | Abstract pages; full PDFs are download links (not followed) |
+| Serrano & Huang 2018 | https://diposit.ub.edu/dspace/handle/2445/164091?mode=full | Record and abstract; PDF is a download link not returned by search (not followed) |
+| Chan et al. 2019 | https://link.springer.com/article/10.1007/s10936-018-9600-9 | Paywall; abstract only |
+| Current Psychology 2017 article | https://link.springer.com/article/10.1007%2Fs12144-017-9760-z | Client error |
+| Mori 2002; Mori 1996 | https://www.cambridge.org/core/journals/applied-psycholinguistics/article/abs/individual-differences-in-the-integration-of-information-from-context-and-word-parts-in-interpreting-unknown-kanji-words/AC24CA1CA69714F78EBAC324318B7FF7 ; https://ideals.illinois.edu/items/22896 | Paywall; dissertation restricted to the university |
+| Chang & Read 2006 | https://researchspace.auckland.ac.nz/handle/2292/18245 | Abstract only |
+| Guan 2020; Peng, Liang & Sasao 2022; Yoshino, Kano & Akahori 2000 | NTNU scholar page; J-STAGE pages (see References) | Abstract pages only |
+| Partly read (fetch limit or truncation): ILH Plus (~92%), Mak et al. (~80%), van den Broek et al. 2022 (~70%), Hu et al. 2020 (~70%), Kim et al. 2023 (~70%), TwiLex 2024 (~65%), Lee & Lloyd 2025 (~70%), Chen, Miller & Ke 2026 (~60%), Malone & Hui 2026 (~58%), RetAssist (~55%) | see References | Page longer than the reader's limit or truncated before results |
+| Not searched (budget): Wright et al. 2015 (JASA); Baese-Berk & Samuel 2016; Montero Perez et al. 2013 (captions meta-analysis); Peters & Webb 2018; Webb & Chang 2015; Pellicer-Sánchez 2016; Choi 2017; Ong & Zhang 2018; Mohamed 2018; Sachs 1967 | — | Web budget (20 searches) used up |
