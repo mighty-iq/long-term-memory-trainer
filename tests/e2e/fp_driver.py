@@ -24,7 +24,12 @@ LIST_JS = """() => {
   const name = (el) => (el.getAttribute('aria-label') || el.innerText || el.value || el.placeholder || '').replace(/\\s+/g, ' ').trim().slice(0, 60);
   const ctl = [...document.querySelectorAll('button, a[href], input, textarea, select, [role=button], [tabindex="0"]')].filter(vis)
     .map((el) => { const r = el.getBoundingClientRect(); return (el.disabled ? '(disabled) ' : '') + '[' + name(el) + '] @' + Math.round(r.left + r.width / 2) + ',' + Math.round(r.top + r.height / 2); });
-  const txt = (document.body.innerText || '').replace(/\\n{2,}/g, '\\n').trim().slice(0, 1500);
+  // visible text only: leave out visually hidden nodes (screen-reader live regions keep the last verdict)
+  const hidden = (el) => { for (let e = el; e && e !== document.body; e = e.parentElement) { const r = e.getBoundingClientRect(), s = getComputedStyle(e);
+    if (s.display === 'none' || s.visibility === 'hidden' || +s.opacity === 0 || r.width < 2 || r.height < 2 || e.hidden) return true; } return false; };
+  const parts = []; const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n; (n = tw.nextNode()); ) { const t = n.textContent.replace(/\\s+/g, ' ').trim(); if (t && !hidden(n.parentElement)) parts.push(t); }
+  const txt = parts.join('\\n').slice(0, 1500);
   return { controls: ctl.slice(0, 60), text: txt, scrollable: document.scrollingElement.scrollHeight > innerHeight + 2 };
 }"""
 

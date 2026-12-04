@@ -9,6 +9,7 @@
     if (forced != null) return forced;
     var B = typeof window !== 'undefined' ? window.MACHI_BUILD : null;
     if (B && B.test) return true;
+    try { if (/[?&#]captions=1\b/.test(String(location.search) + String(location.hash))) return true; } catch (e) { /* no location */ }
     try { return !!(M.store && M.store.state && M.store.settings().captions); } catch (e) { return false; }
   }
   function text(parts) { return (parts || []).map(function (p) { return p.t || ''; }).join(''); }
