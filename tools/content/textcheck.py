@@ -109,6 +109,13 @@ class TextChecker:
                         and first[2] not in self.formset[w["id"]]:
                     continue  # a kana word must be the same word to the analyser (はい ≠ は + い)
                 best = ("word", i, i + len(surf), c)
+                same = [o for o in self.cands if o[0] == surf and o is not c and o[2] is not w]
+                if same:  # one surface, two words (降りました: 降りる or 降る): the analyser's reading decides
+                    fu = "".join(kata2hira(t[6]) for t in toks if i <= t[0] and t[1] <= i + len(surf))
+                    for o in [c] + same:
+                        if kata2hira(o[1]) == fu:
+                            best = ("word", i, i + len(surf), o)
+                            break
                 break
             if best:
                 spans.append(best)

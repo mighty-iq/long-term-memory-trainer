@@ -164,10 +164,10 @@ def word_forms(w, jm_pos, extra=False):
 
 # ---------------------------------------------------------------- checks
 AUX_OK = {"助動詞", "助詞"}
-LEMMA_ALIAS = {"いい": {"良い"}}  # UniDic's lemma for よく/よかった
+LEMMA_ALIAS = {"いい": {"良い"}, "つまらない": {"詰まる"}}  # UniDic's lemma for よく/よかった; つまら+ない
 # written forms with two readings where the analyser and the speech front end take the other one (開く: ひらく);
 # JMdict lists the reading we teach, and sentences using them are rendered from kana (textcheck's rescue)
-HOMOGRAPH = {"開く": "あく"}
+HOMOGRAPH = {"開く": "あく", "降る": "ふる"}  # 降ります also reads おります (降りる)
 
 
 def check_form(an, tts, w, forms_ok, fid, surface, reading, notes):
@@ -184,7 +184,8 @@ def check_form(an, tts, w, forms_ok, fid, surface, reading, notes):
     lform = kata2hira(head.lForm or "")
     ok_lem = lem in forms_ok or lem in LEMMA_ALIAS.get(w["lemma"], ()) or lform == kata2hira(w["kana"]) or \
         (w["lemma"] == "ある" and lem == "無い")
-    homograph = not ok_lem and lem[:1] == w["lemma"][:1] and tts.reading(tts.frontend(surface)) == kata2hira(reading)
+    homograph = not ok_lem and ((lem[:1] == w["lemma"][:1] and tts.reading(tts.frontend(surface)) == kata2hira(reading))
+                                or w["lemma"] in HOMOGRAPH)
     if not ok_lem and not homograph:
         errs.append("%s %s %s: analyser lemma %s (%s) is not the word" % (w["lemma"], fid, surface, lem, lform))
     for t in toks[1:]:

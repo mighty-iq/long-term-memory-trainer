@@ -1,0 +1,252 @@
+# Machi anchor sentences, band 3 (words 501–750; original; CC BY-SA 4.0). One per new word, in word order; only
+# earlier words; grammar up to stage 4 (plain forms, から "because", けど). Same columns as sents.tsv.
+こと	school	yuki	日本のことをもっと知りたいです。	I want to know more about Japan.
+ところ	library	ken	静かなところで本を読みます。	I read in a quiet place.
+後	office	mika	後で電話します。	I'll call you later.
+間	street	riku	駅と銀行の間に本屋があります。	There's a bookshop between the station and the bank.
+理由	office	aya	理由を教えてください。	Please tell me the reason.
+意見	school	nao	先生の意見を聞きました。	I asked the teacher's opinion.
+問題	school	emi	この問題は難しいです。	This problem is difficult.
+答え	school	taku	答えは三です。	The answer is three.
+質問	school	mari	質問はありますか。	Any questions?
+説明	street	jun	地図で道を説明しました。	I explained the way with a map.
+約束	cafe	yuki	友達と会う約束があります。	I've arranged to meet a friend.
+予定	office	ken	週末の予定は何ですか。	What are your plans for the weekend?
+準備	home	mika	晩ご飯の準備をしています。	I'm getting dinner ready.
+経験	office	riku	いい経験になりました。	It was a good experience.
+興味	school	aya	音楽に興味があります。	I'm interested in music.
+気持ち	park	nao	今日はいい気持ちです。	I feel good today.
+心	home	emi	彼女は心が優しいです。	She has a kind heart.
+夢	school	taku	私の夢は先生になることです。	My dream is to become a teacher.
+方法	office	mari	いい方法を考えましょう。	Let's think of a good way.
+場所	park	jun	この場所は静かです。	This place is quiet.
+世界	school	yuki	世界の国を見たいです。	I want to see the countries of the world.
+自然	street	ken	この島は自然が多いです。	This island is full of nature.
+生活	home	mika	日本の生活は楽しいです。	Life in Japan is fun.
+文化	school	riku	日本の文化が好きです。	I like Japanese culture.
+歴史	library	aya	歴史の本を借りました。	I borrowed a history book.
+授業	school	nao	授業は九時に始まります。	Class starts at nine.
+宿題	school	emi	宿題を忘れました。	I forgot my homework.
+試験	school	taku	明日、日本語の試験があります。	I have a Japanese exam tomorrow.
+テスト	school	mari	テストは簡単でした。	The test was easy.
+教室	school	jun	教室はとても静かでした。	The classroom was very quiet.
+留学	school	yuki	来年、日本に留学します。	Next year I'm going to study in Japan.
+漢字	school	ken	漢字は難しいですけど、面白いです。	Kanji are hard, but interesting.
+平仮名	school	mika	平仮名で名前を書きます。	I write my name in hiragana.
+片仮名	school	riku	片仮名はもう覚えました。	I've already learned katakana.
+文	school	aya	この文の意味が分かりません。	I don't understand what this sentence means.
+作文	school	nao	家族の作文を書きました。	I wrote an essay about my family.
+練習	school	emi	毎日、漢字の練習をします。	I practise kanji every day.
+復習	home	taku	家で今日の授業を復習します。	At home I review today's class.
+クラス	school	mari	このクラスはとても明るいです。	This class is very cheerful.
+生徒	school	jun	先生と生徒が話しています。	A teacher and a pupil are talking.
+先輩	school	yuki	先輩に質問しました。	I asked one of the older students a question.
+夏休み	home	ken	夏休みに海へ行きました。	I went to the sea in the summer holidays.
+科学	home	mika	兄は大学で科学を勉強しています。	My older brother studies science at university.
+答える	school	riku	質問に答えてください。	Please answer the question.
+会議	office	aya	会議は午後二時からです。	The meeting is from two in the afternoon.
+社長	office	nao	社長はとても忙しいです。	The company president is very busy.
+給料	office	emi	今月の給料は少ないです。	This month's pay is small.
+番号	office	taku	この番号に電話してください。	Please call this number.
+電話番号	cafe	mari	電話番号を教えてください。	Could you give me your phone number?
+住所	hospital	jun	ここに住所を書いてください。	Please write your address here.
+名刺	office	yuki	これは私の名刺です。	This is my business card.
+予約	restaurant	ken	レストランを予約しました。	I booked a table at a restaurant.
+連絡	office	mika	明日、連絡します。	I'll be in touch tomorrow.
+遅刻	school	riku	今日は遅刻しました。	I was late today.
+旅行	home	aya	来月、家族と旅行します。	Next month I'm going on a trip with my family.
+飛行機	station	nao	飛行機は三時に着きます。	The plane arrives at three.
+新幹線	platform	emi	新幹線はとても速いです。	The bullet train is very fast.
+地下鉄	station	taku	地下鉄で会社に行きます。	I take the underground to work.
+タクシー	street	mari	雨ですから、タクシーで帰りましょう。	It's raining, so let's take a taxi home.
+船	street	jun	船で島に行きました。	We went to the island by boat.
+運転	street	yuki	父は運転が上手です。	My father is a good driver.
+荷物	station	ken	荷物が重いです。	My luggage is heavy.
+席	platform	mika	窓の席がいいです。	I'd like a window seat.
+乗り場	station	riku	タクシー乗り場はどこですか。	Where's the taxi rank?
+駅員	station	aya	駅員に道を聞きました。	I asked a station worker the way.
+外国	cafe	nao	外国に行ったことがありますか。	Have you ever been abroad?
+外国人	street	emi	この町には外国人がたくさんいます。	There are lots of foreigners in this town.
+村	park	taku	山の中に小さい村があります。	There's a small village in the mountains.
+景色	park	mari	ここから見る景色はきれいです。	The view from here is beautiful.
+観光	street	jun	週末に町を観光しました。	At the weekend we went sightseeing around town.
+案内	station	yuki	駅まで案内します。	I'll show you the way to the station.
+迷う	street	ken	道に迷いました。	I got lost.
+交通	street	mika	この町は交通が便利です。	Getting around this town is easy.
+事故	street	riku	道で事故がありました。	There was an accident on the road.
+病気	hospital	aya	父は病気です。	My father is ill.
+風邪	home	nao	風邪で学校を休みました。	I missed school because of a cold.
+熱	hospital	emi	熱がありますから、病院に行きます。	I have a fever, so I'm going to the hospital.
+薬	hospital	taku	この薬を朝と晩に飲んでください。	Please take this medicine morning and evening.
+怪我	hospital	mari	足に怪我をしました。	I hurt my foot.
+お腹	home	jun	お腹が痛いです。	My stomach hurts.
+背中	home	yuki	父の背中は大きいです。	My father has a broad back.
+首	office	ken	首が疲れました。	My neck is stiff.
+指	home	mika	指を切りました。	I cut my finger.
+腕	street	riku	腕に時計をしています。	He's wearing a watch.
+髪	home	aya	姉は髪が長いです。	My older sister has long hair.
+鼻	park	nao	犬の鼻は黒いです。	The dog's nose is black.
+気分	park	emi	今日は気分がいいです。	I'm in a good mood today.
+治る	home	taku	風邪が治りました。	My cold has gone.
+入院	hospital	mari	妹が入院しました。	My little sister went into hospital.
+恥ずかしい	school	jun	人の前で歌うのは恥ずかしいです。	Singing in front of people is embarrassing.
+心配	home	yuki	母が心配しています。	My mother is worried.
+安心	hospital	ken	医者の話を聞いて、安心しました。	I was relieved to hear what the doctor said.
+残念	cafe	mika	それは残念ですね。	That's a shame.
+怒る	home	riku	父はすぐ怒ります。	My father gets angry quickly.
+驚く	cafe	aya	その話を聞いて驚きました。	I was surprised to hear that.
+喜ぶ	home	nao	母はとても喜びました。	My mother was delighted.
+真面目	school	emi	彼はとても真面目な学生です。	He's a very hard-working student.
+つまらない	cafe	taku	この映画はつまらないです。	This film is boring.
+素敵	shop	mari	素敵な帽子ですね。	What a lovely hat!
+嫌	street	jun	雨の日は嫌です。	I don't like rainy days.
+頑張る	school	yuki	試験、頑張ってください。	Good luck in your exam.
+伝える	school	ken	先生に伝えてください。	Please tell the teacher.
+知らせる	station	mika	駅に着く時間を知らせてください。	Please let me know when you'll arrive at the station.
+聞こえる	park	riku	鳥の声が聞こえます。	I can hear birds singing.
+見える	home	aya	窓から山が見えます。	You can see the mountains from the window.
+挨拶	school	nao	朝、先生に挨拶しました。	In the morning I said hello to the teacher.
+返事	home	emi	友達から返事が来ました。	A reply came from my friend.
+メール	office	taku	毎朝、メールを読みます。	I read my email every morning.
+葉書	home	mari	両親に葉書を書きました。	I wrote my parents a postcard.
+会話	school	jun	日本語の会話は難しいです。	Japanese conversation is hard.
+起こす	home	yuki	母が朝六時に起こしました。	My mother woke me at six.
+生まれる	home	ken	私は春に生まれました。	I was born in spring.
+死ぬ	home	mika	去年、犬が死にました。	Our dog died last year.
+生きる	home	riku	猫は長く生きました。	The cat lived a long time.
+結婚	home	aya	姉は来月、結婚します。	My older sister is getting married next month.
+卒業	school	nao	来年、大学を卒業します。	I graduate from university next year.
+届く	home	emi	母から荷物が届きました。	A parcel came from my mother.
+届ける	school	taku	この手紙を先生に届けてください。	Please take this letter to the teacher.
+運ぶ	home	mari	荷物を部屋に運びます。	I'll carry the luggage to the room.
+押す	station	jun	ドアを押してください。	Please push the door.
+引く	home	yuki	風邪を引きました。	I've caught a cold.
+落ちる	park	ken	木からりんごが落ちました。	An apple fell from the tree.
+落とす	station	mika	駅で財布を落としました。	I dropped my wallet at the station.
+拾う	street	riku	道でお金を拾いました。	I picked up some money in the street.
+捨てる	home	aya	古い靴を捨てました。	I threw away my old shoes.
+集める	home	nao	古い写真を集めています。	I collect old photos.
+集まる	station	emi	駅の前に人が集まっています。	People are gathering in front of the station.
+変わる	street	taku	町はとても変わりました。	The town has changed a lot.
+変える	home	mari	髪の色を変えました。	I changed my hair colour.
+動く	home	jun	時計が動きません。	The clock has stopped.
+続く	street	yuki	雨はまだ続いています。	It's still raining.
+続ける	school	ken	日本語の勉強を続けます。	I'll keep studying Japanese.
+やめる	home	mika	父はお酒をやめました。	My father gave up drinking.
+戻る	office	riku	すぐ戻ります。	I'll be right back.
+迎える	station	aya	空港で姉を迎えました。	I met my sister at the airport.
+違う	school	nao	答えが違います。	The answer is wrong.
+足りる	shop	emi	お金が足りません。	I don't have enough money.
+要る	street	taku	傘は要りますか。	Do you need an umbrella?
+吹く	street	mari	強い風が吹いています。	A strong wind is blowing.
+降る	street	jun	雨が降っています。	It's raining.
+晴れる	park	yuki	午後は晴れました。	It cleared up in the afternoon.
+冷える	street	ken	夜は冷えますね。	It gets cold at night, doesn't it?
+不便	home	mika	この家は駅から遠くて不便です。	This house is far from the station, so it's inconvenient.
+必要	station	riku	旅行に地図は必要ですか。	Do you need a map for the trip?
+大事	home	aya	これは大事な手紙です。	This is an important letter.
+安全	street	nao	この道は安全です。	This road is safe.
+危険	street	emi	夜の海は危険です。	The sea is dangerous at night.
+自由	home	taku	週末は自由な時間があります。	I have free time at the weekend.
+丁寧	shop	mari	店員はとても丁寧でした。	The shop assistant was very polite.
+賑やか	station	jun	駅の前は賑やかです。	It's lively in front of the station.
+確か	office	yuki	その話は確かです。	That story is true.
+正しい	school	ken	正しい答えを選んでください。	Please choose the correct answer.
+間違える	school	mika	漢字を間違えました。	I got a kanji wrong.
+珍しい	park	riku	珍しい鳥を見ました。	I saw a rare bird.
+素晴らしい	park	aya	素晴らしい景色ですね。	What a wonderful view!
+厳しい	home	nao	父はとても厳しいです。	My father is very strict.
+細かい	shop	emi	細かいお金がありません。	I don't have any small change.
+深い	park	taku	この川は深いです。	This river is deep.
+浅い	park	mari	池は浅いです。	The pond is shallow.
+太い	school	jun	太いペンで書いてください。	Please write with a thick pen.
+細い	street	yuki	細い道を歩きました。	I walked down a narrow street.
+薄い	cafe	ken	このコーヒーは薄いです。	This coffee is weak.
+急	street	mika	急に雨が降りました。	Suddenly it started raining.
+一つ	shop	riku	りんごを一つください。	One apple, please.
+二つ	shop	aya	ケーキを二つ買いました。	I bought two cakes.
+三つ	school	nao	質問が三つあります。	I have three questions.
+四つ	home	emi	箱が四つあります。	There are four boxes.
+五つ	home	taku	みかんを五つ食べました。	I ate five mandarins.
+歳	home	mari	弟は五歳です。	My little brother is five.
+回	cafe	jun	この映画は二回見ました。	I've seen this film twice.
+枚	school	yuki	紙を一枚ください。	A sheet of paper, please.
+半分	home	ken	ケーキを半分食べました。	I ate half the cake.
+一月	street	mika	一月はとても寒いです。	January is very cold.
+二月	park	riku	二月に雪が降りました。	It snowed in February.
+三月	school	aya	三月に学校を卒業します。	I finish school in March.
+四月	school	nao	四月に新しい学校が始まります。	The new school year starts in April.
+五月	park	emi	五月は暖かいです。	May is warm.
+六月	street	taku	六月は雨が多いです。	There's a lot of rain in June.
+七月	home	mari	七月に海に行きます。	I'm going to the sea in July.
+八月	street	jun	八月はとても暑いです。	August is very hot.
+九月	school	yuki	九月に学校が始まります。	School starts in September.
+十月	park	ken	十月は涼しくて、いい季節です。	October is cool — a lovely season.
+十一月	home	mika	十一月に旅行します。	I'm going travelling in November.
+十二月	office	riku	十二月は忙しいです。	December is busy.
+食事	restaurant	aya	一緒に食事をしませんか。	Would you like to have a meal together?
+味	restaurant	nao	このラーメンは味がいいです。	This ramen tastes good.
+他	school	emi	他に質問はありますか。	Any other questions?
+最初	school	taku	最初の授業は日本語です。	The first class is Japanese.
+最後	station	mari	最後のバスは十時です。	The last bus is at ten.
+今度	cafe	jun	今度、一緒に映画を見ませんか。	Shall we see a film together next time?
+昔	street	yuki	昔、ここは海でした。	Long ago, this was the sea.
+将来	school	ken	将来、医者になりたいです。	In the future I want to be a doctor.
+最近	office	mika	最近、とても忙しいです。	I've been very busy lately.
+特に	shop	riku	果物が好きです。特にりんごが好きです。	I like fruit. Apples especially.
+必ず	school	aya	明日は必ず来てください。	Please be sure to come tomorrow.
+絶対	home	nao	絶対に忘れません。	I'll never forget.
+やっと	station	emi	やっと駅に着きました。	We finally got to the station.
+初めて	station	taku	初めて日本に来ました。	This is my first time in Japan.
+ずっと	home	mari	昨日はずっと家にいました。	I was at home all day yesterday.
+ちょうど	office	jun	今、ちょうど十二時です。	It's exactly twelve o'clock.
+大体	street	yuki	駅まで大体十分です。	It's about ten minutes to the station.
+例えば	shop	ken	果物、例えばりんごが好きです。	I like fruit — apples, for example.
+見せる	home	mika	写真を見せてください。	Please show me the photos.
+消す	home	riku	電気を消してください。	Please turn off the light.
+つける	home	aya	部屋の電気をつけました。	I turned on the light in the room.
+かける	home	nao	母に電話をかけました。	I called my mother.
+脱ぐ	home	emi	ここで靴を脱いでください。	Please take your shoes off here.
+履く	street	taku	新しい靴を履いています。	I'm wearing new shoes.
+かぶる	park	mari	夏は帽子をかぶります。	In summer I wear a hat.
+磨く	home	jun	毎晩、歯を磨きます。	I brush my teeth every evening.
+踊る	school	yuki	みんなで踊りました。	We all danced together.
+泊まる	station	ken	駅の前のホテルに泊まりました。	I stayed at a hotel in front of the station.
+撮る	park	mika	公園で写真を撮りました。	I took photos in the park.
+信じる	cafe	riku	その話は信じません。	I don't believe that story.
+分ける	home	aya	ケーキを二つに分けました。	I cut the cake in two.
+比べる	shop	nao	二つの店の値段を比べました。	I compared the prices at the two shops.
+調べる	library	emi	辞書で言葉を調べます。	I look words up in the dictionary.
+頼む	restaurant	taku	店員に水を頼みました。	I asked the waiter for water.
+謝る	school	mari	遅刻して、先生に謝りました。	I was late and apologised to the teacher.
+褒める	school	jun	先生が私の作文を褒めました。	The teacher praised my essay.
+叱る	home	yuki	父が弟を叱りました。	My father told my little brother off.
+駐車場	street	ken	駐車場はホテルの後ろです。	The car park is behind the hotel.
+階段	station	mika	階段で三階に行きます。	I'll take the stairs to the third floor.
+エレベーター	station	riku	エレベーターは右です。	The lift is on the right.
+改札	station	aya	改札の前で待っています。	I'm waiting in front of the ticket gates.
+受付	hospital	nao	受付で名前を言ってください。	Please give your name at reception.
+神社	street	emi	町の神社はとても古いです。	The town's shrine is very old.
+お寺	street	taku	お寺の庭はきれいです。	The temple garden is beautiful.
+動物園	park	mari	子供と動物園に行きました。	I went to the zoo with my child.
+市役所	street	jun	市役所は駅の東にあります。	City hall is east of the station.
+鏡	home	yuki	鏡で顔を見ました。	I looked at my face in the mirror.
+絵	home	ken	妹は絵が上手です。	My little sister is good at drawing.
+ピアノ	home	mika	毎日、ピアノを練習します。	I practise the piano every day.
+ギター	home	riku	兄のギターは古いです。	My older brother's guitar is old.
+ボール	park	aya	男の子がボールで遊んでいます。	A boy is playing with a ball.
+弾く	home	nao	姉はピアノを弾きます。	My older sister plays the piano.
+空気	park	emi	山の空気はおいしいです。	The mountain air is so fresh.
+火	home	taku	火は危ないです。	Fire is dangerous.
+光	home	mari	窓から光が入ります。	Light comes in through the window.
+字	school	jun	先生の字はきれいです。	The teacher's handwriting is neat.
+形	park	yuki	この石は形が丸いです。	This stone is round.
+大きさ	shop	ken	大きさは同じです。	They're the same size.
+遊び	park	mika	子供の遊びは楽しいです。	Children's games are fun.
+趣味	cafe	riku	私の趣味は写真です。	My hobby is photography.
+祭り	street	aya	夏の祭りに行きました。	I went to the summer festival.
+正月	street	nao	正月に神社に行きます。	At New Year I visit a shrine.
+世話	home	emi	犬の世話をしています。	I'm looking after the dog.
+用事	office	taku	今日は用事があります。	I have something to do today.
+留守	home	mari	母は今、留守です。	My mother is out right now.
+吸う	park	jun	朝、外の空気を吸います。	In the morning I breathe the fresh air outside.
