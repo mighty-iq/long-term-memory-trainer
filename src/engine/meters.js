@@ -242,8 +242,8 @@
   // One plain sentence for a reading (the screen shows it under each meter).
   function sentence(r) {
     if (!r) return '';
-    if (r.read === 'up') return 'Up: better than your baseline, beyond day-to-day noise, two sessions in a row.';
-    if (r.read === 'down') return 'Down: lower than your baseline, beyond day-to-day noise, two sessions in a row.';
+    if (r.read === 'up') return 'Up: better than your baseline, beyond day-to-day noise, and two sessions agree.';
+    if (r.read === 'down') return 'Down: lower than your baseline, beyond day-to-day noise, and two sessions agree.';
     if (r.read === 'flat') return 'Flat: any change is smaller than the step this meter is built to catch.';
     if (r.lean && r.why === 'confirm') return 'Pointing ' + r.lean + ': it reads ' + r.lean + ' if the next session agrees.';
     if (r.lean && r.id === 'mid') return 'Pointing ' + r.lean + ': it reads ' + r.lean + ' once the near meter does.';
