@@ -56,13 +56,13 @@ test('kana rounds: exactly one option has the shown kana\'s sound, options diffe
     }
   }
 });
-test('form rounds: the right option is the content form of that verb or adjective; the three foils are other forms of the same word', () => {
+test('form rounds: the right option is the content form of that verb or adjective; the three foils are other forms of the same word; the label names a function, never an ending', () => {
   const rs = genRounds('form', 1500); assert.ok(rs.length > 1400);
   let n = 0;
   for (const r of rs) for (const t of r.trials) {
     n++; const f = C.forms[t.itemId], w = wById[t.itemId];
     const rights = t.options.filter((o) => o === f[t.cue.form].kana); assert.equal(rights.length, 1); assert.equal(t.options[t.answerIdx], f[t.cue.form].kana);
-    t.options.forEach((o) => assert.ok(Object.keys(f).some((k) => f[k].kana === o), 'foil is a form of the same word')); assert.equal(new Set(t.options).size, 4);
+    t.options.forEach((o) => assert.ok(Object.keys(f).some((k) => f[k].kana === o), 'foil is a form of the same word')); assert.ok(!/[〜ぁ-ん]/.test(F.FORM_NAME[t.cue.form]), 'the label names a function, never an ending'); assert.equal(new Set(t.options).size, 4);
     assert.equal(F.posClass(w), F.posClass(wById[r.trials[0].itemId]));
     assert.ok(F.FORM_NAME[t.cue.form]);
   }

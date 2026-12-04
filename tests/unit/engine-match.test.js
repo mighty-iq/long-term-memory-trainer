@@ -100,3 +100,12 @@ test('check: an item label is accepted as typed (opts.label), for that item only
   }
   assert.equal(C('ji', 'ぢ').ok, false); // without the label the plain converter says じ
 });
+
+test('I13: parenthesised words in a typed answer are not ignored; the bare gloss and the full text still pass', () => {
+  const t = { gloss: ['terrible (counter for flat things)', 'hat'] };
+  assert.equal(M.match.check('terrible', t, 'meaning').ok, true);
+  assert.equal(M.match.check('terrible (counter for flat things)', t, 'meaning').ok, true);
+  assert.equal(M.match.check('terrible (anything)', t, 'meaning').ok, false);
+  assert.equal(M.match.check('hat (cat)', t, 'meaning').ok, false);
+  assert.equal(M.match.check('hat', t, 'meaning').ok, true);
+});

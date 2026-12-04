@@ -11,9 +11,10 @@
   // ---- form names and the grammar point each belongs to ----
   const FORM_G = { masu: 'g:09', masen: 'g:10', mashita: 'g:11', masendeshita: 'g:12', mashou: 'g:25', te: 'g:27', teiru: 'g:29', tai: 'g:30', kunai: 'g:31', katta: 'g:32', kunakatta: 'g:31', kute: 'g:33',
     dict: 'g:35', nai: 'g:36', ta: 'g:37', nakatta: 'g:38', da: 'g:39', datta: 'g:39', na: 'g:23', desu: 'g:02', janai: 'g:06', de: 'g:33' };
-  const FORM_NAME = { masu: 'polite 〜ます', masen: 'polite negative 〜ません', mashita: 'polite past 〜ました', masendeshita: 'polite past negative 〜ませんでした', mashou: 'let’s 〜ましょう', te: 'て-form',
-    teiru: 'ongoing 〜ている', tai: 'want to 〜たい', dict: 'dictionary form', ta: 'plain past 〜た', nai: 'plain negative 〜ない', nakatta: 'plain past negative 〜なかった', kunai: 'negative 〜くない',
-    katta: 'past 〜かった', kunakatta: 'past negative 〜くなかった', kute: 'and 〜くて', desu: 'polite 〜です', da: 'plain 〜だ', datta: 'past 〜だった', na: 'before a noun 〜な', de: 'and 〜で', janai: 'negative 〜じゃない' };
+  // The label names the function, never the ending: the ending is what the player has to supply (review I11).
+  const FORM_NAME = { masu: 'polite', masen: 'polite negative', mashita: 'polite past', masendeshita: 'polite past negative', mashou: 'let’s (invitation)', te: 'te-form',
+    teiru: 'ongoing (is …ing)', tai: 'want to', dict: 'dictionary form', ta: 'plain past', nai: 'plain negative', nakatta: 'plain past negative', kunai: 'negative (adjective)',
+    katta: 'past (adjective)', kunakatta: 'past negative (adjective)', kute: 'and (adjective)', desu: 'polite (is)', da: 'plain (is)', datta: 'plain past (was)', na: 'before a noun (na-adjective)', de: 'and (na-adjective)', janai: 'plain negative (is not)' };
   const BASE_OPEN = ['masu', 'masen', 'mashita', 'te', 'ta', 'nai', 'dict', 'kunai', 'katta', 'desu', 'janai', 'da', 'na'];
   const PARTICLE_FAM = [['は', 'が', 'も'], ['に', 'で', 'へ', 'を'], ['の', 'と', 'や'], ['か', 'ね', 'よ'], ['から', 'まで', 'より']];
   // Particles that can stand in the same slot with a close meaning: never offered together as answer and foil (the English line decides the rest).
@@ -129,6 +130,9 @@
     const e = cand[rng.int(cand.length)], forms = content.forms[e.w.id];
     const ans = forms[sib].kana, foils = [];
     const near = (mixSibs || []).filter((f) => f !== sib && forms[f]), rest = Object.keys(forms).filter((f) => f !== sib && near.indexOf(f) < 0).sort();
+    // All options are forms of the one word, and the label names the function, never an ending (review I11): the player has to know
+    // which ending the named form takes, stem changes included. (Wrong-stem foils were tried: the answer then becomes the one option
+    // that is close to every other, a centrality shortcut, so they stay out.)
     for (const f of rng.shuffle(near).concat(rng.shuffle(rest))) { if (foils.length >= 3) break; const k = forms[f].kana; if (k !== ans && foils.indexOf(k) < 0) foils.push(k); }
     if (foils.length < 3) return null;
     const s = slotOf(rng, foils.concat([ans]), ans, last);

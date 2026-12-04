@@ -159,13 +159,15 @@
   }
   const normEn = (s) => String(s).toLowerCase().replace(/\([^)]*\)/g, ' ').replace(/[^a-z0-9\s'-]/g, ' ').replace(/\s+/g, ' ').trim()
     .replace(/^(a|an|the|to)\s+/, '').replace(/^(a|an|the)\s+/, '');
+  // the typed answer keeps parenthesised words as words: "x (anything)" is not "x"; the full gloss with its parenthesis still passes
+  const normFull = (s) => normEn(String(s).replace(/[()]/g, ' '));
   const stem = (s) => s.replace(/(ies)$/, 'y').replace(/(es|s)$/, '');
   // target: string | array of glosses | { gloss:[...], syn:[...] }
   function checkMeaning(input, target) {
     const list = Array.isArray(target) ? target : typeof target === 'string' ? [target] : (target.gloss || []).concat(target.syn || []);
-    const x = normEn(input);
+    const x = /[()]/.test(String(input)) ? normFull(input) : normEn(input);
     if (!x) return { ok: false, near: false, diag: null };
-    const forms = list.map(normEn).filter(Boolean);
+    const forms = list.map(normEn).filter(Boolean).concat(list.filter((g) => /[()]/.test(g)).map(normFull).filter(Boolean));
     for (const f of forms) if (f === x || stem(f) === stem(x)) return { ok: true, near: false, diag: null };
     for (const f of forms) {
       const lim = f.length >= 9 ? 2 : f.length >= 4 ? 1 : 0;
