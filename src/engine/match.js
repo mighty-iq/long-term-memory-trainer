@@ -127,12 +127,26 @@
     if (stripDaku(a) === stripDaku(t)) return 'dakuten';
     return null;
   }
-  // kind 'kana': typed reading (romaji or kana). target: string or { kana, lemma }. opts: { particle, greeting }.
+  // A doubled vowel stands for the long-vowel mark of a loanword (koohii = コーヒー): only same-vowel pairs, so no other word matches.
+  function doubledToMark(s) {
+    let out = '', prev = '';
+    for (const c of s) {
+      const v = vowelOf(c);
+      const same = (c === 'あ' && prev === 'a') || (c === 'い' && prev === 'i') || (c === 'う' && prev === 'u') || (c === 'え' && prev === 'e') || (c === 'お' && prev === 'o');
+      if (same) { out += 'ー'; continue; }
+      out += c; prev = v;
+    }
+    return out;
+  }
+  // kind 'kana': typed reading (romaji or kana). target: string or { kana, lemma }. opts: { particle, greeting, label }.
+  // opts.label: the item's own romaji label (ぢ ji, づ zu, ティ ti), accepted as typed.
   function checkKana(input, target, opts) {
     const tk = typeof target === 'string' ? target : target.kana;
     const lemma = typeof target === 'string' ? null : target.lemma;
     const t = norm(tk), cands = kanaCandidates(input);
     if (lemma && String(input).trim() === lemma) return { ok: true, near: false, diag: null };
+    if (opts && opts.label && String(input).trim().toLowerCase().replace(/\s+/g, '') === String(opts.label).toLowerCase().replace(/[()\s]/g, '')) return { ok: true, near: false, diag: null };
+    if (t.indexOf('ー') >= 0 && cands.some((a) => doubledToMark(a) === t)) return { ok: true, near: false, diag: null };
     if (cands.indexOf(t) >= 0) return { ok: true, near: false, diag: null };
     const pf = particleForms(tk, opts || {});
     for (const f of pf) if (cands.indexOf(f) >= 0) return { ok: true, near: false, diag: 'particle' };

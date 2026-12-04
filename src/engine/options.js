@@ -26,7 +26,7 @@
     const isTwin = (a, b) => (a.twins || []).indexOf(b.id) >= 0 || (b.twins || []).indexOf(a.id) >= 0;
     const chosen = [];
     const fits = (c, partner) => c && c.script === t.script && c.id !== t.id && sound(c) !== sound(t) && c.romaji !== t.romaji &&
-      chosen.every((x) => x.id !== c.id && sound(x) !== sound(c) && (x === partner || !isTwin(x, c))) && (partner === t || !isTwin(t, c));
+      chosen.every((x) => x.id !== c.id && sound(x) !== sound(c) && x.romaji !== c.romaji && (x === partner || !isTwin(x, c))) && (partner === t || !isTwin(t, c));
     const metIds = {}; (env.metKana || []).forEach((c) => { metIds[c.id] = 1; });
     const order = (list) => { const m = list.filter((c) => metIds[c.id]), r = list.filter((c) => !metIds[c.id]); return rng.shuffle(m).concat(rng.shuffle(r)); };
     const twinOf = (c) => order((c.twins || []).map((id) => byId[id]).filter(Boolean)).find((x) => fits(x, c));
@@ -45,6 +45,10 @@
     if (chosen.length < need) { // not enough balanced material (early on): fill with any distinct-sounding kana of the script
       for (const c of order(all)) { if (chosen.length >= need) break; if (fits(c, c)) chosen.push(c); }
     }
+    if (chosen.length < need) { // last resort: any kana with a sound of its own, twins allowed
+      const free = (c) => c.script === t.script && c.id !== t.id && sound(c) !== sound(t) && c.romaji !== t.romaji && chosen.every((x) => x.id !== c.id && sound(x) !== sound(c) && x.romaji !== c.romaji);
+      for (const c of order(all)) { if (chosen.length >= need) break; if (free(c)) chosen.push(c); }
+    }
     return chosen.slice(0, need);
   }
   function choices(env, t, facet, k, o) {
@@ -56,18 +60,30 @@
       foils = kanaFoils(env, t, need);
       ans = see ? t.romaji : t.ch;
       texts = foils.map((c) => (see ? c.romaji : c.ch));
-    } else if (facet === 'form') {
+    } else if (facet === 'form' || facet === 'read') {
+      // readings: the answer's kana against other words' readings (similar length, first kana and letters first)
       const ok = (w) => w.id !== t.id && w.kana !== t.kana;
       const sc = (w) => (w.kana.length === t.kana.length ? 2 : 0) + (w.kana[0] === t.kana[0] ? 2 : 0) + Array.from(w.kana).filter((c) => t.kana.indexOf(c) >= 0).length * 0.5;
-      foils = stableSortBy(rng, env.metWords.filter(ok), sc).slice(0, need);
-      if (foils.length < need) foils = foils.concat(fromContent(env, env.content.words, ok, need - foils.length, foils));
+      foils = stableSortBy(rng, env.metWords.filter(ok), sc);
+      const seenK = {}; foils = foils.filter((w) => (seenK[w.kana] ? false : (seenK[w.kana] = true))).slice(0, need);
+      if (foils.length < need) foils = foils.concat(fromContent(env, env.content.words, (w) => ok(w) && !seenK[w.kana] && (seenK[w.kana] = true), need - foils.length, foils));
       ans = t.kana; texts = foils.map((w) => w.kana);
     } else {
+      // meanings: one foil per semantic set, no foil that reads like the answer or another foil (gloss overlap)
       const own = (o.exposures || 0) < 3 ? t.set : null;
+      const en = M.match && M.match.normEn ? M.match.normEn : (x) => String(x).toLowerCase();
+      const forms = (w) => w.gloss.map(en);
+      const tf = forms(t);
+      const clash = (w, chosen) => {
+        const f = forms(w);
+        if (f.some((x) => tf.indexOf(x) >= 0)) return true;
+        return chosen.some((c) => (c.set && c.set === w.set) || forms(c).some((x) => f.indexOf(x) >= 0));
+      };
       const ok = (w) => w.id !== t.id && !overlap(w.gloss, t.gloss) && !(own && w.set === own);
-      foils = stableSortBy(rng, env.metWords.filter(ok), (w) => (w.pos === t.pos ? 1 : 0));
-      const seen = {}; foils = foils.filter((w) => (seen[w.gloss[0]] ? false : (seen[w.gloss[0]] = true))).slice(0, need);
-      if (foils.length < need) foils = foils.concat(fromContent(env, env.content.words, ok, need - foils.length, foils));
+      const pickFrom = (list) => { for (const w of list) { if (foils.length >= need) break; if (ok(w) && !clash(w, foils)) foils.push(w); } };
+      foils = [];
+      pickFrom(stableSortBy(rng, env.metWords, (w) => (w.pos === t.pos ? 1 : 0)));
+      if (foils.length < need) pickFrom(rng.shuffle((env.content.words || []).slice()));
       ans = t.gloss[0]; texts = foils.map((w) => w.gloss[0]);
     }
     ids = foils.map((f) => f.id);

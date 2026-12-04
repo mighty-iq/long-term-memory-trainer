@@ -46,7 +46,7 @@
       t.answer = p.facet === 'kana' ? item.romaji : p.facet === 'mean' ? item.gloss[0] : item.kana;
     }
     if (p.facet === 'mean') t.check = { kind: 'meaning', target: { gloss: item.gloss, syn: item.syn || [] } };
-    else if (p.facet === 'kana') t.check = { kind: 'kana', target: item.ch };
+    else if (p.facet === 'kana') t.check = { kind: 'kana', target: item.ch, opts: { label: item.romaji } };
     else t.check = { kind: 'kana', target: { kana: item.kana, lemma: item.lemma } };
     return { trial: t, used, skill };
   }

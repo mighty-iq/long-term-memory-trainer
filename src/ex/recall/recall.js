@@ -14,20 +14,6 @@
     try { if (t.check && M.match && M.match.check) return M.match.check(v, t.check.target, t.check.kind, t.check.opts); } catch (e) { /* fall back */ }
     return { ok: String(v).trim().toLowerCase() === String(t.answer).trim().toLowerCase(), near: false, diag: null };
   }
-  // Engine workaround (REQUESTS): reading trials must offer readings, not meanings.
-  function fixRead(t, content, rng) {
-    if (t.facet !== 'read' || !R().isChoice(t) || t.answer === t.item.kana) return;
-    var U = M.exu, it = t.item, n = t.options.length, slot = t.answerIdx != null ? t.answerIdx : 0;
-    var pool = U.metWords(content, it.id).concat(content.words || []).filter(function (w) { return w.id !== it.id && w.kana && w.kana !== it.kana; });
-    var foils = [], seen = {};
-    seen[it.kana] = 1;
-    U.shuffle(rng, pool).forEach(function (w) { if (foils.length < n - 1 && !seen[w.kana]) { seen[w.kana] = 1; foils.push(w); } });
-    var all = foils.slice(0, slot).concat([it], foils.slice(slot));
-    t.options = all.map(function (w) { return w.kana; });
-    t.optionIds = all.map(function (w) { return w.id; });
-    t.answer = it.kana; t.answerIdx = all.indexOf(it);
-  }
-
   // controls(t, el, env, done): the answer controls for the trial's format.
   function controls(t, el, env, done) {
     var U = M.exu, it = t.item, finished = false;
@@ -111,7 +97,6 @@
 
   function render(t, host) {
     var U = M.exu, it = t.item || {};
-    fixRead(t, host.content, host.rng);
     // no example in the placeholder of a real trial: it would be this item's own answer
     var env = { content: host.content, rng: host.rng, play: function (k, v) { return U.play(host, k, v); }, hint: function () { host.hint(); } };
     var key = layout(t);
@@ -146,6 +131,6 @@
   }
 
   M.exRecall = M.exRecall || {};
-  M.exRecall.layout = layout; M.exRecall.check = check; M.exRecall.fixRead = fixRead; M.exRecall.controls = controls;
+  M.exRecall.layout = layout; M.exRecall.check = check; M.exRecall.controls = controls;
   M.ex.register('recall', { title: 'Recall', tag: 'decontextualised retrieval (Scene shift)', render: render, reproduce: reproduce });
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

@@ -4,7 +4,7 @@
   lookalikes among the others) stays near chance;
 - First-meeting guesses (M.exMeet.guessOptions): ≥ 10,000 — exactly one option is a meaning of the word, no duplicate
   options, uniform slots, and the "longest option" shortcut near chance;
-- kana trials after the sound-safety pass (M.exKana.soundSafe on engine-built options, を/ぢ/づ forced in): ≥ 10,000 —
+- kana trials from the engine's options (M.options.choices, を/ぢ/づ forced in): ≥ 10,000 —
   exactly one option sounds like the answer, all options differ in sound.
 Run: tools/with-browser.sh python3 tests/e2e/ex_items.py"""
 import asyncio, sys, pathlib, re, collections, random
@@ -33,7 +33,6 @@ GEN_SAFE = """(n) => { const C = M.content, out = [], K = C.kana.filter(k => k.a
     const env = { rng, content: C, metKana: met, metWords: [] }, k = [2, 4, 6][rng.int(3)], dir = rng.next() < 0.5 ? 'hear' : 'see';
     const r = M.options.choices(env, t, 'kana', k, { exposures: 3, dir });
     const tr = { item: t, itemId: t.id, dir, options: r.options.slice(), optionIds: r.optionIds.slice(), answerIdx: r.answerIdx, answer: r.answer };
-    M.exKana.soundSafe(tr, C, rng.fork('s'));
     out.push([t.id, dir, tr.optionIds, tr.options, tr.answerIdx]); }
   return out; }"""
 

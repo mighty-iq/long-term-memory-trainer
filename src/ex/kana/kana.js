@@ -3,31 +3,11 @@
 //   choice, dir 'see': the kana (font from the context) → its sound: romaji labels while the romaji help is on, sound
 //     buttons after that. choice, dir 'hear': the sound plays (voice from the context) → the kana, twins among them.
 //   type: the kana → its romaji, typed on keyboards, built from letter tiles on phones.
-// The first trial of each answer layout opens with a practice round (M.exTutor). No two options share a sound.
+// The first trial of each answer layout opens with a practice round (M.exTutor). No two options share a sound (M.options.choices guarantees it).
 (function (M) { 'use strict';
   var LETTERS = 'aiueoknstmhryw';
 
   function sameSound(a, b) { return !!a && !!b && (a.id === b.id || (!!a.audio && a.audio === b.audio) || a.romaji === b.romaji); }
-
-  // Replace any foil that sounds like the answer or another option (を/お, ぢ/じ and づ/ず share clips).
-  function soundSafe(t, content, rng) {
-    var U = M.exu, ids = t.optionIds;
-    if (!Array.isArray(ids) || !Array.isArray(t.options) || t.answerIdx == null || !t.item) return;
-    var taken = [t.item];
-    for (var i = 0; i < ids.length; i++) {
-      if (i === t.answerIdx) continue;
-      var k = U.byId(content, ids[i]);
-      if (k && !taken.some(function (x) { return sameSound(x, k); })) { taken.push(k); continue; }
-      var pool = U.shuffle(rng, (content.kana || []).filter(function (c) {
-        return c.script === t.item.script && c.audio && c.kind !== 'small' && ids.indexOf(c.id) < 0 && !taken.some(function (x) { return sameSound(x, c); });
-      }));
-      pool.sort(function (a, b) { return (a.kind === t.item.kind ? 0 : 1) - (b.kind === t.item.kind ? 0 : 1); });
-      if (!pool.length) continue;
-      ids[i] = pool[0].id;
-      t.options[i] = t.dir === 'hear' ? pool[0].ch : pool[0].romaji;
-      taken.push(pool[0]);
-    }
-  }
 
   function layout(t) {
     if (t.fmt === 'study') return null;
@@ -166,7 +146,6 @@
   function render(t, host) {
     var U = M.exu;
     if (t.fmt === 'study') { study(t, host); return; }
-    soundSafe(t, host.content, host.rng);
     var env = { content: host.content, rng: host.rng, crutch: U.crutch(), touch: U.touch(), play: function (k, v) { return U.play(host, k, v); } };
     var key = layout(t);
     M.exTutor.wrap(host, key, function () { return practice(t, env, key); }, function () {
@@ -218,5 +197,5 @@
   }
 
   M.ex.register('kana', { title: 'Kana', tag: 'automatic reading: kana ↔ sound', render: render, reproduce: reproduce });
-  M.exKana = { layout: layout, checkTyped: checkTyped, letterTiles: letterTiles, soundSafe: soundSafe, sameSound: sameSound };
+  M.exKana = { layout: layout, checkTyped: checkTyped, letterTiles: letterTiles, sameSound: sameSound };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

@@ -31,7 +31,7 @@ test('check: correct spellings, any romanisation, kana input, katakana-vs-hiraga
   assert.equal(C('shinbun', 'しんぶん').ok, true); assert.equal(C('sinbun', 'しんぶん').ok, true); assert.equal(C('shimbun', 'しんぶん').ok, true);
   assert.equal(C('tsukue', 'つくえ').ok, true); assert.equal(C('tukue', 'つくえ').ok, true);
   assert.equal(C('onna', 'おんな').ok, true); assert.equal(C("on'na", 'おんな').ok, true); assert.equal(C('honnya', 'ほんや').ok, true); assert.equal(C('honya', 'ほんや').ok, false);
-  assert.equal(C('kaado', 'カード').ok, false); assert.equal(C('ka-do', 'カード').ok, true);
+  assert.equal(C('kaado', 'カード').ok, true); assert.equal(C('kado', 'カード').ok, false); assert.equal(C('ka-do', 'カード').ok, true);
   assert.equal(C('shi', 'し').ok, true); assert.equal(C('si', 'し').ok, true); assert.equal(C('chi', 'ち').ok, true);
 });
 test('check: macrons accept ou and oo spellings of the long vowel', () => {
@@ -85,4 +85,18 @@ test('check meaning: case, articles, "to", brackets, plural, synonyms; near for 
   const n = C('staton', t, 'meaning'); assert.deepEqual([n.ok, n.near, n.diag], [false, true, 'typo']);
   assert.equal(C('river', t, 'meaning').ok, false); assert.equal(C('', t, 'meaning').ok, false);
   assert.equal(C('go', ['do'], 'meaning').near, false);
+});
+
+test('check: katakana long-vowel mark accepts a doubled vowel, never another word', () => {
+  for (const [i, t] of [['koohii', 'コーヒー'], ['ko-hi-', 'コーヒー'], ['koohi-', 'コーヒー'], ['keeki', 'ケーキ'], ['suupaa', 'スーパー'], ['kōhī', 'コーヒー']]) assert.equal(C(i, t).ok, true, i);
+  for (const [i, t] of [['keiki', 'ケーキ'], ['kohii', 'コーヒー'], ['kouhii', 'コーヒー'], ['kooki', 'ケーキ']]) assert.equal(C(i, t).ok, false, i);
+  assert.equal(C('keiki', 'ケーキ').near, true);
+  assert.equal(C('too', 'とお').ok, true); assert.equal(C('to-', 'とお').ok, false); // hiragana targets: no mark rule
+});
+test('check: an item label is accepted as typed (opts.label), for that item only', () => {
+  for (const [lab, ch] of [['ji', 'ぢ'], ['zu', 'づ'], ['ji', 'ヂ'], ['zu', 'ヅ'], ['ti', 'ティ'], ['di', 'ディ'], ['tu', 'トゥ'], ['du', 'ドゥ'], ['dyu', 'デュ'], ['wo', 'ウォ'], ['ye', 'イェ']]) {
+    assert.equal(C(lab, ch, 'kana', { label: lab }).ok, true, ch);
+    assert.equal(C('ka', ch, 'kana', { label: lab }).ok, false, ch);
+  }
+  assert.equal(C('ji', 'ぢ').ok, false); // without the label the plain converter says じ
 });
