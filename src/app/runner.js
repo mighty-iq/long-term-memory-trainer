@@ -80,7 +80,8 @@
     if (!R || !R.ui) return;
     var f = Math.min(1, R.clock.read() / (R.run.minutes * 60000));
     R.ui.bar.style.setProperty('--p', String(f));
-    var sc = scoredN(); R.ui.count.textContent = sc + (sc === 1 ? ' answer' : ' answers');
+    var sc = scoredN(), chk = R.trial && R.trial.ex === 'probe' && R.phase === 'trial';
+    R.ui.count.textContent = chk ? 'Memory check: not scored' : sc + (sc === 1 ? ' answer' : ' answers');
   }
 
   function nextTrial() {
@@ -224,7 +225,7 @@
     var h = M.ui.h;
     R.pauseDlg = M.ui.dialog({ title: 'Paused', cls: 'pause', sheet: true, dismiss: true,
       body: function (b) {
-        b.appendChild(h('p.muted', scoredN() + (scoredN() === 1 ? ' answer' : ' answers') + ' · ' + M.ui.fmtMs(R.clock.read()) + ' practised. Your progress is saved after every answer.'));
+        b.appendChild(h('p.muted', (R.trial && R.trial.ex === 'probe' ? 'You are in a memory check: it has no scored answers, and it only counts when you finish it. ' : '') + scoredN() + (scoredN() === 1 ? ' answer' : ' answers') + ' · ' + M.ui.fmtMs(R.clock.read()) + ' practised. Your progress is saved after every answer.'));
         if (M.app.playtest.on()) b.appendChild(h('div.row', M.app.playtest.button()));
       },
       actions: [{ label: 'End session', kind: 'quiet', id: 'pause-end', value: 'end' }, { label: 'Resume', kind: 'primary', id: 'pause-resume', value: 'resume' }],

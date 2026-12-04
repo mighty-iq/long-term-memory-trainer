@@ -9,3 +9,7 @@ test('adaptive-change lines become plain sentences', () => {
     assert.ok(!/x\)|lookalike|calibration|context|clock|above \d/.test(P.change(t)), t);
   assert.equal(P.line('7 of 8 lookalike calls right'), '7 of 8 pair answers right');
 });
+test('an unfinished memory check is explained, never "No check today"', () => {
+  const s = P.line('No check today');
+  assert.ok(/not finished|unfinished|not finished/.test(s) && !/No check today/.test(s) && /another day/.test(s));
+});

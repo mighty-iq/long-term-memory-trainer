@@ -40,6 +40,7 @@
   function line(text) {
     var s = String(text || '');
     if (/^Changed:/.test(s)) return change(s);
+    if (s === 'No check today') return 'No check was finished this session. A check that is not finished does not count; it comes back another day.';
     return s.replace(/(\d+ of \d+) lookalike calls right/, '$1 pair answers right').replace(/ on old \/ similar \/ new\)/, ' on seen-before / similar / new)');
   }
   M.plain = { change: change, line: line };
