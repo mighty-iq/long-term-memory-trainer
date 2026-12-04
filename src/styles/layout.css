@@ -147,7 +147,7 @@
 .res-segs li { margin: 2px 0; }
 .res-mile { border: 1.5px solid var(--verm); border-radius: var(--r); padding: 12px; }
 .res-mile p { margin: 0; }
-.res-back { margin-top: 6px; }
+.res-back { margin-top: 6px; position: sticky; bottom: 10px; z-index: 5; box-shadow: 0 0 0 6px var(--paper); }
 @media (max-width: 420px) { .res-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } .res-facts div:nth-child(3) { border-left: 0; } .res-facts div:nth-child(n+3) { border-top: 1px solid var(--rule); } }
 
 /* Pages: settings, sources */
