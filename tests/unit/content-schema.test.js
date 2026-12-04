@@ -74,7 +74,8 @@ test('words: ids in order, fields, accents only with agreement, twins, audio, tw
     for (const t of w.twins) { assert.ok(wordIdx.has(t), 'twin exists ' + t); assert.notEqual(t, w.id); }
     assert.equal(w.audio, w.id);
     assert.ok(C.audioIndex[w.audio], 'audio ' + w.audio);
-    assert.ok(C.audioIndex[w.audio + '@hi'], 'audio ' + w.audio + '@hi');
+    if (w.band === 1) assert.ok(C.audioIndex[w.audio + '@hi'], 'audio ' + w.audio + '@hi');
+    else assert.equal(C.audioIndex[w.audio + '@hi'], undefined, w.id + ' @hi clips exist for band 1 only (check M.audio.has)');
     assert.ok(w.sents.length >= (wordIdx.get(w.id) < 250 ? 2 : 1), w.id + ' needs its sentences (two for words 1–250, an anchor after)');
     for (const s of w.sents) assert.ok(sentById.has(s), 'sentence exists ' + s);
     assert.equal(sentById.get(w.sents[0]).target, w.id, w.id + ' anchor first');
