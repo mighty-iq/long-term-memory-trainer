@@ -24,10 +24,11 @@
   function exportBackup(msgEl) {
     var text = M.store.exportText();
     return M.save.file('machi-backup-' + localDate() + '.json', text).then(function (r) {
-      var msg = r.how === 'downloads' || r.how === 'blob' ? 'Backup saved as a file.' : r.how === 'copy' ? 'Downloads are blocked here, so the backup was copied: paste it into a file to keep it.' : r.why === 'declined' ? 'Backup not saved.' : null;
+      var msg = r.how === 'downloads' || r.how === 'blob' ? 'Backup saved as a file.' : r.how === 'copy' ? 'Copied to the clipboard. Downloads are blocked here, so paste it into a file (a text file or a note) and keep it.' : r.why === 'declined' ? 'Backup not saved.' : null;
       if (!msg) { showText(text); msg = 'Copying is blocked here: select the text in the box and save it yourself.'; }
       if (msgEl) { M.ui.clear(msgEl); msgEl.appendChild(M.ui.h('span', msg + ' ')); if (r.ok) msgEl.appendChild(M.app.chimera.invite('Comparing notes? Join the Chimera community on Discord')); }
       else M.ui.announce(msg);
+      if (msgEl && msgEl.scrollIntoView) { try { msgEl.scrollIntoView({ block: 'nearest' }); } catch (e) { /* no scrolling */ } }
       return r;
     });
   }
@@ -61,8 +62,15 @@
       showExam(s.mode);
       page.appendChild(field('Session length', 'Short sessions on most days beat one long one.',
         seg('minutes', 'Session length', [{ v: 5, l: '5 min' }, { v: 10, l: '10 min' }, { v: 15, l: '15 min' }, { v: 20, l: '20 min' }], s.minutes, put('minutes'))));
+      var retNow = h('p.label.ret-now', { role: 'status', data: { ret: 'now' } });
+      function nowLine(v) {
+        var w = []; try { w = M.modes.workload(M.store.state, { now: Date.now() }); } catch (e) { w = []; }
+        var x = w.filter(function (y) { return y.r === v; })[0];
+        retNow.textContent = x ? 'At ' + Math.round(v * 100) + '%, your own items need about ' + (x.minutes < 1 ? 'less than a minute' : Math.round(x.minutes) + ' min') + ' of reviews a day.' : 'At ' + Math.round(v * 100) + '%: the minutes appear once you have met some items.';
+      }
       page.appendChild(field('How much to keep', 'The share of items you should still recall when each review comes due. Higher keeps more and asks for more reviews: the minutes are the reviews your own items will need a day over the next month, at your pace.',
-        seg('retention', 'Retention target', M.app.modesUI.retentionOptions(), s.retention, put('retention'))));
+        h('div', seg('retention', 'Retention target', M.app.modesUI.retentionOptions(), s.retention, function (v) { put('retention')(v); nowLine(v); }), retNow)));
+      nowLine(s.retention);
       page.appendChild(field('Look', null, seg('theme', 'Theme', [{ v: 'auto', l: 'Auto' }, { v: 'light', l: 'Day sheet' }, { v: 'dark', l: 'Night survey' }], s.theme, put('theme'))));
       page.appendChild(field('Romaji help', 'Romaji under new kana during your first week, then it fades. You can keep it or switch it off.',
         seg('romaji', 'Romaji help', [{ v: 'fade', l: 'Fade out' }, { v: 'on', l: 'Always' }, { v: 'off', l: 'Never' }], s.romaji, put('romaji'))));

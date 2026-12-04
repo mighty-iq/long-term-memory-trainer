@@ -150,7 +150,9 @@
     i.addEventListener('change', function () { M.probes.setCfg(M.store.state, { off: i.checked ? 0 : 1 }, Date.now()); M.store.save('probes-cfg'); });
     page.appendChild(h('div.field', { data: { field: 'measure' } }, h('h3', 'Memory checks and meters'),
       h('p.label', 'Short checks on material you never train open some sessions in your first weeks, then a few days every three weeks. They feed the meters.'),
-      h('label.switch', i, h('span', 'Memory checks')), h('div.row', M.app.link('meters', 'Open meters', 'btn small'), M.app.link('pool', 'Pooling page', 'btn small quiet'))));
+      h('label.switch', i, h('span', 'Memory checks')),
+      h('h3', 'Share with the community'), h('p.label', 'Make a poolable export on the Meters page (“Export for pooling”) to compare results with other players, or load several exports on the Pooling page.'),
+      h('div.row', M.app.link('meters', 'Export for pooling', 'btn small primary'), M.app.link('meters', 'Open meters', 'btn small'), M.app.link('pool', 'Pooling page', 'btn small quiet'))));
   });
   M.app.meters = { compute: compute, exportPool: exportPool, fmt: fmt };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));
