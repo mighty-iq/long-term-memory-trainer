@@ -137,6 +137,8 @@ def plan(data):
         add(k["audio"], hira2kata(unit), kata2hira(unit), SPEED, 0.0, None, "kana", "kana")
     sent_by = {s["id"]: s for s in data["sents"]}
     for w in data["words"]:
+        if w["band"] != 1:
+            continue
         acc = w["accent"]["n"] if w["accent"] else None
         fam = "b%d" % w["band"]
         for suffix, ht in (("", 0.0), ("@hi", HI_TONE)):
@@ -153,12 +155,26 @@ def plan(data):
             if not m.get("w"):
                 add(m["audio"], m["_tts"], kata2hira(m["kana"]), SPEED, 0.0, acc, e["id"], "ear")
             add(m["audio"] + "@slow", m["_tts"], kata2hira(m["kana"]), SLOW, 0.0, acc, e["id"], "ear")
-    for st in data.get("stories", []):
-        for ln in st["lines"]:
-            sp, ht = data["voices"].get(ln["who"] or "", (SPEED, 0.0))
-            add(ln["audio"], ln["_tts"], ln["_reading"], sp, ht, None, st["id"], "st%d" % st["band"])
     for pw in data.get("probe", []):
         add(pw["audio"], pw["_tts"], kata2hira(pw["kana"]), SPEED, 0.0, pw.get("_acc"), pw["id"], "probe")
+    # later bands: each band's stories, then the next band's words (appending keeps earlier pack names stable)
+    stories = data.get("stories", [])
+    for band in range(1, 7):
+        if band > 1:
+            for w in data["words"]:
+                if w["band"] == band:
+                    acc = w["accent"]["n"] if w["accent"] else None
+                    for suffix, ht in (("", 0.0), ("@hi", HI_TONE)):
+                        add(w["audio"] + suffix, w["lemma"], kata2hira(w["kana"]), SPEED, ht, acc, w["id"], "b%d" % band)
+                    for sid in w["sents"]:
+                        s = sent_by[sid]
+                        add(s["audio"], s["_tts"], s["_reading"], SPEED, 0.0, None, w["id"], "b%d" % band)
+        for st in stories:
+            if st["band"] != band:
+                continue
+            for ln in st["lines"]:
+                sp, ht = data["voices"].get(ln["who"] or "", (SPEED, 0.0))
+                add(ln["audio"], ln["_tts"], ln["_reading"], sp, ht, None, st["id"], "st%d" % band)
     return clips
 
 

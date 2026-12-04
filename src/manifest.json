@@ -45,6 +45,7 @@
     "src/content/grammar.js",
     "src/content/ear.js",
     "src/content/signs.js",
+    "src/content/probe.js",
     "src/content/audio-index.js"
   ],
   "audio": [
@@ -97,5 +98,7 @@
   "boot": [
     "src/app/boot.js"
   ],
-  "audioLazy": []
+  "audioLazy": [
+    "src/audio/pack-11.js"
+  ]
 }

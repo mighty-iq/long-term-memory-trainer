@@ -66,12 +66,17 @@ def build_all(args, stamp):
     ear = build_ear(jd, an, words, acc, tts, report["log"])
     import signs as signs_mod
     signs = signs_mod.build(jd, tts, words, report["log"])
+    import probe as probe_mod
+    probe = probe_mod.build(jd, ranks, wf, words, acc, report["log"])
+    texts = ["".join(p["t"] for p in s["parts"]) for s in sents] + [x["jp"] for x in signs] + \
+        [m["jp"] for e in ear for m in (e["a"], e["b"])] + [w["lemma"] for w in words]
+    probe_mod.build_check(probe, texts)
     kana_items = kana_mod.build(K)
     kanji_items = kanji_mod.build(jd, K, words, report["log"])
     pseudo = pseudo_mod.build(jd, wf, words, kana_items)
     return {"jd": jd, "tts": tts, "words": words, "sents": sents, "kana": kana_items, "kanji": kanji_items,
             "places": places, "people": people, "pseudo": pseudo, "report": report, "acc": acc, "forms": forms,
-            "grammar": G.points, "ear": ear, "signs": signs}
+            "grammar": G.points, "ear": ear, "signs": signs, "probe": probe}
 
 
 def build_ear(jd, an, words, acc, tts, log):
