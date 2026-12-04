@@ -107,7 +107,7 @@ test('audio: index points at packs that hold every key; manifest lists the conte
   const man = readJSON('src/manifest.json');
   for (const f of ['meta', 'kana', 'words', 'kanji', 'sents', 'world', 'pseudo', 'audio-index'])
     assert.ok(man.content.includes('src/content/' + f + '.js'), 'manifest content: ' + f);
-  for (const p of packs) assert.ok(man.audio.includes('src/audio/' + p + '.js'), 'manifest audio: ' + p);
+  for (const p of packs) assert.ok(man.audio.concat(man.audioLazy || []).includes('src/audio/' + p + '.js'), 'manifest audio: ' + p);
 });
 
 test('romaji of every word converts back to its kana with the engine converter (when present)', () => {

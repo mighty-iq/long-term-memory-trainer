@@ -1,0 +1,84 @@
+# Machi Ear: minimal pairs (CC BY-SA 4.0). Real words, checked against JMdict at build time; members that are in the
+# word list link to it. Pitch pairs are kept only where two sources agree on both accents and the rendered audio
+# shows the intended rise or fall (tools/content/ear.py).
+# Columns: type (long/sokuon/n/pitch) | a: written | a: kana | a: English | b: written | b: kana | b: English
+long	おばさん	おばさん	aunt	おばあさん	おばあさん	grandmother
+long	おじさん	おじさん	uncle	おじいさん	おじいさん	grandfather
+long	ここ	ここ	here	高校	こうこう	high school
+long	雪	ゆき	snow	勇気	ゆうき	courage
+long	ビル	ビル	building	ビール	ビール	beer
+long	鳥	とり	bird	通り	とおり	street
+long	席	せき	seat	世紀	せいき	century
+long	絵	え	picture	ええ	ええ	yes
+long	地図	ちず	map	チーズ	チーズ	cheese
+long	時計	とけい	clock	統計	とうけい	statistics
+long	好き	すき	liked	スキー	スキー	skiing
+long	彼	かれ	he	カレー	カレー	curry
+long	問い	とい	question	遠い	とおい	far
+long	取る	とる	to take	通る	とおる	to go through
+long	黒	くろ	black	苦労	くろう	hardship
+long	過去	かこ	the past	加工	かこう	processing
+long	都市	とし	city	投資	とうし	investment
+long	里	さと	home village	砂糖	さとう	sugar
+long	角	かど	corner	華道	かどう	flower arranging
+long	茎	くき	stem	空気	くうき	air
+long	来る	くる	to come	クール	クール	cool
+long	戸	と	door	塔	とう	tower
+long	知る	しる	to know	シール	シール	sticker
+long	筋	すじ	line (of a story)	数字	すうじ	number
+long	琴	こと	koto (harp)	コート	コート	coat
+sokuon	来て	きて	come (and)	切手	きって	stamp
+sokuon	坂	さか	slope	作家	さっか	writer
+sokuon	音	おと	sound	夫	おっと	husband
+sokuon	位置	いち	position	一致	いっち	match
+sokuon	肩	かた	shoulder	買った	かった	bought
+sokuon	来た	きた	came	切った	きった	cut
+sokuon	鳩	はと	pigeon	ハット	ハット	hat
+sokuon	先	さき	ahead	さっき	さっき	a moment ago
+sokuon	いた	いた	was there	行った	いった	went
+sokuon	元	もと	origin	もっと	もっと	more
+sokuon	部下	ぶか	subordinate	物価	ぶっか	prices
+sokuon	猫	ねこ	cat	根っこ	ねっこ	root
+sokuon	余暇	よか	free time	四日	よっか	the fourth (day)
+sokuon	町	まち	town	マッチ	マッチ	match
+sokuon	時価	じか	market price	実家	じっか	parents' home
+sokuon	下	した	below	知った	しった	knew
+sokuon	また	また	again	待った	まった	waited
+sokuon	過去	かこ	the past	括弧	かっこ	brackets
+sokuon	息	いき	breath	一気	いっき	in one go
+sokuon	的	まと	target	マット	マット	mat
+n	火事	かじ	fire	漢字	かんじ	kanji
+n	劇	げき	play (theatre)	元気	げんき	well
+n	秋	あき	autumn	暗記	あんき	memorising
+n	敵	てき	enemy	天気	てんき	weather
+n	小屋	こや	hut	今夜	こんや	tonight
+n	部下	ぶか	subordinate	文化	ぶんか	culture
+n	粉	こな	powder	こんな	こんな	this kind of
+n	谷	たに	valley	単に	たんに	simply
+n	木	き	tree	金	きん	gold
+n	歯	は	tooth	半	はん	half
+n	背	せ	height	千	せん	thousand
+n	毛	け	hair	県	けん	prefecture
+n	手	て	hand	天	てん	sky
+n	家内	かない	(my) wife	館内	かんない	inside the building
+n	他人	たにん	stranger	谷	たに	valley
+n	絵	え	picture	円	えん	yen
+n	間	ま	gap	万	まん	ten thousand
+pitch	雨	あめ	rain	飴	あめ	candy
+pitch	箸	はし	chopsticks	橋	はし	bridge
+pitch	牡蠣	かき	oyster	柿	かき	persimmon
+pitch	神	かみ	god	紙	かみ	paper
+pitch	鮭	さけ	salmon	酒	さけ	sake
+pitch	今	いま	now	居間	いま	living room
+pitch	日本	にほん	Japan	二本	にほん	two (long things)
+pitch	白	しろ	white	城	しろ	castle
+pitch	記者	きしゃ	reporter	汽車	きしゃ	steam train
+pitch	医師	いし	doctor	石	いし	stone
+pitch	肩	かた	shoulder	型	かた	mould
+pitch	帰る	かえる	to go home	蛙	かえる	frog
+pitch	切る	きる	to cut	着る	きる	to wear
+pitch	降る	ふる	to fall (rain)	振る	ふる	to wave
+pitch	奥	おく	the back	置く	おく	to put
+pitch	朝	あさ	morning	麻	あさ	hemp
+pitch	暑い	あつい	hot	厚い	あつい	thick
+pitch	秋	あき	autumn	空き	あき	vacancy

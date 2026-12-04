@@ -63,12 +63,28 @@ def build_all(args, stamp):
         raise BuildError("sentence errors (%d):\n  " % len(errors) + "\n  ".join(errors))
     sents_mod.grammar_examples(G.points, sents, [])
     report["log"] += ck.log
+    ear = build_ear(jd, an, words, acc, tts, report["log"])
     kana_items = kana_mod.build(K)
     kanji_items = kanji_mod.build(jd, K, words)
     pseudo = pseudo_mod.build(jd, wf, words, kana_items)
     return {"jd": jd, "tts": tts, "words": words, "sents": sents, "kana": kana_items, "kanji": kanji_items,
             "places": places, "people": people, "pseudo": pseudo, "report": report, "acc": acc, "forms": forms,
-            "grammar": G.points}
+            "grammar": G.points, "ear": ear}
+
+
+def build_ear(jd, an, words, acc, tts, log):
+    """Ear pairs; pitch pairs are verified on their rendered clips (cached), also in --no-audio builds."""
+    import audio as audio_mod
+    import ear as ear_mod
+    import pyloudnorm
+    from common import kata2hira
+    meter = pyloudnorm.Meter(48000)
+
+    def render(m):
+        njd = audio_mod.frontend_checked(tts, m["_tts"], kata2hira(m["kana"]), m["_acc"], [], m["audio"])
+        return audio_mod.render_clip(tts, meter, njd, audio_mod.SPEED, 0.0, m["audio"])[0]
+    pairs = ear_mod.Ear(jd, an, words, acc).build(log)
+    return ear_mod.verify_pitch(pairs, render, audio_mod.decode, audio_mod.SR_OUT, log)
 
 
 def main():

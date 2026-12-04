@@ -43,6 +43,7 @@
     "src/content/pseudo.js",
     "src/content/forms.js",
     "src/content/grammar.js",
+    "src/content/ear.js",
     "src/content/audio-index.js"
   ],
   "audio": [
@@ -54,7 +55,8 @@
     "src/audio/pack-06.js",
     "src/audio/pack-07.js",
     "src/audio/pack-08.js",
-    "src/audio/pack-09.js"
+    "src/audio/pack-09.js",
+    "src/audio/pack-10.js"
   ],
   "shell": [
     "src/ui/dom.js",
