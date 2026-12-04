@@ -28,6 +28,7 @@ def build_all(args, stamp):
     import wordfreq
     import accent
     import analyse
+    import conj
     import freq
     import kana as kana_mod
     import kanji as kanji_mod
@@ -50,6 +51,7 @@ def build_all(args, stamp):
     words = words_mod.build(jd, ranks, wf, acc, report["log"])
     report["accent"] = dict(acc.stats)
     jm_entries = {w["id"]: jd.entry(w["_jm"]) for w in words}
+    forms = conj.build(words, jm_entries, an, tts, report["log"])
     places, people = load_world()
     sb = sents_mod.Sentences(words, jm_entries, people, places, an, tts)
     sents, errors = sb.build(report["flags"])
@@ -60,7 +62,7 @@ def build_all(args, stamp):
     kanji_items = kanji_mod.build(jd, K, words)
     pseudo = pseudo_mod.build(jd, wf, words, kana_items)
     return {"jd": jd, "tts": tts, "words": words, "sents": sents, "kana": kana_items, "kanji": kanji_items,
-            "places": places, "people": people, "pseudo": pseudo, "report": report, "acc": acc}
+            "places": places, "people": people, "pseudo": pseudo, "report": report, "acc": acc, "forms": forms}
 
 
 def main():
@@ -106,11 +108,17 @@ def main():
         for f in os.listdir(OUT_AUDIO):
             if f.startswith("pack-") and os.path.join("src/audio", f) not in files:
                 os.remove(os.path.join(OUT_AUDIO, f))
+    # publish atomically: every file is written aside first, then all are swapped in (others run tests meanwhile)
+    staged = []
     for p, text in files.items():
         full = os.path.join(ROOT, p)
         os.makedirs(os.path.dirname(full), exist_ok=True)
-        with open(full, "w", encoding="utf-8") as fh:
+        tmp = full + ".tmp-build"
+        with open(tmp, "w", encoding="utf-8") as fh:
             fh.write(text)
+        staged.append((tmp, full))
+    for tmp, full in staged:
+        os.replace(tmp, full)
     emit.write_report(data, audio, files)
     print("wrote %d files; report in %s" % (len(files), rel(os.path.join(CACHE, "report.md"))))
 

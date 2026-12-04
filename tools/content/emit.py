@@ -18,7 +18,8 @@ def files(data, audio, stamp):
     sents = [public(s) for s in data["sents"]]
     out = {}
     counts = {"kana": len(data["kana"]), "words": len(words), "kanji": len(data["kanji"]), "sents": len(sents),
-              "places": len(data["places"]), "people": len(data["people"]), "pseudo": len(data["pseudo"])}
+              "places": len(data["places"]), "people": len(data["people"]), "pseudo": len(data["pseudo"]),
+              "forms": len(data["forms"])}
     meta = {"version": stamp.get("version", "0.1.0"), "built": stamp.get("built"), "counts": counts,
             "licences": licences(data["jd"].label), "jmdict": data["jd"].label}
     out["src/content/meta.js"] = js_module(HEAD, [("content.meta", meta)])
@@ -28,6 +29,7 @@ def files(data, audio, stamp):
     out["src/content/sents.js"] = js_module(HEAD, [("content.sents", sents)])
     out["src/content/world.js"] = js_module(HEAD, [("content.places", data["places"]), ("content.people", data["people"])])
     out["src/content/pseudo.js"] = js_module(HEAD, [("content.pseudo", data["pseudo"])])
+    out["src/content/forms.js"] = js_module(HEAD, [("content.forms", data["forms"])])
     if audio:
         out["src/content/audio-index.js"] = js_module(
             HEAD[:1] + ["Audio: Open JTalk + HTS voice \"Mei\" (CC BY 3.0); see DATA-LICENSES.md."],

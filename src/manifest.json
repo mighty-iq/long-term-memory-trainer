@@ -41,6 +41,7 @@
     "src/content/sents.js",
     "src/content/world.js",
     "src/content/pseudo.js",
+    "src/content/forms.js",
     "src/content/audio-index.js"
   ],
   "audio": [
