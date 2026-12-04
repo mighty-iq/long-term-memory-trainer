@@ -48,6 +48,7 @@ PLAN = [
   {"o": {"id": "w:0015", "facet": "mean", "fmt": "choice4"}, "right": True},   # not a stake trial: no confidence step
 ]
 CONFS = [0.99, 0.9, 0.5, 0.7, 0.9, 0.99, 0.7, 0.5]
+# the first choice is the trial's chance level: checked per trial below
 
 FC = """() => { const q = [{ ex: 'forecast', fmt: 'forecast', n: 5, keys: ['a#mean'], options: [0, 25, 50, 75, 100], prev: { text: 'Forecast: you expected 75% of 6 new items; you recalled 67% (close).' }, skipFeedback: true }];
   window.__serve = () => { const t = q.shift(); if (t) t.id = 'fc-' + (++window.__n); return t || null; }; return true; }"""
@@ -117,9 +118,14 @@ async def play(b, c, vp, scheme, kb):
             name = f"stk-{vp}-{scheme}-conf-{info['ex']}-{info['fmt']}"
             if name not in shots:
                 shots.add(name); await page.screenshot(path=str(OUT / (name + ".png")))
+            lv = await page.evaluate("() => Array.from(document.querySelectorAll('.stk-row [data-conf]')).map(b => +b.dataset.conf)")
+            nopt = await page.evaluate("() => { const t = M.app.runner._R().trial; return t.options ? t.options.length : 0; }")
+            want_first = round(100 / nopt) if nopt >= 2 else 10
+            c.ok(lv[0] == want_first and lv[1:] == [x for x in (50, 70, 90, 99) if x > want_first], f"{vp}: trial {i} offers its chance level first ({lv}, {nopt} options)")
             conf = CONFS[asked - 1]
             if kb:
-                await page.keyboard.press(str([0.5, 0.7, 0.9, 0.99].index(conf) + 1))
+                ix = await page.evaluate("(c) => Array.from(document.querySelectorAll('.stk-row [data-conf]')).findIndex(b => b.dataset.conf === String(c))", round(conf * 100))
+                await page.keyboard.press(str(ix + 1))
             else:
                 await page.click(f'.stk-row [data-conf="{round(conf * 100)}"]')
             await page.wait_for_selector('.fb', timeout=5000)

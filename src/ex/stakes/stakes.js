@@ -23,7 +23,7 @@
     '.stk-bar { position: relative; height: 10px; border: 1px solid var(--ink); background: var(--paper); }',
     '.stk-bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--tide); }',
     '.stk-bar b { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--verm); }',
-    '@media (orientation: landscape) and (max-height: 520px) { .stk-row .btn { min-height: 44px; font-size: 17px; } .stk-fc { grid-template-columns: repeat(2, minmax(0, 1fr)); } .stk-fc .btn { min-height: 44px; font-size: 15px; } .stk-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 14px; row-gap: 4px; } .stk-card .ex-prac-tag { grid-column: 1 / -1; } .stk-card p { font-size: 13px; line-height: 1.35; } .stk-text, .stk-side { gap: 6px; } .stk-card .stk-tbl { font-size: 11px; } .stk-card .stk-tbl th, .stk-card .stk-tbl td { padding: 2px 2px; } .stk-small { display: none; } .stk-card .btn.big { min-height: 44px; padding-top: 6px; padding-bottom: 6px; } }'].join('\n');
+    '@media (orientation: landscape) and (max-height: 520px) { .stk-hint, .stk-card .stk-small { display: none; } .stk-row .btn { min-height: 44px; font-size: 17px; } .stk-fc { grid-template-columns: repeat(2, minmax(0, 1fr)); } .stk-fc .btn { min-height: 44px; font-size: 15px; } .trial > .stk-card { grid-column: 1 / -1; } .stk-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 14px; row-gap: 4px; } .stk-card .ex-prac-tag { grid-column: 1 / -1; } .stk-card p { font-size: 13px; line-height: 1.35; } .stk-text, .stk-side { gap: 6px; } .stk-card .stk-tbl { font-size: 11px; } .stk-card .stk-tbl th, .stk-card .stk-tbl td { padding: 2px 2px; } .stk-small { display: none; } .stk-card .btn.big { min-height: 44px; padding-top: 6px; padding-bottom: 6px; } }'].join('\n');
   if (M.exStyle && M.exStyle.more) M.exStyle.more('stakes', MORE);
 
   var pct = function (c) { return Math.round(c * 100); };
@@ -41,7 +41,7 @@
       h('p.stk-tag', 'Stakes · ' + (t.stakeN || 1) + ' of ' + (t.stakeOf || 6)),
       h('p.stk-given', 'Your answer: ', h('b', String(res.given == null ? '' : res.given))),
       h('p.stk-q', 'How sure are you?'), row,
-      h('p.stk-hint', 'Score = 1 − (confidence − result)². Honest wins.'));
+      h('p.stk-hint', 'First button: just guessing. Score = 1 − (confidence − result)². Honest wins.'));
     function pick(c) {
       if (done) return; done = true;
       if (keyOff) document.removeEventListener('keydown', keyOff);
@@ -49,15 +49,17 @@
       if (ctl && ctl.el) ctl.el.style.display = '';
       finish(c);
     }
-    M.stakes.CONF.forEach(function (c, i) {
+    var lv = M.stakes.levels(M.stakes.chanceOf(t));
+    row.style.gridTemplateColumns = 'repeat(' + lv.length + ', minmax(0, 1fr))';
+    lv.forEach(function (c, i) {
       var b = M.ui.button(pct(c) + '%', function () { pick(c); }, { data: { conf: String(pct(c)) } });
-      b.setAttribute('data-rt-ignore', '1'); b.setAttribute('aria-label', pct(c) + ' percent sure, key ' + (i + 1));
+      b.setAttribute('data-rt-ignore', '1'); b.setAttribute('aria-label', (i === 0 ? 'Just guessing, ' : '') + pct(c) + ' percent sure, key ' + (i + 1));
       row.appendChild(b);
     });
     keyOff = function (ev) {
       if (done || M.ui.typing() || ev.altKey || ev.ctrlKey || ev.metaKey) return;
       var k = parseInt(ev.key, 10);
-      if (k >= 1 && k <= 4) { ev.preventDefault(); pick(M.stakes.CONF[k - 1]); }
+      if (k >= 1 && k <= lv.length) { ev.preventDefault(); pick(lv[k - 1]); }
     };
     document.addEventListener('keydown', keyOff);
     el.appendChild(box);
@@ -75,7 +77,7 @@
     el.appendChild(h('div.stk-card',
       h('p.ex-prac-tag.label', 'Stakes · how it works'),
       h('div.stk-text',
-        h('p', 'Some reviews come in a block of 6 to 10 answers. After each answer you say how sure you are: 50, 70, 90 or 99%. The answer and its verdict come after.'),
+        h('p', 'Some reviews come in a block of 6 to 10 answers. After each answer you say how sure you are. The first button means just guessing (the chance of picking at random, for example 25% with four options); above that it is 50, 70, 90 or 99%. The answer and its verdict come after.'),
         h('p', 'Each answer earns a stake score from 0 to 1: sure and right is near 1, sure and wrong near 0. Saying what you really feel scores best.')),
       h('div.stk-side',
         h('table.stk-tbl', h('tbody', rowHead, rowR, rowW)),

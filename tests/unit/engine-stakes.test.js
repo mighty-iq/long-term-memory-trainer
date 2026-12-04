@@ -43,7 +43,7 @@ test('record: only stake trials with conf land in the bins; calibration reads ov
   d.record({ conf: 0.9, correct: true, at: T0 }, { stake: false }, st); assert.equal(S.calibration(state).n, 0);
   feed(0.9, 0.6, 20); feed(0.5, 0.5, 10);
   let c = S.calibration(state); assert.equal(c.n, 30); assert.equal(c.read, 'over'); assert.ok(c.gap > 0.08);
-  assert.deepEqual(c.bins.map((b) => b.n), [10, 0, 20, 0]); assert.equal(c.bins[2].rate, 0.6); assert.ok(/over-sure/.test(S.line(c)) && /90%/.test(S.line(c)));
+  assert.deepEqual(c.bins.filter((b) => b.conf >= 50).map((b) => b.n), [10, 0, 20, 0]); assert.equal(c.bins.find((b) => b.conf === 90).rate, 0.6); assert.ok(/over-sure/.test(S.line(c)) && /90%/.test(S.line(c)));
   const st2 = { items: {}, profile: {}, log: [] }, s2 = d.prepare({ rng, state: st2, mode: 'guided' });
   for (let i = 0; i < 20; i++) d.record({ conf: 0.7, correct: i < 17, at: T0 }, { stake: true }, s2);
   assert.equal(S.calibration(st2).read, 'under'); assert.ok(/trust your recall/.test(S.line(S.calibration(st2))));
@@ -53,7 +53,7 @@ test('record: only stake trials with conf land in the bins; calibration reads ov
 });
 test('calibration from the log since a time (the session sheet)', () => {
   const log = [{ conf: 0.9, correct: true, at: T0 - 5 }, { conf: 0.9, correct: false, at: T0 + 1 }, { conf: 0.5, correct: true, at: T0 + 2 }, { conf: 0.7, correct: true, at: T0 + 3, ns: 1 }, { ex: 'forecast', conf: 0.5, correct: true, at: T0 + 4 }];
-  const c = S.calibration({ log, profile: {} }, { since: T0 }); assert.equal(c.n, 2); assert.deepEqual(c.bins.map((b) => b.n), [1, 0, 1, 0]); assert.equal(c.score, (0.75 + 0.19) / 2);
+  const c = S.calibration({ log, profile: {} }, { since: T0 }); assert.equal(c.n, 2); assert.deepEqual(c.bins.filter((b) => b.conf >= 50).map((b) => b.n), [1, 0, 1, 0]); assert.equal(c.score, (0.75 + 0.19) / 2);
 });
 
 function dayLog(day, keys, tz) { return keys.map((k, i) => ({ id: 'a' + i, key: k, fmt: 'study', correct: true, at: T0 + day * DAY + i * 1000 })); }
@@ -80,4 +80,16 @@ test('forecast keeps a bounded history and respects the local day (timezone offs
   assert.equal(Object.keys(state.profile.stakes.fc).length, S.params.fcKept);
   const late = Date.UTC(2026, 0, 5, 23, 30);   // 23:30 UTC is the next local day at UTC+2 (offset -120)
   assert.notEqual(M.util.dayIndex(late, 0), M.util.dayIndex(late, -120));
+});
+
+test('S5: the lowest confidence is the trial\'s own chance level; calibration reads guesses as guesses', () => {
+  assert.deepEqual(S.levels(S.chanceOf({ options: [1, 2, 3, 4] })), [0.25, 0.5, 0.7, 0.9, 0.99]);
+  assert.deepEqual(S.levels(S.chanceOf({ options: [1, 2] })), [0.5, 0.7, 0.9, 0.99]);
+  assert.deepEqual(S.levels(S.chanceOf({ options: [1, 2, 3, 4, 5, 6] })), [0.17, 0.5, 0.7, 0.9, 0.99]);
+  assert.deepEqual(S.levels(S.chanceOf({ fmt: 'type' })), [0.1, 0.5, 0.7, 0.9, 0.99]);
+  // an honest guesser at 4 options (right 25% of the time, says 25%) is calibrated and not over-confident
+  const st = { items: {}, profile: {}, log: [] };
+  for (let i = 0; i < 40; i++) S.note(st, 0.25, i % 4 === 0, 1000 + i);
+  const cal = S.calibration(st); assert.equal(cal.read, 'well'); assert.equal(cal.bins.find((b) => b.conf === 25).n, 40);
+  assert.equal(S.binKey(0.1667), '17'); assert.equal(S.binKey(0.1), '10');
 });

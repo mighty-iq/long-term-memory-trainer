@@ -1,5 +1,5 @@
 // Stakes: calibration training (knowing what you know). Pure engine.
-//   - stake scoring: score(conf, correct) = 1 - (conf - correct)^2, conf in {0.5, 0.7, 0.9, 0.99};
+//   - stake scoring: score(conf, correct) = 1 - (conf - correct)^2, conf from the trial's chance level (1/k options, 0.1 typed), then 0.5, 0.7, 0.9, 0.99;
 //   - the inline def 'stakes' marks runs of 6-10 core recall trials with stake:true (max 2 runs a session, none in the
 //     first 8 core trials); the recall and kana exercises then ask for the confidence after the answer, before feedback;
 //   - calibration summary (stated vs actual by confidence bin) from the player's own history;
@@ -8,10 +8,17 @@
 // Evidence: calibration practice transferred to untrained recognition in one study (R1 2.6): a bet, not a promise.
 (function (M) { 'use strict';
   const CONF = [0.5, 0.7, 0.9, 0.99];
+  // The lowest choice is the trial's own chance level ("just guessing"): 1/k for k options, 10% for a typed answer (review S5).
+  const GUESS = [0.1, 1 / 6, 0.25, 1 / 3];
+  const ALL = [0.1, 0.17, 0.25, 0.33, 0.5, 0.7, 0.9, 0.99];
+  const TYPED_CHANCE = 0.1;
+  const chanceOf = (t) => { const k = t && t.options && t.options.length ? t.options.length : (t && /^choice(\d)$/.test(t.fmt || '') ? +RegExp.$1 : 0); return k >= 2 ? 1 / k : TYPED_CHANCE; };
+  // The confidence choices for a trial: its chance level first (a guess), then 50 / 70 / 90 / 99 where they are above it.
+  const levels = (chance) => { const g = Math.round(chance * 100) / 100; return [g].concat(CONF.filter((c) => c > g + 0.001)); };
   const FORECAST = [0, 0.25, 0.5, 0.75, 1];
   const params = { runMin: 6, runMax: 10, runsPerSession: 2, firstGap: [8, 5], laterGap: [12, 8], minForSummary: 12, binMin: 4, gapBand: 0.08, minNew: 3, keysKept: 16, resolveMin: 0.5, fcKept: 30 };
   const score = (conf, correct) => { const p = conf > 1 ? conf / 100 : conf; const d = p - (correct ? 1 : 0); return Math.round((1 - d * d) * 1000) / 1000; };
-  const nearest = (p) => CONF.reduce((b, c) => (Math.abs(c - p) < Math.abs(b - p) ? c : b), CONF[0]);
+  const nearest = (p) => ALL.reduce((b, c) => (Math.abs(c - p) < Math.abs(b - p) ? c : b), ALL[0]);
   const binKey = (conf) => String(Math.round(nearest(conf > 1 ? conf / 100 : conf) * 100));
 
   function prof(state) {
@@ -29,7 +36,7 @@
   // Calibration from the lifetime bins, or (opts.since) from the log rows that carry conf since that time.
   function calibration(state, opts) {
     opts = opts || {};
-    const bins = CONF.map((c) => ({ conf: Math.round(c * 100), n: 0, right: 0 }));
+    const bins = ALL.map((c) => ({ conf: Math.round(c * 100), n: 0, right: 0 }));
     let sum = 0, n = 0;
     if (opts.since != null) {
       for (const e of (state.log || [])) {
@@ -54,7 +61,7 @@
     if (!cal || cal.n < params.minForSummary) return null;
     const b = cal.bins.filter((x) => x.n >= params.binMin).sort((x, y) => y.n - x.n)[0];
     const lead = b ? 'When you said ' + b.conf + '%, you were right ' + Math.round(b.rate * 100) + '% of the time (' + b.n + ' answers). ' : '';
-    const tail = cal.read === 'over' ? 'A little over-sure overall: a 90% should be one you would bet on.' : cal.read === 'under' ? 'More often right than you expected: you can trust your recall a little more.' : 'Your confidence tracks your recall well.';
+    const tail = cal.read === 'over' ? 'A little over-sure overall: a 90% should be one you would bet on, and when you have no idea, "just guessing" scores best.' : cal.read === 'under' ? 'More often right than you expected: you can trust your recall a little more.' : 'Your confidence tracks your recall well.';
     return lead + tail;
   }
 
@@ -147,5 +154,5 @@
     create: createForecast
   });
 
-  M.stakes = { CONF, FORECAST, params, score, binKey, prof, note, calibration, line, newToday, askedToday, recordForecast, forecastResult, markShown, forecastLine, stakeable };
+  M.stakes = { CONF, ALL, GUESS, chanceOf, levels, FORECAST, params, score, binKey, prof, note, calibration, line, newToday, askedToday, recordForecast, forecastResult, markShown, forecastLine, stakeable };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));
