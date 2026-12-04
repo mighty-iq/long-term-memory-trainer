@@ -81,7 +81,7 @@
     var f = Math.min(1, R.clock.read() / (R.run.minutes * 60000));
     R.ui.bar.style.setProperty('--p', String(f));
     var sc = scoredN(), chk = R.trial && R.trial.ex === 'probe' && R.phase === 'trial';
-    R.ui.count.textContent = chk ? 'Memory check: not scored' : sc + (sc === 1 ? ' answer' : ' answers');
+    R.ui.count.textContent = chk ? 'Memory check: not scored' : (sc === 0 && R.trial && R.trial.ex === 'wayfind' && R.phase === 'trial') ? 'Corners count when the route ends' : sc + (sc === 1 ? ' answer' : ' answers');
   }
 
   function nextTrial() {

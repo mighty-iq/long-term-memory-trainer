@@ -15,7 +15,7 @@
     var top = h('div.ex-top.wf-top', MAP().draw(r, { route: true, goal: true, label: 'Map with the route to learn' }));
     el.appendChild(top);
     el.appendChild(h('div.wf-side', h('p.label.pb-tag', 'Wayfinding · learn the route'), h('p.wf-q', 'From ● to ⚑', h('span', { lang: 'ja' }, signText(r.goal)), ': where it turns and the signs on the way.'),
-      h('div.pb-bar', { role: 'progressbar', 'aria-label': 'Time to learn' }, bar), h('p.label', r.decisions.filter(function (d) { return d.kind === 'turn'; }).length + ' turns · ' + r.decisions.length + ' signed corners on the way')));
+      h('div.pb-bar', { role: 'progressbar', 'aria-label': 'Time to learn' }, bar), h('p.label.wf-study', { role: 'status' }, 'Study the route, then tap Ready to walk. The button appears halfway through the time.'), h('p.label', r.decisions.filter(function (d) { return d.kind === 'turn'; }).length + ' turns · ' + r.decisions.length + ' signed corners on the way')));
     U.cur = { step: 'learn' };
     var tk = D().ticker(function (ms) {
       bar.style.setProperty('--p', String(Math.min(1, ms / t.studyMs)));
@@ -37,7 +37,7 @@
   // the walk (o.guided: hints and no score — the tutorial)
   function walk(t, host, o) {
     o = o || {};
-    var h = M.ui.h, el = host.el, r = t.route, j = 0, at = r.path[0], dir = r.dir0, walked = [r.path[0]], ans = [], busy = false, hintT = null;
+    var h = M.ui.h, el = host.el, r = t.route, j = 0, at = r.path[0], dir = r.dir0, walked = [r.path[0]], ans = [], busy = false, hintT = null, ended = false;
     var tk = D().ticker(function () {}, 200), ck = D().clock(tk);
     var mapBox = h('div.ex-top.wf-top'), prompt = h('p.wf-q'), status = h('p.wf-status', { role: 'status' }), row = h('div.wf-turns', { role: 'group', 'aria-label': 'Which way?' });
     var side = h('div.wf-side', h('p.label.pb-tag', o.guided ? 'Practice walk · does not count' : 'Wayfinding · walk it from memory'), prompt, row, status);
@@ -55,7 +55,11 @@
       prompt.textContent = ''; prompt.appendChild(document.createTextNode('At ')); prompt.appendChild(h('b', { lang: 'ja' }, signText(d.sign))); prompt.appendChild(document.createTextNode(': which way?'));
       status.textContent = '';
       Object.keys(bs).forEach(function (k) { bs[k].disabled = false; bs[k].classList.remove('is-right', 'is-wrong', 'is-hint'); });
-      busy = false;
+      // input is ignored until the new corner has been drawn on screen (the stamp below is that frame), so a quick tap
+      // can never answer a corner the player has not seen
+      busy = true; Object.keys(bs).forEach(function (k) { bs[k].disabled = true; });
+      var jj = j;
+      M.ui.onset(mapBox, function () { if (jj !== j || ended) return; busy = false; Object.keys(bs).forEach(function (k) { bs[k].disabled = false; }); });
       U.cur = { step: o.guided ? 'tut-walk' : 'walk', j: j, ans: d.ans };
       if (o.guided) { el.setAttribute('data-prac-ans', d.ans); hintT = setTimeout(function () { if (!busy) bs[d.ans].classList.add('is-hint'); }, 1500); }
       ck.stamp(mapBox);
@@ -67,12 +71,12 @@
       ans.push([j, c, ok ? 1 : 0, ck.rt(ev)]);
       Object.keys(bs).forEach(function (k) { bs[k].disabled = true; });
       bs[d.ans].classList.add('is-right'); if (!ok) bs[c].classList.add('is-wrong');
-      status.textContent = ok ? '✓ ' + cap(NAMES[d.ans]) + '.' : 'The route went ' + NAMES[d.ans] + ' at ' + signText(d.sign) + '.';
+      status.textContent = ok ? '✓ Right: ' + NAMES[d.ans] + '.' : 'The route went ' + NAMES[d.ans] + ' at ' + signText(d.sign) + '.';
       U.cur = null;
-      setTimeout(function () { j++; show(); }, ok ? 450 : 1500);
+      setTimeout(function () { j++; show(); }, ok ? (o.guided ? 1100 : 600) : 1500);
     }
     function end() {
-      off(); tk.stop(); clearTimeout(hintT); U.cur = null; el.removeAttribute('data-prac-ans');
+      ended = true; off(); tk.stop(); clearTimeout(hintT); U.cur = null; el.removeAttribute('data-prac-ans');
       goTo(r.path.length - 1);
       var ok = ans.filter(function (a) { return a[2]; }).length, score = ans.length ? ok / ans.length : 0;
       M.ui.clear(el);

@@ -29,8 +29,16 @@
       var tx = s('text', { x: C(xy[0]), y: C(xy[1]) + 1.45, class: 'wf-jp', 'text-anchor': 'middle', lang: 'ja' }); tx.textContent = sg.jp; lab.appendChild(tx);
       g.appendChild(lab);
     });
-    // turn arrows on top of the sign plates, so every turn reads at a glance
-    if (o.route) r.decisions.forEach(function (d) { if (d.kind === 'turn') { var nx = r.path[d.i + 1]; g.appendChild(s('line', { x1: (C(d.x) * 0.72 + C(nx[0]) * 0.28), y1: (C(d.y) * 0.72 + C(nx[1]) * 0.28), x2: (C(d.x) * 0.3 + C(nx[0]) * 0.7), y2: (C(d.y) * 0.3 + C(nx[1]) * 0.7), class: 'wf-turn', 'marker-end': 'url(#wfa)' })); } });
+    // turn arrows sit on the street between two plates, never on top of a sign: each starts past its own corner's plate
+    // and ends before the next corner's plate (a short arrow in the middle when the plates leave little room)
+    var half = function (x, y, horiz) { var sg = signById(r.signs[x + ',' + y]); return sg ? (horiz ? (3.9 * Array.from(sg.jp).length + 2.4) / 2 : 3.6) + 1.2 : 0; };
+    if (o.route) r.decisions.forEach(function (d) {
+      if (d.kind !== 'turn') return;
+      var nx = r.path[d.i + 1], dx = C(nx[0]) - C(d.x), dy = C(nx[1]) - C(d.y), L = Math.sqrt(dx * dx + dy * dy) || 1, horiz = Math.abs(dx) > Math.abs(dy);
+      var a0 = half(d.x, d.y, horiz), a1 = L - half(nx[0], nx[1], horiz);
+      if (a1 - a0 < 4) { var mid = (a0 + a1) / 2; a0 = mid - 2; a1 = mid + 2; }
+      g.appendChild(s('line', { x1: C(d.x) + dx / L * a0, y1: C(d.y) + dy / L * a0, x2: C(d.x) + dx / L * a1, y2: C(d.y) + dy / L * a1, class: 'wf-turn', 'marker-end': 'url(#wfa)' }));
+    });
     if (o.goal) {
       var e = r.end, gs = signById(r.goal);
       var gl = s('g', { transform: 'rotate(' + (-rot) + ' ' + C(e[0]) + ' ' + C(e[1]) + ')', class: 'wf-goal' });
