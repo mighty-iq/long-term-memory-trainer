@@ -227,15 +227,16 @@
       if (a) return { key: a.key, phase: a.isNew ? 'new' : 'review' };
       const d = pickDue(strictBlocked);
       if (d) return d.reanchor ? { key: d.key, phase: 'new', study: true, reanchor: true } : { key: d.key, phase: 'review', xpTest: d.test };
+      // nothing to fill a word's fixed-lag wait: the protocol yields and the word comes now as an ordinary first retrieval
+      // (no flc, so the meter never sees it), the way it would without the protocol; the session neither ends early nor
+      // takes its next batch sooner
+      const fw = pickFixed(Infinity, strictBlocked) || pickFixed(Infinity, looseBlocked);
+      if (fw) return { key: fw.key, phase: 'new' };
       if (t < params.closeStart && dueLeft() === 0) { const b = startBatch(t); if (b) return b; }
       const r = pickActr(nowSec, true);
       if (r) return { key: r.key, phase: r.isNew ? 'new' : 'review' };
       const d2 = pickDue(looseBlocked);
       if (d2) return d2.reanchor ? { key: d2.key, phase: 'new', study: true, reanchor: true } : { key: d2.key, phase: 'review', xpTest: d2.test };
-      // nothing else to do: a word still waiting for its fixed-lag first retrieval comes now (its real delay is logged),
-      // so a session never ends early while words wait
-      const fw = pickFixed(Infinity, strictBlocked) || pickFixed(Infinity, looseBlocked);
-      if (fw) return { key: fw.key, phase: 'new', flc: Math.max(1, Math.round((nowMs - fw.fix + params.flcMs) / 1000)) };
       if (holding) return null;
       if (!closeQ) buildClose();
       if ((k = takeFrom(closeQ, strictBlocked))) return { key: k, phase: 'close', retest: true, minDist: 1 };
