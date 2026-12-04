@@ -80,3 +80,19 @@ test('registration: main segment in Calm and Free play; never in the Weekly Cup'
   assert.equal(d.role, 'main'); assert.deepEqual(Object.keys(d.modes).sort(), ['calm', 'free']);
   assert.equal(D.createSegment(ctx(know(blank(), 40, T0), T0 + 9 * DAY, 'x', { fixed: { seed: 1, tier: 1 } }), 60000), null);
 });
+
+test('the block is planned and ends on its own: a set of five, the story radio, a second set, the watch when due', () => {
+  const now = T0 + 30 * DAY, s = know(blank(), 250, T0, { stage: 2, S: 8, last: now - 6 * DAY });
+  S.noteRead(s, C.stories[0], { seen: 8, done: true }, now - 5 * DAY);
+  s.game.drift = { n: 1, upd: now - DAY };                  // the second Drift session: the watch is due
+  const seg = D.createSegment(ctx(s, now, 'blk'), 60 * 60000); // an hour of budget: the plan, not the clock, ends it
+  const ts = drive(seg, now, (t) => (t.step === 'reveal' ? { out: { self: 'yes' } } : t.step === 'radio' ? { out: { heard: true } } : { out: { ms: 60000 } }), 60);
+  assert.deepEqual(ts.map((t) => t.step), ['reveal', 'reveal', 'reveal', 'reveal', 'reveal', 'radio', 'reveal', 'reveal', 'reveal', 'reveal', 'reveal', 'pops']);
+  assert.equal(seg.next(now + 3600000 - 1, 1000), null, 'nothing after the plan');
+  const rv = ts.filter((t) => t.step === 'reveal');
+  assert.deepEqual(rv.map((t) => [t.set, t.setN, t.setOf]), [[1, 1, 5], [1, 2, 5], [1, 3, 5], [1, 4, 5], [1, 5, 5], [2, 1, 5], [2, 2, 5], [2, 3, 5], [2, 4, 5], [2, 5, 5]]);
+  // a small pool: shorter sets, still an end
+  const s2 = know(blank(), 7, T0, { S: 8, last: now - 6 * DAY });
+  const ts2 = drive(D.createSegment(ctx(s2, now, 'small'), 60 * 60000), now, () => ({ out: { self: 'yes' } }), 60);
+  assert.deepEqual(ts2.map((t) => t.setOf), [5, 5, 5, 5, 5, 2, 2]);
+});

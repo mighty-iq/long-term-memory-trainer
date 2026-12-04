@@ -8,8 +8,9 @@
 // First-ask probe (PLAN §8): detail types are open (asked in ordinary sparks and in the post-story check) or reserved.
 // A burst opens three never-asked reserved types (seeded order per player = alternate forms) and asks about material
 // encoded before each type's first ask (first-ask trials) plus one already-open type (repeat-ask); it runs ≥ 2 days and
-// until ≥ 30 first-ask trials (or 14 days, or the pool runs out); bursts every 21 days. Expectancy creep = repeat-ask
-// minus first-ask accuracy. Records: game['spark:<qid>'], game['sparkT:<type>'], game['sparkB:<k>'] (burst rows),
+// until ≥ 30 first-ask trials (or 14 days, or the pool runs out); bursts every 21 days. Expectancy creep (exploratory)
+// = repeat-ask minus first-ask accuracy within the same type and delay band. Details whose story line came back as a
+// Scene-shift frame are skipped, and a story counts from its latest reading or radio replay. Records: game['spark:<qid>'], game['sparkT:<type>'], game['sparkB:<k>'] (burst rows),
 // game['sparkP:<k>'] (rows after burst k). Row = [type, firstAsk 0/1, correct 0/1, conf %|null, delay days, options].
 // Weekly Cup (ctx.fixed): questions about the cup's story, open-from-the-start types only, nothing written. Pure.
 (function (M) { 'use strict';
@@ -20,7 +21,8 @@
     countW: [0.35, 0.4, 0.25], sparse: 0.6, repeatGapDays: 7, perStory: 2, sameTypeMax: 1,
     burstPer: 5, burstRepeat: 1, burstTypes: 3, burstMinTrials: 30, burstMinDays: 2, burstMaxDays: 14, burstEvery: 21,
     firstBurstSessions: 6, firstBurstDays: 7, burstMinPool: 12, rowsKeep: 240, opts: 4, lapseMax: 4,
-    placeShrink: 8   // weight of all anchor scenes against a word's semantic set in its place distribution
+    placeShrink: 8,   // weight of all anchor scenes against a word's semantic set in its place distribution
+    creepCell: 3, creepMin: 20
   };
   const g = (state) => (state.game = state.game || {});
   const rec = (state, k) => (state && state.game && state.game[k]) || null;
@@ -68,15 +70,45 @@
     }
     return ix;
   }
+  // Story lines shown again after the story was read to its end: as Scene-shift sentence frames (core log entries carry
+  // ln, src/engine/session.js). → { storyId: Set(lineIds) } from the story history (rs, kept past the 2,000-entry log)
+  // and the log. A detail whose line came back has been rehearsed, so it is no longer incidental: sparks skip it.
+  function reshown(state, content) {
+    const out = {}, game = (state && state.game) || {};
+    const lines = M.stories && M.stories.index ? M.stories.index(content).lines : {};
+    const add = (sid, ln) => { (out[sid] = out[sid] || new Set()).add(ln); };
+    for (const k in game) if (k.indexOf('story:') === 0 && game[k] && Array.isArray(game[k].rs)) game[k].rs.forEach((ln) => add(k.slice(6), ln));
+    for (const e of (state && state.log) || []) {
+      if (!e || !e.ln || !lines[e.ln]) continue;
+      const sid = lines[e.ln].story.id, h = game['story:' + sid];
+      if (h && typeof h.fin === 'number' && e.at > h.fin) add(sid, e.ln);
+    }
+    return out;
+  }
+  // Keeps the re-shown lines in each story's history (rs) so they are remembered after the log moves on.
+  function noteReshown(state, content) {
+    const rs = reshown(state, content), game = (state && state.game) || {};
+    for (const sid in rs) {
+      const h = game['story:' + sid];
+      if (!h) continue;
+      const old = Array.isArray(h.rs) ? h.rs : [], add = Array.from(rs[sid]).filter((x) => old.indexOf(x) < 0);
+      if (add.length) { h.rs = old.concat(add); h.upd = (h.upd || 0) + 1; }
+    }
+  }
   // Every question about material encoded before `before`: [{ qid, type, src:'story'|'scene', enc, story?, detail?, word?, answer, sent? }]
+  // A story's details count from its latest exposure (a re-read or a story-radio replay re-encodes them).
   function pool(state, content, before) {
     const out = [], ix = index(content), game = (state && state.game) || {}, items = (state && state.items) || {};
+    const rs = reshown(state, content);
     for (const s of content.stories || []) {
       const h = game['story:' + s.id];
-      if (!h || !(h.done > 0) || typeof h.fin !== 'number' || h.fin >= before) continue;
+      if (!h || !(h.done > 0) || typeof h.fin !== 'number') continue;
+      const enc = Math.max(h.fin, h.lfin || 0, h.rlast || 0), seen = rs[s.id];
+      if (enc >= before) continue;
       for (const d of s.details || []) {
         if (!d.type || !Array.isArray(d.foils) || d.foils.length < 2) continue;
-        out.push({ qid: d.id, type: d.type, src: 'story', enc: h.fin, story: s, detail: d, answer: d.answer });
+        if (seen && (seen.has(d.line) || (d.foilRefs || []).some((x) => seen.has(x)))) continue;
+        out.push({ qid: d.id, type: d.type, src: 'story', enc, story: s, detail: d, answer: d.answer });
       }
     }
     for (const k in game) {
@@ -347,9 +379,27 @@
     for (const r of fa) { const b = (byType[r[0]] = byType[r[0]] || { n: 0, correct: 0 }); b.n++; if (r[2]) b.correct++; }
     const a = acc(fa), ra = acc(rp);
     const confs = fa.filter((r) => r[3] != null);
+    // Expectancy creep, exploratory (science review S6): repeat-ask minus first-ask accuracy compared within the same detail
+    // type and delay band (under 2 days, 2–7, over 7), each cell weighted by its smaller side and used only with ≥ 3
+    // answers on each side; null until 20 answers on each side are in such cells. Open types are easier than reserved
+    // ones and repeat-ask material is usually more recent, so the raw difference (creepRaw) mixes both with expectancy.
+    const cells = {};
+    for (const r of rows) {
+      const d = r[4] || 0, k = r[0] + '|' + (d < 2 ? 0 : d < 7 ? 1 : 2), c = (cells[k] = cells[k] || { f: [0, 0], r: [0, 0] }), side = r[1] === 1 ? c.f : c.r;
+      side[0]++; if (r[2]) side[1]++;
+    }
+    let cw = 0, cd = 0, cnf = 0, cnr = 0, cn = 0;
+    for (const k in cells) {
+      const c = cells[k];
+      if (c.f[0] < params.creepCell || c.r[0] < params.creepCell) continue;
+      const w = Math.min(c.f[0], c.r[0]);
+      cd += w * (c.r[1] / c.r[0] - c.f[1] / c.f[0]); cw += w; cnf += c.f[0]; cnr += c.r[0]; cn++;
+    }
     return { n: fa.length, correct: fa.filter((r) => r[2]).length, acc: a, chance, corrected: a == null ? null : (a - chance) / (1 - chance), byType,
       repeat: { n: rp.length, correct: rp.filter((r) => r[2]).length, acc: ra },
-      creep: a != null && ra != null && fa.length >= 10 && rp.length >= 10 ? ra - a : null,
+      creep: cw > 0 && cnf >= params.creepMin && cnr >= params.creepMin ? Math.round((cd / cw) * 1000) / 1000 : null,
+      creepRaw: a != null && ra != null && fa.length >= 10 && rp.length >= 10 ? ra - a : null,
+      creepCells: cn, creepNote: 'exploratory: within type and delay band; material differs between first-ask and repeat-ask',
       conf: confs.length ? confs.reduce((s, r) => s + r[3], 0) / confs.length / 100 : null,
       bursts: per, active: activeBurst(state) ? activeBurst(state).k : null };
   }
@@ -366,7 +416,7 @@
     const state = ctx.state, content = ctx.content, rng = ctx.rng.fork('sparks'), fixed = ctx.fixed || null;
     let qs, burst = null, pl = [];
     if (fixed) qs = fixedQuestions(ctx);
-    else { const s = select(state, content, ctx.now, ctx.tz, rng); qs = s.qs; burst = s.burst; pl = s.pl; }
+    else { noteReshown(state, content); const s = select(state, content, ctx.now, ctx.tz, rng); qs = s.qs; burst = s.burst; pl = s.pl; }
     if (!qs.length) return null;
     const freq = { 'scene-person': freqOf(pl, 'scene-person'), 'scene-place': freqOf(pl, 'scene-place') };
     const firstEver = !fixed && !Object.keys(state.game || {}).some((k) => k.indexOf('spark:') === 0);
@@ -403,5 +453,5 @@
   });
 
   M.sparks = { OPEN0, SCENE, params, allTypes, openTypes, reservedTypes, activeBurst, bursts, noteTypeAsked, pool, build, select, firstAskable,
-    maybeOpenBurst, closeIfDone, noteAnswer, firstAsk, weightedFoils, speakerFreq, storyOptions, placeModel, placeDist, placeOptions, ago, createSegment, eligible, fixedQuestions };
+    maybeOpenBurst, closeIfDone, noteAnswer, firstAsk, reshown, noteReshown, weightedFoils, speakerFreq, storyOptions, placeModel, placeDist, placeOptions, ago, createSegment, eligible, fixedQuestions };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

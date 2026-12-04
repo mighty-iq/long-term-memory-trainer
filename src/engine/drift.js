@@ -1,4 +1,5 @@
-// Drift (PLAN §3, §5 Calm; O1 A11, A14, A16): calm review. Untimed, quiet, no score pressure: self-paced reveals of
+// Drift (PLAN §3, §5 Calm; O1 A11, A14, A16): calm review. Untimed, quiet, no score pressure: a planned block (a set of
+// five calm recalls, the story radio, a second set, the Drift watch every other session) that ends on its own; reveals of
 // secure items (think of it, reveal, say how it came: straight to mind / took a moment / did not come), "story radio" of
 // a story already read (listen only), and every other Drift session a short spontaneous-retrieval mini-task (a dull
 // line-watching task with everyday phrases on screen; one tap when a Japanese word comes to mind, then type it to verify).
@@ -78,11 +79,12 @@
     if (pool.length < params.minSecure && !radioPick(state, content)) return null;
     const dr = Object.assign({ n: 0 }, g(state).drift || {});
     dr.n++; dr.upd = now; g(state).drift = dr;
-    // the order of this session: reveals, the radio, reveals, the mini-task (every other session from the second), reveals …
+    // The block is planned once and ends on its own: a set of calm recalls, the story radio (a read story), a second set,
+    // and every other session from the second the Drift watch. Then the main segment returns null and Calm closes.
     const radio = radioPick(state, content);
     const steps = [];
-    let used = 0;
-    const takeReveals = (n) => { for (let i = 0; i < n && used < pool.length; i++) steps.push({ step: 'reveal', e: pool[used++] }); };
+    let used = 0, set = 0;
+    const takeReveals = (n) => { set++; const k = Math.min(n, pool.length - used); for (let i = 0; i < k; i++) steps.push({ step: 'reveal', e: pool[used++], set, setN: i + 1, setOf: k }); };
     takeReveals(params.block);
     if (radio) steps.push({ step: 'radio', story: radio.id });
     takeReveals(params.block);
@@ -93,10 +95,10 @@
     return {
       next(nowMs, segMs) {
         if (segMs != null && segMs >= budgetMs) return null;
-        let s = steps.shift();
-        if (!s) { if (used < pool.length) s = { step: 'reveal', e: pool[used++] }; else return null; }
+        const s = steps.shift();
+        if (!s) return null; // the planned block is done
         let t;
-        if (s.step === 'reveal') t = { ex: 'drift', fmt: 'reveal', step: 'reveal', key: s.e.key, item: s.e.item, facet: s.e.facet, skipFeedback: true };
+        if (s.step === 'reveal') t = { ex: 'drift', fmt: 'reveal', step: 'reveal', key: s.e.key, item: s.e.item, facet: s.e.facet, set: s.set, setN: s.setN, setOf: s.setOf, skipFeedback: true };
         else if (s.step === 'radio') t = { ex: 'drift', fmt: 'study', step: 'radio', story: s.story, skipFeedback: true };
         else t = { ex: 'drift', fmt: 'study', step: 'pops', ms: params.popsMs, phrases: phrases(state, content, rng.fork('ph')), first: firstPops, seed: rng.int(1e9), skipFeedback: true };
         issued.push(t);

@@ -90,7 +90,7 @@
     if (h.first == null) h.first = at;
     h.last = at;
     h.seen = Math.max(h.seen || 0, Math.min((story.lines || []).length, out.seen || 0));
-    if (out.done) { h.done = (h.done || 0) + 1; if (h.fin == null) h.fin = at; }
+    if (out.done) { h.done = (h.done || 0) + 1; if (h.fin == null) h.fin = at; h.lfin = at; }
     if (out.pred && out.pred.i != null && !h.pred) h.pred = { i: out.pred.i, ok: out.pred.ok ? 1 : 0, at };
     h.gl = (h.gl || 0) + (out.gl || 0);
     if (out.en) h.en = (h.en || 0) + out.en;

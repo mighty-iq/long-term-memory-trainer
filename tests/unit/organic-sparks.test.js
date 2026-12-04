@@ -163,3 +163,56 @@ test('Weekly Cup sparks: about the cup story, open-from-the-start types, the sam
   assert.deepEqual(ta.map((t) => t.qid), tb.map((t) => t.qid));
   ta.forEach((t) => { assert.equal(t.story, story.id); assert.ok(SP.OPEN0.indexOf(t.type) >= 0); });
 });
+
+test('a detail whose story line came back as a Scene-shift frame is skipped (log ln, kept in the history past the log)', () => {
+  const now = T0 + 20 * DAY, s = know(blank(), 250, T0, { stage: 2 }), st = C.stories[0];
+  S.noteRead(s, st, { seen: 8, done: true }, T0 + 5 * DAY);
+  const ids = () => SP.pool(s, C, now).filter((q) => q.src === 'story').map((q) => q.qid);
+  const d = st.details.find((x) => x.type !== 'order'), before = ids();
+  assert.ok(before.indexOf(d.id) >= 0);
+  s.log.push({ id: 'z-1', key: 'w:0001#mean', seg: 'core', fmt: 'choice4', correct: true, at: T0 + 2 * DAY, ln: d.line }); // before the reading: no effect
+  assert.ok(ids().indexOf(d.id) >= 0);
+  s.log.push({ id: 'z-2', key: 'w:0001#mean', seg: 'core', fmt: 'choice4', correct: true, at: T0 + 8 * DAY, ln: d.line });
+  assert.ok(ids().indexOf(d.id) < 0, 'skipped once its line came back');
+  assert.equal(ids().length, before.length - st.details.filter((x) => x.line === d.line || (x.foilRefs || []).indexOf(d.line) >= 0).length);
+  SP.noteReshown(s, C);
+  assert.deepEqual(S.hist(s, st.id).rs, [d.line]);
+  s.log.length = 0; // the log moves on: the history remembers
+  assert.ok(ids().indexOf(d.id) < 0);
+});
+
+test('a story counts from its latest exposure: re-read or replayed on the radio after a type\'s first ask is not first-ask', () => {
+  const s = know(blank(), 250, T0, { stage: 2 }), st = C.stories[0], d = st.details[0];
+  S.noteRead(s, st, { seen: 8, done: true }, T0 + DAY);
+  SP.noteTypeAsked(s, d.type, T0 + 2 * DAY);
+  let q = SP.pool(s, C, T0 + 9 * DAY).find((x) => x.qid === d.id);
+  assert.ok(q && SP.firstAskable(s, q), 'read before the first ask');
+  S.radioNote(s, st.id, T0 + 3 * DAY);
+  q = SP.pool(s, C, T0 + 9 * DAY).find((x) => x.qid === d.id);
+  assert.equal(q.enc, T0 + 3 * DAY); assert.ok(!SP.firstAskable(s, q), 'heard again after the first ask');
+  S.noteRead(s, st, { seen: 8, done: true }, T0 + 4 * DAY);
+  q = SP.pool(s, C, T0 + 9 * DAY).find((x) => x.qid === d.id);
+  assert.equal(q.enc, T0 + 4 * DAY);
+  assert.ok(!SP.pool(s, C, T0 + 4 * DAY).some((x) => x.qid === d.id), 'not asked in the session that re-read it');
+});
+
+test('expectancy creep is compared within type and delay band (exploratory); the raw cross-type difference stays apart', () => {
+  const s = blank('cr'), rows = [];
+  // easy open type, hard reserved type, no change within either: first-ask rows mostly of the hard type, repeat rows of the easy one
+  const add = (type, fa, n, ok, delay) => { for (let i = 0; i < n; i++) rows.push([type, fa, i < ok ? 1 : 0, 70, delay, 4]); };
+  add('speaker', 1, 10, 9, 3); add('speaker', 0, 40, 36, 3);
+  add('colour', 1, 40, 12, 3); add('colour', 0, 10, 3, 3);
+  s.game['sparkP:0'] = { rows, upd: T0 };
+  const r = SP.firstAsk(s);
+  assert.ok(r.creepRaw > 0.3, 'raw difference driven by type difficulty: ' + r.creepRaw);
+  assert.ok(Math.abs(r.creep) < 0.01, 'no change within type: ' + r.creep);
+  assert.equal(r.creepCells, 2); assert.ok(/exploratory/.test(r.creepNote));
+  // a real within-type gain shows; a delay band with too few answers on one side is left out
+  const s2 = blank('cr2'), rows2 = [];
+  const add2 = (type, fa, n, ok, delay) => { for (let i = 0; i < n; i++) rows2.push([type, fa, i < ok ? 1 : 0, 70, delay, 4]); };
+  add2('speaker', 1, 20, 10, 1); add2('speaker', 0, 20, 16, 1); add2('speaker', 0, 2, 0, 20);
+  s2.game['sparkP:0'] = { rows: rows2, upd: T0 };
+  const r2 = SP.firstAsk(s2);
+  assert.equal(r2.creep, 0.3); assert.equal(r2.creepCells, 1);
+  assert.equal(SP.firstAsk(blank('none')).creep, null);
+});
