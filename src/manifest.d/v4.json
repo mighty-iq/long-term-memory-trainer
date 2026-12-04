@@ -3,6 +3,16 @@
     "src/engine/glyphs.js",
     "src/engine/lures.js",
     "src/engine/probe-tasks.js",
-    "src/engine/probes.js"
+    "src/engine/probes.js",
+    "src/engine/probe-seg.js"
+  ],
+  "ex": [
+    "src/ex/probe/style.js",
+    "src/ex/probe/draw.js",
+    "src/ex/probe/map.js",
+    "src/ex/probe/tutor.js",
+    "src/ex/probe/probe.js",
+    "src/ex/probe/blocks-a.js",
+    "src/ex/probe/blocks-b.js"
   ]
 }

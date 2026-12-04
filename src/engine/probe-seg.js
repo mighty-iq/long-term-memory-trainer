@@ -152,7 +152,7 @@
   }
   // the clips a planned opener may play (N2 words), for the runner's lazy packs
   function audio(ctx) {
-    const parts = PR().planParts(ctx.state, ctx.now, ctx.tz || 0, PR().params.maxMs, ctx.content), out = [];
+    const parts = PR().planParts(ctx.state, ctx.now, ctx.tz || 0, PR().params.maxMs, ctx.content, true), out = [];
     for (const q of parts) {
       if (q.p !== 'n2') continue;
       const r = q.n != null ? PR().rec(ctx.state, q.p, q.n) : null;

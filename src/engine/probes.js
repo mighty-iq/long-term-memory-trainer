@@ -32,7 +32,7 @@
     return out.sort((a, b) => a.n - b.n);
   }
   const mainDone = (r) => !!(r && !r.void && r.parts && r.parts.main && r.parts.main.done);
-  const valid = (state, p) => recs(state, p).filter(mainDone);
+  const valid = (state, p) => recs(state, p).filter((r) => mainDone(r) && r.ph !== 'try');
   function firstDay(state, tz) {
     let t = null;
     for (const s of state.sessions || []) if (s && typeof s.start === 'number' && (t == null || s.start < t)) t = s.start;
@@ -103,8 +103,13 @@
     cands.sort((a, b) => a.c - b.c || a.oi - b.oi);
     return cands[0] || null;
   }
+  // A one-shot override (tests, and "try a check" in playtest mode): the next opener runs probe p now. Its run is
+  // marked ph 'try' and never counts in the meters.
+  let forced = null;
+  function force(p, o) { forced = p && PARTS[p] ? Object.assign({ p, part: 'main', tut: true }, o || {}) : null; return forced; }
   // due(state, now, tz) → segment id or null (the plan opens guided and stories sessions with it)
   function due(state, now, tz, content) {
+    if (forced) return 'probe-' + forced.p;
     if (!state || !(state.sessions || []).length) return null;
     const c = cfg(state), today = M.util.dayIndex(now, tz), fd = firstDay(state, tz);
     if (c.off || c.defer === today || fd == null || today <= fd) return null;
@@ -114,7 +119,11 @@
     return nc ? 'probe-' + nc.p : null;
   }
   // the parts one opener runs: delayed parts by deadline, then a new run, while the estimates fit budget + grace
-  function planParts(state, now, tz, budgetMs, content) {
+  function planParts(state, now, tz, budgetMs, content, peek) {
+    if (forced) {
+      const f = forced; if (!peek) forced = null;
+      return [{ p: f.p, part: f.part, n: f.n == null ? undefined : f.n, isNew: f.part === 'main', ph: { ph: 'try', k: 0 }, est: params.est[f.p][f.part], tut: !!f.tut }];
+    }
     const out = [], lim = (budgetMs || params.minMs) + params.grace;
     let used = 0;
     const est = (p, part, tut) => params.est[p][part] + (tut ? params.tutMs : 0);
@@ -157,7 +166,7 @@
   // Everything the meters and the pooled export need, per probe: runs with phase, day offset and scores.
   function runs(state, p, tz) {
     const fd = firstDay(state, tz);
-    return recs(state, p).filter((r) => !r.void && mainDone(r)).map((r) => ({ p, n: r.n, ph: r.ph, k: r.k, day: fd == null ? null : r.day - fd, exp: r.exp, form: r.form, parts: r.parts, done: r.done }));
+    return recs(state, p).filter((r) => !r.void && r.ph !== 'try' && mainDone(r)).map((r) => ({ p, n: r.n, ph: r.ph, k: r.k, day: fd == null ? null : r.day - fd, exp: r.exp, form: r.form, parts: r.parts, done: r.done }));
   }
   // Status for the meters screen: where the schedule stands.
   function status(state, now, tz, content) {
@@ -167,5 +176,5 @@
     return { per, d0: D, burst: k, nextBurstDay: next, daysToBurst: next == null ? null : next - day, pending: pending(state, now), off: !!cfg(state).off };
   }
   M.probes = Object.assign(M.probes || {}, { TYPES, PARTS, INFO, params, cfg, setCfg, recs, valid, mainDone, firstDay, order, setOrder, d0, burstOf, phaseFor, exhausted,
-    pending, newCandidate, due, planParts, tidy, begin, rec, runs, status });
+    pending, newCandidate, due, planParts, tidy, begin, rec, runs, status, force, forced: () => forced });
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));
