@@ -94,6 +94,14 @@ async def placement_path(b, c, tag, picks, gate="right", zero_at=None):
             await page.click(f'.gate .opt[data-i="{g["answerIdx"]}"]')
             n += 1
             await page.wait_for_function("i => { const g = M.exGate.current(); return !g || g.i !== i; }", arg=g["i"])
+        # readers who claim words go on to the vocabulary steps after the gate (full placement): skip them to reach the result
+        for _ in range(6):
+            await page.wait_for_function("() => M.exPlacement._step && M.exPlacement._step !== 'gate' && !M.exGate.current()", timeout=10000)
+            if await page.evaluate("M.exPlacement._step === 'result'"):
+                break
+            if await page.locator('[data-act="skip-rest"]').count():
+                await page.click('[data-act="skip-rest"]')
+            await page.wait_for_timeout(300)
         await page.wait_for_function("M.exPlacement._step === 'result'")
         await page.screenshot(path=str(OUT / f"ex-target-{tag}-result.png"))
         await page.click('[data-act="start"]')

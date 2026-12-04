@@ -96,6 +96,10 @@ async def press_enter_on(pf, what):
 async def act(pf, s, right=True, kb=False):
     """Do one step of whatever the session screen shows. Returns a short label of what was done."""
     if s.get("phase") == "feedback" and s.get("next"):
+        # hold the auto-advance first: a click in a slow frame (the 29 MB single file in srcdoc takes 1.5-1.8 s) races the 1.2 s timer
+        held = await pf.evaluate("() => { const R = M.app.runner._R(); if (!R || R.phase !== 'feedback') return false; clearTimeout(R.timer); return true; }")
+        if not held:
+            return "auto"
         if kb:
             await pf.keyboard.press("Enter")
         else:
