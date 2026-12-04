@@ -39,8 +39,10 @@ test('a wrong self-report is corrected: claiming "more" while knowing 150 words 
   assert.ok(Math.abs(M.util.median(e) - 150) < 90, 'median ' + M.util.median(e));
 });
 test('reliability: false alarms above 0.25 flag the run unreliable; over-claimers are pulled back by the meaning checks', () => {
-  let flagged = 0; for (let s = 0; s < 100; s++) if (!sim(400, 0.45, 'f' + s).res.reliable) flagged++;
-  assert.ok(flagged >= 85, 'flagged ' + flagged);
+  // the true flag rate is about 87 % (1,000 seeds); 300 runs with a cut at 80 % sit 3.5 SD below it, so the test
+  // fails when the reliability check weakens, not by sampling chance
+  let flagged = 0; const runs = 300; for (let s = 0; s < runs; s++) if (!sim(400, 0.45, 'f' + s).res.reliable) flagged++;
+  assert.ok(flagged >= 0.8 * runs, 'flagged ' + flagged + ' of ' + runs);
   const honest = [], oc = [];
   for (let s = 0; s < 120; s++) { honest.push(sim(300, 0.02, 'h' + s).res.est); oc.push(sim(300, 0.02, 'o' + s, { oc: 0.5 }).res.est); }
   assert.ok(M.util.median(oc) < 300 * 1.6, 'over-claimers after the checks ' + M.util.median(oc));
