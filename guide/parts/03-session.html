@@ -1,0 +1,55 @@
+<h1 id="sec3"><span class="no">3</span>How a session works</h1>
+<h2 id="s3-1">The Guided session</h2>
+<p>Guided is the default and needs no setup. You choose a length (5, 10, 15 or 20 minutes; 15 is the reference) and Machi plans the rest as a short list of steps. Time a step does not use passes to the next one, and nothing is ever cut in the middle of an item.</p>
+<figure class="fig"><svg viewBox="0 0 520 120" role="img" aria-label="Session timeline">
+<g font-family="Barlow, sans-serif" font-size="9.5">
+<rect x="10" y="30" width="48" height="34" fill="#F4F7F9" stroke="#9A7B5B"/><text x="34" y="50" text-anchor="middle">Opener</text>
+<rect x="58" y="30" width="30" height="34" fill="#DCEFF8" stroke="#1B2129"/><text x="73" y="50" text-anchor="middle">Warm</text>
+<rect x="88" y="30" width="128" height="34" fill="#fff" stroke="#1B2129"/><text x="152" y="50" text-anchor="middle">Review with Scene shift</text>
+<rect x="216" y="30" width="58" height="34" fill="#fff" stroke="#1B2129"/><text x="245" y="50" text-anchor="middle">New items</text>
+<rect x="274" y="30" width="128" height="34" fill="#DCEFF8" stroke="#2A9FD6" stroke-width="1.6"/><text x="338" y="45" text-anchor="middle">Module</text><text x="338" y="57" text-anchor="middle" font-size="8">story · Ear · Flow · Twins · Wayfinding</text>
+<rect x="402" y="30" width="52" height="34" fill="#fff" stroke="#1B2129"/><text x="428" y="50" text-anchor="middle">Close</text>
+<rect x="454" y="30" width="56" height="34" fill="#F4F7F9" stroke="#9A7B5B"/><text x="482" y="50" text-anchor="middle">Closers</text>
+<path d="M10 82H510" stroke="#1B2129"/><g stroke="#1B2129"><path d="M10 78v8M510 78v8"/></g>
+<text x="10" y="98" fill="#5b6770">first 7% of the time: warm start</text><text x="510" y="98" text-anchor="end" fill="#5b6770">from 88% of the time: closing re-test</text>
+<text x="10" y="16" fill="#5b6770">Openers: a memory check, a Moments replay</text><text x="510" y="16" text-anchor="end" fill="#5b6770">Closers: Sparks, forecast, a Moments note</text>
+</g></svg>
+<figcaption>The order of a Guided session. Widths are schematic: the module takes a growing share of the time as you learn more words (see below).</figcaption></figure>
+<ol>
+<li><b>Opener (only some days).</b> A scheduled memory check (chapter 6) or a replay of one of your own Moments. An opener gets at most 15% of the session.</li>
+<li><b>Warm start.</b> The first 7% of the time: up to six items you are likely to get right, so that you begin with a win. After a break of four days or more the warm start is longer and holds up to twelve likely-kept items (the welcome-back round, below).</li>
+<li><b>Review with Scene shift.</b> Items that are due come back in changing scenes (section 4.1). Twins trials and Stakes blocks sit inside the review; a focal Cue (section 4.11) hides in it once planted.</li>
+<li><b>New items.</b> Anchor first meetings in small groups, with an early check every four to eight items (section 4.2). New items only start when nothing learned is waiting for review.</li>
+<li><b>Module.</b> One of Story, Ear, Flow, Twins or Wayfinding, chosen from what you need and how each has been going. It appears from your second session, once you know 20 items. Its share of the session is <span class="num">20%</span> at 150 words or fewer and grows steadily to <span class="num">50%</span> at 1,000 words or more.</li>
+<li><b>Close.</b> A re-test of today's new items after a long gap within the session.</li>
+<li><b>Closers.</b> A Spark or two about earlier details, the forecast of tomorrow's recall, and an optional Moments note. Each closer gets about 6% of the time, and all closers together at most 20%.</li>
+</ol>
+<p>A session is a plan of steps rather than a fixed script, so the same app runs Calm, Stories-first, Exam and the Weekly Cup by changing the list.</p>
+
+<h2 id="s3-2">The five modes</h2>
+<p>Theories of how to progress conflict, so Machi offers several modes on one learner record: your items, your ratings and your history are shared, and you can switch whenever you like (Settings). Guided is the default; the table says when each of the others is the right one.</p>
+<table><thead><tr><th style="width:21mm">Mode</th><th>What changes</th><th style="width:48mm">The right one when</th></tr></thead><tbody>
+<tr><td><b>Guided</b></td><td>The session above: reviews in changing scenes, new words, one memory module, a close. All dimensions adapt.</td><td>Almost always. Start here.</td></tr>
+<tr><td><b>Calm</b></td><td>Untimed and quiet: reviews of secure words with no scores (Drift), story radio, replays of your own moments. Half the usual number of new words if the Drift segment is not available.</td><td>Evenings, tired days, or when you want to practise remembering while relaxed.</td></tr>
+<tr><td><b>Stories first</b></td><td>Two story slots a session (at least 25% of the time) and half the new-word drills.</td><td>From about 300–500 known words, when reading and listening matter more to you than the speed of new words. The cost: reading alone keeps about 6–17% of new words a month later, against about 39% with deliberate study.</td></tr>
+<tr><td><b>Exam</b></td><td>You set a date and a fixed set of words (everything met so far plus as many next words as you choose). Every item comes back in at least three more sessions before the date, with gaps of about a fifth of the time left, at 95% retention (92% while more than 30 days remain).</td><td>A known test or trip date with fixed material.</td></tr>
+<tr><td><b>Free play</b></td><td>You pick the exercise. Reviews that are due are offered first.</td><td>Exploring, or a short break from the plan.</td></tr>
+</tbody></table>
+
+<h2 id="s3-3">Length, retention and workload</h2>
+<p>Under the hood Machi runs two clocks. Inside a session, a model of memory with a per-item, per-learner forgetting rate brings an item back when its predicted chance of recall falls to about 88%, using your own response times (the approach follows <a href="#r-eglington">Eglington &amp; Pavlik 2020</a> and <a href="#r-sense">Sense et al. 2016</a>). Across days, a scheduler built on the published FSRS-6 formulas (<a href="#r-fsrs">Open Spaced Repetition</a>; the family goes back to <a href="#r-ye">Ye, Su &amp; Cao 2022</a>) plans the next review of each facet of each item.</p>
+<p>The <b>retention target</b> is the share of items you should still recall when each review comes due. Settings offers <b>Light 80%</b>, <b>Default 85%</b>, <b>Thorough 90%</b> and <b>Exam 95%</b>, and next to each one it shows the minutes a day your own items would need, projected over the next 30 days from your real response times. Higher keeps more and asks for more reviews; the numbers are yours, not an average.</p>
+<p>A word has several <b>facets</b>, each with its own memory: meaning, form (saying or building the word), listening, and, for words written with kanji, reading. Each direction is practised separately, because a pair learned one way transfers only weakly to the other. To keep a word's retrieval varied from day to day, Machi reviews one facet of a word per session, and a new facet opens only when the meaning is stable (listening and reading after one day of stability, form after three).</p>
+
+<h2 id="s3-4">Where Machi mixes things up, and where it does not</h2>
+<p>Two ideas run through the design: <b>interleaving</b> (mixing kinds of practice) and <b>variability</b> (changing the setting). Research shapes the dose of each.</p>
+<ul>
+<li><b>Interleave lookalikes, not word lists.</b> Mixing helps most when the things being mixed are easily confused, and in a meta-analysis it did worse than blocking for word materials (<a href="#r-brunmair">Brunmair &amp; Richter 2019</a>: overall g = 0.42, but −0.39 for words). So kana twins, particles, verb forms and sound contrasts are mixed (Twins, Flow, Ear) after a blocked first meeting, with two to four siblings mixed and 60–80% switch trials in Flow. Plain word lists are not interleaved, and members of one semantic set are spread out: never two in a batch, at most two per session.</li>
+<li><b>Vary the scene during retrieval, with the answer constant.</b> Varied contexts helped when retrieval was practised in them, and passive variety during restudy gave nothing (<a href="#r-smithhandy">Smith &amp; Handy 2014</a>; the picture is mixed: <a href="#r-imundo">Imundo et al. 2021</a> found variation helped restudy but not retrieval, and worse when early retrieval mostly failed). Machi therefore keeps success high and lets context distance follow your performance (section 4.1).</li>
+<li><b>Space, and keep the schedule honest.</b> Spaced retrieval beats massed practice in L2 studies (<a href="#r-cepeda">Cepeda et al. 2006</a>; <a href="#r-latimier">Latimier et al. 2021</a>; <a href="#r-kimwebb">Kim &amp; Webb 2022</a>; successive relearning: <a href="#r-dunlosky23">Dunlosky et al. 2023</a>). Your experiments (chapter 6) test it on you.</li>
+</ul>
+
+<h2 id="s3-5">After the session</h2>
+<p>The result screen takes under half a minute. Its headline is <b>delayed retention</b>, not how well you did in practice: <i>“Yesterday's words: 9 of 11 came back today.”</i> (with the number of new organic memories next to it). Practice accuracy is a poor guide to what you will keep, so Machi does not headline it. Below the headline you see what the engine changed and why, one line per part of the session, and the counts.</p>
+<div class="box"><div class="h">After a break</div><p>If you have been away four days or more, the home screen says so kindly: <i>of your last 100 words (or however many you have), about this many should still come back</i>, and the next session starts with what you most likely kept, then catches up a little at a time. There is no visible pile and nothing resets.</p></div>
+<div class="box sep"><div class="h">The sleep bridge</div><p>In one study, learning in the evening, sleeping, and relearning the next morning left more words six months later than relearning after the same day awake (<a href="#r-mazza">Mazza et al. 2016</a>: 8.67 against 3.35 of 16 pairs; one small study). Machi therefore suggests, never requires, an evening session for new words and puts last night's words first the next morning. It logs whether a night fell between learning and first review, so your own numbers show up under Your experiments.</p></div>

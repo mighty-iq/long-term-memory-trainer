@@ -1,0 +1,19 @@
+<h1 id="sec8"><span class="no">8</span>Your data</h1>
+<p>Everything stays on your device. There is no account and no server: progress lives in your browser's storage on the device you use.</p>
+<h2 id="s8-1">Saves and backups</h2>
+<ul>
+<li>Saves are <b>versioned</b>, and updates migrate them forward. Old code never overwrites newer data. Machi saves as each answer lands and when the page is hidden, and recovers an interrupted session once at the next start.</li>
+<li>If the browser cannot store data (private mode, a sandboxed preview, a full disk), Machi says so and shows a lasting “not saved” state instead of failing quietly.</li>
+<li><b>Backup</b> (Settings) saves your progress as a file or as text you can copy. <b>Import</b> merges by item; it never wipes what is on the device. Two tabs open at once merge the same way.</li>
+<li><b>Moments notes</b> stay on the device. They are left out of every backup unless you switch on “Include my Moments notes in backups”, and they never go into a pooling export.</li>
+</ul>
+<h2 id="s8-2">What a pooling export contains</h2>
+<table><thead><tr><th style="width:55mm">Contains</th><th>Never contains</th></tr></thead><tbody>
+<tr><td>A random install ID (derived one way from a local ID), a nickname only if you typed one, the app and content versions</td><td>Your name, any account, any Moments text, any word you typed in a check</td></tr>
+<tr><td>Days since your first session instead of dates; per session: day, minutes, answers, correct, new items</td><td>Calendar dates, your time zone, your language setting or your browser and device details, unless you switch those on under “Add more” in the export dialog (all off by default)</td></tr>
+<tr><td>Your placement summary, your settings (session length, retention, mode)</td><td>Your answers to individual items</td></tr>
+<tr><td>Counts per exercise with its transfer tag; the distribution of forgetting rates per material</td><td></td></tr>
+<tr><td>Every finished memory-check run with its form, phase, scores and your expectation rating; the meter readings</td><td></td></tr>
+<tr><td>Moments as counts only; the Sparks first-ask summary; the number of pops</td><td></td></tr>
+</tbody></table>
+<p>A result card for the Weekly Cup carries a tier, a week and a grid, nothing else (chapter 7).</p>

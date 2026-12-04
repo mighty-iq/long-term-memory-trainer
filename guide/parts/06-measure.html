@@ -1,0 +1,64 @@
+<h1 id="sec6"><span class="no">6</span>Memory checks and meters</h1>
+<p>Machi is built to <b>test its own bets on you</b>. Anyone can get better at the thing they practise; the interesting question is whether practising these exercises changes what you do on things you never trained. So Machi keeps two kinds of measurement apart: <b>continuous meters</b> read from your normal training, and <b>memory checks</b> on untrained material, run on a schedule.</p>
+
+<h2 id="s6-1">The five memory checks</h2>
+<p>Each check uses material that never appears in training, is generated in alternate forms, gives no feedback until a burst of runs is over, and never feeds the scheduler. Each is tagged with its distance from what you train.</p>
+<table><thead><tr><th style="width:23mm">Check</th><th style="width:14mm">Distance</th><th>What you do</th><th style="width:34mm">Delayed part</th></tr></thead><tbody>
+<tr><td><b>Word keeper</b> (N2)</td><td>near</td><td>Study twelve Japanese words that never appear in training, once. The pool of 144 held-out words gives twelve different sets, one per run.</td><td>a test 16–40 hours later and another 6–9 days later</td></tr>
+<tr><td><b>New script</b> (M1)</td><td>mid</td><td>Six signs from an invented script, each with a meaning (six nouns of our own): learn them, about two minutes. It measures how fast you learn new associations.</td><td>a test 16–40 hours later</td></tr>
+<tr><td><b>Lookalikes</b> (M2)</td><td>mid</td><td>Invented objects pass one at a time: the same as before, only similar, or new? 60 trials, lures at five similarity levels, lags of 4, 9 and 17.</td><td>none</td></tr>
+<tr><td><b>Sign watch</b> (F1)</td><td>far</td><td>Match pairs of signs, and remember to tap ◇ when one particular sign turns up (it appears four times, and the sign is new each run). It measures hits and the cost of watching.</td><td>none</td></tr>
+<tr><td><b>Map spots</b> (F2)</td><td>far</td><td>A few objects on a 5×5 map, five seconds to study; four maps in all. Where was each one?</td><td>none</td></tr>
+</tbody></table>
+<p>If a delayed window passes, that part is recorded as missed and never run late. A run you start and do not finish is void after two hours and the next run uses a new form. “Not now” skips checks for the day, and Settings can switch them off.</p>
+
+<h2 id="s6-2">The schedule and your baseline</h2>
+<figure class="fig"><svg viewBox="0 0 520 110" role="img" aria-label="Probe schedule">
+<g font-family="Barlow, sans-serif" font-size="9">
+<path d="M10 60H510" stroke="#1B2129"/>
+<rect x="10" y="40" width="60" height="40" fill="#F4F7F9" stroke="#9A7B5B"/><text x="40" y="58" text-anchor="middle">Day one</text><text x="40" y="70" text-anchor="middle" font-size="8">play only</text>
+<rect x="78" y="40" width="156" height="40" fill="#DCEFF8" stroke="#2A9FD6"/><text x="156" y="55" text-anchor="middle">Run-in + two baselines</text><text x="156" y="68" text-anchor="middle" font-size="8">one check opens a session; each on its own day</text>
+<rect x="282" y="40" width="60" height="40" fill="#fff" stroke="#E0452B" stroke-width="1.6"/><text x="312" y="58" text-anchor="middle">Burst 1</text><text x="312" y="70" text-anchor="middle" font-size="8">2 runs, ≤14 days</text>
+<rect x="404" y="40" width="60" height="40" fill="#fff" stroke="#E0452B" stroke-width="1.6"/><text x="434" y="58" text-anchor="middle">Burst 2</text>
+<text x="238" y="28" fill="#5b6770">every 21 days after the baseline</text><path d="M240 32l36 0" stroke="#5b6770"/>
+<text x="10" y="100" fill="#5b6770">The continuous meters run all the time, from your normal sessions.</text>
+</g></svg>
+<figcaption>Schematic. The first run of each check is a run-in with its tutorial and is not scored.</figcaption></figure>
+<ul>
+<li><b>Day one is play only.</b> From your second day, one check opens a session, never inside a block.</li>
+<li>Each check has <b>a run-in</b> (its first exposure, unscored, with a short tutorial) and <b>two baseline runs</b>, each on its own day, one run per session. Five checks, three runs each: the baseline phase takes about fifteen sessions on separate days, and the meters say so while it builds.</li>
+<li>After that, a <b>burst</b> comes every 21 days: two runs of each check, on different days, within a 14-day window.</li>
+<li>Before each run, a one-line rating of how you expect to do, so that expectation can be compared with the result.</li>
+</ul>
+
+<h2 id="s6-3">Reading a meter: up, flat, down, unclear</h2>
+<p>Meters are grouped by distance: <b>Near</b> (Japanese you have not trained: new words kept, learning speed, recalls that turned organic), <b>Mid</b> (untrained material that exercises the same processes: a new script, lookalike objects, recall in never-seen scenes) and <b>Far</b> (everyday memory: remembering to act on a cue, where things were). The continuous meters are: the forgetting rate of new words (α, adjusted for the spacing within the session), the re-test of new words at the end of a session, new words recalled the next day, the speed and steadiness of organic recalls (once 20 items are organic), the context-transfer index, first-ask Sparks, Moments replayed against held out, and pop-log words per week.</p>
+<p>Each meter compares your baseline with now. Continuous meters compare sessions 3 to 10 with your latest 8 to 12; check meters fit a line through your baseline and bursts. The comparison carries a <b>90% interval from your own session-to-session variation</b>, which a prior can widen but never narrow. The reading is then one of four:</p>
+<table><tbody>
+<tr><td style="width:20mm"><b class="up">Up</b></td><td>Better than your baseline, beyond day-to-day noise.</td></tr>
+<tr><td><b class="down">Down</b></td><td>Lower than your baseline, beyond day-to-day noise.</td></tr>
+<tr><td><b class="flat">Flat</b></td><td>Any change is smaller than the step this meter is built to catch: the interval sits inside ±0.8 of your own standard deviation, with a half-width of at most 0.4.</td></tr>
+<tr><td><b class="unclear">Unclear</b></td><td>The data cannot say yet. Machi says how many more sessions (or bursts) until it will read clearly, rather than leaving you with a bare “unclear”.</td></tr>
+</tbody></table>
+<p>These are Machi's own units. They are not normed, they are not IQ scores and they are not clinical measures. Their value is that they compare you with yourself, on material you never trained.</p>
+
+<h2 id="s6-4">Your experiments</h2>
+<p>Two within-person tests run in your first weeks, and Machi shows you the result with your own numbers.</p>
+<ul>
+<li><b>Spaced or crammed?</b> For two weeks, new words alternate between the usual schedule and being practised three extra times in the learning session, then left alone for a week. Outcome: recall at the first review 7 or more days after learning. It starts with 16 words.</li>
+<li><b>Changing scenes or one steady scene?</b> For three weeks, every new word alternates between the usual Scene shift and one steady scene (the same sentence, place and person; font and voice may vary). Outcome: recall 7 or more days later, shown in a brand-new scene for both groups.</li>
+</ul>
+<p>After a reveal, everything moves to the better arm. The research default (spacing, shifting scenes) stays unless the other arm wins clearly: at least 8 outcomes per arm and a difference of at least 20 points, because with a handful of words chance alone can flip a result. You can switch experiments off in Settings.</p>
+
+<h2 id="s6-5">Plateaus, and what Machi changes</h2>
+<p>After each session (never inside a block) Machi looks for a stall at three levels: a single item, a skill, and your overall growth. It first rules out a ceiling (nothing left to learn, or over 95% success at the top of a ladder), a recent change (a dip right after a change is normal, so it waits for 50 answers) and a scale artifact. When it does call a plateau, the result screen names the cause and the change, in one or two sentences, and logs both with the outcome afterwards.</p>
+<table><thead><tr><th style="width:30mm">Cause</th><th>How it is recognised</th><th>What changes</th></tr></thead><tbody>
+<tr><td>Leech (item)</td><td>4 or more lapses once an item has been stable for a day, or 8 in all</td><td>A new first meeting in a different scene and a round against the lookalike it is confused with. At 8 lapses it rests for two weeks and comes back fresh.</td></tr>
+<tr><td>Slow but accurate (item)</td><td>5 spaced successes and still slow</td><td>More varied scenes for it and a place in the short speed rounds.</td></tr>
+<tr><td>Stall (skill)</td><td>Over the last 10 to 16 sessions at a level, with at least 50 answers, your fitted ability gain is zero or less, at two checks in a row</td><td>One step harder on that skill's ladder.</td></tr>
+<tr><td>Overload</td><td>Growth slowed while reviews piled up</td><td>Half as many new words for a week.</td></tr>
+<tr><td>Context-bound</td><td>Recall is better in familiar scenes than in new ones, by 20 points or more</td><td>A wider Scene shift for a week.</td></tr>
+<tr><td>Learner stall</td><td>Items reaching 21-day stability per hour of practice over the last 8 sessions (or 14 days), against the 8 before, by Theil–Sen slopes and confirmed by a two-piece against a one-piece fit</td><td>A wider Scene shift on every word skill.</td></tr>
+<tr><td>Fatigue</td><td>Answers get slower or less accurate toward the end of recent sessions</td><td>Shorter sessions spread over the day, or Calm mode.</td></tr>
+</tbody></table>
+<p>For the skill-level check, the plan asked for three sessions; simulated steady learners were flagged far too often at that length, so the code requires at least ten. A plateau message also carries an invitation to compare notes with the Chimera community.</p>
