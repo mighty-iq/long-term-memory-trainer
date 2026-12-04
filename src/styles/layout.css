@@ -234,3 +234,10 @@
 .cup-share { display: flex; flex-direction: column; gap: 6px; }
 .cup-res { border: 1.5px solid var(--ink); border-radius: var(--r); padding: 12px; display: flex; flex-direction: column; gap: 8px; }
 .cup-res p { margin: 0; }
+.ro-more { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; margin-top: 8px; }
+.ro-more .ro-all { flex: 1 1 60%; margin-top: 0; }
+.ro-more > .btn { align-self: flex-start; }
+.ro-all summary { border: 1.5px solid var(--rule); border-radius: var(--r); padding: 0 12px; gap: 8px; list-style: none; }
+.ro-all summary::-webkit-details-marker { display: none; }
+.ro-all summary::after { content: "\25BE"; margin-left: auto; }
+.ro-all[open] summary::after { content: "\25B4"; }

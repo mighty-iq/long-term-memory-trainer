@@ -40,19 +40,21 @@
       ['30-day survivors', String(r.survivors), 'Items recalled after a month or more without seeing them.'],
       ['Depth gained', String(Math.round(r.depth)), 'Grows with every recall, more for longer gaps and harder items.'],
       ['Forgetting by the next day', r.forgetting == null ? 'after 10 next-day recalls' : pct(r.forgetting), 'Share of new items not recalled at their first next-day review.'],
-      ['Context transfer', r.transfer == null ? 'after 10 recalls in new scenes' : pct(Math.min(1.5, r.transfer)), 'Recall in never-seen scenes, against familiar ones (100% = just as good).']
+      ['Recall in new scenes', r.transfer == null ? 'after 10 recalls in new scenes' : pct(Math.min(1.5, r.transfer)), 'Recall in never-seen scenes, against familiar ones (100% = just as good).']
     ];
     if (r.calibration && r.calibration.n && M.stakes && M.stakes.line) { var ln = M.stakes.line(r.calibration); if (ln) rows.push(['How sure you were', r.calibration.score == null ? '' : String(r.calibration.score), ln]); }
     // the meters' own readings of context transfer and organic memories (against the player's baseline), with a link to the full screen
     var mt = null;
     try { mt = M.app.meters && M.app.meters.compute ? M.app.meters.compute() : null; } catch (e) { mt = null; }
     var rd = { up: 'reads up', flat: 'reads flat', down: 'reads down', unclear: 'unclear so far' };
-    if (mt && mt.cti) rows.push(['Context transfer meter', rd[mt.cti.read] || '', 'Against your own baseline; the rate above is the raw share.']);
+    if (mt && mt.cti) rows.push(['New-scenes meter', rd[mt.cti.read] || '', 'Against your own baseline; the rate above is the raw share.']);
     if (mt && mt.organic) rows.push(['Organic meter', rd[mt.organic.read] || '', 'Organic memories per session against your own baseline.']);
     if (r.popped != null) rows.push(['Words that popped up', String(r.popped), 'Japanese words that came to mind by themselves in daily life (your pop log).']);
     if (r.best.longest) rows.push(['Longest gap survived', r.best.longest + ' days', 'Personal best.']);
     if (r.best.deepSession) rows.push(['Most deep recalls in one session', String(r.best.deepSession), 'Personal best.']);
-    return h('details.ro-all', h('summary', 'All readouts'), (M.app.link ? h('p.label', M.app.link('meters', 'Open the meters'), ' for near, mid and far.') : null), h('dl.ro-list', rows.map(function (x) { return h('div', h('dt', x[0]), h('dd', h('b.num', x[1]), h('span.muted', ' ' + x[2]))); })));
+    var list = h('dl.ro-list', rows.map(function (x) { return h('div', h('dt', x[0]), h('dd', h('b.num', x[1]), h('span.muted', ' ' + x[2]))); }));
+    return h('div.ro-more', h('details.ro-all', h('summary', { 'aria-label': 'All readouts: show or hide the list' }, 'All readouts'), list),
+      M.app.link ? M.app.link('meters', 'Open meters', 'btn small') : null);
   }
   // A district's sheet: its buildings in teaching order.
   function districtSheet(d) {
@@ -88,8 +90,8 @@
         h('div.plan-sheet', M.ui.town(model || t, { onDistrict: districtSheet })),
         h('p.plan-key.label',
           h('span.kk', h('span.k.k-plan', { 'aria-hidden': 'true' }), ' planned'),
-          h('span.kk', h('span.k.k-bld', { 'aria-hidden': 'true' }), ' met: floors = stability'),
-          h('span.kk', h('span.k.k-org', { 'aria-hidden': 'true' }), ' took root'),
+          h('span.kk', h('span.k.k-bld', { 'aria-hidden': 'true' }), ' met: more floors, steadier memory'),
+          h('span.kk', h('span.k.k-org', { 'aria-hidden': 'true' }), ' took root: a building whose words mostly come back by themselves'),
           h('span.kk', h('span.k.k-ready', { 'aria-hidden': 'true' }), ' ready for a deep recall'),
           h('span.kk', h('span.k.k-tide', { 'aria-hidden': 'true' }), ' tide line: forgetting')));
       if (model && model.totals.met) {
