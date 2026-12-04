@@ -251,9 +251,14 @@
     R.run.activeMs = R.clock.read(); R.clock.stop();
     if (R.offDlg) R.offDlg();
     var run = R.run, totals0 = R.totals0;
-    var row = M.store.finalizeRun(run.id);
+    var row = M.store.finalizeRun(run.id), plateau = [];
+    // plateau check once per finished session, outside any block (never for the Weekly Cup's fixed set)
+    if (row && M.plateau && run.mode !== 'cup') {
+      try { plateau = M.plateau.afterSession(M.store.state, { sid: run.eng[run.eng.length - 1], activeMs: run.activeMs, n: run.n }, Date.now(), new Date().getTimezoneOffset(), M.content); }
+      catch (e) { M.errors.add('plateau', e.message); }
+    }
     M.store.save('finish'); M.store.mirrorClear();
-    var results = M.app.results.compute(run, sum, totals0, M.store.totals(Date.now()), { early: early, counted: !!row, rated: R.rated, exCount: R.exCount });
+    var results = M.app.results.compute(run, sum, totals0, M.store.totals(Date.now()), { early: early, counted: !!row, rated: R.rated, exCount: R.exCount, plateau: plateau });
     R = null;
     M.app.go('results', results);
   }

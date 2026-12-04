@@ -48,9 +48,11 @@
     // Your experiments (src/engine/experiments.js) set rec._xm for one build: 'test' = the outcome trial in a never-seen
     // context; 'steady' = the anchor scene only (same sentence, place and person; font and voice may vary)
     const xm = rec._xm || null;
-    if (!seen.length) d = 0;
+    if (rec.reanchor) d = Math.max(d, 2); // a leech's new first meeting: another sentence and scene
+    else if (!seen.length) d = 0;
     else if (xm === 'test') { d = 3; needUnseen = true; }
     else if (xm === 'steady') d = 1;
+    else if (rec.slow && seen.length >= params.distinctFirst && d < 3) d++; // accurate but slow: more variety
     else if (seen.length < params.distinctFirst && d === 0) d = 1;
     else if (seen.length >= params.distinctFirst && rng.next() < params.neverSeenShare) { d = 3; needUnseen = true; }
     const ok = (c) => c.sid !== last && (xm === 'steady' || seen.length >= params.distinctFirst || seen.indexOf(c.sid) < 0) && (!needUnseen || seen.indexOf(c.sid) < 0);

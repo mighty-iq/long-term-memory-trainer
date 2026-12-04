@@ -205,6 +205,8 @@
       const dueNow = M.storeSchema && M.storeSchema.derive ? M.storeSchema.derive(state, now, { tz, retention }).due : 0;
       if (dueNow > params.breakPile) coreOpts.maxNew = 0; else coreOpts.intakeFactor = Math.min(coreOpts.intakeFactor || 1, 0.5);
     }
+    // a plateau change (overload): half as many new words for a week
+    if (M.plateau && M.plateau.intakeFactor(state, now) < 1) coreOpts.intakeFactor = (coreOpts.intakeFactor || 1) * M.plateau.intakeFactor(state, now);
     // a morning session puts last evening's new words first (sleep bridge, R1 2.10)
     const hour0 = hourOf(now, tz);
     if (hour0 >= params.morningFrom && hour0 < params.morningTo) coreOpts.bridgeFirst = true;

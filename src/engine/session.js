@@ -49,8 +49,11 @@
     let due = [];
     for (const key of Object.keys(items)) {
       const r = items[key], p = F.parse(key);
-      if (r.park || !ix.byId[p.itemId]) continue;
+      if (!ix.byId[p.itemId]) continue;
+      // plateau marks (src/engine/plateau.js): a parked leech rests until its date, then comes back with a new anchor
+      if (r.park) { if (r.park === true || r.park > now) continue; delete r.park; r.reanchor = 1; r.upd = now; }
       if (relearn && !relearn.ids.has(p.itemId)) continue;
+      if (r.reanchor && (p.facet === 'mean' || p.facet === 'kana')) { due.push({ key, R: -1, reanchor: true }); continue; }
       const rule = XP ? XP.dueRule(r, now, tz) : null;
       if (rule === 'hold') continue;
       const f = r.fsrs;
@@ -76,7 +79,7 @@
     due = due.concat(fresh.slice(0, params.openMax));
     const nWarm = welcome ? params.welcomeWarm : Math.min(params.warmMax, 1 + Math.floor(minutes / 3));
     const warmEnd = welcome ? params.welcomeEnd : params.warmEnd;
-    const warm = due.filter((d) => !d.fresh && !d.test && items[d.key].fsrs && items[d.key].fsrs.reps >= 2).sort((a, b) => b.R - a.R).slice(0, nWarm).map((d) => d.key);
+    const warm = due.filter((d) => !d.fresh && !d.test && !d.reanchor && items[d.key].fsrs && items[d.key].fsrs.reps >= 2).sort((a, b) => b.R - a.R).slice(0, nWarm).map((d) => d.key);
 
     const intakeStats = M.intake.stats(state, retention);
     let quota = M.intake.target(intakeStats, { minutes: opts.intakeMinutes || minutes, maxNew: opts.maxNew });
@@ -188,12 +191,12 @@
       const a = pickActr(nowSec, false);
       if (a) return { key: a.key, phase: a.isNew ? 'new' : 'review' };
       const d = pickDue(strictBlocked);
-      if (d) return { key: d.key, phase: 'review', xpTest: d.test };
+      if (d) return d.reanchor ? { key: d.key, phase: 'new', study: true, reanchor: true } : { key: d.key, phase: 'review', xpTest: d.test };
       if (t < params.closeStart && dueLeft() === 0) { const b = startBatch(t); if (b) return b; }
       const r = pickActr(nowSec, true);
       if (r) return { key: r.key, phase: r.isNew ? 'new' : 'review' };
       const d2 = pickDue(looseBlocked);
-      if (d2) return { key: d2.key, phase: 'review', xpTest: d2.test };
+      if (d2) return d2.reanchor ? { key: d2.key, phase: 'new', study: true, reanchor: true } : { key: d2.key, phase: 'review', xpTest: d2.test };
       if (holding) return null;
       if (!closeQ) buildClose();
       if ((k = takeFrom(closeQ, strictBlocked))) return { key: k, phase: 'close', retest: true, minDist: 1 };
@@ -212,6 +215,8 @@
         try { built = M.trials.build(env, sp); } finally { if (rec0) { delete rec0._xt; delete rec0._xm; } }
         const tr = built.trial;
         if (sp.xpTest) tr.xpTest = true;
+        // a leech's new first meeting happens in a different scene (contexts.pick reads reanchor)
+        if (sp.reanchor) { tr.ctx = M.contexts.pick({ ctx: (rec0 && rec0.ctx) || [], reanchor: 1 }, content, rng, 2, p.itemId); tr.reanchor = true; }
         n++; tr.id = opts.nextId ? opts.nextId() : sid + '-' + n;
         lastPhase = sp.phase;
         recent.push(sp.key); if (recent.length > 12) recent.shift();
@@ -238,6 +243,7 @@
       if (study) {
         A.observe(rec.actr, tSec, true, null);
         if (rec.lh == null) rec.lh = hourOf(at);
+        if (rec.reanchor) delete rec.reanchor;
         if (XP && p.facet === 'mean' && !rec.xp) { const xp = XP.assign(state, p.itemId, at, tz); if (xp) rec.xp = xp; }
         active.set(key, { key, notBefore: n + params.minGap, reps: 0, isNew: true, mass: XP && p.facet === 'mean' ? XP.massReps(rec, state) : 0 });
         introduced.push(key); sum.newN++; sum.newKeys.push(key);

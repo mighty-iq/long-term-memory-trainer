@@ -38,6 +38,7 @@
     return { head: head, sub: sub, organic: orgGain, organicTotal: t1.organic || 0, secured: secGain, newN: newN, answers: run.n || 0,
       activeMs: run.activeMs || 0, events: events.slice(-4), early: !!o.early, counted: !!o.counted, milestone: milestone,
       segs: segs, mode: (sum && sum.mode) || run.mode || 'guided', run: { id: run.id, start: run.start, eng: (run.eng || []).slice() },
+      plateau: (o.plateau || []).map(function (f) { return M.plateau ? M.plateau.text(f) : null; }).filter(Boolean),
       exs: Object.keys(o.exCount || {}).filter(function (k) { return !(o.rated || {})[k]; }) };
   }
 
@@ -69,9 +70,10 @@
           return h('li', { data: { seg: x.id } }, h('b', x.title), x.lines.length ? h('span.muted', ' · ' + x.lines.join(' · ')) : null);
         })));
       }
-      if (r.events.length) {
+      if (r.events.length || (r.plateau && r.plateau.length)) {
         sheet.appendChild(h('h2.res-sub', 'What changed'));
-        sheet.appendChild(h('ul.res-events', r.events.map(function (e) { return h('li', e); })));
+        sheet.appendChild(h('ul.res-events', r.events.concat(r.plateau || []).map(function (e) { return h('li', e); })));
+        if (r.plateau && r.plateau.length) sheet.appendChild(M.app.chimera.invite('Curious what others changed at this point? Talk it over with the Chimera community on Discord'));
       }
       if (r.milestone) sheet.appendChild(h('div.res-mile', h('p', h('b', r.milestone + '.')), M.app.chimera.invite('Share it with the Chimera community on Discord')));
       if (M.app.playtest.on()) {
