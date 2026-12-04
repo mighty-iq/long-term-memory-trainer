@@ -1,0 +1,23 @@
+name: ci
+on:
+  push:
+    branches: [build, main]
+  pull_request:
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Unit tests
+        run: node tests/unit/run.mjs
+      - name: Build outputs are up to date
+        run: node tools/build.mjs --check
+      - name: No streak-like elements ship
+        run: python3 tests/e2e/shell_strings.py
+      - name: Privacy check (whole history)
+        run: python3 tools/privacy_check.py --history

@@ -8,3 +8,6 @@ __pycache__/
 .DS_Store
 out/
 tmp/
+out/
+dist/machi-test.html
+dist/machi.html

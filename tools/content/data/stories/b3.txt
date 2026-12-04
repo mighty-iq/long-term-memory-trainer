@@ -1,0 +1,171 @@
+# Machi micro-stories, band 3 (original; CC BY-SA 4.0). Words 1–750, grammar stages 1–4.
+
+== 01-08 | platform | yuki ken | 新幹線 荷物 席
+T 新幹線の窓 | The bullet-train window
+L - | 金曜日の朝、ユキとケンは新幹線に乗りました。 | On Friday morning, Yuki and Ken got on the bullet train.
+L ken | ユキの荷物は重いね。何が入っている？ | Your luggage is heavy, Yuki. What's in it?
+L yuki | 本とカメラ。 | Books and a camera.
+L - | ユキは窓の席に座りました。 | Yuki sat in the window seat.
+L yuki | 見て！山の上に雪がある。 | Look! There's snow on the mountains.
+L ken | 本当だ。きれいだね。 | You're right. It's beautiful.
+L - | 二時間で、新幹線は古い町に着きました。 | Two hours later, the train reached an old town.
+D day | 1 | =金曜日 | Which day did they leave? | Friday | Monday; Saturday; Sunday
+D transport | 1 | =新幹線 | How did they travel? | by bullet train | by overnight bus; by plane; by car
+D object | 3 | =カメラ | What was in the luggage? | books and a camera | clothes and shoes; food and drinks; a computer
+D position | 4 | =席 | Where did Yuki sit? | in the window seat | by the door; in the aisle seat; next to the luggage
+D view | 5 | =雪 | What did Yuki see? | snow on the mountains | the sea from the window; a big old temple; a long river
+D speaker | 6 | @ken | Who said "You're right. It's beautiful."? | Ken | Yuki; a station worker; a child
+D duration | 7 | =時間 | How long was the trip? | two hours | one hour; three hours; thirty minutes
+P 4 | What will Yuki see from the window? | snow on the mountains | the sea; a big city
+
+== 01-09 | street | yuki ken | 迷う 駅員 お寺
+T 古い町の道 | The streets of the old town
+L - | 古い町の道は細いです。 | The streets in the old town are narrow.
+L - | ユキとケンは道に迷いました。 | Yuki and Ken got lost.
+L ken | 地図はある？ | Have you got a map?
+L yuki | ない。携帯も忘れた。 | No. And I forgot my phone too.
+L - | 二人は駅に戻って、駅員に聞きました。 | They went back to the station and asked a station worker.
+L - | 駅員は地図を見せて、お寺の場所を教えました。 | The station worker showed them a map and where the temple was.
+L - | やっとお寺に着きました。 | At last they reached the temple.
+D description | 1 | =細い | What were the streets like? | narrow | very wide; very busy; very new
+D object | 3 | =地図 | What did Ken ask for? | a map | an umbrella; some water; a ticket
+D object | 4 | =携帯 | What had Yuki forgotten? | her phone | her handbag; her ticket; her camera
+D person | 5 | =駅員 | Who did they ask? | a station worker | a bus driver; a police officer; a shop worker
+D destination | 6 | =お寺 | Where did they want to go? | the temple | the shrine; the hotel; the museum
+D word | 7 | ~やっと | Which word shows that it took a long time? | やっと | もう; また; ちょうど
+D order | 2>5,6,7 | - | Which of these happened first? | they got lost | they went back to the station; a station worker showed them a map; they reached the temple
+P 4 | What will they do now? | go back and ask someone | buy a new phone; give up and go home
+
+== 02-06 | home | mika | 結婚 集まる 泣く
+T 姉の結婚 | My sister's wedding
+L - | 四月に、ミカの姉が結婚しました。 | In April, Mika's older sister got married.
+L - | 家族や友達がみんな集まりました。 | Family and friends all gathered.
+L - | 姉は白い服を着て、とても美しかったです。 | Her sister wore white and looked beautiful.
+L - | 父は少し泣いていました。 | Her father was crying a little.
+L mika | 父が泣いている！ | Dad's crying!
+L - | 母は「嬉しいからだよ」と言いました。 | Her mother said, "It's because he's happy."
+L - | 夜まで、みんなで食事をしました。 | Everyone ate together until late at night.
+D time | 1 | =四月 | When was the wedding? | in April | in May; in March; in September
+D person | 1 | =姉 | Who got married? | Mika's older sister | Ken's older sister; Ken's older brother; Mika's best friend
+D colour | 3 | =白い | What colour did her sister wear? | white | red; blue; yellow
+D person | 4 | =父 | Who was crying? | her father | her mother; her grandmother; her little brother
+D reason | 6 | =嬉しい | Why was he crying, according to her mother? | because he was happy | because he was tired; because he was sad; because he was hungry
+D time | 7 | =夜 | Until when did they eat together? | until night | until noon; until the evening; until morning
+P 4 | What will Mika's mother say? | that he is happy | that he is ill; that he is tired
+
+== 02-07 | home | mika | 風邪 熱 薬
+T 弟の風邪 | My brother's cold
+L - | 月曜日の朝、弟は熱がありました。 | On Monday morning, Mika's little brother had a fever.
+L - | 風邪でした。学校を休みました。 | It was a cold. He stayed home from school.
+L - | 母は弟と病院に行きました。 | Their mother took him to the hospital.
+L - | 医者は「この薬を飲んで、よく寝てください」と言いました。 | The doctor said, "Take this medicine and get plenty of sleep."
+L mika | 大丈夫？ | Are you OK?
+L - | 水曜日に、弟の風邪は治りました。 | By Wednesday, his cold was better.
+D day | 1 | =月曜日 | When did he get a fever? | on Monday morning | on Sunday night; on Friday; on Tuesday morning
+D description | 2 | =風邪 | What was wrong with him? | a cold | a broken leg; a toothache; a stomachache
+D action | 2 | =休む | What did he do about school? | stayed at home | went in late; went anyway; left early
+D destination | 3 | =病院 | Where did their mother take him? | to the hospital | to the chemist's; to his school; to a friend's house
+D word | 4 | ~寝る | What did the doctor tell him to do besides taking the medicine? | 寝る | 困る; 食べる; 遊ぶ
+D day | 6 | =水曜日 | When was he better? | on Wednesday | on Tuesday; on Thursday; at the weekend
+P 4 | What will the doctor give him? | some medicine | nothing; a letter for school
+
+== 03-06 | school | riku aya | 漢字 練習 褒める
+T 漢字のテスト | The kanji test
+L - | 金曜日に漢字のテストがありました。 | There was a kanji test on Friday.
+L - | リクは毎晩、漢字を練習しました。 | Riku practised kanji every evening.
+L aya | 何回書いた？ | How many times did you write them?
+L riku | 一つの字を十回書いたよ。 | I wrote each character ten times.
+L - | テストで、リクは一つ間違えました。 | In the test, Riku got one wrong.
+L - | でも、先生はリクの字を褒めました。 | But the teacher praised Riku's handwriting.
+L aya | 先生が「きれいな字」と言ったね。 | The teacher said your writing was neat!
+D day | 1 | =金曜日 | When was the test? | on Friday | on Monday; on Wednesday; at the weekend
+D frequency | 2 | =毎晩 | How often did Riku practise? | every evening | every morning; every other day; once a week
+D number | 4 | =十 | How many times did he write each character? | ten times | three times; five times; twenty times
+D number | 5 | =一つ | How many did he get wrong? | one | none; two; three
+D speaker | 3 | @aya | Who asked how many times he wrote them? | Aya | the teacher; Jun; Riku's mother
+D action | 6 | =褒める | What did the teacher do? | praised his handwriting | gave him extra homework; told him off in front of the class; gave him a prize
+P 5 | Will Riku get every answer right? | no, he gets one wrong | yes, every one; he misses the test
+
+== 03-07 | station | riku jun | 初めて 迎える 荷物
+T ジュンが来た | Jun arrives
+L - | 八月、ジュンが日本に来ました。 | In August, Jun came to Japan.
+L - | リクは空港でジュンを迎えました。 | Riku met Jun at the airport.
+L jun | 日本は初めてです！ | It's my first time in Japan!
+L riku | 荷物、運ぶよ。 | I'll carry your bags.
+L - | ジュンの荷物はとても大きかったです。 | Jun's luggage was very big.
+L jun | 外国旅行は楽しいですね。 | Travelling abroad is fun!
+L - | 二人は地下鉄でリクの家に行きました。 | The two of them took the underground to Riku's house.
+D time | 1 | =八月 | When did Jun come? | in August | in July; in April; in December
+D place | 2 | =空港 | Where did Riku meet him? | at the airport | at the station; at the harbour; at his school
+D description | 3 | =初めて | What did Jun say about Japan? | it was his first time there | it was hotter than his country; it was very big; it was more expensive than home
+D speaker | 4 | @riku | Who offered to carry the luggage? | Riku | Jun; a station worker; Aya
+D description | 5 | =大きい | What was Jun's luggage like? | very big | very small; very light; very old
+D transport | 7 | =地下鉄 | How did they get to Riku's house? | by underground | by taxi; by city bus; on foot
+P 3 | What will Riku do? | carry Jun's luggage | take a photo; buy a map
+
+== 04-05 | office | emi | 市役所 受付 番号
+T 市役所の受付 | City hall reception
+L - | エミは市役所に行きました。 | Emi went to city hall.
+L - | 受付で名前と新しい住所を書きました。 | At reception she wrote down her name and new address.
+L - | エミは番号の紙を取りました。 | Emi took a numbered ticket.
+L - | 人が多くて、一時間待ちました。 | There were lots of people, and she waited an hour.
+L emi | 長いですね。疲れました。 | That took ages. I'm tired.
+L - | 帰るとき、外はもう暗かったです。 | When she left, it was already dark outside.
+D destination | 1 | =市役所 | Where did Emi go? | to city hall | to the post office; to the bank; to the hospital
+D object | 2 | =住所 | What did she write at reception besides her name? | her new address | her phone number; her birthday; her job
+D object | 3 | =番号 | What did she take? | a numbered ticket | a pen from the counter; a form to fill in; a map
+D duration | 4 | =時間 | How long did she wait? | an hour | ten minutes; thirty minutes; two hours
+D feeling | 5 | =疲れる | How did Emi feel? | tired | happy; angry; bored
+D description | 6 | =暗い | What was it like outside when she left? | already dark | very sunny; raining; very cold
+P 4 | How long will Emi wait? | about an hour | five minutes; all day
+
+== 04-06 | street | nao emi | 祭り 踊る 光
+T 夏の祭り | The summer festival
+L - | 七月の夜、町で祭りがありました。 | One July night, there was a festival in town.
+L - | 道に人がたくさん集まっていました。 | Lots of people had gathered in the streets.
+L nao | エミ、一緒に踊りませんか。 | Emi, shall we dance?
+L emi | はい！でも、私は下手ですよ。 | Yes! But I'm not very good.
+L - | 二人はみんなと一緒に踊りました。 | The two of them danced with everyone.
+L - | 空に赤い光や青い光が見えました。 | Red and blue lights shone in the sky.
+L emi | 素晴らしい夜ですね。 | What a wonderful night!
+D time | 1 | =七月 | When was the festival? | on a July night | on an August morning; on a June evening; at New Year
+D description | 2 | =集まる | What were the streets like? | full of people | empty; wet from the rain; very dark
+D speaker | 3 | @nao | Who suggested dancing? | Nao | Emi; a child; a police officer
+D trait | 4 | =下手 | What did Emi say about her dancing? | that she's not very good | that she's very good; that she dances every day; that she learned at school
+D colour | 6 | =赤い | What colours were the lights? | red and blue | yellow and green; white and gold; only white
+D word | 7 | ~素晴らしい | Which word did Emi use about the night? | 素晴らしい | 恥ずかしい; つまらない; かわいい
+P 4 | Will Emi dance? | yes, with everyone | no, she just watches; she goes home
+
+== 05-02 | office | taku mari | 会議 準備 社長
+T 会議の準備 | Getting ready for the meeting
+L - | 午後三時から会議があります。 | There's a meeting at three in the afternoon.
+L - | タクとマリは朝から準備をしました。 | Taku and Mari got ready from the morning on.
+L taku | 部屋の鍵がない！ | The key to the room has gone!
+L mari | 大丈夫。私の机の上にありますよ。 | It's all right. It's on my desk.
+L - | 会議で、タクは新しい方法を説明しました。 | At the meeting, Taku explained a new method.
+L - | 社長は「いい意見ですね」と言いました。 | The president said, "That's a good idea."
+L taku | マリ、鍵をありがとう。 | Thanks for the key, Mari.
+D time | 1 | =三 | What time did the meeting start? | at three | at one; at two; at four
+D object | 3 | =鍵 | What couldn't Taku find? | the key to the room | his notes for the meeting; his phone; his reading glasses
+D position | 4 | =机 | Where was it? | on Mari's desk | in Taku's bag; on the floor; by the door
+D action | 5 | =説明 | What did Taku do at the meeting? | explained a new method | asked a question about the budget; told a joke; apologised for being late
+D person | 6 | =社長 | Who said "That's a good idea"? | the company president | Mari; the president's secretary; a customer
+D companion | 7 | @mari | Who did Taku thank? | Mari | the president; Yuki; Aya
+P 4 | Where is the key? | on Mari's desk | in the meeting room; at Taku's home
+
+== 05-03 | street | taku mari | タクシー 乗り場 並ぶ
+T 雨の夜 | A rainy night
+L - | 仕事の後、外は雨でした。 | After work, it was raining.
+L mari | 傘を持っていない！ | I haven't got an umbrella!
+L taku | 私も。タクシーで帰りませんか。 | Me neither. Shall we take a taxi home?
+L - | タクシー乗り場には人がたくさん並んでいました。 | Lots of people were queuing at the taxi rank.
+L - | 二人は三十分待ちました。 | They waited thirty minutes.
+L mari | でも、二人だから楽しいです。 | Still, it's fun because there are two of us.
+L - | やっとタクシーが来ました。 | At last a taxi came.
+D weather | 1 | =雨 | What was the weather like after work? | rainy | snowy; windy; warm
+D object | 2 | =傘 | What didn't Mari have? | an umbrella | a coat; her bag; her phone
+D transport | 3 | =タクシー | How did Taku suggest going home? | by taxi | by night bus; on foot; by train
+D place | 4 | =乗り場 | Where were people queuing? | at the taxi rank | at the bus stop; at the station; at a café
+D duration | 5 | =分 | How long did they wait? | thirty minutes | fifteen minutes; an hour; five minutes
+D feeling | 6 | =楽しい | How did Mari feel while they waited? | that it was fun together | that it was a waste of time; that she was too cold; that she was very tired
+P 5 | What will come at last? | a taxi | a bus; a friend with umbrellas

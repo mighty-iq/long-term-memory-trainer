@@ -1,0 +1,11 @@
+# Story voices (one synthetic voice, varied per speaker): speaker id | speed | half-tone shift. Narration: 0.9, 0.
+yuki	0.92	1.5
+ken	0.88	-3.0
+mika	0.94	2.5
+riku	0.90	-2.0
+aya	0.90	0.5
+nao	0.88	-1.5
+emi	0.93	3.0
+taku	0.86	-4.0
+mari	0.91	1.0
+jun	0.89	-2.5

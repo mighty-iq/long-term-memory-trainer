@@ -1,0 +1,148 @@
+# Held-out probe words (CC BY-SA 4.0): concrete, easy to gloss, outside the training list, never used in any
+# sentence, story, Ear pair or sign (the build and tests/unit/content-probe.test.js fail on any overlap).
+# Twelve alternate sets are dealt from each category so every set has the same mix (tools/content/probe.py).
+# Columns: category | written | kana | English
+animal	金魚	きんぎょ	goldfish
+animal	兎	うさぎ	rabbit
+animal	蛇	へび	snake
+animal	鷹	たか	hawk
+animal	鼠	ねずみ	mouse
+animal	蟹	かに	crab
+animal	蛸	たこ	octopus
+animal	亀	かめ	turtle
+animal	鯨	くじら	whale
+animal	狐	きつね	fox
+animal	狸	たぬき	raccoon dog
+animal	熊	くま	bear
+animal	鹿	しか	deer
+animal	鰐	わに	crocodile
+animal	象	ぞう	elephant
+animal	蝸牛	かたつむり	snail
+animal	蝶	ちょう	butterfly
+animal	蟻	あり	ant
+animal	蜻蛉	とんぼ	dragonfly
+animal	鴨	かも	duck
+animal	烏	からす	crow
+animal	狼	おおかみ	wolf
+animal	雀	すずめ	sparrow
+animal	梟	ふくろう	owl
+object	梯子	はしご	ladder
+object	蝋燭	ろうそく	candle
+object	風船	ふうせん	balloon
+object	封筒	ふうとう	envelope
+object	枕	まくら	pillow
+object	櫛	くし	comb
+object	棚	たな	shelf
+object	旗	はた	flag
+object	針	はり	needle
+object	紐	ひも	string
+object	蓋	ふた	lid
+object	瓶	びん	bottle
+object	缶	かん	tin can
+object	箒	ほうき	broom
+object	鋏	はさみ	scissors
+object	釘	くぎ	nail
+object	鎖	くさり	chain
+object	籠	かご	basket
+object	鈴	すず	bell
+object	笛	ふえ	whistle
+object	太鼓	たいこ	drum
+object	扇子	せんす	folding fan
+object	団扇	うちわ	round fan
+object	毛布	もうふ	blanket
+object	煙突	えんとつ	chimney
+object	杖	つえ	walking stick
+object	錨	いかり	anchor
+object	灯台	とうだい	lighthouse
+object	風車	ふうしゃ	windmill
+object	煉瓦	れんが	brick
+object	斧	おの	axe
+object	鋸	のこぎり	saw
+object	茶碗	ちゃわん	teacup
+object	急須	きゅうす	teapot
+object	包丁	ほうちょう	kitchen knife
+object	鍋	なべ	pot
+nature	虹	にじ	rainbow
+nature	滝	たき	waterfall
+nature	湖	みずうみ	lake
+nature	峠	とうげ	mountain pass
+nature	岩	いわ	rock
+nature	泥	どろ	mud
+nature	雪崩	なだれ	avalanche
+nature	霧	きり	fog
+nature	霜	しも	frost
+nature	嵐	あらし	storm
+nature	洞窟	どうくつ	cave
+nature	火山	かざん	volcano
+nature	砂漠	さばく	desert
+nature	夕焼け	ゆうやけ	sunset glow
+nature	沼	ぬま	swamp
+nature	崖	がけ	cliff
+nature	苔	こけ	moss
+nature	茸	きのこ	mushroom
+nature	竹	たけ	bamboo
+nature	栗	くり	chestnut
+nature	葡萄	ぶどう	grapes
+nature	苺	いちご	strawberry
+nature	桃	もも	peach
+nature	梨	なし	pear
+food	胡瓜	きゅうり	cucumber
+food	茄子	なす	aubergine
+food	人参	にんじん	carrot
+food	大根	だいこん	daikon radish
+food	玉葱	たまねぎ	onion
+food	南瓜	かぼちゃ	pumpkin
+food	蜂蜜	はちみつ	honey
+food	胡麻	ごま	sesame
+food	団子	だんご	dumpling
+food	煎餅	せんべい	rice cracker
+food	海苔	のり	seaweed
+food	豆	まめ	beans
+body	喉	のど	throat
+body	顎	あご	jaw
+body	肘	ひじ	elbow
+body	膝	ひざ	knee
+body	踵	かかと	heel
+body	眉	まゆ	eyebrow
+body	髭	ひげ	beard
+body	爪	つめ	nail
+body	頬	ほお	cheek
+body	唇	くちびる	lips
+body	瞼	まぶた	eyelid
+body	臍	へそ	navel
+wear	襟	えり	collar
+wear	袖	そで	sleeve
+wear	腕輪	うでわ	bracelet
+wear	浴衣	ゆかた	summer kimono
+wear	毛糸	けいと	yarn
+wear	宝石	ほうせき	jewel
+wear	王冠	おうかん	crown
+wear	鎧	よろい	armour
+wear	兜	かぶと	helmet
+wear	弓	ゆみ	bow (for arrows)
+wear	下駄	げた	wooden clogs
+wear	刀	かたな	sword
+loan	タオル	たおる	towel
+loan	バナナ	ばなな	banana
+loan	レモン	れもん	lemon
+loan	ロケット	ろけっと	rocket
+loan	トンネル	とんねる	tunnel
+loan	タイヤ	たいや	tyre
+loan	ピザ	ぴざ	pizza
+loan	サラダ	さらだ	salad
+loan	ドラム	どらむ	drum kit
+loan	レンズ	れんず	lens
+loan	マイク	まいく	microphone
+loan	コイン	こいん	coin
+loan	ハンマー	はんまー	hammer
+loan	ロープ	ろーぷ	rope
+loan	テント	てんと	tent
+loan	リボン	りぼん	ribbon
+loan	ランプ	らんぷ	lamp
+loan	ストロー	すとろー	straw
+loan	トマト	とまと	tomato
+loan	メロン	めろん	melon
+loan	パズル	ぱずる	puzzle
+loan	エプロン	えぷろん	apron
+loan	ペンギン	ぺんぎん	penguin
+loan	ライオン	らいおん	lion

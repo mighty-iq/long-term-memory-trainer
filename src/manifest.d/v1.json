@@ -1,0 +1,16 @@
+{
+  "engine": [
+    "src/engine/twins.js",
+    "src/engine/stakes.js",
+    "src/engine/flow.js",
+    "src/engine/ear.js"
+  ],
+  "ex": [
+    "src/ex/twins/twins.js",
+    "src/ex/twins/intro.js",
+    "src/ex/stakes/stakes.js",
+    "src/ex/flow/flow.js",
+    "src/ex/ear/ear.js",
+    "src/ex/grammar/grammar.js"
+  ]
+}

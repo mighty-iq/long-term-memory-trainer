@@ -1,0 +1,19 @@
+{
+  "engine": [
+    "src/engine/stories.js",
+    "src/engine/sparks.js",
+    "src/engine/cues.js",
+    "src/engine/drift.js",
+    "src/engine/moments.js"
+  ],
+  "ex": [
+    "src/ex/story/reader.js",
+    "src/ex/story/story.js",
+    "src/ex/spark/spark.js",
+    "src/ex/cue/cue.js",
+    "src/ex/cue/screen.js",
+    "src/ex/drift/drift.js",
+    "src/ex/moment/moment.js",
+    "src/ex/moment/screen.js"
+  ]
+}

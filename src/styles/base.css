@@ -1,0 +1,88 @@
+/* VOICE: a surveyor's instrument — calm, exact, quietly playful; numbers you can trust.
+   IDEA: the survey sheet of the player's memory town: grid references, contour lines (stability), a tide line
+   (forgetting), foundation marks where memories took root, a title block with the readouts.
+   COLOUR and TYPE: survey-paper white / night survey; ink; tide cyan; survey vermilion for actions and marks;
+   contour sepia for lines only. Barlow (OFL) for Latin and tabular numerals; system Japanese fonts on lang="ja".
+   AVOIDS: mascots, flames or streak counters, coins and gems, hearts, confetti, cherry blossoms, torii, rising sun,
+   kawaii stock, purple gradients, leaderboards, progress rings on every card. Nothing decorative moves during items. */
+:root {
+  color-scheme: light;
+  --paper: #FFFFFF; --paper-2: #F4F6F8; --ink: #1B2129; --ink-2: #4A5562; --ink-3: #6B7682;
+  --rule: #C9D1D9; --grid: #E8ECF0; --tide: #2A9FD6; --tide-ink: #1F7EAD; --tide-wash: #E2F2FA;
+  --verm: #E0452B; --verm-ink: #C2361E; --verm-hover: #B3331D; --verm-btn: #C73A22; --verm-wash: #FCE9E5; --sepia: #9A7B5B; --on-verm: #FFFFFF;
+  --shade: rgba(14, 26, 36, 0.45); --lift: 0 10px 30px rgba(14, 26, 36, 0.16);
+  --font: 'Barlow', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --ja: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Noto Sans CJK JP', 'Yu Gothic UI', 'Yu Gothic', Meiryo, sans-serif;
+  --ja-min: 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', 'Noto Serif CJK JP', 'MS Mincho', serif;
+  --r: 12px; --tap: 44px; --gap: 12px;
+  --s-label: 13px; --s-body: 16px; --s-sub: 21px; --s-title: 30px;
+  --vh: 100vh;
+}
+@supports (height: 100dvh) { :root { --vh: 100dvh; } }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #0E1A24; --paper-2: #14232F; --ink: #E9EEF2; --ink-2: #B4C0CB; --ink-3: #8A99A6;
+  --rule: #2E4252; --grid: #18293A; --tide: #4FB8E8; --tide-ink: #7CCBF0; --tide-wash: #12324A;
+  --verm: #E0452B; --verm-ink: #FF8A70; --verm-btn: #C73A22; --verm-hover: #B3331D; --verm-wash: #3A1D19; --sepia: #B89A78; --on-verm: #FFFFFF;
+  --shade: rgba(0, 0, 0, 0.6); --lift: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --paper: #0E1A24; --paper-2: #14232F; --ink: #E9EEF2; --ink-2: #B4C0CB; --ink-3: #8A99A6;
+    --rule: #2E4252; --grid: #18293A; --tide: #4FB8E8; --tide-ink: #7CCBF0; --tide-wash: #12324A;
+    --verm: #E0452B; --verm-ink: #FF8A70; --verm-btn: #C73A22; --verm-hover: #B3331D; --verm-wash: #3A1D19; --sepia: #B89A78; --on-verm: #FFFFFF;
+    --shade: rgba(0, 0, 0, 0.6); --lift: 0 10px 30px rgba(0, 0, 0, 0.5);
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; min-width: 0; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: var(--paper); }
+body {
+  margin: 0; background: var(--paper); color: var(--ink);
+  font: 400 var(--s-body)/1.5 var(--font); font-variant-numeric: tabular-nums lining-nums;
+  overflow-x: clip; -webkit-tap-highlight-color: transparent;
+}
+[lang="ja"], :lang(ja) { font-family: var(--ja); font-variant-numeric: normal; line-break: strict; }
+.mincho [lang="ja"], .mincho:lang(ja), [lang="ja"].mincho { font-family: var(--ja-min); }
+.num { font-variant-numeric: tabular-nums lining-nums; }
+h1, h2, h3 { margin: 0; font-weight: 600; line-height: 1.1; text-wrap: balance; }
+h1 { font-size: var(--s-title); letter-spacing: -0.01em; }
+h2 { font-size: var(--s-sub); }
+h3 { font-size: 17px; }
+p { margin: 0 0 0.6em; }
+a { color: var(--tide-ink); text-underline-offset: 3px; }
+small, .label { font-size: var(--s-label); color: var(--ink-3); }
+.muted { color: var(--ink-2); }
+.hidden { display: none !important; }
+.sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+ruby rt { font-size: 0.45em; color: var(--ink-2); font-weight: 400; }
+button ruby rt, .btn ruby rt, [aria-pressed="true"] ruby rt { color: inherit; } /* readings inside a (possibly dark) button follow its text colour */
+button, input, textarea, select { font: inherit; color: inherit; }
+:focus { outline: none; }
+:focus-visible { outline: 3px solid var(--tide); outline-offset: 2px; }
+
+/* Buttons: one shape family; focus is a cyan ring, a selection is an ink fill — they never look alike. */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: var(--tap); padding: 10px 16px; border-radius: var(--r);
+  border: 1.5px solid var(--ink); background: var(--paper); color: var(--ink);
+  font-weight: 600; font-size: 16px; line-height: 1.2; text-align: center; text-decoration: none;
+  cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: manipulation;
+}
+.btn.primary { background: var(--verm-btn, var(--verm)); border-color: var(--verm-btn, var(--verm)); color: var(--on-verm); } /* #C73A22: 5.2:1 with white (the brand vermilion is 4.15:1) */
+.btn.big { min-height: 56px; font-size: 18px; padding: 14px 20px; width: 100%; }
+.btn.quiet { border-color: transparent; background: transparent; color: var(--ink-2); padding-inline: 10px; }
+.btn.small { min-height: var(--tap); padding: 6px 12px; font-size: 15px; }
+.btn[disabled], .btn[aria-disabled="true"] { opacity: 0.45; cursor: default; }
+.btn:active:not([disabled]) { transform: translateY(1px); }
+@media (hover: hover) {
+  .btn:hover:not([disabled]) { background: var(--paper-2); }
+  .btn.primary:hover:not([disabled]) { background: var(--verm-hover); border-color: var(--verm-hover); }
+  .btn.quiet:hover:not([disabled]) { background: transparent; color: var(--ink); text-decoration: underline; }
+}
+.ext::after { content: " \2197"; font-family: system-ui, sans-serif; font-size: 0.85em; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

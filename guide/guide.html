@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Machi — the player's guide</title>
+<meta name="author" content="Chimera community">
+<meta name="description" content="Player's guide to Machi, a free trainer of organic long-term memory through Japanese, built by the Chimera community on Discord (https://discord.gg/chmr).">
+<meta name="generator" content="guide/build.py">
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
+<section class="cover">
+ <div class="sheet">
+  <div class="gridref">Survey sheet 1 · The player's guide</div>
+  <h1>Machi <span class="ja" lang="ja">町</span></h1>
+  <p class="sub">Memories that come back by themselves, trained through Japanese.</p>
+  <p class="lead" style="max-width:118mm">What Machi trains, how a session works, what every exercise bets on, what the studies found, and what the app measures so that you can see for yourself whether the bets pay off.</p>
+  <div class="join">Built by the Chimera community on Discord. You are invited to join us:<br><a href="https://discord.gg/chmr">https://discord.gg/chmr</a></div>
+  <svg width="62mm" height="58mm" viewBox="0 0 160 150" aria-hidden="true">
+   <g fill="none" stroke="#9A7B5B" stroke-width=".7"><path d="M5 140 C 30 120, 60 125, 90 105 S 140 80, 155 60"/><path d="M5 128 C 30 108, 60 113, 90 93 S 140 68, 155 48" opacity=".7"/><path d="M5 116 C 30 96, 60 101, 90 81 S 140 56, 155 36" opacity=".45"/></g>
+   <g stroke="#1B2129" stroke-width="1.2" fill="#fff"><rect x="18" y="82" width="22" height="26"/><rect x="48" y="62" width="22" height="46"/><rect x="78" y="42" width="22" height="66"/><rect x="108" y="72" width="22" height="36"/></g>
+   <g stroke="#1B2129" stroke-width=".6"><path d="M18 90h22M18 98h22M48 70h22M48 78h22M48 86h22M48 94h22M78 50h22M78 58h22M78 66h22M78 74h22M78 82h22M78 90h22M78 98h22M108 80h22M108 88h22M108 96h22"/></g>
+   <g stroke="#E0452B" stroke-width="1.6"><path d="M79 112l20 0M81 116l16 0"/></g>
+   <path d="M0 110 H160" stroke="#2A9FD6" stroke-width="1" stroke-dasharray="3 2"/>
+  </svg>
+  <div class="foot">Licence: this guide is shared under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/) by the Chimera community. Machi's code is MIT. Guide built <span id="built">2026-12-04 19:14</span> UTC for Machi content version <span>0.1.0</span>.</div>
+ </div>
+</section>
+<section class="toc"><h1 id="contents" style="border-top:3pt solid #1B2129">Contents</h1><ol>
+<li class="l1"><a href="#sec1"><span class="t">1 What Machi trains</span><span class="pg">4</span></a></li>
+<li class="l2"><a href="#s1-1"><span class="t">Organic memory</span><span class="pg">4</span></a></li>
+<li class="l2"><a href="#s1-2"><span class="t">Why Japanese</span><span class="pg">4</span></a></li>
+<li class="l2"><a href="#s1-3"><span class="t">Why no memory palaces, pegs or keyword images</span><span class="pg">5</span></a></li>
+<li class="l2"><a href="#s1-4"><span class="t">The bets and how to read this guide</span><span class="pg">5</span></a></li>
+<li class="l1"><a href="#sec2"><span class="t">2 Getting started</span><span class="pg">6</span></a></li>
+<li class="l2"><a href="#s2-1"><span class="t">The two-minute start</span><span class="pg">6</span></a></li>
+<li class="l2"><a href="#s2-2"><span class="t">Placement</span><span class="pg">6</span></a></li>
+<li class="l2"><a href="#s2-3"><span class="t">Your first session</span><span class="pg">7</span></a></li>
+<li class="l1"><a href="#sec3"><span class="t">3 How a session works</span><span class="pg">8</span></a></li>
+<li class="l2"><a href="#s3-1"><span class="t">The Guided session</span><span class="pg">8</span></a></li>
+<li class="l2"><a href="#s3-2"><span class="t">The five modes</span><span class="pg">8</span></a></li>
+<li class="l2"><a href="#s3-3"><span class="t">Length, retention and workload</span><span class="pg">9</span></a></li>
+<li class="l2"><a href="#s3-4"><span class="t">Where Machi mixes things up, and where it does not</span><span class="pg">9</span></a></li>
+<li class="l2"><a href="#s3-5"><span class="t">After the session</span><span class="pg">10</span></a></li>
+<li class="l1"><a href="#sec4"><span class="t">4 The exercises</span><span class="pg">11</span></a></li>
+<li class="l2"><a href="#s4-1"><span class="t">4.1 Recall and Scene shift</span><span class="pg">11</span></a></li>
+<li class="l2"><a href="#s4-2"><span class="t">4.2 First meeting</span><span class="pg">12</span></a></li>
+<li class="l2"><a href="#s4-3"><span class="t">4.3 Kana</span><span class="pg">13</span></a></li>
+<li class="l2"><a href="#s4-4"><span class="t">4.4 Grammar items</span><span class="pg">13</span></a></li>
+<li class="l2"><a href="#s4-5"><span class="t">4.5 Twins</span><span class="pg">14</span></a></li>
+<li class="l2"><a href="#s4-6"><span class="t">4.6 Stakes and forecasts</span><span class="pg">14</span></a></li>
+<li class="l2"><a href="#s4-7"><span class="t">4.7 Flow</span><span class="pg">15</span></a></li>
+<li class="l2"><a href="#s4-8"><span class="t">4.8 Ear</span><span class="pg">15</span></a></li>
+<li class="l2"><a href="#s4-9"><span class="t">4.9 Stories</span><span class="pg">15</span></a></li>
+<li class="l2"><a href="#s4-10"><span class="t">4.10 Sparks</span><span class="pg">16</span></a></li>
+<li class="l2"><a href="#s4-11"><span class="t">4.11 Cues and the pop log</span><span class="pg">17</span></a></li>
+<li class="l2"><a href="#s4-12"><span class="t">4.12 Drift</span><span class="pg">18</span></a></li>
+<li class="l2"><a href="#s4-13"><span class="t">4.13 Moments</span><span class="pg">18</span></a></li>
+<li class="l2"><a href="#s4-14"><span class="t">4.14 Wayfinding</span><span class="pg">19</span></a></li>
+<li class="l1"><a href="#sec5"><span class="t">5 The town and your readouts</span><span class="pg">20</span></a></li>
+<li class="l2"><a href="#s5-1"><span class="t">Districts and buildings</span><span class="pg">20</span></a></li>
+<li class="l2"><a href="#s5-2"><span class="t">Readouts, not payments</span><span class="pg">20</span></a></li>
+<li class="l2"><a href="#s5-3"><span class="t">Reasons to come back that never punish a missed day</span><span class="pg">21</span></a></li>
+<li class="l1"><a href="#sec6"><span class="t">6 Memory checks and meters</span><span class="pg">22</span></a></li>
+<li class="l2"><a href="#s6-1"><span class="t">The five memory checks</span><span class="pg">22</span></a></li>
+<li class="l2"><a href="#s6-2"><span class="t">The schedule and your baseline</span><span class="pg">22</span></a></li>
+<li class="l2"><a href="#s6-3"><span class="t">Reading a meter: up, flat, down, unclear</span><span class="pg">23</span></a></li>
+<li class="l2"><a href="#s6-4"><span class="t">Your experiments</span><span class="pg">24</span></a></li>
+<li class="l2"><a href="#s6-5"><span class="t">Plateaus, and what Machi changes</span><span class="pg">24</span></a></li>
+<li class="l1"><a href="#sec7"><span class="t">7 The Weekly Cup, sharing and the community</span><span class="pg">25</span></a></li>
+<li class="l2"><a href="#s7-1"><span class="t">The Weekly Cup</span><span class="pg">25</span></a></li>
+<li class="l2"><a href="#s7-2"><span class="t">Sharing</span><span class="pg">25</span></a></li>
+<li class="l2"><a href="#s7-3"><span class="t">Pooling with others</span><span class="pg">25</span></a></li>
+<li class="l1"><a href="#sec8"><span class="t">8 Your data</span><span class="pg">26</span></a></li>
+<li class="l2"><a href="#s8-1"><span class="t">Saves and backups</span><span class="pg">26</span></a></li>
+<li class="l2"><a href="#s8-2"><span class="t">What a pooling export contains</span><span class="pg">26</span></a></li>
+<li class="l1"><a href="#sec9"><span class="t">9 What Machi covers of long-term memory</span><span class="pg">27</span></a></li>
+<li class="l2"><a href="#s9-1"><span class="t">Transfer: the open problem Machi attacks</span><span class="pg">28</span></a></li>
+<li class="l1"><a href="#sec10"><span class="t">10 References and credits</span><span class="pg">29</span></a></li>
+<li class="l2"><a href="#s10-1"><span class="t">References</span><span class="pg">29</span></a></li>
+<li class="l2"><a href="#s10-2"><span class="t">Credits and licences</span><span class="pg">31</span></a></li>
+<li class="l2"><a href="#s10-3"><span class="t">Colophon</span><span class="pg">32</span></a></li>
+</ol></section>
+<h1 id="sec1"><span class="no">1</span>What Machi trains</h1>
+<p class="lead">Machi trains <b>organic memory</b>: what you learned comes back by itself, in any context, quickly, and without a technique. Japanese from English is the material, because it asks your memory for many different things at once.</p>
+
+<h2 id="s1-1">Organic memory</h2>
+<p>Think of the last time a word simply surfaced while you were doing something else: no locus to walk through, no keyword to decode, only the word. That is the memory Machi is built to grow. At the moment of remembering, nothing has to be retrieved first; the thing itself arrives.</p>
+<p>Machi gives this idea a working definition so that it can count it. An item (a kana, a word, a grammar point, in one of its facets such as meaning or listening) becomes <b>organic</b> when all four of these hold:</p>
+<ul>
+<li>its last success came after a gap of <b>at least 7 days</b>;</li>
+<li>it has been answered correctly in <b>at least 3 different contexts</b> (a context is the sentence, font, voice, place and speaker around it);</li>
+<li>its <b>last 3 successes needed no hint</b>;</li>
+<li>its <b>last 2 correct answers were quick</b>: within 1.5 times your own running median time for organic items of that kind. Until you have 20 organic items, Machi uses 2.5 seconds for tap answers and 4 seconds to the first input for typed or built answers.</li>
+</ul>
+<p>Only the first attempt of an item-facet on a given day counts as a success row (a retry after a miss never does), and a miss newer than the last success keeps the item out of the organic count until it is recalled again. The organic count is the headline readout of the app, and a building in your town takes root when its items turn organic (chapter 5). It is a working definition of Machi's own, built from the studies in chapter 4; it is not a clinical measure and carries no norms.</p>
+
+<h2 id="s1-2">Why Japanese</h2>
+<p>A memory trainer needs material that exercises many separable parts of long-term memory, in small steps, with plenty of fresh content so that the same item can be met again in a new setting. Learning Japanese from English supplies all of that in one place: meanings and the pairs that bind a word to its sound and reading; skilled reading of a new script; a grammar system; episodes with people and places; lookalikes that must be kept apart (シ and ツ, おばさん and おばあさん); and sound contrasts that English does not train. Chapter 9 lists which parts of long-term memory Machi trains, which it only schedules or measures, and which it leaves out.</p>
+<div class="box"><div class="h">What encoding still asks of you</div><p>Organic does not mean effortless learning. A new word still needs a few seconds of attention to its meaning at the moment you meet it. What changes is what happens afterwards: the memory is practised against changing scenes until it works without a technique and comes to mind by itself.</p></div>
+
+<h2 id="s1-3">Why no memory palaces, pegs or keyword images</h2>
+<p>Machi leaves out techniques that work as scaffolds or external stores: memory palaces, peg lists, keyword images, invented stories for kanji. In the studies we read, the gain lives in the technique rather than in the memory: in one palace-training study forgetting between twenty minutes and a day was unchanged, the advantage shrinks over days unless items are reviewed, and many people drop the technique when nobody prompts them (a meta-analysis of the method of loci, <a href="#r-ondrej">Ondřej 2025</a>; on offloading, <a href="#r-gilbert">Gilbert et al. 2023</a>, <a href="#r-scarampi">Scarampi &amp; Gilbert 2020</a>). Notes and reminders are offloading by definition; Machi trains unaided memory, and a note or an alarm is still the wise choice for an intention that really matters. The cost is honest: first success on hard pairs comes more slowly without a keyword, and Machi softens that with first meetings inside a scene and with choices before typing (chapter 4).</p>
+
+<h2 id="s1-4">The bets and how to read this guide</h2>
+<p>Nobody has shown which route carries training over to untrained tasks, so Machi does not bet on one theory. Every exercise carries a <b>tag</b>: the one mechanism it bets on. Some tags are replications of ideas with good evidence in the lab; others are marked <span class="tag new">new bet</span> because they have rarely or never been tested with language material. For each exercise the guide separates three things: <b>what the studies found</b>, <b>what Machi bets on</b>, and <b>what Machi measures</b> to check the bet. The measuring is built in (chapter 6), so that you can see whether a bet pays off for you, and, if you share your export, for the community.</p>
+<p>Studies cited here are listed in chapter 10. The reading depth of each source is recorded in the project's research notes (<code>docs/research/</code> in the repository): where we read only an abstract or a secondary report, the note says so.</p>
+<h1 id="sec2"><span class="no">2</span>Getting started</h1>
+<h2 id="s2-1">The two-minute start</h2>
+<p>Open Machi and press <b>Start</b>. Nothing has to be configured. If you have never seen hiragana, Machi skips testing and shows you your first kana within about thirty seconds. The first time each answer layout appears (choosing from options, building from tiles, typing), a short practice round on another item shows what to do and what the answer looks like; it records nothing. The very first practice ends with the scoring rule, and then the real trial begins.</p>
+<p>When the app opens you will see a short welcome from the Chimera community on Discord, with the link <a href="https://discord.gg/chmr">https://discord.gg/chmr</a>. The first launch shows the full welcome; later launches show a lighter, one-tap version. Nothing ever interrupts a block of training.</p>
+
+<h2 id="s2-2">Placement</h2>
+<p>Placement begins with three taps of self-report: whether you read hiragana, whether you read katakana, and roughly how many Japanese words you know. These set a starting guess only. After that:</p>
+<ul>
+<li><b>No hiragana:</b> you start at once, with your first kana.</li>
+<li><b>Hiragana readers</b> take a <b>60-second kana gate</b>: 12 hiragana sounds, then 6 katakana if you said you read some. Each item has four options, built as two lookalike pairs, and no two options share a sound. There is no feedback per item.</li>
+<li><b>Readers who claim 100 words or more</b> go on to a <b>vocabulary test</b> of 5 to 7 blocks of 8 items. In each block, 6 are real words and 2 are made-up words of our own (a quarter of the items), shown in hiragana and matched in length, so that neither script nor length gives a made-up word away. You answer “do I know this?”. Hits and false alarms are scored separately, and the estimate is flagged as unreliable if more than a quarter of the made-up words are claimed. The test moves up a band of 250 words after a score of 0.8 or better and down after 0.4 or less.</li>
+<li>Then up to <b>10 meaning checks</b> on words you said you knew, <b>5 listen-and-fill-one-kana items</b> (which double as a check that your sound works) and <b>6 kanji recognition items</b> for the band you reached.</li>
+</ul>
+<p>Everything after the three taps can be skipped, and the whole test is built to stay under five minutes. Placement gives your starting level a name. The sizes are counted in Machi's own 1,500-word list, which is also how the test is built and was calibrated (on simulated players), so a kanji-only reader may score lower than their real vocabulary. The names are our own: <b>First steps</b> (learning to read hiragana), <b>Street signs</b> (reads hiragana, fewer than 100 words), <b>Corner shop</b> (about 100–500 words), <b>Market day</b> (about 500–1,000), <b>Station hall</b> (about 1,000–2,000) and <b>Old town</b> (2,000 or more). The JLPT is not used by the app. If you want a rough comparison for your own planning, think of it as an unofficial one that Machi has no affiliation with.</p>
+<p>Placement is only the first estimate. Your answers in training take over from it, and the app keeps re-estimating your level for every skill from what you do (an Elo-style rating per skill, <a href="#r-pelanek">Pelánek 2016</a>). Placement can also be run again later as one of the memory checks, using a second pool of items (chapter 6).</p>
+
+<h2 id="s2-3">Your first session</h2>
+<p>A first session has no module and no probes: it is the core of the session described in chapter 3 (a short warm start, reviews, new items in small groups, a closing re-test), so that you meet kana and your first words, say them aloud, and see how the answers work. Before your second session, and before you know 20 items, Machi adds nothing else. Day one is for playing: the memory checks of chapter 6 start from your second day of practice.</p>
+<p>Machi teaches hiragana by rows, at most five kana in a set, and offers katakana once at least half of the hiragana have held for a day (at once if you already read some). Words only appear once all their kana have been met. A beginner meets <b>5 to 8 new items in a 15-minute session</b>; once you know 40 words, <b>8 to 12</b>. The numbers scale with the session length. Machi lowers them when fewer than 70% of the previous days' new items come back the next day, raises them when more than 85% do, and caps them so that your projected review time stays within half of a session.</p>
+<h1 id="sec3"><span class="no">3</span>How a session works</h1>
+<h2 id="s3-1">The Guided session</h2>
+<p>Guided is the default and needs no setup. You choose a length (5, 10, 15 or 20 minutes; 15 is the reference) and Machi plans the rest as a short list of steps. Time a step does not use passes to the next one, and nothing is ever cut in the middle of an item.</p>
+<figure class="fig"><svg viewBox="0 0 520 120" role="img" aria-label="Session timeline">
+<g font-family="Barlow, sans-serif" font-size="9.5">
+<rect x="10" y="30" width="48" height="34" fill="#F4F7F9" stroke="#9A7B5B"/><text x="34" y="50" text-anchor="middle">Opener</text>
+<rect x="58" y="30" width="30" height="34" fill="#DCEFF8" stroke="#1B2129"/><text x="73" y="50" text-anchor="middle">Warm</text>
+<rect x="88" y="30" width="128" height="34" fill="#fff" stroke="#1B2129"/><text x="152" y="50" text-anchor="middle">Review with Scene shift</text>
+<rect x="216" y="30" width="58" height="34" fill="#fff" stroke="#1B2129"/><text x="245" y="50" text-anchor="middle">New items</text>
+<rect x="274" y="30" width="128" height="34" fill="#DCEFF8" stroke="#2A9FD6" stroke-width="1.6"/><text x="338" y="45" text-anchor="middle">Module</text><text x="338" y="57" text-anchor="middle" font-size="8">story · Ear · Flow · Twins · Wayfinding</text>
+<rect x="402" y="30" width="52" height="34" fill="#fff" stroke="#1B2129"/><text x="428" y="50" text-anchor="middle">Close</text>
+<rect x="454" y="30" width="56" height="34" fill="#F4F7F9" stroke="#9A7B5B"/><text x="482" y="50" text-anchor="middle">Closers</text>
+<path d="M10 82H510" stroke="#1B2129"/><g stroke="#1B2129"><path d="M10 78v8M510 78v8"/></g>
+<text x="10" y="98" fill="#5b6770">first 7% of the time: warm start</text><text x="510" y="98" text-anchor="end" fill="#5b6770">from 88% of the time: closing re-test</text>
+<text x="10" y="16" fill="#5b6770">Openers: a memory check, a Moments replay</text><text x="510" y="16" text-anchor="end" fill="#5b6770">Closers: Sparks, forecast, a Moments note</text>
+</g></svg>
+<figcaption>The order of a Guided session. Widths are schematic: the module takes a growing share of the time as you learn more words (see below).</figcaption></figure>
+<ol>
+<li><b>Opener (only some days).</b> A scheduled memory check (chapter 6; the session bar reads “Memory check: not scored” while it runs) or a replay of one of your own Moments. An opener gets at most 15% of the session.</li>
+<li><b>Warm start.</b> The first 7% of the time: up to six items you are likely to get right, so that you begin with a win. After a break of four days or more the warm start is longer and holds up to twelve likely-kept items (the welcome-back round, below).</li>
+<li><b>Review with Scene shift.</b> Items that are due come back in changing scenes (section 4.1). Twins trials and Stakes blocks sit inside the review; a focal Cue (section 4.11) hides in it once planted.</li>
+<li><b>New items.</b> Anchor first meetings in small groups, with an early check every four to eight items (section 4.2). New items only start when nothing learned is waiting for review.</li>
+<li><b>Module.</b> One of Story, Ear, Flow, Twins or Wayfinding, chosen from what you need and how each has been going. It appears from your second session, once you know 20 items. Its share of the session is <span class="num">20%</span> at 150 words or fewer and grows steadily to <span class="num">50%</span> at 1,000 words or more.</li>
+<li><b>Close.</b> From 88% of the session's time, a re-test of today's new items after a long gap within the session.</li>
+<li><b>Closers.</b> A Spark or two about earlier details, the forecast of tomorrow's recall, and an optional Moments note. Each closer gets about 6% of the time, and all closers together at most 20%.</li>
+</ol>
+<p>A session is a plan of steps rather than a fixed script, so the same app runs Calm, Stories-first, Exam and the Weekly Cup by changing the list.</p>
+
+<h2 id="s3-2">The five modes</h2>
+<p>Theories of how to progress conflict, so Machi offers several modes on one learner record: your items, your ratings and your history are shared, and you can switch whenever you like (Settings). Guided is the default; the table says when each of the others is the right one.</p>
+<table><thead><tr><th style="width:21mm">Mode</th><th>What changes</th><th style="width:48mm">The right one when</th></tr></thead><tbody>
+<tr><td><b>Guided</b></td><td>The session above: reviews in changing scenes, new words, one memory module, a close. All dimensions adapt.</td><td>Almost always. Start here.</td></tr>
+<tr><td><b>Calm</b></td><td>Untimed and quiet: reviews of secure words with no scores (Drift), story radio, replays of your own moments. Half the usual number of new words if the Drift segment is not available.</td><td>Evenings, tired days, or when you want to practise remembering while relaxed.</td></tr>
+<tr><td><b>Stories first</b></td><td>Two story slots a session (at least 25% of the time) and half the new-word drills.</td><td>From about 300–500 known words, when reading and listening matter more to you than the speed of new words. The cost: reading alone keeps about 6–17% of new words a month later, against about 39% with deliberate study.</td></tr>
+<tr><td><b>Exam</b></td><td>You set a date and a fixed set of words (everything met so far plus as many next words as you choose). Until the date only that set is reviewed: each item comes back after about a fifth of the days left, at 95% retention (92% while the date is more than 30 days away). Everything else pauses until the date.</td><td>A known test or trip date with fixed material.</td></tr>
+<tr><td><b>Free play</b></td><td>You pick the exercise. Reviews that are due are offered first.</td><td>Exploring, or a short break from the plan.</td></tr>
+</tbody></table>
+
+<h2 id="s3-3">Length, retention and workload</h2>
+<p>Under the hood Machi runs two clocks. Inside a session, a model of memory with a per-item, per-learner forgetting rate brings an item back when its predicted chance of recall falls to about 88%, using your own response times (the approach follows <a href="#r-eglington">Eglington &amp; Pavlik 2020</a> and <a href="#r-sense">Sense et al. 2016</a>). Across days, a scheduler built on the published FSRS-6 formulas (<a href="#r-fsrs">Open Spaced Repetition</a>; the family goes back to <a href="#r-ye">Ye, Su &amp; Cao 2022</a>) plans the next review of each facet of each item.</p>
+<p>The <b>retention target</b> is the share of items you should still recall when each review comes due. Settings offers <b>Light 80%</b>, <b>Default 85%</b>, <b>Thorough 90%</b> and <b>Exam 95%</b>, and next to each one it shows the minutes a day your own items would need, projected over the next 30 days from your real response times. Higher keeps more and asks for more reviews; the numbers are yours, not an average.</p>
+<p>A word has several <b>facets</b>, each with its own memory: meaning, form (saying or building the word), listening, and, for words written with kanji, reading. Each direction is practised separately, because a pair learned one way transfers only weakly to the other. To keep a word's retrieval varied from day to day, Machi reviews one facet of a word per session, and a new facet opens only when the meaning is stable (listening and reading after one day of stability, form after three).</p>
+
+<h2 id="s3-4">Where Machi mixes things up, and where it does not</h2>
+<p>Two ideas run through the design: <b>interleaving</b> (mixing kinds of practice) and <b>variability</b> (changing the setting). Research shapes the dose of each.</p>
+<ul>
+<li><b>Interleave lookalikes, not word lists.</b> Mixing helps most when the things being mixed are easily confused, and in a meta-analysis it did worse than blocking for word materials (<a href="#r-brunmair">Brunmair &amp; Richter 2019</a>: overall g = 0.42, but −0.39 for words). So kana twins, particles, verb forms and sound contrasts are mixed (Twins, Flow, Ear) after a blocked first meeting, with two to four siblings mixed and 60–80% switch trials in Flow. Plain word lists are not interleaved, and members of one semantic set are spread out: never two in a batch, at most two per session.</li>
+<li><b>Vary the scene during retrieval, with the answer constant.</b> Varied contexts helped when retrieval was practised in them, and passive variety during restudy gave nothing (<a href="#r-smithhandy">Smith &amp; Handy 2014</a>; the picture is mixed: <a href="#r-imundo">Imundo et al. 2021</a> found variation helped restudy but not retrieval, and worse when early retrieval mostly failed). Machi therefore keeps success high and lets context distance follow your performance (section 4.1).</li>
+<li><b>Space, and keep the schedule honest.</b> Spaced retrieval beats massed practice in L2 studies (<a href="#r-cepeda">Cepeda et al. 2006</a>; <a href="#r-latimier">Latimier et al. 2021</a>; <a href="#r-kimwebb">Kim &amp; Webb 2022</a>; successive relearning: <a href="#r-dunlosky23">Dunlosky et al. 2023</a>). Your experiments (chapter 6) test it on you.</li>
+</ul>
+
+<h2 id="s3-5">After the session</h2>
+<p>The result screen takes under half a minute. Its headline is <b>delayed retention</b>, not how well you did in practice: <i>“Yesterday's words: 9 of 11 came back today.”</i> (with the number of new organic memories next to it). Practice accuracy is a poor guide to what you will keep, so Machi does not headline it. Below the headline you see what the engine changed and why, one line per part of the session, and the counts.</p>
+<div class="box"><div class="h">After a break</div><p>If you have been away four days or more, the home screen says so kindly: <i>of your last 100 words (or however many you have), about this many should still come back</i>, and the next session starts with what you most likely kept, then catches up a little at a time. There is no visible pile and nothing resets.</p></div>
+<div class="box sep"><div class="h">The sleep bridge</div><p>In one study, learning in the evening, sleeping, and relearning the next morning left more words six months later than relearning after the same day awake (<a href="#r-mazza">Mazza et al. 2016</a>: 8.67 against 3.35 of 16 pairs; one small study). Machi therefore suggests, never requires, an evening session for new words and puts last night's words first the next morning. It logs whether a night fell between learning and first review, so your own numbers show up under Your experiments.</p></div>
+<h1 id="sec4"><span class="no">4</span>The exercises</h1>
+<p>Machi has fourteen exercises. Each section below says what you do, what it trains, which mechanism it bets on (its tag), what the studies found, and what Machi measures to check the bet. Effect sizes are as reported in the papers, in the units the authors used (d and g are standardised differences; bigger means a larger effect), and they come from lab and classroom studies on other people and other material: they are the reason for a design choice, not a forecast for you.</p>
+<table><thead><tr><th style="width:27mm">Exercise</th><th>Tag: the bet</th><th style="width:44mm">Part of memory</th></tr></thead><tbody>
+<tr><td>Recall + Scene shift</td><td>decontextualised retrieval <span class="pill">new for L2 words</span></td><td>meanings, bindings, effortless retrieval</td></tr>
+<tr><td>First meeting</td><td>deep incidental encoding + context binding</td><td>meanings, source</td></tr>
+<tr><td>Kana</td><td>automatic reading: kana ↔ sound</td><td>skill, automatic reading</td></tr>
+<tr><td>Grammar items</td><td>decontextualised retrieval, with Flow's automatization</td><td>rules, forms</td></tr>
+<tr><td>Twins</td><td>keeping similar memories apart <span class="pill">new bet</span></td><td>lookalikes, interference</td></tr>
+<tr><td>Stakes and forecasts</td><td>calibration <span class="pill">new bet</span></td><td>knowing what you know</td></tr>
+<tr><td>Flow</td><td>automatization: speed with accuracy on secure items</td><td>skill, fluent retrieval</td></tr>
+<tr><td>Ear</td><td>rate- and pitch-variable perceptual learning (one voice)</td><td>hearing sound contrasts</td></tr>
+<tr><td>Stories</td><td>contextual diversity + incidental acquisition</td><td>meanings in context, episodes, order</td></tr>
+<tr><td>Sparks</td><td>encoding stance <span class="pill">new bet</span></td><td>details nobody asked you to keep</td></tr>
+<tr><td>Cues and the pop log</td><td>spontaneous retrieval + bridging to daily life <span class="pill">new bet</span></td><td>remembering to act; things coming to mind</td></tr>
+<tr><td>Drift</td><td>relaxed and spontaneous retrieval</td><td>retrieval when relaxed</td></tr>
+<tr><td>Moments</td><td>retrieval practice applied to real life</td><td>your own episodes</td></tr>
+<tr><td>Wayfinding</td><td>spatial exploration <span class="pill">new bet</span></td><td>places and routes</td></tr>
+</tbody></table>
+
+<div class="ex"><h2 id="s4-1">4.1 Recall and Scene shift</h2>
+<span class="tag">decontextualised retrieval (Scene shift)</span> <span class="tag new">new bet for L2 words</span>
+<dl class="ex-dl">
+<dt>You do</dt><dd><p>Answer reviews by choosing from two, four or six options, building the answer from tiles, typing it (Machi converts romaji to kana for you), or answering from audio alone. A word has four facets that are practised separately: meaning, form (saying or building it), listening, and kanji reading. The same answer meets you in a different <b>scene</b> each time: another sentence, another font (a gothic or a mincho style), another voice (normal, slower, higher), another place and speaker. The first retrieval of an item reuses the anchor scene it was met in, and each of the next four uses a context it has not met; after that about one review in ten is deliberately placed in a context the item has never been seen in. Sentences are the frame: the word's own sentences come first (the anchor first), and once you have read a story to the end, its lines that contain the word join them as further frames. A sentence that names a place or a speaker keeps it in every scene, so a never-seen scene never contradicts its own sentence.</p>
+<p>Before you answer, nothing shows the answer, the romaji or a hint. Furigana are always on for kanji you have not been taught, on tap while a reading is being learned, and hidden once it is secure. After an error the sentence comes back with the word marked and its English line, you enter the answer once, and the item returns a few trials later. Typed answers are checked with a diagnosis: は/わ and を/お are accepted, while long vowels, small っ and ん are real errors with specific feedback.</p></dd>
+<dt>Trains</dt><dd>Retrieval of meanings and bindings that does not depend on the sentence, voice or place where you learned it.</dd>
+<dt>Adapts</dt><dd>Two dimensions at the edge of your ability: answer format (options, tiles, typing, audio only) and context distance. Success over a window of 10 answers is held between 65% and 80%: above it one dimension steps up, below it one steps down, one at a time, and the result screen tells you which and why.</dd>
+<dt>Found</dt><dd><p>Retrieval beats restudy (<a href="#r-rowland">Rowland 2014</a>: g = 0.50 across 61 studies). Retrieving the same answers against a different scene each time cut forgetting over two days from 0.50 to 0.02 in one lab study, and recall in a new scene was better (0.61 against 0.43, d = 0.71) (<a href="#r-smithhandy">Smith &amp; Handy 2014</a>). Practice accuracy fell when contexts varied (0.37 against 0.64), and other work found variation helped restudy but not retrieval, especially when early retrieval mostly failed (<a href="#r-imundo">Imundo et al. 2021</a>); a study with Tagalog–Japanese pairs in VR scenes found less next-day forgetting but no difference at test (<a href="#r-mizuho">Mizuho et al. 2024</a>).</p></dd>
+<dt>Bet</dt><dd>That varied-context retrieval, with the answer constant and success kept high, makes Japanese words work outside the scene where they were learned. The only earlier test we know of used other material.</dd>
+<dt>Measures</dt><dd>The <b>context-transfer index</b>: accuracy and speed in never-seen scenes against familiar ones. And the built-in <b>Scene shift experiment</b> on you (chapter 6).</dd></dl></div>
+
+<div class="ex"><h2 id="s4-2">4.2 First meeting</h2>
+<span class="tag">deep incidental encoding + context binding</span>
+<dl class="ex-dl">
+<dt>You do</dt><dd><p>A new word arrives as a small episode in four steps. (1) <b>Guess first</b>: the word with its reading, and three or four meanings; where you know parts of its kanji, the question is which meaning fits those parts. Nothing reveals the answer before your guess. (2) <b>The reveal</b> in a scene card: a place, a named person, the anchor sentence with the word marked, the English line, then the word's audio and the sentence's. The reveal waits for you, and nothing decorative moves. (3) <b>Say it aloud</b> and tap when done. (4) <b>True for you?</b> One tap on a short question that fits the word. The answer is never judged; it is kept so that the self-link effect can be compared word by word. Every four to eight items an early check asks for the earlier ones.</p></dd>
+<dt>Trains</dt><dd>The first, meaningful bond between a word, its sound and a scene, so that later retrievals have something real to attach to.</dd>
+<dt>Found</dt><dd><p>Meaning-based processing without intent to remember gave item recall about as good as intentional study (16.6% against 16.3%), but intent added source memory (55% against 42%) (<a href="#r-popov">Popov &amp; Dames 2023</a>). Predicting an answer before feedback helped learning of surprising information (<a href="#r-brod">Brod et al. 2022</a>; <a href="#r-benada">Benada &amp; Van Opstal 2026</a>), and the benefit of guessing first shrank when attention was divided at feedback (<a href="#r-bartl">Bartl et al. 2025</a>), which is why nothing moves at a reveal. Relating items to yourself helped memory (d = 0.63 over semantic judgments, 0.69 in incidental recall; <a href="#r-selfref">an online replication, PLOS ONE 2017</a>).</p></dd>
+<dt>Bet</dt><dd>That an anchor episode with a person and a place gives meaning and context together, cheaply, and does not need a technique to retrieve.</dd>
+<dt>Measures</dt><dd>Recall of new items at the end of the session and the next day (the near meter), and your personal forgetting rate on new words.</dd></dl></div>
+
+<div class="ex"><h2 id="s4-3">4.3 Kana</h2>
+<span class="tag">automatic reading: kana ↔ sound</span>
+<dl class="ex-dl">
+<dt>You do</dt><dd><p>Meet each hiragana and katakana large, hear it and say it, with its romaji underneath while the romaji help applies. Then see a kana and choose its sound, hear a sound and choose its kana, or build or type the answer. No two options share a sound, and the wrong options are built from lookalikes with one twin each, so that a lookalike shortcut does not work. The set contains <span class="num">105</span> hiragana units and <span class="num">128</span> katakana units (including the extended katakana used for loanwords).</p></dd>
+<dt>Found</dt><dd>With practice, retrieval moves from an indirect route to direct access (<a href="#r-rickard">Rickard &amp; Bajic 2003</a>); a recent review of automatization in second-language learning stresses that speed and stability are the signs to watch (<a href="#r-suzuki25">Suzuki, Maie &amp; Hui 2025</a>).</dd>
+<dt>Bet</dt><dd>Reading kana quickly and without effort frees attention for meaning, which is what the later exercises ask for.</dd>
+<dt>Measures</dt><dd>Speed and steadiness of your kana answers; Flow pushes the speed (4.7), and lookalikes go to Twins (4.5).</dd></dl></div>
+
+<div class="ex"><h2 id="s4-4">4.4 Grammar items</h2>
+<span class="tag">decontextualised retrieval, with Flow's automatization</span>
+<dl class="ex-dl">
+<dt>You do</dt><dd><p><span class="num">46</span> grammar points in five stages (8, 16, 10, 7 and 5 points), from は, です and か to the plain forms, ～と思います and でしょう, open as the words they need are known. A first meeting guesses first (what does the underlined part do?), then reveals the name, the pattern, its function and an example with audio. In review, an example sentence with the point underlined asks what it does (meaning), or its function asks for the form. Each time you see a different example sentence, which is Scene shift for grammar. Flow drills the forms, and stories carry them.</p></dd>
+<dt>Found</dt><dd>For verb forms, mixing practice after a blocked start beat blocking over two weekly sessions (a Spanish conjugation study: d = 0.53 with multiple choice and 0.79 with short answers after one week), while mixing within a single session gave no benefit (<a href="#r-pan19">Pan et al. 2019</a>).</dd>
+<dt>Measures</dt><dd>The same meters as Recall; Flow adds speed.</dd></dl></div>
+
+<div class="ex"><h2 id="s4-5">4.5 Twins</h2>
+<span class="tag">keeping similar memories apart (pattern separation)</span> <span class="tag new">new bet</span>
+<dl class="ex-dl">
+<dt>You do</dt><dd><p>Tell lookalikes apart: シ and ツ, 未 and 末, おばさん and おばあさん. Two kinds of trial: a pair (which of two?) and a stream of old / similar / new items in which a lookalike lure appears some trials after its twin. The lookalike graph is drawn from the kana, from kanji (through the words that contain them) and from words. Twins trials take <b>20–30%</b> of the recognition trials in a review, and a Twins module is one of the choices for the middle of a session.</p></dd>
+<dt>Adapts</dt><dd>Three things, one at a time: how close the lookalike is, how long the gap before the lure (2 to 12 trials), and how short the answer window. The step goes up above 85% accuracy and down below 60%, over a window of 8.</dd>
+<dt>Found</dt><dd>Hours of 3D exploration games raised a lookalike-discrimination index by about 0.1 in older adults (<a href="#r-clemenson">Clemenson et al. 2020</a>: d = 0.47 against a card-game control), with the gain fading in younger adults after play stopped. Repetition-lag recollection training improved the trained task with little transfer (<a href="#r-stamenova">Stamenova et al. 2014</a>). We know of no study that trains lookalike discrimination directly with verbal or written material and tests transfer.</dd>
+<dt>Measures</dt><dd>The <b>Lookalikes</b> memory check (6.1) uses invented objects, so a gain cannot come from knowing kana.</dd></dl></div>
+
+<div class="ex"><h2 id="s4-6">4.6 Stakes and forecasts</h2>
+<span class="tag">calibration: stake confidence, predict tomorrow</span> <span class="tag new">new bet</span>
+<dl class="ex-dl">
+<dt>You do</dt><dd><p>In runs of 6 to 10 recall trials (at most two runs a session, none in the first 8 trials), you set your confidence after answering and before feedback. The lowest choice is the trial's own chance level, labelled as guessing: 50% with two options, 33% with three, 25% with four, 17% with six, and 10% for a typed answer. Above that level the choices are 50%, 70%, 90% and 99%. The score for a trial is 1 − (confidence − correct)², where correct is 1 or 0, so honest confidence scores best. At the end of a session a <b>forecast</b> asks how much of today's new material tomorrow's first review will bring back, and the next day shows the result. A calibration chart compares stated and actual recall.</p></dd>
+<dt>Found</dt><dd>In one online study of perceptual decisions, training with a quadratic scoring rule near 75% accuracy improved calibration and the improvement carried over to an untrained recognition-memory task, while first-order performance did not change; 61 people were analysed after high drop-out, and durability was not tested (<a href="#r-carpenter19">Carpenter et al. 2019</a>).</dd>
+<dt>Bet</dt><dd>That knowing what you know helps you decide what to practise and when to trust a memory.</dd>
+<dt>Measures</dt><dd>The calibration readout and your forecast against the result, over time.</dd></dl></div>
+
+<div class="ex"><h2 id="s4-7">4.7 Flow</h2>
+<span class="tag">automatization: speed with accuracy on secure items</span>
+<dl class="ex-dl">
+<dt>You do</dt><dd><p>One short speed round in a session (about two minutes), only on items you already hold securely (at least three reviews and a stability of three days, four for words). Three untimed warm-up trials, then a blocked run of one sibling (a kana row, one verb form, one particle family), then two to four siblings mixed with 60–80% switch trials. The clock is a deadline set from <i>your own</i> median response time (it starts at twice the median and stays between 1.15 and 2.5 times), and it runs only while you are at 85% or better over the last eight answers. Never massed drills.</p></dd>
+<dt>Found</dt><dd>Fluency grows with practice on what is already known, and blocked-then-mixed practice helped verb forms (<a href="#r-pan19">Pan et al. 2019</a>); response-time variability is a signature of word learning (<a href="#r-solovyeva">Solovyeva &amp; DeKeyser 2018</a>, abstract only).</dd>
+<dt>Measures</dt><dd>The speed and steadiness (CV) of your organic answers, which feed the organic meter.</dd></dl></div>
+
+<div class="ex"><h2 id="s4-8">4.8 Ear</h2>
+<span class="tag">perceptual training: rate- and pitch-variable sound contrasts (one voice)</span>
+<dl class="ex-dl">
+<dt>You do</dt><dd><p>Hear one word of a close pair and tap which it was. There are <span class="num">69</span> pairs: <span class="num">25</span> for long vowels, <span class="num">20</span> for small っ, <span class="num">17</span> for ん and <span class="num">7</span> for pitch (shown as a height drawing). Long vowels come first; the others open as you answer more. Clips come at several speeds (slow, normal, and 1.15 times for the fast one, never for pitch because rate shifts it). A short <b>say it aloud</b> self-check follows after errors and now and then after a hit; there is no microphone, so you judge whether you matched the clip. Machi picks the weakest open contrast, steps up the speed mix above 85% and down below 65%, and shows pitch accents only where at least two of three sources agree.</p></dd>
+<dt>Found</dt><dd>High-variability phonetic training raised perception (a meta-analysis: pre–post g = .92, and .71 after correcting for small-study bias), with gains levelling off near 400 minutes of training (<a href="#r-uchihara25">Uchihara, Karas &amp; Thomson 2025</a>). Variety in talker, speaking style and speaking rate helped second-language word learning in earlier work, as summarised in the abstract of <a href="#r-fichtner">Fichtner et al. 2025</a>, and drawing pitch height supported pitch-accent learning (<a href="#r-hirata24">Hirata et al. 2024</a>).</dd>
+<dt>Bet</dt><dd>That training the contrasts Japanese cares about, with variety in speed and pitch, carries over to hearing new words. The studies above varied the talkers; Machi has one synthetic voice, spoken at three speeds (and a higher pitch for the first 250 words), so this is a bet on rate variability that borrows from the talker-variability results rather than repeating them. More voices are on the wish list.</dd>
+<dt>Measures</dt><dd>Accuracy by contrast and speed. The placement listening task can be run again, and the listening facet of every word is tracked on its own.</dd></dl></div>
+<div class="ex"><h2 id="s4-9">4.9 Stories</h2>
+<span class="tag">contextual diversity + incidental acquisition (read while listening)</span>
+<dl class="ex-dl">
+<dt>You do</dt><dd><p>Read and listen to a micro-story in a series: ten recurring characters (Yuki, Ken, Mika and friends) move through twelve town places (a station, a café, a library …). The bank has <span class="num">62</span> stories with <span class="num">420</span> lines, in six bands that follow the six 250-word bands of the vocabulary, with English alongside on tap. Machi picks a story in which you already know at least 98% of the words (95% to listen only), with at most three new target words. A target gets a short multiple-choice gloss at its first appearance and its definition after the story. Each story carries one <b>prediction</b> prompt before an outcome, and a <b>quick check right after it</b>: two word questions and one detail question. Read stories come back after 1, 3, 7, 14 and 30 days, and Machi prefers stories that contain words near their review date.</p></dd>
+<dt>Trains</dt><dd>Words in context, the people, places and order of events, and the source of what you read; and, in the long run, reading and listening at your level.</dd>
+<dt>Share of a session</dt><dd>It grows with what you know: from 20% of a session to 50% (section 3.1).</dd>
+<dt>Found</dt><dd><p>Incidental learning from reading and listening works, but slowly: a meta-analysis found gains of 6–17% of unknown target words on delayed tests (overall g = 1.14 immediately and 0.93 later, <a href="#r-webb23">Webb, Uchihara &amp; Yanagisawa 2023</a>), against about 39% for deliberate study in other designs, which is why Stories-first mode says so. Spreading the same eight encounters over eight texts gave recall of about 28–30% against about 3% in one text, after a ten-minute distraction (<a href="#r-frances">Frances et al. 2020</a>; a meta-analysis of contextual diversity: <a href="#r-chen26">Chen, Miller &amp; Ke 2026</a>). Knowing 98% of the words supports comprehension (<a href="#r-schmitt11">Schmitt, Jiang &amp; Grabe 2011</a>), and a test straight after a story lifted next-day recall of story-learned meanings by 28.8 points (<a href="#r-hulme21">Hulme &amp; Rodd 2021</a>, adults reading in their first language).</p></dd>
+<dt>Bet</dt><dd>That meeting a word in many small situations, with a check right after each, builds meanings that transfer to new contexts.</dd>
+<dt>Measures</dt><dd>Check scores, next-day detail questions (they come back as Sparks), and recall of story words in never-seen scenes.</dd></dl>
+<div class="box red"><div class="h">What the first version does not yet do</div><p>The plan was for a new word to reappear in at least three other stories within about ten days. The first story bank is too small for that: of the 1,500 words, <span class="num">551</span> occur in at least one story and <span class="num">141</span> in three or more. Further contexts come from re-reads, from choosing stories with words near their review date, from Scene shift and from spaced retrieval. A larger bank, with each band reusing words of the one before, is on the list for the next version.</p></div></div>
+
+<div class="ex"><h2 id="s4-10">4.10 Sparks</h2>
+<span class="tag">encoding stance (surprise questions about details)</span> <span class="tag new">new bet</span>
+<dl class="ex-dl">
+<dt>You do</dt><dd><p>At the end of a block, one to three surprise questions about details you met in earlier sessions: who said it, where it happened, what was there, which came first, the exact words; or, for a word's first meeting, who was there and in which place. Four options, a confidence tap, low stakes, never announced. Machi asks only about material you have actually seen: stories you read to the end in an earlier session, and first meetings you finished earlier.</p></dd>
+<dt>Trains</dt><dd>Source, order and incidental detail, the things that ordinary attention to meaning leaves loosely bound.</dd>
+<dt>Found</dt><dd>What people expect to be asked changes how they encode: expecting a test shifted attention (<a href="#r-middlebrooks">Middlebrooks, Murayama &amp; Castel 2017</a>), and intent to remember adds source binding (<a href="#r-popov">Popov &amp; Dames 2023</a>). Nobody has shown that a general capacity for incidental memory can be trained.</dd>
+<dt>Bet</dt><dd>That occasional, low-stakes questions about anything shift your everyday encoding stance toward noticing details. This is an open question, and Machi is built to test it.</dd>
+<dt>Measures</dt><dd>The <b>first-ask probe</b>. Detail types are either open (asked in ordinary sparks) or reserved. Every 21 days a burst opens three never-asked types, asks about material you saw before that type was ever asked (first-ask trials), and compares with a type you have been asked before (repeat-ask). A burst runs at least 2 days, up to 14, until it holds at least 30 first-ask trials. Repeat-ask minus first-ask accuracy, compared within the same kind of detail and the same delay band, is the <b>expectancy creep</b>: a look at whether the same kind of question gets easier once you know it can come. It appears after 20 answers on each side, and it is an exploratory number, not a cause.</dd></dl></div>
+
+<div class="ex"><h2 id="s4-11">4.11 Cues and the pop log</h2>
+<span class="tag">spontaneous retrieval + bridging to daily life</span> <span class="tag new">new bet</span>
+<dl class="ex-dl">
+<dt>You do</dt><dd><p><b>A focal cue in the game.</b> One card plants an intention (for example “when the word you are asked about has the part 日, tap ◇”). You practise it in action for its first ten cue encounters, with a short reminder after a miss or a false alarm, and then it is never announced again. It appears once you have finished two sessions and know 20 items. <b>Weekly cue planting.</b> Once you know 10 words, three everyday cues (opening the fridge, a train door, the first coffee) are linked to three Japanese words with one when–then sentence each. Three matched words are left unplanted as your own comparison. Machi adds a few cue-to-word retrievals into reviews (at most two a session, four per cue a week). <b>The pop log.</b> One tap on the home screen when a Japanese word came to mind by itself, and optionally which.</p></dd>
+<dt>Trains</dt><dd>Remembering to do something when an event occurs, and Japanese words coming to mind in everyday life.</dd>
+<dt>Found</dt><dd><p>An if–then plan alone left a cost of monitoring and did not hold under load, while practising the intention with its real cue about ten times removed the cost and held better under load (d = 0.45) (<a href="#r-mcdaniel">McDaniel &amp; Scullin 2010</a>); a finished plan's cue can keep firing, which is the point (<a href="#r-bugg">Bugg, Scullin &amp; McDaniel 2013</a>). Repeated, multi-format exposure to a concept raised spontaneous memories from 2.5 to 6.6 in one set of experiments (<a href="#r-mace23">Mace &amp; Kruchten 2023</a>), and word “mind-pops” happen mostly during routine actions (<a href="#r-kvav">Kvavilashvili &amp; Mandler 2004</a>).</p></dd>
+<dt>Bet</dt><dd>That planting everyday cues makes Japanese words come to mind unbidden. We know of no earlier test with language, so the pop log, the planted-versus-matched comparison and the check in 6.1 are how we will find out.</dd>
+<dt>Measures</dt><dd>Hits, misses, late taps, false alarms and the cost of watching for a cue (response time on trials with an active intention against trials without one); pops per week; planted against matched words. The pop log counts words that come to mind on their own to see whether they become more frequent with training, and the evidence for that is early.</dd></dl></div>
+
+<div class="ex"><h2 id="s4-12">4.12 Drift</h2>
+<span class="tag">relaxed and spontaneous retrieval</span>
+<dl class="ex-dl">
+<dt>You do</dt><dd><p>Untimed, quiet review with no score pressure. Think of the word, reveal it, and say how it came: <i>straight to mind</i>, <i>took a moment</i>, or <i>did not come</i>. A Drift block is planned and ends by itself: a set of up to five recalls, then <b>story radio</b> (a story you have read, when there is one), then a second set. Only items you hold securely (stability of at least 5 days, or secured) are used, and at least six of them are needed. Every second Drift session, from the second, a 75-second mini-task: a dull line-watching task with everyday phrases on screen; tap when a Japanese word comes to mind, then type it so that Machi can check it. A reveal counts as a real review: your self-report becomes the grade (3, 2 or 1) on the item's first review of the day. Nothing timed is recorded, so the organic state, which needs fast hint-free answers, is left alone.</p></dd>
+<dt>Trains</dt><dd>Retrieval practice when you are relaxed and not paying close attention, which is where organic memory has to work.</dd>
+<dt>Found</dt><dd>Low attentional load about doubled involuntary memories in the lab (d = 0.91 to 1.44; <a href="#r-vannucci">Vannucci et al. 2019</a>). Retrieval practice protected memory under acute stress in one study (<a href="#r-smith16">Smith, Floerke &amp; Thomas 2016</a>; we read its supplementary materials, not the main article).</dd>
+<dt>Measures</dt><dd>The mini-task counts as an exploratory, low-weight part of the far meter. Drift is also the heart of Calm mode.</dd></dl></div>
+
+<div class="ex"><h2 id="s4-13">4.13 Moments</h2>
+<span class="tag">retrieval practice applied to real life</span>
+<dl class="ex-dl">
+<dt>You do</dt><dd><p>Note one moment of your day in a line (up to 200 characters; Japanese is welcome, always optional, at most one a day). Later Machi cues the moment by its day and part of the day and you recall it <i>before</i> you see your note, after gaps of 1, 3, 7, 14, 28 and 49 days, at most three a session. One moment in three (exactly one per block of three, drawn by seed) is <b>held out</b> and never replayed. From three weeks on, a check pairs a held-out moment with a replayed one of similar age and asks how much comes back before either note is shown.</p></dd>
+<dt>Found</dt><dd>Spaced re-cueing of one's own recorded moments raised the real-life detail people recalled by 56–84% at first test and 56–59% about three months later, in every participant (<a href="#r-martin22">Martin et al. 2022</a>; older adults, a small sample, and a commercial interest declared). The benefit to expect is for the noted moments themselves.</dd>
+<dt>Bet</dt><dd>That the same mechanism that holds Japanese words can be pointed at your own life.</dd>
+<dt>Measures</dt><dd>Replayed against held-out moments. Your notes stay on your device (chapter 8).</dd></dl></div>
+
+<div class="ex"><h2 id="s4-14">4.14 Wayfinding</h2>
+<span class="tag">spatial exploration (a 2D walk by Japanese signs)</span> <span class="tag new">new bet</span>
+<dl class="ex-dl">
+<dt>You do</dt><dd><p>A small town is a 6×6 grid of street corners with Japanese signs (places and facilities, up to four characters) at some of them. Learn a route with its turns drawn on the map and its signs, then walk it from memory: you see only the corner where you stand, with its sign and your heading up, and choose left, straight or right at each signed corner. Decisions are only at inner corners, so the edge of the map gives nothing away. The counter above the map (“Corner 3 of 6”) counts the decisions on the route and when the route ends the score counts corners right. Machi adapts the number of turns, the length, the distractor signs and the delay before the walk, one at a time: it steps up at 80% and down at 50%.</p></dd>
+<dt>Found</dt><dd>Habitual GPS use went with worse spatial memory in self-guided navigation (<a href="#r-dahmani">Dahmani &amp; Bohbot 2020</a>; correlational). Rich 3D exploration improved lookalike discrimination by a small amount in older adults and faded in young adults (<a href="#r-clemenson">Clemenson et al. 2020</a>); 2D exploration is untested.</dd>
+<dt>Bet</dt><dd>That walking a route from memory exercises place and sequence memory, and that it carries over. Wayfinding is the one exercise led by space, and the claim stays a bet until your own numbers say otherwise.</dd>
+<dt>Measures</dt><dd>The <b>Map spots</b> and <b>Lookalikes</b> checks (6.1), which use different material from the exercise.</dd></dl></div>
+<h1 id="sec5"><span class="no">5</span>The town and your readouts</h1>
+<p>Home is a surveyed plan of a town that your memory builds. The idea is simple: a building is a group of items, its height shows how long they last, and it <b>takes root</b> when the memories in it turn organic. Nothing in the town shrinks, and nothing is lost when you skip a day.</p>
+<figure class="fig"><svg viewBox="0 0 520 150" role="img" aria-label="Buildings with floors and a foundation mark">
+<g font-family="Barlow, sans-serif" font-size="9">
+<path d="M10 120H510" stroke="#2A9FD6" stroke-dasharray="4 3"/><text x="12" y="132" fill="#2A9FD6">the tide line: where recall falls below your target</text>
+<g stroke="#1B2129" fill="#fff"><rect x="40" y="96" width="56" height="24"/><rect x="150" y="66" width="56" height="54"/><rect x="260" y="42" width="56" height="78"/><rect x="370" y="18" width="56" height="102"/></g>
+<g stroke="#9A7B5B" stroke-width=".6"><path d="M40 108h56M150 78h56M150 90h56M150 102h56M260 54h56M260 66h56M260 78h56M260 90h56M260 102h56M370 30h56M370 42h56M370 54h56M370 66h56M370 78h56M370 90h56M370 102h56"/></g>
+<g stroke="#E0452B" stroke-width="2.2"><path d="M366 123h64"/><path d="M372 127h52"/></g>
+<text x="68" y="146" text-anchor="middle">1 floor</text><text x="178" y="146" text-anchor="middle">4 floors</text><text x="288" y="146" text-anchor="middle">5 floors</text><text x="398" y="146" text-anchor="middle" fill="#E0452B">7 floors, rooted</text>
+</g></svg>
+<figcaption>Illustrative buildings. Floors grow with the median stability of the items met in a building; the red foundation mark appears when at least 80% of its items are organic and all are met.</figcaption></figure>
+
+<h2 id="s5-1">Districts and buildings</h2>
+<p>A district is an area of content: a <b>Kana quarter</b>; one district for each of the town places where your words' anchor scenes happen (station, platform, café, school, park, shop, home, street, library, hospital, restaurant, office); and the <b>Town hall</b> for grammar, with one building for each of its five stages. A building is a run of about ten items in teaching order. A district is surveyed when you meet its first item, and districts open in the order the teaching order opens them, which depends on what you have mastered, never on the calendar. The characters of the stories appear as residents once you meet them in a scene.</p>
+<ul>
+<li><b>Floors</b> show how long the building's memories last: one floor for items stable at about a day, then a floor for roughly each doubling: about 3, 7, 15, 31, 63 and 127 days, up to seven floors.</li>
+<li><b>Takes root</b>: every item in the building has been met and at least 80% of them are organic. A district is organic when all its buildings have taken root.</li>
+<li><b>Ready for a deep recall</b>: items whose predicted recall has fallen below your retention target. It is an opportunity: the longer a memory has lasted, the more a successful recall adds.</li>
+</ul>
+
+<h2 id="s5-2">Readouts, not payments</h2>
+<p>Machi pays you nothing for showing up. Rewards that are paid for engagement lowered later interest in the task in a large meta-analysis (d = −0.40 for engagement-contingent and −0.36 for completion-contingent tangible rewards), while informational feedback about how you are doing raised it (d = 0.33 for positive feedback) (<a href="#r-deci">Deci, Koestner &amp; Ryan 1999</a>). So every number in Machi is a <b>readout of what you can do</b>. Counters never reset.</p>
+<table><thead><tr><th style="width:36mm">Readout</th><th>What it means</th></tr></thead><tbody>
+<tr><td><b>Met</b></td><td>Kana, words and grammar points you have met.</td></tr>
+<tr><td><b>Secured</b></td><td>Items recalled on three later days (days after the day you first met them).</td></tr>
+<tr><td><b>Organic</b></td><td>Items that come back by themselves: hint-free, quick, in three or more contexts, after a gap of a week or more (chapter 1).</td></tr>
+<tr><td><b>Deep recalls</b></td><td>Successful recalls after a gap of 21 days or more. This count never goes down.</td></tr>
+<tr><td><b>30-day survivors</b></td><td>Distinct items recalled after 30 days or more without being seen.</td></tr>
+<tr><td><b>Depth gained</b></td><td>Every success adds log₂(1 + gap in days) × (1 + half the item's difficulty above average). Long gaps and hard items add more, so spacing feels rewarding.</td></tr>
+<tr><td><b>Forgetting by the next day</b></td><td>The share of new items not recalled at their first next-day review. It shows after 10 such recalls.</td></tr>
+<tr><td><b>Context transfer</b></td><td>Accuracy in never-seen scenes divided by accuracy in familiar ones (100% = just as good). It shows after 10 recalls of each.</td></tr>
+<tr><td><b>Calibration</b></td><td>How well your confidence matched your results (Stakes).</td></tr>
+<tr><td><b>Words that popped up</b></td><td>Japanese words that came to mind by themselves, from your pop log.</td></tr>
+<tr><td><b>Personal bests</b></td><td>The longest gap a memory survived; the most deep recalls in one session.</td></tr>
+</tbody></table>
+<p>Machi marks a few milestones once each: your first 100 secured items, your first building to take root, your first organic district and your first deep recall. They come with an invitation to share the moment with the Chimera community, never in the middle of a block.</p>
+
+<h2 id="s5-3">Reasons to come back that never punish a missed day</h2>
+<p>There are no streaks, streak freezes, hearts, coins, leaderboards, guilt mascots or push reminders. The reasons to open Machi tomorrow are things that wait for you without decaying: the next story in a series, yesterday's forecast result, Sparks about yesterday, the planted cues of the week, the morning relearn after an evening session, an experiment reveal, the Weekly Cup. After a break, Machi starts with a round of what you most likely kept and catches up in order of importance instead of showing a pile.</p>
+<h1 id="sec6"><span class="no">6</span>Memory checks and meters</h1>
+<p>Machi is built to <b>test its own bets on you</b>. Anyone can get better at the thing they practise; the interesting question is whether practising these exercises changes what you do on things you never trained. So Machi keeps two kinds of measurement apart: <b>continuous meters</b> read from your normal training, and <b>memory checks</b> on untrained material, run on a schedule.</p>
+
+<h2 id="s6-1">The five memory checks</h2>
+<p>Each check uses material that never appears in training, is generated in alternate forms, gives no feedback until a burst of runs is over, and never feeds the scheduler. Each is tagged with its distance from what you train.</p>
+<table><thead><tr><th style="width:23mm">Check</th><th style="width:14mm">Distance</th><th>What you do</th><th style="width:34mm">Delayed part</th></tr></thead><tbody>
+<tr><td><b>Word keeper</b> (N2)</td><td>near</td><td>Study twelve Japanese words that never appear in training, once. The pool of 144 held-out words gives twelve different sets, one per run.</td><td>a test 16–40 hours later and another 6–9 days later</td></tr>
+<tr><td><b>New script</b> (M1)</td><td>mid</td><td>Six signs from an invented script, each with a meaning (six nouns of our own): learn them, about two minutes. It measures how fast you learn new associations.</td><td>a test 16–40 hours later</td></tr>
+<tr><td><b>Lookalikes</b> (M2)</td><td>mid</td><td>Invented objects pass one at a time: the same as before, only similar, or new? 60 trials, lures at five similarity levels, lags of 4, 9 and 17.</td><td>none</td></tr>
+<tr><td><b>Sign watch</b> (F1)</td><td>far</td><td>Match pairs of signs, and remember to tap ◇ when one particular sign turns up (it appears four times, and the sign is new each run). It measures hits and the cost of watching.</td><td>none</td></tr>
+<tr><td><b>Map spots</b> (F2)</td><td>far</td><td>A few objects on a 5×5 map, five seconds to study; four maps in all. Where was each one?</td><td>none</td></tr>
+</tbody></table>
+<p>If a delayed window passes, that part is recorded as missed and never run late. A run you start and do not finish is void after two hours and the next run uses a new form. “Not now” skips checks for the day, and Settings can switch them off.</p>
+
+<h2 id="s6-2">The schedule and your baseline</h2>
+<figure class="fig"><svg viewBox="0 0 520 110" role="img" aria-label="Probe schedule">
+<g font-family="Barlow, sans-serif" font-size="9">
+<path d="M10 60H510" stroke="#1B2129"/>
+<rect x="10" y="40" width="60" height="40" fill="#F4F7F9" stroke="#9A7B5B"/><text x="40" y="58" text-anchor="middle">Day one</text><text x="40" y="70" text-anchor="middle" font-size="8">play only</text>
+<rect x="78" y="40" width="156" height="40" fill="#DCEFF8" stroke="#2A9FD6"/><text x="156" y="55" text-anchor="middle">Run-in + two baselines</text><text x="156" y="68" text-anchor="middle" font-size="8">one check per session, own day each</text>
+<rect x="282" y="40" width="60" height="40" fill="#fff" stroke="#E0452B" stroke-width="1.6"/><text x="312" y="58" text-anchor="middle">Burst 1</text><text x="312" y="70" text-anchor="middle" font-size="8">2 runs, ≤14 days</text>
+<rect x="404" y="40" width="60" height="40" fill="#fff" stroke="#E0452B" stroke-width="1.6"/><text x="434" y="58" text-anchor="middle">Burst 2</text>
+<text x="238" y="28" fill="#5b6770">every 21 days after the baseline</text><path d="M240 32l36 0" stroke="#5b6770"/>
+<text x="10" y="100" fill="#5b6770">The continuous meters run all the time, from your normal sessions.</text>
+</g></svg>
+<figcaption>Schematic. The first run of each check is a run-in with its tutorial and is not scored.</figcaption></figure>
+<ul>
+<li><b>Day one is play only.</b> From your second day, one check opens a session, never inside a block.</li>
+<li>Each check has <b>a run-in</b> (its first exposure, unscored, with a short tutorial) and <b>two baseline runs</b>, each on its own day, one run per session. Five checks, three runs each: the baseline phase takes about fifteen sessions on separate days, and the meters say so while it builds.</li>
+<li>After that, a <b>burst</b> comes every 21 days: two runs of each check, on different days, within a 14-day window.</li>
+<li>Before each run, a one-line rating of how you expect to do, so that expectation can be compared with the result.</li>
+</ul>
+
+<h2 id="s6-3">Reading a meter: up, flat, down, unclear</h2>
+<p>Meters are grouped by distance: <b>Near</b> (Japanese you have not trained: new words kept, learning speed, recalls that turned organic), <b>Mid</b> (untrained material that exercises the same processes: a new script, lookalike objects, recall in never-seen scenes) and <b>Far</b> (everyday memory: remembering to act on a cue, where things were). The continuous meters are: the forgetting rate of new words (α, adjusted for the spacing within the session), the re-test of new words at the end of a session, new words recalled the next day, the speed and steadiness of organic recalls (once 20 items are organic), the context-transfer index, first-ask Sparks, Moments replayed against held out, and pop-log words per week.</p>
+<p>Each meter compares your baseline with now. Continuous meters compare sessions 3 to 10 with your latest 8 to 12; check meters fit a line through your baseline and bursts. The comparison carries an interval built from your own session-to-session spread, widened when your consecutive sessions resemble each other: <b>z = 1.8</b> (about 93%) for meters that move every session, and <b>z = 2.326</b> (about 98%) for check rounds and other sparse readings. A prior can widen the interval but never narrow it. Two further rules keep a lucky week from reading as growth: <b>up or down needs two sessions or checks to agree</b>, and the distances open in order, so <b>mid reads up only after near does, and far only after mid</b>. Until a reading is confirmed it can lean: it says which way it points and stays Unclear. The reading is one of four:</p>
+<table><tbody>
+<tr><td style="width:20mm"><b class="up">Up</b></td><td>Better than your baseline, beyond day-to-day noise, when two sessions agree.</td></tr>
+<tr><td><b class="down">Down</b></td><td>Lower than your baseline, beyond day-to-day noise, when two sessions agree.</td></tr>
+<tr><td><b class="flat">Flat</b></td><td>Any change is smaller than the step this meter is built to catch: the interval sits inside ±0.8 of your own standard deviation, with a half-width of at most 0.4.</td></tr>
+<tr><td><b class="unclear">Unclear</b></td><td>The data cannot say yet. Machi says how many more sessions (or bursts) until it will read clearly, rather than leaving you with a bare “unclear”.</td></tr>
+</tbody></table>
+<p><b>How soon can a reading come?</b> Slower than we would like, and we measured it. The near meter has a fixed protocol: every new word's first recall comes exactly 30 seconds after its first meeting, so first-recall accuracy and speed mean the same thing from day to day. Even so, in simulated near-daily players a real, steady gain reads <b>up</b> by day 21 for roughly 10 to 18 percent of them, and the memory checks give a first burst reading at about six weeks. In return, a simulated player whose memory had not changed saw a false <b>up</b> on some meter in only about 9 percent of 8-week runs. Machi tells you what it is waiting for; the pooled export (chapter 8) is how many players' data add up faster than one.</p>
+<p>These are Machi's own units. They are not normed, they are not IQ scores and they are not clinical measures. Their value is that they compare you with yourself, on material you never trained.</p>
+
+<h2 id="s6-4">Your experiments</h2>
+<p>Two within-person tests run in your first weeks, and Machi shows you the result with your own numbers.</p>
+<ul>
+<li><b>Spaced or crammed?</b> For two weeks, new words alternate between the usual schedule and being practised three extra times in the learning session, then left alone for a week. Outcome: recall at the first review 7 or more days after learning. It starts with 16 words.</li>
+<li><b>Changing scenes or one steady scene?</b> For three weeks, every new word alternates between the usual Scene shift and one steady scene (the same sentence, place and person; font and voice may vary). Outcome: recall 7 or more days later, shown in a brand-new scene for both groups.</li>
+</ul>
+<p>After a reveal, everything moves to the better arm. The research default (spacing, shifting scenes) stays unless the other arm wins clearly: at least 20 outcomes per arm and a one-sided exact (Fisher) test at p &lt; .05, because with a handful of words chance alone can flip a result. The spacing test uses 16 words, so it shows your numbers but cannot switch you on its own. You can switch experiments off in Settings.</p>
+
+<h2 id="s6-5">Plateaus, and what Machi changes</h2>
+<p>After each session (never inside a block) Machi looks for a stall at three levels: a single item, a skill, and your overall growth. It first rules out a ceiling (nothing left to learn, or over 95% success at the top of a ladder), a recent change (a dip right after a change is normal, so it waits for 50 answers) and a scale artifact. When it does call a plateau, the result screen names the cause and the change, in one or two sentences, and logs both with the outcome afterwards.</p>
+<table><thead><tr><th style="width:30mm">Cause</th><th>How it is recognised</th><th>What changes</th></tr></thead><tbody>
+<tr><td>Leech (item)</td><td>4 or more lapses once an item has been stable for a day, or 8 in all</td><td>A new first meeting in a different scene and a round against the lookalike it is confused with. At 8 lapses it rests for two weeks and comes back fresh.</td></tr>
+<tr><td>Slow but accurate (item)</td><td>5 spaced successes and still slow</td><td>More varied scenes for it and a place in the short speed rounds.</td></tr>
+<tr><td>Stall (skill)</td><td>Over the last 10 to 16 sessions at a level, with at least 50 answers, your fitted ability gain is zero or less, at two checks in a row</td><td>One step harder on that skill's ladder.</td></tr>
+<tr><td>Overload</td><td>Growth slowed while reviews piled up</td><td>Half as many new words for a week.</td></tr>
+<tr><td>Context-bound</td><td>Recall is better in familiar scenes than in new ones, by 20 points or more</td><td>A wider Scene shift for a week.</td></tr>
+<tr><td>Learner stall</td><td>Items reaching 21-day stability per hour of practice over the last 8 sessions (or 14 days), against the 8 before, by Theil–Sen slopes and confirmed by a two-piece against a one-piece fit</td><td>A wider Scene shift on every word skill.</td></tr>
+<tr><td>Fatigue</td><td>Answers get slower or less accurate toward the end of recent sessions</td><td>Shorter sessions spread over the day, or Calm mode.</td></tr>
+</tbody></table>
+<p>For the skill-level check, the plan asked for three sessions; simulated steady learners were flagged far too often at that length, so the code requires at least ten. A plateau message also carries an invitation to compare notes with the Chimera community.</p>
+<h1 id="sec7"><span class="no">7</span>The Weekly Cup, sharing and the community</h1>
+<p>Machi was built by the Chimera community on Discord, and the app and this guide invite you to join us: <a href="https://discord.gg/chmr">https://discord.gg/chmr</a>. The link sits permanently in the app, and invitations appear at natural high points (a personal best, a milestone, a plateau, an experiment result, an export), never in the middle of a block.</p>
+<h2 id="s7-1">The Weekly Cup</h2>
+<p>One challenge a week, the same for everyone at your tier, with no server: the seed comes from the UTC week, the content version and your tier. Tiers follow the number of words you know: <b>tier 1</b> under 50, <b>tier 2</b> under 250, <b>tier 3</b> under 750, <b>tier 4</b> from 750. Your tier is fixed for the week once you have played. The Cup takes about six minutes in all (a Twins round, a short story with a few questions, and six fresh words). In the Twins round the question type changes partway, and the first question of the new type says so. It has three parts:</p>
+<ul>
+<li>a <b>Twins round</b> (about 100 seconds);</li>
+<li>a <b>story with Sparks</b> (about 150 seconds) when the story segment is available;</li>
+<li><b>Fresh words</b> (about 120 seconds): six new words from the band just past your tier, learned now and recalled again three or more days later, between day 3 and day 8.</li>
+</ul>
+<p>The Cup writes nothing to your item records, so it never disturbs your own schedule. Its result is stored per week.</p>
+<h2 id="s7-2">Sharing</h2>
+<p>The share text carries the tier, the week and your scores as a grid of ● (right) and ○ (wrong) per part, followed by the Chimera link. It carries no words and no answers, so everyone can post it without spoiling the week. Example shape: <code>Machi Weekly Cup 2026-W49 · tier 2</code> followed by a line for each part.</p>
+<h2 id="s7-3">Pooling with others</h2>
+<p>Machi can export a pooling file (Meters, “Export for pooling”): a small JSON you can drop into Discord or send to someone who collects them. The <b>Pool exports</b> screen loads several of these and shows, for each meter part, how many people took part, the variation between and within people, how steady each check is across its two baselines, practice effects, and the average change from baseline at each burst. With ten or more people for a part, you can adopt the pooled values for your own meters in place of the built-in guesses; everything is computed on your device. This is how the community can test the bets together, at no cost to anyone's privacy: chapter 8 lists what an export holds.</p>
+<h1 id="sec8"><span class="no">8</span>Your data</h1>
+<p>Everything stays on your device. There is no account and no server: progress lives in your browser's storage on the device you use.</p>
+<h2 id="s8-1">Saves and backups</h2>
+<ul>
+<li>Saves are <b>versioned</b>, and updates migrate them forward. Old code never overwrites newer data. Machi saves as each answer lands and when the page is hidden, and recovers an interrupted session once at the next start.</li>
+<li>If the browser cannot store data (private mode, a sandboxed preview, a full disk), Machi says so and shows a lasting “not saved” state instead of failing quietly.</li>
+<li><b>Backup</b> (Settings) saves your progress as a file or as text you can copy. <b>Import</b> merges by item; it never wipes what is on the device. Two tabs open at once merge the same way.</li>
+<li><b>Moments notes</b> stay on the device. They are left out of every backup unless you switch on “Include my Moments notes in backups”, and they never go into a pooling export.</li>
+</ul>
+<h2 id="s8-2">What a pooling export contains</h2>
+<table><thead><tr><th style="width:55mm">Contains</th><th>Never contains</th></tr></thead><tbody>
+<tr><td>A random install ID (derived one way from a local ID), a nickname only if you typed one, the app and content versions</td><td>Your name, any account, any Moments text, any word you typed in a check</td></tr>
+<tr><td>Days since your first session instead of dates; per session: day, minutes, answers, correct, new items</td><td>Calendar dates, your time zone, your language setting or your browser and device details, unless you switch those on under “Add more” in the export dialog (all off by default)</td></tr>
+<tr><td>Your placement summary, your settings (session length, retention, mode)</td><td>Your answers to individual items</td></tr>
+<tr><td>Counts per exercise with its transfer tag; the distribution of forgetting rates per material</td><td></td></tr>
+<tr><td>Every finished memory-check run with its form, phase, scores and your expectation rating; the meter readings</td><td></td></tr>
+<tr><td>Moments as counts only; the Sparks first-ask summary; the number of pops</td><td></td></tr>
+</tbody></table>
+<p>A result card for the Weekly Cup carries a tier, a week and a grid, nothing else (chapter 7).</p>
+<h1 id="sec9"><span class="no">9</span>What Machi covers of long-term memory</h1>
+<p>Long-term memory has many parts, and a language trainer reaches some of them better than others. Here is the map, with the exercise that carries each part. “Scheduled” means the app arranges conditions but cannot train the part; “measured” means the app reads it without trying to move it.</p>
+<table><thead><tr><th style="width:50mm">Part of long-term memory</th><th style="width:26mm">Status</th><th>Where</th></tr></thead><tbody>
+<tr><td>Meanings and facts</td><td>trained</td><td>Recall, First meeting, Stories</td></tr>
+<tr><td>Binding pairs (word, meaning, reading, sound; names)</td><td>trained</td><td>Recall facets; story characters</td></tr>
+<tr><td>Episodes in time and place</td><td>trained</td><td>Stories, Moments</td></tr>
+<tr><td>Source (who said it, where)</td><td>trained</td><td>Stories, Sparks</td></tr>
+<tr><td>Order of events</td><td>trained, thin evidence</td><td>Stories, Sparks</td></tr>
+<tr><td>Recognition and recollection</td><td>trained</td><td>the format ladder; Twins with repetition-lag lures</td></tr>
+<tr><td>Effortless retrieval without a context</td><td>trained</td><td>Scene shift, Flow, the organic state</td></tr>
+<tr><td>Skills and automatic reading</td><td>trained</td><td>Kana, Flow</td></tr>
+<tr><td>Hearing sound contrasts</td><td>trained</td><td>Ear</td></tr>
+<tr><td>Keeping similar memories apart; resisting interference</td><td>trained</td><td>Twins; contrast scheduling; spreading set members apart</td></tr>
+<tr><td>Knowing what you know</td><td>trained</td><td>Stakes, forecasts, Your experiments</td></tr>
+<tr><td>Remembering to act when an event occurs</td><td>trained (bridge to daily life)</td><td>Cues (focal cue in action; weekly everyday cues)</td></tr>
+<tr><td>Places and layouts; routes</td><td>trained, partly</td><td>Wayfinding (a 2D town), places in Stories</td></tr>
+<tr><td>Your own life events</td><td>trained (bridge)</td><td>Moments</td></tr>
+<tr><td>Details you did not try to keep</td><td>partly</td><td>Sparks shift the encoding stance; whether a general capacity can be trained is open, so first-ask accuracy is measured</td></tr>
+<tr><td>Things coming to mind by themselves</td><td>partly, a new bet</td><td>Cues, Drift, the pop log</td></tr>
+<tr><td>Consolidation and sleep</td><td>scheduled, not trained</td><td>the sleep bridge, calm evening review</td></tr>
+<tr><td>Your personal forgetting rate</td><td>measured, not trained</td><td>the new-word meters</td></tr>
+<tr><td>Remembering to act at a time</td><td>not in this version</td><td></td></tr>
+<tr><td>Memory techniques (palaces, pegs, keyword images, invented stories)</td><td>left out on purpose</td><td>scaffolds: the gain lives in the technique (section 1.3)</td></tr>
+<tr><td>Conditioning, priming as a capacity, sleep cueing, emotional memory, face perception</td><td>left out</td><td>not trainable, or not appropriate; at-home sleep cueing helped some users and harmed others</td></tr>
+</tbody></table>
+<p>Two choices deserve a word. First, <b>Wayfinding</b> is the only exercise led by space: place memory is thin in a flat language trainer, so it is a small, honest bet, measured by checks that use different material. Second, <b>sleep cueing</b> is left out: in a home study, cueing during sleep helped undisturbed sleepers and hurt people the cues woke (research note R1, section 2.10), and a web page cannot stage sleep. The sleep lever Machi does use is a night between two sessions (<a href="#r-mazza">Mazza et al. 2016</a>), which costs nothing and harms no one.</p>
+<h2 id="s9-1">Transfer: the open problem Machi attacks</h2>
+<p>Nobody yet knows which route carries practice over to untrained tasks, so Machi works several routes at once and measures each: adaptive load, variability during retrieval, relational structure (lookalikes, sources, order), attention and encoding stance, and explicit bridges to everyday life. Large reviews of brain-training programmes found gains that stay in the trained task, with far transfer close to zero (<a href="#r-simons">Simons et al. 2016</a>; <a href="#r-sala">Sala et al. 2019</a>). Machi reads those reviews as a list of failure modes to design around: gains that stay in the training task, strategies that fade, and claims that run ahead of the evidence. So every exercise is tagged with the mechanism it bets on, the targets are named everyday abilities that share operations with the training (names, intentions, lookalikes, sources, calibration), measurement happens on untrained material at three distances, and Machi tells you what it finds, a flat line included. Join us on Discord to compare notes: <a href="https://discord.gg/chmr">https://discord.gg/chmr</a>.</p>
+<h1 id="sec10"><span class="no">10</span>References and credits</h1>
+<h2 id="s10-1">References</h2>
+<p>Every study the guide cites, with the depth at which our notes record reading it (<i>full text</i>, <i>abstract only</i>, or <i>documentation</i>). Effect sizes in the guide are as the authors report them. Links open the paper or its open copy. The full notes are in <code>docs/research/</code> in the repository.</p>
+<ol class="refs">
+<li id="r-selfref">An online paradigm for exploring the self-reference effect (2017). <i>PLOS ONE</i>. <a class="rl" href="https://doi.org/10.1371/journal.pone.0176611">https://doi.org/10.1371/journal.pone.0176611</a><span class="read">full text</span></li>
+<li id="r-bartl">Bartl, J., Kliegl, O., &amp; Bäuml, K.-H. T. (2025). The pretesting effect under divided attention. <i>Psychological Research, 89</i>, 77. <a class="rl" href="https://baeuml.app.uni-regensburg.de/paper/papers_open/KBB_PR25.pdf">https://baeuml.app.uni-regensburg.de/paper/papers_open/KBB_PR25.pdf</a><span class="read">full text</span></li>
+<li id="r-benada">Benada, M., &amp; Van Opstal, F. (2026). Prediction errors improve declarative learning but not the salience of individual words. <i>Collabra: Psychology, 12</i>(1), 164379. <a class="rl" href="https://pure.uva.nl/ws/files/333335433/2026_BenadaVanOpstal_Collabra.pdf">https://pure.uva.nl/ws/files/333335433/2026_BenadaVanOpstal_Collabra.pdf</a><span class="read">full text</span></li>
+<li id="r-brod">Brod, G., Greve, A., Jolles, D., Theobald, M., &amp; Galeano-Keiner, E. M. (2022). Explicitly predicting outcomes enhances learning of expectancy-violating information. <i>Psychonomic Bulletin &amp; Review, 29</i>(6), 2192–2201. <a class="rl" href="https://doi.org/10.3758/s13423-022-02124-x">https://doi.org/10.3758/s13423-022-02124-x</a><span class="read">full text</span></li>
+<li id="r-brunmair">Brunmair, M., &amp; Richter, T. (2019). Similarity matters: A meta-analysis of interleaved learning and its moderators. <i>Psychological Bulletin, 145</i>. <a class="rl" href="https://pubmed.ncbi.nlm.nih.gov/31556629/">https://pubmed.ncbi.nlm.nih.gov/31556629/</a><span class="read">full text (first 85%)</span></li>
+<li id="r-bugg">Bugg, J. M., Scullin, M. K., &amp; McDaniel, M. A. (2013). Strengthening encoding via implementation intention formation increases prospective memory commission errors. <i>Psychonomic Bulletin &amp; Review, 20</i>(3), 522–527. <a class="rl" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3669231">https://pmc.ncbi.nlm.nih.gov/articles/PMC3669231</a><span class="read">full text</span></li>
+<li id="r-carpenter19">Carpenter, J., Sherman, M. T., Kievit, R. A., Seth, A. K., Lau, H., &amp; Fleming, S. M. (2019). Domain-general enhancements of metacognitive ability through adaptive training. <i>Journal of Experimental Psychology: General</i>. <a class="rl" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6390881">https://pmc.ncbi.nlm.nih.gov/articles/PMC6390881</a><span class="read">full text</span></li>
+<li id="r-cepeda">Cepeda, N. J., Pashler, H., Vul, E., Wixted, J. T., &amp; Rohrer, D. (2006). Distributed practice in verbal recall tasks: A review and quantitative synthesis. <i>Psychological Bulletin, 132</i>(3). <a class="rl" href="https://escholarship.org/content/qt3rr6q10c/qt3rr6q10c.pdf">https://escholarship.org/content/qt3rr6q10c/qt3rr6q10c.pdf</a><span class="read">full text (first 65%)</span></li>
+<li id="r-chen26">Chen, S., Miller, R. T., &amp; Ke, S. (2026). The effect of contextual diversity on L1 and L2 word learning: A systematic review and meta-analysis. <i>Applied Psycholinguistics, 47</i>, e26. <a class="rl" href="https://www.cambridge.org/core/product/56CB12725024BBE5DD57F374008F193D/core-reader">https://www.cambridge.org/core/product/56CB12725024BBE5DD57F374008F193D/core-reader</a><span class="read">full text via a fetch summary (about 60%)</span></li>
+<li id="r-clemenson">Clemenson, G. D., Stark, S. M., Rutledge, S. M., &amp; Stark, C. E. L. (2020). Enriching hippocampal memory function in older adults through video games. <i>Behavioural Brain Research, 390</i>, 112667. <a class="rl" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7286064">https://pmc.ncbi.nlm.nih.gov/articles/PMC7286064</a><span class="read">full text</span></li>
+<li id="r-dahmani">Dahmani, L., &amp; Bohbot, V. D. (2020). Habitual use of GPS negatively impacts spatial memory during self-guided navigation. <i>Scientific Reports, 10</i>, 6310. <a class="rl" href="https://doi.org/10.1038/s41598-020-62877-0">https://doi.org/10.1038/s41598-020-62877-0</a><span class="read">full text (about 100k of 109k characters)</span></li>
+<li id="r-deci">Deci, E. L., Koestner, R., &amp; Ryan, R. M. (1999). A meta-analytic review of experiments examining the effects of extrinsic rewards on intrinsic motivation. <i>Psychological Bulletin</i>. <a class="rl" href="https://pubmed.ncbi.nlm.nih.gov/10589297/">https://pubmed.ncbi.nlm.nih.gov/10589297/</a><span class="read">full text (first 100k of 248k characters)</span></li>
+<li id="r-dunlosky23">Dunlosky, J., Greve, M., &amp; Badali, S. (2023). Successive relearning: An introduction and guide for educators. In C. E. Overson et al. (Eds.), <i>In their own words</i> (APA Division 2 e-book), 83–91. <a class="rl" href="https://www.unh.edu/teaching-learning-resource-hub/sites/default/files/media/2023-06/itow-successive-relearning-dunlosky-greve-badali-wissman-rawson.pdf">https://www.unh.edu/teaching-learning-resource-hub/sites/default/files/media/2023-06/itow-successive-relearning-dunlosky-greve-badali-wissman-rawson.pdf</a><span class="read">full text</span></li>
+<li id="r-eglington">Eglington, L. G., &amp; Pavlik, P. I., Jr. (2020). Optimizing practice scheduling requires quantitative tracking of individual item performance. <i>npj Science of Learning, 5</i>. <a class="rl" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7567101">https://pmc.ncbi.nlm.nih.gov/articles/PMC7567101</a><span class="read">full text</span></li>
+<li id="r-fichtner">Fichtner, F., Barcroft, J., Sommers, M., &amp; Olejarczuk, P. (2025). Effects of sociophonetic variability on L2 vocabulary learning. <i>Studies in Second Language Acquisition, 47</i>(4), 1071–1095. <a class="rl" href="https://doi.org/10.1017/S0272263125100648">https://doi.org/10.1017/S0272263125100648</a><span class="read">abstract only</span></li>
+<li id="r-frances">Frances, C., Martin, C. D., &amp; Duñabeitia, J. A. (2020). The effects of contextual diversity on incidental vocabulary learning in the native and a foreign language. <i>Scientific Reports</i>. <a class="rl" href="https://doi.org/10.1038/s41598-020-70922-1">https://doi.org/10.1038/s41598-020-70922-1</a><span class="read">full text via a fetch summary</span></li>
+<li id="r-gilbert">Gilbert, S. J., Boldt, A., Sachdeva, C., Scarampi, C., &amp; Tsai, P.-C. (2023). Outsourcing memory to external tools: A review of “intention offloading”. <i>Psychonomic Bulletin &amp; Review, 30</i>, 60–76. <a class="rl" href="https://pubmed.ncbi.nlm.nih.gov/35789477/">https://pubmed.ncbi.nlm.nih.gov/35789477/</a><span class="read">full text</span></li>
+<li id="r-hirata24">Hirata, Y., Friedman, E., Kaicher, C., &amp; Kelly, S. D. (2024). Multimodal training on L2 Japanese pitch accent: Learning outcomes, neural correlates and subjective assessments. <i>Language and Cognition, 16</i>(4), 1718–1755. <a class="rl" href="https://cambridge.org/core/services/aop-cambridge-core/content/view/AB2195C963F348823C8175220F9F9EA1/S1866980824000243a.pdf/multimodal_training_on_l2_japanese_pitch_accent_learning_outcomes_neural_correlates_and_subjective_assessments.pdf">https://cambridge.org/core/services/aop-cambridge-core/content/view/AB2195C963F348823C8175220F9F9EA1/S1866980824000243a.pdf/multimodal_training_on_l2_japanese_pitch_accent_learning_outcomes_neural_correlates_and_subjective_assessments.pdf</a><span class="read">full text (first 85%)</span></li>
+<li id="r-hulme21">Hulme, R. C., &amp; Rodd, J. M. (2021). Learning new word meanings from story reading: The benefit of immediate testing. <i>PeerJ, 9</i>, e11693. <a class="rl" href="https://peerj.com/articles/11693">https://peerj.com/articles/11693</a><span class="read">full text via a fetch summary (about 95%)</span></li>
+<li id="r-imundo">Imundo, M. N., Pan, S. C., Bjork, E. L., &amp; Bjork, R. A. (2021). Where and how to learn: The interactive benefits of contextual variation, restudying, and retrieval practice for learning. <i>Quarterly Journal of Experimental Psychology</i>. <a class="rl" href="https://journals.sagepub.com/doi/10.1177/1747021820968483">https://journals.sagepub.com/doi/10.1177/1747021820968483</a><span class="read">full text</span></li>
+<li id="r-kimwebb">Kim, S. K., &amp; Webb, S. (2022). The effects of spaced practice on second language learning: A meta-analysis. <i>Language Learning, 72</i>(1), 269–319. <a class="rl" href="https://doi.org/10.1111/lang.12479">https://doi.org/10.1111/lang.12479</a><span class="read">abstract only</span></li>
+<li id="r-kvav">Kvavilashvili, L., &amp; Mandler, G. (2004). Out of one’s mind: A study of involuntary semantic memories. <i>Cognitive Psychology, 48</i>, 47–94. <a class="rl" href="https://uhra.herts.ac.uk/id/eprint/2328/1/103124.pdf">https://uhra.herts.ac.uk/id/eprint/2328/1/103124.pdf</a><span class="read">full text (about 100k of 155k characters)</span></li>
+<li id="r-latimier">Latimier, A., Peyre, H., &amp; Ramus, F. (2021). A meta-analytic review of the benefit of spacing out retrieval practice episodes on retention. <i>Educational Psychology Review, 33</i>. <a class="rl" href="https://link.springer.com/10.1007/s10648-020-09572-8">https://link.springer.com/10.1007/s10648-020-09572-8</a><span class="read">abstract only</span></li>
+<li id="r-mace23">Mace, J. H., &amp; Kruchten, E. A. (2023). Semantic-to-autobiographical memory priming causes involuntary autobiographical memory production: The effects of single and multiple prime presentations. <i>Memory &amp; Cognition, 51</i>, 115–128. <a class="rl" href="https://link.springer.com/content/pdf/10.3758/s13421-022-01342-x.pdf">https://link.springer.com/content/pdf/10.3758/s13421-022-01342-x.pdf</a><span class="read">full text</span></li>
+<li id="r-martin22">Martin, C. B., Hong, B., Newsome, R. N., Savel, K., Meade, M. E., Xia, A., Honey, C. J., &amp; Barense, M. D. (2022). A smartphone intervention that enhances real-world memory and promotes differentiation of hippocampal activity in older adults. <i>PNAS, 119</i>(51), e2214285119. <a class="rl" href="https://doi.org/10.1073/pnas.2214285119">https://doi.org/10.1073/pnas.2214285119</a><span class="read">full text (about 100k of 133k characters)</span></li>
+<li id="r-mazza">Mazza, S., Gerbier, E., Gustin, M.-P., Kasikci, Z., Koenig, O., Toppino, T. C., &amp; Magnin, M. (2016). Relearn faster and retain longer: Along with practice, sleep makes perfect. <i>Psychological Science</i>. <a class="rl" href="https://www.psychologicalscience.org/journals/psychological-science/0956797616659930/">https://www.psychologicalscience.org/journals/psychological-science/0956797616659930/</a><span class="read">full text</span></li>
+<li id="r-mcdaniel">McDaniel, M. A., &amp; Scullin, M. K. (2010). Implementation intention encoding does not automatize prospective memory responding. <i>Memory &amp; Cognition, 38</i>(2), 221–232. <a class="rl" href="https://doi.org/10.3758/MC.38.2.221">https://doi.org/10.3758/MC.38.2.221</a><span class="read">full text</span></li>
+<li id="r-middlebrooks">Middlebrooks, C. D., Murayama, K., &amp; Castel, A. D. (2017). Test expectancy and memory for important information. <i>Journal of Experimental Psychology: Learning, Memory, and Cognition, 43</i>(6), 972–985. <a class="rl" href="https://castel.psych.ucla.edu/wp-content/uploads/sites/111/2019/09/Middlebrooks-Murayama-Castel-2017.pdf">https://castel.psych.ucla.edu/wp-content/uploads/sites/111/2019/09/Middlebrooks-Murayama-Castel-2017.pdf</a><span class="read">full text</span></li>
+<li id="r-mizuho">Mizuho, T., Narumi, T., &amp; Kuzuoka, H. (n.d., about 2024). Reduction of forgetting by contextual variation during encoding using 360-degree video-based immersive virtual environments. arXiv:2404.05007. <a class="rl" href="https://arxiv.org/pdf/2404.05007">https://arxiv.org/pdf/2404.05007</a><span class="read">full text (preprint)</span></li>
+<li id="r-ondrej">Ondřej, J. (2025). The method of loci in the context of psychological research: A systematic review and meta-analysis. <i>British Journal of Psychology, 116</i>(4), 930–986. <a class="rl" href="https://doi.org/10.1111/bjop.12799">https://doi.org/10.1111/bjop.12799</a><span class="read">full text (about 60%)</span></li>
+<li id="r-fsrs">Open Spaced Repetition. FSRS algorithm explained (documentation), and the srs-benchmark README. <a class="rl" href="https://expertium.github.io/Algorithm.html">https://expertium.github.io/Algorithm.html</a><span class="read">documentation</span></li>
+<li id="r-pan19">Pan, S. C., Tajran, J., Lovelett, J., Osuna, J., &amp; Rickard, T. C. (2019). Does interleaved practice enhance foreign language learning? The effects of training schedule on Spanish verb conjugation skills. <i>Journal of Educational Psychology, 111</i>. <a class="rl" href="https://sc-pan.github.io/pdf/PTLOR_2019W.pdf">https://sc-pan.github.io/pdf/PTLOR_2019W.pdf</a><span class="read">full text</span></li>
+<li id="r-pelanek">Pelánek, R. (2016). Applications of the Elo rating system in adaptive educational systems. <i>Computers &amp; Education, 98</i>. <a class="rl" href="https://www.fi.muni.cz/~xpelanek/publications/CAE-elo.pdf">https://www.fi.muni.cz/~xpelanek/publications/CAE-elo.pdf</a><span class="read">full text</span></li>
+<li id="r-popov">Popov, V., &amp; Dames, H. (2023). Intent matters: Resolving the intentional versus incidental learning paradox in episodic long-term memory. <i>Journal of Experimental Psychology: General, 152</i>(1). <a class="rl" href="https://venpopov.com/papers/popov-dames-intent-matters-jepg2023.pdf">https://venpopov.com/papers/popov-dames-intent-matters-jepg2023.pdf</a><span class="read">full text</span></li>
+<li id="r-rickard">Rickard, T. C., &amp; Bajic, D. (2003). Automatic mediation or absence of mediation? Commentary on Crutcher and Ericsson (2000). <i>Journal of Experimental Psychology: Learning, Memory, and Cognition, 29</i>(6), 1381–1386. <a class="rl" href="https://rickardlab.ucsd.edu/pdf/Rickard-Bajic2003.pdf">https://rickardlab.ucsd.edu/pdf/Rickard-Bajic2003.pdf</a><span class="read">full text</span></li>
+<li id="r-rowland">Rowland, C. A. (2014). The effect of testing versus restudy on retention: A meta-analytic review of the testing effect. <i>Psychological Bulletin, 140</i>(6). <a class="rl" href="https://pubmed.ncbi.nlm.nih.gov/25150680/">https://pubmed.ncbi.nlm.nih.gov/25150680/</a><span class="read">full text (first half)</span></li>
+<li id="r-sala">Sala, G., Aksayli, N. D., Tatlidil, K. S., Tatsumi, T., Gondo, Y., &amp; Gobet, F. (2019). Near and far transfer in cognitive training: A second-order meta-analysis. <i>Collabra: Psychology, 5</i>(1), 18. <a class="rl" href="https://core.ac.uk/download/201002189.pdf">https://core.ac.uk/download/201002189.pdf</a><span class="read">full text (about 85%)</span></li>
+<li id="r-scarampi">Scarampi, C., &amp; Gilbert, S. J. (2020). The effect of recent reminder setting on subsequent strategy and performance in a prospective memory task. <i>Memory</i>. <a class="rl" href="https://discovery-pp.ucl.ac.uk/10100226/1/ScarampiInPressMemory.pdf">https://discovery-pp.ucl.ac.uk/10100226/1/ScarampiInPressMemory.pdf</a><span class="read">full text (accepted manuscript)</span></li>
+<li id="r-schmitt11">Schmitt, N., Jiang, X., &amp; Grabe, W. (2011). The percentage of words known in a text and reading comprehension. <i>Modern Language Journal, 95</i>(1). <a class="rl" href="https://www.lextutor.ca/cover/papers/schmitt_etal_2011.pdf">https://www.lextutor.ca/cover/papers/schmitt_etal_2011.pdf</a><span class="read">full text via a fetch summary</span></li>
+<li id="r-sense">Sense, F., Behrens, F., Meijer, R. R., &amp; van Rijn, H. (2016). An individual’s rate of forgetting is stable over time but differs across materials. <i>Topics in Cognitive Science, 8</i>(1), 305–321. <a class="rl" href="https://pubmed.ncbi.nlm.nih.gov/26748838/">https://pubmed.ncbi.nlm.nih.gov/26748838/</a><span class="read">full text (thesis reprint)</span></li>
+<li id="r-simons">Simons, D. J., Boot, W. R., Charness, N., Gathercole, S. E., Chabris, C. F., Hambrick, D. Z., &amp; Stine-Morrow, E. A. L. (2016). Do “brain-training” programs work? <i>Psychological Science in the Public Interest, 17</i>(3), 103–186. <a class="rl" href="https://www.psychologicalscience.org/publications/brain-training.html">https://www.psychologicalscience.org/publications/brain-training.html</a><span class="read">full text (about 60%)</span></li>
+<li id="r-smith16">Smith, A. M., Floerke, V. A., &amp; Thomas, A. K. (2016). Retrieval practice protects memory against acute stress. <i>Science, 354</i>, 1046–1048. <a class="rl" href="https://static1.squarespace.com/static/587ea259197aea1c1d66ec5b/t/58b6f934e58c62c7afc663c1/1488386357057/SmithEtAl_2016_Science_SM.pdf">https://static1.squarespace.com/static/587ea259197aea1c1d66ec5b/t/58b6f934e58c62c7afc663c1/1488386357057/SmithEtAl_2016_Science_SM.pdf</a><span class="read">supplementary materials only</span></li>
+<li id="r-smithhandy">Smith, S. M., &amp; Handy, J. D. (2014). Effects of varied and constant environmental contexts on acquisition and retention. <i>Journal of Experimental Psychology: Learning, Memory, and Cognition, 40</i>(4). <a class="rl" href="https://doi.org/10.1037/xlm0000019">https://doi.org/10.1037/xlm0000019</a><span class="read">full text</span></li>
+<li id="r-solovyeva">Solovyeva, K., &amp; DeKeyser, R. (2018). Response time variability signatures of novel word learning. <i>Studies in Second Language Acquisition, 40</i>(1), 225–239. <a class="rl" href="https://doi.org/10.1017/S0272263117000043">https://doi.org/10.1017/S0272263117000043</a><span class="read">abstract only</span></li>
+<li id="r-stamenova">Stamenova, V., et al. (2014). Training recollection in healthy older adults: Clear improvements on the training task, but little evidence of transfer. <i>Frontiers in Human Neuroscience, 8</i>, 898. <a class="rl" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4235376">https://pmc.ncbi.nlm.nih.gov/articles/PMC4235376</a><span class="read">full text</span></li>
+<li id="r-suzuki25">Suzuki, Y., Maie, R., &amp; Hui, B. (2025). Research timeline: Automatization in second language learning. <i>Language Teaching</i>. <a class="rl" href="https://doi.org/10.1017/S026144482500059X">https://doi.org/10.1017/S026144482500059X</a><span class="read">full text (about 100k of 110k characters)</span></li>
+<li id="r-uchihara25">Uchihara, T., Karas, M., &amp; Thomson, R. I. (2025). High variability phonetic training (HVPT): A meta-analysis of L2 perceptual training studies. <i>Studies in Second Language Acquisition</i>. <a class="rl" href="https://resolve.cambridge.org/core/services/aop-cambridge-core/content/view/6ABB8C1F32D88D53EA8D05A4565E76F6/S0272263125100879a.pdf/high-variability-phonetic-training-hvpt-a-meta-analysis-of-l2-perceptual-training-studies.pdf">https://resolve.cambridge.org/core/services/aop-cambridge-core/content/view/6ABB8C1F32D88D53EA8D05A4565E76F6/S0272263125100879a.pdf/high-variability-phonetic-training-hvpt-a-meta-analysis-of-l2-perceptual-training-studies.pdf</a><span class="read">full text (first 75%)</span></li>
+<li id="r-vannucci">Vannucci, M., Pelagatti, C., Hanczakowski, M., &amp; Chiorri, C. (2019). Visual attentional load affects the frequency of involuntary autobiographical memories and their level of meta-awareness. <i>Memory &amp; Cognition, 47</i>, 117–129. <a class="rl" href="https://doi.org/10.3758/s13421-018-0854-0">https://doi.org/10.3758/s13421-018-0854-0</a><span class="read">full text</span></li>
+<li id="r-webb23">Webb, S., Uchihara, T., &amp; Yanagisawa, A. (2023). How effective is second language incidental vocabulary learning? A meta-analysis. <i>Language Teaching, 56</i>(2), 161–180. <a class="rl" href="https://cambridge.org/core/services/aop-cambridge-core/content/view/S0261444822000507">https://cambridge.org/core/services/aop-cambridge-core/content/view/S0261444822000507</a><span class="read">full text via a fetch summary</span></li>
+<li id="r-ye">Ye, J., Su, J., &amp; Cao, Y. (2022). A stochastic shortest path algorithm for optimizing spaced repetition scheduling. <i>KDD ’22</i>, 4381–4390. <a class="rl" href="https://doi.org/10.1145/3534678.3539081">https://doi.org/10.1145/3534678.3539081</a><span class="read">repository documentation only</span></li>
+</ol>
+<h2 id="s10-2">Credits and licences</h2>
+<p>Machi's <b>code</b> is under the MIT licence. Its <b>texts</b> (example sentences, stories, grammar notes, this guide) and its <b>data module</b> are shared under <b>CC BY-SA 4.0</b> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">https://creativecommons.org/licenses/by-sa/4.0/</a>) by the Chimera community. The app shows the same credits on its Sources screen; the full notices are in <code>DATA-LICENSES.md</code>.</p>
+<table><thead><tr><th style="width:44mm">Source</th><th>Used for</th><th style="width:40mm">Licence</th></tr></thead><tbody>
+<tr><td><b>JMdict/EDICT</b> and <b>KANJIDIC2</b>, Electronic Dictionary Research and Development Group (<a href="https://www.edrdg.org/edrdg/licence.html">licence</a>)</td><td>readings, English glosses (shortened), kanji meanings and readings</td><td>EDRDG licence; the copy used was issued under CC BY-SA 3.0, our derived data under CC BY-SA 4.0</td></tr>
+<tr><td><b>KanjiVG</b>, Ulrich Apel (<a href="https://kanjivg.tagaini.net">kanjivg.tagaini.net</a>)</td><td>stroke paths and component trees; lookalike checks</td><td>CC BY-SA 3.0; adaptations under 4.0</td></tr>
+<tr><td><b>wordfreq</b>, Robyn Speer (<a href="https://github.com/rspeer/wordfreq">github.com/rspeer/wordfreq</a>)</td><td>each word's frequency rank</td><td>data CC BY-SA 4.0</td></tr>
+<tr><td><b>UniDic</b> 2.1.2, The UniDic Consortium (through <code>unidic-lite</code>)</td><td>lemma counts; one of three pitch-accent votes</td><td>BSD</td></tr>
+<tr><td><b>kanjium</b> pitch accent list (<a href="https://github.com/mifunetoshiro/kanjium">github.com/mifunetoshiro/kanjium</a>)</td><td>one of three pitch-accent votes (shown only where at least two sources agree)</td><td>CC BY-SA 4.0</td></tr>
+<tr><td><b>Open JTalk</b> (<a href="https://open-jtalk.sourceforge.net">open-jtalk.sourceforge.net</a>) with the HTS voice <b>“Mei”</b>, Nagoya Institute of Technology, released by the MMDAgent Project Team (<a href="https://www.mmdagent.jp/">mmdagent.jp</a>)</td><td>every audio clip, synthesised at build time at several speeds and pitches</td><td>modified BSD; the voice under CC BY 3.0</td></tr>
+<tr><td><b>Machi's own content</b></td><td>sentences, stories and their questions, word selection and order, learner glosses, grammar points, minimal pairs, signs, held-out probe words, places, characters and made-up words</td><td>CC BY-SA 4.0</td></tr>
+<tr><td><b>Barlow</b> typeface (<a href="https://github.com/jpt/barlow">github.com/jpt/barlow</a>)</td><td>the app's Latin type and the headings of this guide</td><td>SIL Open Font License 1.1</td></tr>
+</tbody></table>
+<div class="box sep"><div class="h">Attributions required by the licences</div>
+<p>This app uses the JMdict/EDICT and KANJIDIC dictionary files. These files are the property of the Electronic Dictionary Research and Development Group, and are used in conformance with the Group's licence.</p>
+<p>Stroke order and component data from KanjiVG, copyright Ulrich Apel, CC BY-SA 3.0 (https://kanjivg.tagaini.net). Modified: stroke paths extracted and their coordinates rounded to one decimal; two-character kana units scaled into one box. Kanji lookalikes were checked against the shapes of these paths.</p>
+<p>Word frequencies derived from wordfreq by Robyn Speer (CC BY-SA 4.0), which uses Wikipedia, OpenSubtitles 2018 (https://www.opensubtitles.org), OSCAR, Twitter and Reddit data.</p>
+<p>The pitch accent notation was provided in part by Uros O. through his free database (kanjium).</p>
+<p>Japanese speech synthesised with Open JTalk (modified BSD) using the HTS voice “Mei” by Nagoya Institute of Technology (CC BY 3.0).</p></div>
+<p class="small">The full UniDic BSD notice and the other licence texts are in <code>DATA-LICENSES.md</code>. Build-time tools that leave no data in the app (SudachiPy and fugashi for the vocabulary check, loudness and signal-processing libraries, FFmpeg with the LAME encoder, jamdict) are listed there too.</p>
+
+<h2 id="s10-3">Colophon</h2>
+<p>This guide is shared under <b>CC BY-SA 4.0</b> by the Chimera community. It was typeset from <code>guide/guide.html</code> with headless Chromium (<code>guide/build.py</code> rebuilds it) in Barlow for headings, Inter for text and Noto Sans CJK JP and Noto Serif CJK JP for Japanese (all under the SIL Open Font License 1.1), and all fonts are embedded. Every number in it was checked against the code and the content data of version <span>0.1.0</span> of Machi (<code>docs/dev/GUIDE-CHECK.md</code>). Built <span>2026-12-04 19:14</span> UTC.</p>
+<div class="box"><div class="h">Join us</div><p>Machi is built by the Chimera community on Discord. Come and test the bets with us: <a href="https://discord.gg/chmr">https://discord.gg/chmr</a>. Share your result card, your experiment results and your pooling export, and tell us what Machi gets wrong.</p></div>
+
+</body>
+</html>

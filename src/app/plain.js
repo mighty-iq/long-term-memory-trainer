@@ -1,0 +1,47 @@
+// Plain words for what the engines report: turns their adaptive-change lines and a few readout lines into sentences
+// a newcomer understands on the first read ("Next time: more similar pairs, because you got these right").
+// Pure text in, text out (no DOM, no clock). The engines keep their own wording; this is the one place the player's
+// wording lives.
+(function (M) { 'use strict';
+  var WHAT = {
+    'closer lookalikes': 'more similar pairs',
+    'a longer gap before the lure': 'a longer wait before a look-alike comes back',
+    'a shorter answer window': 'a little less time to answer',
+    'easier lookalikes': 'easier pairs',
+    'a shorter gap': 'a shorter wait before a look-alike comes back',
+    'a longer answer window': 'more time to answer',
+    'harder answer format': 'a harder way to answer, with less help',
+    'easier answer format': 'an easier way to answer, with more help',
+    'more distant contexts': 'the word in more different settings',
+    'closer contexts': 'the word in more familiar settings',
+    'a wider mix of speeds, faster clips included': 'faster clips mixed in',
+    'back to slower clips': 'slower clips again'
+  };
+  function because(pct, up) {
+    if (pct >= 100) return up ? 'you got all of these right' : 'these were hard';
+    return up ? 'you got ' + pct + '% of these right' : 'only ' + pct + '% of these were right';
+  }
+  // change('Changed: 100% right is above 85%: closer lookalikes') -> 'Next time: more similar pairs, because you got all of these right.'
+  function change(line) {
+    var s = String(line || '').replace(/^Changed:\s*/, '').trim(), m;
+    if (!s) return s;
+    if (/^top of the ladder reached/.test(s)) return 'You are at the top level here, so nothing gets harder for now.';
+    // Flow clock
+    if ((m = s.match(/^(\d+)% right at [\d.]+ x your median: a tighter clock/))) return 'Next time: a little less time per answer, because ' + because(+m[1], true) + '.';
+    if ((m = s.match(/^(\d+)% right: a looser clock/))) return 'Next time: a little more time per answer, because ' + because(+m[1], false) + '.';
+    // above / below a band
+    if ((m = s.match(/^(?:success )?(\d+)% (?:right )?is (above|below) \d+%: (?:back to )?(.+)$/))) {
+      var up = m[2] === 'above', w = WHAT[m[3]] || m[3];
+      return 'Next time: ' + w + ', because ' + because(+m[1], up) + '.';
+    }
+    return s;
+  }
+  // line(text) for a result-sheet segment line: change lines and the jargon in the counts
+  function line(text) {
+    var s = String(text || '');
+    if (/^Changed:/.test(s)) return change(s);
+    if (s === 'No check today') return 'No check was finished this session. A check that is not finished does not count; it comes back another day.';
+    return s.replace(/(\d+ of \d+) lookalike calls right/, '$1 pair answers right').replace(/ on old \/ similar \/ new\)/, ' on seen-before / similar / new)');
+  }
+  M.plain = { change: change, line: line };
+})(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

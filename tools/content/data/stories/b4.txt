@@ -1,0 +1,165 @@
+# Machi micro-stories, band 4 (original; CC BY-SA 4.0). Words 1–1000, all five grammar stages.
+
+== 01-10 | street | yuki ken | 旅館 温泉 思い出
+T 古い旅館 | The old inn
+L - | 週末、ユキとケンは田舎の旅館に泊まりました。 | At the weekend, Yuki and Ken stayed at an inn in the countryside.
+L - | 旅館には大きい温泉がありました。 | The inn had a big hot spring.
+L ken | 温泉はいいですね。体が温かくなりました。 | Hot springs are great. I've warmed right up.
+L - | 晩ご飯は焼いた魚と味噌汁でした。 | Dinner was grilled fish and miso soup.
+L yuki | 子供のとき、祖母の家でこの味噌汁を飲みました。 | When I was a child, I had miso soup just like this at my grandmother's.
+L ken | 懐かしい味ですか。 | Does it bring back memories?
+L yuki | はい。いい思い出です。 | Yes. It's a happy memory.
+D place | 1 | =旅館 | Where did they stay? | at an inn in the countryside | at a hotel in the middle of Tokyo; at a friend's house; at a campsite by the sea
+D object | 2 | =温泉 | What did the inn have? | a big hot spring | a big garden; a swimming pool; a library
+D food | 4 | =魚 | What did they have for dinner? | grilled fish and miso soup | sushi and green tea; ramen and dumplings; rice balls and fried chicken
+D place | 5 | =祖母 | Where had Yuki had that soup as a child? | at her grandmother's house | at a restaurant near her school; at school; at a friend's house
+D word | 6 | ~懐かしい | Which word did Ken use about the taste? | 懐かしい | 恥ずかしい; うるさい; 珍しい
+D speaker | 3 | @ken | Who said the hot spring had warmed him up? | Ken | Yuki; the innkeeper; a child
+D order | 4>5,6,7 | - | Which of these happened first? | they had dinner | Yuki remembered her grandmother; Ken asked about the taste; Yuki called it a happy memory
+P 4 | What will Yuki say about the soup? | that it reminds her of her childhood | that it's too salty; that it's cold
+
+== 01-11 | cafe | yuki ken | 腕時計 無くす ポケット
+T ケンの腕時計 | Ken's watch
+L - | ユキはケンに腕時計をあげました。 | Yuki gave Ken a watch.
+L - | 先週、ケンはその腕時計を無くしました。 | Last week, Ken lost it.
+L ken | 困った。どこにもない。 | Oh no. It's nowhere to be found.
+L - | ケンは部屋や会社を探しました。 | Ken searched his room and his office.
+L - | 夜、ケンはコートを着ました。 | That evening, Ken put on his coat.
+L ken | ポケットに何かある！ | There's something in the pocket!
+L - | 腕時計はコートのポケットの中にありました。 | The watch was in his coat pocket.
+D object | 1 | =腕時計 | What did Yuki give Ken? | a watch | a silk tie; a wallet; a new phone
+D day | 2 | =先週 | When did Ken lose it? | last week | yesterday; last month; this morning
+D word | 3 | ~困る | Which word did Ken use when he couldn't find it? | 困る | 寝る; 似合う; 慣れる
+D place | 4 | =部屋 | Where did Ken search? | his room and his office | the station and the bus; the café and the park; Yuki's house and the car
+D time | 5 | =夜 | When did he put on his coat? | in the evening | in the morning; just after lunch; at midnight
+D position | 7 | =ポケット | Where was the watch? | in his coat pocket | under his bed; in his work bag; on his desk
+P 5 | Where will Ken find the watch? | in his coat pocket | at the office; at Yuki's place
+
+== 02-08 | home | mika | 祖母 田舎 育てる
+T 田舎の祖母 | Grandma in the country
+L - | 夏休みに、ミカは田舎の祖母の家に行きました。 | In the summer holidays, Mika went to her grandmother's house in the countryside.
+L - | 祖母は庭で野菜を育てています。 | Her grandmother grows vegetables in the garden.
+L mika | この野菜、とても大きいね！ | These vegetables are huge!
+L - | 二人は野菜を取って、晩ご飯を作りました。 | Together they picked vegetables and made dinner.
+L - | 夜は静かで、星がたくさん見えました。 | The night was quiet, and they could see lots of stars.
+L mika | 田舎の生活、楽しいね。 | Country life is fun, isn't it?
+D time | 1 | =夏休み | When did Mika visit? | in the summer holidays | at New Year; during the spring holidays; at the weekend
+D place | 1 | =田舎 | Where does her grandmother live? | in the countryside | in central Tokyo; by the sea; on a small island
+D action | 2 | =育てる | What does her grandmother do in the garden? | grows vegetables | grows flowers; keeps chickens; reads books
+D description | 3 | =大きい | What did Mika say about the vegetables? | that they were huge | that they were sweet; that they were small; that they were cheap
+D view | 5 | =星 | What could they see at night? | lots of stars | the town lights; the moon; nothing at all
+D feeling | 6 | =楽しい | How does Mika find country life? | fun | boring; hard; lonely
+P 4 | What will they do with the vegetables? | cook them for dinner | sell them; give them to the neighbours
+
+== 02-09 | home | mika | 地震 気 落ちる
+T 夜の地震 | An earthquake in the night
+L - | 夜十一時、地震がありました。 | At eleven at night, there was an earthquake.
+L - | 家族はみんな起きて、台所に集まりました。 | The whole family got up and gathered in the kitchen.
+L - | 父は「みんな、大丈夫か」と言いました。 | Their father said, "Is everyone all right?"
+L - | コップが一つ落ちました。 | A glass fell off.
+L mika | 怖かった。 | That was scary.
+L - | 母は「気をつけてね」と言いました。 | Their mother said, "Be careful."
+D time | 1 | =時 | What time was the earthquake? | at eleven at night | at nine at night; at midnight; at five in the morning
+D place | 2 | =台所 | Where did the family gather? | in the kitchen | in the garden; at the front door; in Mika's room
+D person | 3 | =父 | Who asked whether everyone was all right? | their father | their mother; Mika's grandmother; Mika's brother
+D object | 4 | =コップ | What fell? | a glass | a clock; a picture; a plate
+D feeling | 5 | =怖い | How did Mika feel? | scared | excited; sleepy; very angry
+D word | 6 | ~気 | Which word did their mother use? | 気 | 心; 声; 頭
+P 3 | What will their father ask? | whether everyone is all right | where the torch is; what time it is
+
+== 03-08 | park | riku jun | サッカー 負ける 勝つ
+T 次は勝ちたい | Next time we'll win
+L - | リクとジュンは週末にサッカーをします。 | Riku and Jun play football at weekends.
+L - | 土曜日の試合に負けました。 | They lost Saturday's match.
+L jun | 残念！でも、楽しかったね。 | What a shame! But it was fun.
+L riku | 次は勝ちたいです。毎日練習しましょう。 | I want to win next time. Let's practise every day.
+L - | 二人は毎朝、公園で練習しました。 | Every morning they practised in the park.
+L - | 次の土曜日、二人は試合に勝ちました。 | The next Saturday, they won their match.
+D action | 1 | =サッカー | What do they play at weekends? | football | baseball; tennis; basketball
+D day | 2 | =土曜日 | When was the match they lost? | on Saturday | on Sunday; on Friday; on Wednesday
+D speaker | 3 | @jun | Who said it was still fun? | Jun | Riku; Aya; the coach
+D plan | 4 | =練習 | What did Riku suggest? | practising every day | buying new boots for everyone; finding a new coach; giving up football
+D place | 5 | =公園 | Where did they practise? | in the park | at school after class; in the sports hall; on the beach
+D action | 6 | =勝つ | What happened the next Saturday? | they won | they lost again; it rained; they didn't play
+P 4 | What will they do now? | practise every morning | give up; watch more matches
+
+== 03-09 | library | aya riku | 研究 植物 博物館
+T アヤの研究 | Aya's research
+L - | アヤは大学で植物の研究をしています。 | Aya is researching plants at university.
+L aya | リク、この花の名前を知っていますか。 | Riku, do you know the name of this flower?
+L riku | いいえ、知りません。博物館で調べませんか。 | No, I don't. Shall we look it up at the museum?
+L - | 二人は博物館で古い本を見ました。 | At the museum they looked through old books.
+L - | その花はとても珍しい種類でした。 | The flower was a very rare kind.
+L aya | リク、ありがとう。いい研究になります。 | Thanks, Riku. This will really help my research.
+D object | 1 | =植物 | What does Aya research? | plants | animals; history; Japanese music
+D object | 2 | =花 | What did Aya ask Riku about? | the name of a flower | the name of a bird; the age of a tree; the way to the museum
+D place | 1 | =大学 | Where does Aya do her research? | at university | at a museum; at a hospital; at home
+D object | 4 | =本 | What did they look at there? | old books | old maps; old photographs; paintings
+D description | 5 | =珍しい | What kind of flower was it? | a very rare kind | a very common kind; a poisonous kind; a kind from America
+D speaker | 6 | @aya | Who said thank you? | Aya | Riku; a museum worker; the teacher
+P 3 | Where will they look it up? | at the museum | in a dictionary; at a florist's
+
+== 04-07 | cafe | nao emi | 美容院 似合う 喫茶店
+T エミの髪 | Emi's hair
+L - | 土曜日、エミは美容院で髪を切りました。 | On Saturday, Emi had her hair cut at the salon.
+L - | 日曜日、エミはナオと喫茶店で会いました。 | On Sunday, Emi met Nao at a coffee shop.
+L - | ナオは何も言いませんでした。 | Nao didn't say anything.
+L emi | ナオ、私の髪を見てください。 | Nao, look at my hair.
+L nao | 髪を切りましたね。よく似合いますよ。 | You've had your hair cut! It really suits you.
+L - | エミはとても嬉しかったです。 | Emi was very happy.
+D place | 1 | =美容院 | Where did Emi have her hair cut? | at a hair salon | at a barber's; at home; at a friend's house
+D day | 1 | =土曜日 | When did she have it cut? | on Saturday | on Friday; on Sunday; on Monday
+D place | 2 | =喫茶店 | Where did Emi meet Nao? | at a coffee shop | at the station; in the park; at a restaurant
+D action | 3 | =言う | What did Nao do at first? | said nothing | laughed; looked at his phone; said hello
+D word | 5 | ~似合う | Which word did Nao use in the end? | 似合う | 間違える; 足りる; 困る
+D feeling | 6 | =嬉しい | How did Emi feel? | very happy | a little angry; sad; tired
+P 4 | What will Nao say? | that it suits her | that he doesn't like it; that it's too short
+
+== 04-08 | cafe | nao emi | 台風 ラジオ 止む
+T 台風の日 | Typhoon day
+L - | 台風で、電車が止まりました。 | Because of the typhoon, the trains stopped.
+L - | ナオとエミは駅の前の喫茶店に入りました。 | Nao and Emi went into the coffee shop in front of the station.
+L - | 店のラジオがニュースを伝えていました。 | The shop's radio was giving the news.
+L nao | 雨は夜に止むでしょう。 | The rain will probably stop tonight.
+L emi | じゃあ、ここでゆっくりしましょう。 | Well then, let's take it easy here.
+L - | 二人は温かい紅茶を飲んで、たくさん話しました。 | They drank hot tea and talked a lot.
+D reason | 1 | =台風 | Why did the trains stop? | because of a typhoon | because of an earthquake; because of an accident; because of snow
+D place | 2 | =喫茶店 | Where did they go? | into a coffee shop | into a hotel; into a bookshop; home
+D object | 3 | =ラジオ | What was giving the news? | the shop's radio | a TV on the wall; Nao's phone; a newspaper on the table
+D time | 4 | =夜 | When did Nao think the rain would stop? | tonight | tomorrow morning; in an hour; next week
+D drink | 6 | =紅茶 | What did they drink? | hot tea | coffee; hot milk; cold juice
+D speaker | 5 | @emi | Who suggested taking it easy there? | Emi | Nao; the shop owner; a station worker
+P 4 | What will they do? | wait in the café | walk home in the rain; take a taxi
+
+== 05-04 | office | taku mari | 計画 不安 成功
+T 新しい計画 | The new plan
+L - | タクは会社の新しい計画を考えました。 | Taku came up with a new plan for the company.
+L taku | 明日の会議で説明します。でも、不安です。 | I'll explain it at tomorrow's meeting. But I'm nervous.
+L mari | 大丈夫ですよ。タクの計画はいいと思います。 | You'll be fine. I think your plan is good.
+L - | 会議で、タクははっきり説明しました。 | At the meeting, Taku explained it clearly.
+L - | 社長は「素晴らしい計画ですね」と言いました。 | The president said, "What a wonderful plan."
+L - | 計画は成功しました。 | The plan was a success.
+D object | 1 | =計画 | What did Taku come up with? | a new plan for the company | a new product for children; a new office in Osaka; a party for everyone in the office
+D feeling | 2 | =不安 | How did Taku feel about the meeting? | nervous | tired; very sleepy; angry at Mari
+D speaker | 3 | @mari | Who said the plan was good? | Mari | the president; Yuki; Taku's mother
+D description | 4 | =はっきり | How did Taku explain it? | clearly | quietly; quickly; slowly
+D word | 3 | ~大丈夫 | Which word did Mari use first? | 大丈夫 | 大好き; 元気; 簡単
+D description | 6 | =成功 | How did the plan turn out? | it was a success | it failed after a month; it was stopped; nobody knows yet
+P 3 | What will Mari say? | that his plan is good | that he should give up; that she's busy
+
+== 05-05 | office | taku mari | 弁当 お礼 喜ぶ
+T マリへのお礼 | A thank-you for Mari
+L - | タクはマリにお礼をしたいです。 | Taku wants to thank Mari.
+L - | 月曜日、タクは弁当を二つ作りました。 | On Monday, Taku made two boxed lunches.
+L taku | マリ、一緒に食べませんか。 | Mari, shall we eat together?
+L mari | これ、タクが作りましたか。 | Did you make this, Taku?
+L taku | はい。料理は得意じゃないですけど。 | Yes. Though I'm not much of a cook.
+L - | マリはとても喜びました。 | Mari was delighted.
+L mari | 卵がとてもおいしいです！ | The egg is delicious!
+D reason | 1 | =お礼 | Why did Taku make lunch? | to thank Mari | it was Mari's birthday; he lost a bet; the canteen was closed
+D number | 2 | =二つ | How many boxed lunches did Taku make? | two | one; three; four
+D day | 2 | =月曜日 | When did he make them? | on Monday | on Sunday; on Friday; on Wednesday
+D speaker | 4 | @mari | Who asked whether Taku made it? | Mari | Taku; the president; Yuki
+D trait | 5 | =得意 | What did Taku say about cooking? | that he's not much of a cook | that he cooks every day; that he learned from his mother; that he hates cooking
+D food | 7 | =卵 | What did Mari say was delicious? | the egg | the rice; the fish; the vegetables
+P 3 | How will Mari react? | she'll be delighted | she'll say no; she'll be angry

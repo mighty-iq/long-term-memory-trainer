@@ -1,0 +1,111 @@
+// Session results (≤ 30 s): the headline is delayed retention ("From yesterday: 9 of 11 came back today") and new
+// organic items, never practice accuracy (PLAN §5). Also what the engine changed and why, one line per segment the plan
+// ran, the counts, and lines other owners add through M.app.results.extras.push(fn(sheet, r)) (CONTRACTS-2 §6).
+(function (M) { 'use strict';
+  var DAY = 86400000;
+  function dayOf(t) { return Math.floor((t - new Date(t).getTimezoneOffset() * 60000) / DAY); }
+
+  // compute(run, engineSummary, totalsBefore, totalsAfter, { early, counted, rated, exCount })
+  function compute(run, sum, t0, t1, o) {
+    o = o || {};
+    var st = M.store.state, eng = run.eng || [];
+    var mine = (st.log || []).filter(function (e) { return e.id && eng.some(function (id) { return String(e.id).indexOf(id + '-') === 0; }); });
+    var firsts = {}, today = dayOf(run.start), y = { n: 0, ok: 0 }, older = { n: 0, ok: 0 };
+    mine.forEach(function (e) {
+      if (e.fmt === 'study' || firsts[e.key]) return;
+      firsts[e.key] = 1;
+      var rec = st.items[e.key];
+      if (!rec || typeof rec.first !== 'number' || rec.first >= run.start) return;
+      var g = dayOf(rec.first) === today - 1 ? y : dayOf(rec.first) < today ? older : null;
+      if (!g) return;
+      g.n++; if (e.correct) g.ok++;
+    });
+    // the headline is delayed retention, never practice accuracy (PLAN §5); new organic memories come next to it
+    var newN = run.newN || 0, head, subs = [];
+    var orgGain = Math.max(0, (t1.organic || 0) - (t0.organic || 0)), secGain = Math.max(0, (t1.secured || 0) - (t0.secured || 0));
+    if (y.n) head = 'Yesterday’s words: ' + y.ok + ' of ' + y.n + ' came back today';
+    else if (older.n) head = 'Words from earlier sessions: ' + older.ok + ' of ' + older.n + ' came back today';
+    else if (newN) head = newN + ' new ' + (newN === 1 ? 'item' : 'items') + ' met. Tomorrow shows what stayed';
+    else head = run.n ? 'Session saved' : 'No answers this time';
+    if (run.mode === 'cup' && run.cup) head = 'Weekly Cup ' + run.cup.week + (run.cup.parts.some(function (p) { return p.phase === 'test3'; }) ? ': three days on' : ' played');
+    if (y.n && older.n) subs.push('From earlier sessions: ' + older.ok + ' of ' + older.n);
+    if (orgGain > 0 && (y.n || older.n)) subs.push(orgGain + (orgGain === 1 ? ' new organic memory' : ' new organic memories'));
+    var sub = subs.length ? subs.join(' · ') : null;
+    var SK = { 'mean:word': 'Meaning', 'form:word': 'Saying it in Japanese', 'listen:word': 'Listening', 'read:word': 'Kanji reading', 'kana:h': 'Hiragana', 'kana:k': 'Katakana' };
+    var events = ((sum && sum.events) || []).filter(function (e) { return e && e.reason; }).map(function (e) { return (SK[e.skill] || e.skill || 'Practice') + ': ' + (M.plain ? M.plain.change(e.reason) : e.reason); });
+    var milestone = null;
+    if (!t0.organic && t1.organic) milestone = 'Your first organic memory';
+    else if (t0.met < 50 && t1.met >= 50) milestone = '50 items met';
+    var segs = ((sum && sum.segs) || []).filter(function (x) { return x && (x.n > 0 || (x.lines && x.lines.length)); })
+      .map(function (x) { return { id: x.id, title: x.title || x.id, lines: (x.lines || []).slice(0, 3).map(function (l) { return M.plain ? M.plain.line(l) : l; }), n: x.n || 0, correct: x.correct || 0, role: x.role }; });
+    return { head: head, sub: sub, organic: orgGain, organicTotal: t1.organic || 0, secured: secGain, newN: newN, answers: run.n || 0,
+      activeMs: run.activeMs || 0, events: events.slice(-4), early: !!o.early, counted: !!o.counted, milestone: milestone,
+      segs: segs, mode: (sum && sum.mode) || run.mode || 'guided', run: { id: run.id, start: run.start, eng: (run.eng || []).slice() },
+      plateau: (o.plateau || []).map(function (f) { return M.plateau ? M.plateau.text(f) : null; }).filter(Boolean),
+      milestones: (o.milestones || []).slice(0, 4), cupWeek: run.cup ? run.cup.week : null,
+      exs: Object.keys(o.exCount || {}).filter(function (k) { return !(o.rated || {})[k]; }) };
+  }
+
+  M.app.results = Object.assign(M.app.results || {}, { compute: compute });
+  M.app.results.extras = M.app.results.extras || [];
+  M.app.screens.results = {
+    render: function (root, r) {
+      var h = M.ui.h;
+      if (!r || !r.head) { M.app.go('home'); return null; }
+      var sheet = h('div.results');
+      sheet.appendChild(h('p.label', r.early ? 'Session ended early' : 'Session complete'));
+      sheet.appendChild(h('h1.res-head', r.head));
+      if (r.sub) sheet.appendChild(h('p.muted', r.sub));
+      var org;
+      if (r.organic > 0) org = h('div.res-org', h('span.res-num', String(r.organic)),
+        h('span.res-org-t', r.organic === 1 ? 'memory turned organic this session' : 'memories turned organic this session', h('span.label', ' · ' + r.organicTotal + ' organic in all')));
+      else if (r.organicTotal > 0) org = h('div.res-org', h('span.res-num', String(r.organicTotal)), h('span.res-org-t', 'organic memories so far'));
+      else org = h('div.res-org', h('span.res-org-t.muted', 'Organic memories come after a week or more: recalled without a hint, quickly, in three different contexts.'));
+      if (r.mode !== 'cup') sheet.appendChild(org);
+      var facts = h('dl.res-facts',
+        h('div', h('dt', 'New'), h('dd.num', String(r.newN))),
+        h('div', h('dt', 'Newly secured'), h('dd.num', String(r.secured))),
+        h('div', h('dt', 'Answers'), h('dd.num', String(r.answers))),
+        h('div', h('dt', 'Active time'), h('dd.num', M.ui.fmtMs(r.activeMs))));
+      sheet.appendChild(facts);
+      if (r.segs && r.segs.length) {
+        sheet.appendChild(h('h2.res-sub', 'Also in this session'));
+        sheet.appendChild(h('ul.res-segs', r.segs.map(function (x) {
+          return h('li', { data: { seg: x.id } }, h('b', x.title), x.lines.length ? h('span.muted', ' · ' + x.lines.join(' · ')) : null);
+        })));
+      }
+      if (r.events.length || (r.plateau && r.plateau.length)) {
+        sheet.appendChild(h('h2.res-sub', 'What changed'));
+        sheet.appendChild(h('ul.res-events', r.events.concat(r.plateau || []).map(function (e) { return h('li', e); })));
+        if (r.plateau && r.plateau.length) sheet.appendChild(M.app.chimera.invite('Curious what others changed at this point? Talk it over with the Chimera community on Discord'));
+      }
+      // milestones (first 100 secured, first building rooted, first deep recall, personal bests, new districts): the big
+      // ones carry the Chimera invite, once per sheet
+      var miles = (r.milestone ? [{ text: r.milestone + '.', invite: true }] : []).concat(r.milestones || []);
+      if (miles.length) {
+        var box = h('div.res-mile', miles.map(function (m) { return h('p', { data: { mile: m.id || 'organic' } }, h('b', m.text)); }));
+        if (miles.some(function (m) { return m.invite; })) box.appendChild(M.app.chimera.invite('Share it with the Chimera community on Discord'));
+        sheet.appendChild(box);
+      }
+      if (M.app.playtest.on()) {
+        M.app.playtest.saveDb();
+        var row = h('div.pt-res', h('p.label', 'Playtest'));
+        r.exs.forEach(function (ex) {
+          var d = M.ex.get(ex);
+          var b = M.ui.button('Rate ' + (d ? d.title : ex), function () { M.app.playtest.rate(ex, d ? d.title : ex, function (x) { if (x) b.disabled = true; }); }, { cls: 'small' });
+          row.appendChild(b);
+        });
+        row.appendChild(M.app.playtest.button());
+        sheet.appendChild(row);
+      }
+      M.app.results.extras.forEach(function (fn) {
+        try { fn(sheet, r); } catch (e) { if (M.errors) M.errors.add('results.extra', e.message); }
+      });
+      var back = M.app.link('home', 'Back to the town', 'btn primary big res-back');
+      sheet.appendChild(back);
+      root.appendChild(sheet);
+      setTimeout(function () { M.ui.focus(back); }, 0);
+      return null;
+    }
+  };
+})(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

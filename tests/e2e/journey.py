@@ -1,0 +1,332 @@
+"""The journey test: one seeded simulated player plays the whole app through the session plan over many days.
+  tools/with-browser.sh python3 tests/e2e/journey.py [--quick] [--days N] [--vps phone,narrow,sideways] [--seed S] [--file]
+Default: a 30-day run at 390x844 over http (index.html built from src/), then 5-day runs at 360x640 and 640x360 and a
+two-tab run; --quick: 5 days at 390x844 plus a 2-day run at each small size. --file plays dist/machi.html from file://.
+Writes out/journey.json (per-trial records, coverage, stalls) and prints the coverage table and the checks."""
+import asyncio, sys, json, random, argparse, socket, subprocess, time, pathlib
+sys.path.insert(0, str(pathlib.Path(__file__).parent))
+from lib import async_playwright, ROOT, OUT, VIEWPORTS
+from journey_lib import open_player, shift, Rec, SHIM, fast_probes
+from journey_player import Player
+
+DAY = 86400000
+FAILS = []
+def check(ok, msg):
+    print(("ok   " if ok else "FAIL ") + msg, flush=True)
+    if not ok: FAILS.append(msg)
+    return ok
+
+def free_port():
+    s = socket.socket(); s.bind(("127.0.0.1", 0)); p = s.getsockname()[1]; s.close(); return p
+
+def serve():
+    port = free_port()
+    srv = subprocess.Popen([sys.executable, "-m", "http.server", str(port), "--bind", "127.0.0.1"], cwd=str(ROOT), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    time.sleep(0.8)
+    return srv, port
+
+def schedule(days, free_ids):
+    """Day -> what to play. Day 1 is the first guided session (onboarding included)."""
+    plan = {}
+    for d in range(1, days + 1):
+        plan[d] = {"kind": "guided"}
+    marks = [(3, {"kind": "calm"}), (5, {"kind": "stories"}), (7, {"kind": "cup"}), (10, {"kind": "exam"}), (14, {"kind": "cup"}), (17, {"kind": "calm"}),
+             (19, {"kind": "stories"}), (21, {"kind": "cup"}), (24, {"kind": "stories"}), (28, {"kind": "cup"})]
+    for d, v in marks:
+        if d <= days: plan[d] = v
+    # early days: a couple of free picks; from day 11 on most unmarked days are a free pick (segments open as words are met)
+    free = [d for d in range(2, days + 1) if plan[d]["kind"] == "guided" and (d % 2 == 0 if d < 11 else d % 3 != 0)]
+    for i, d in enumerate(free):
+        plan[d] = {"kind": "free", "pick": None}
+    return plan
+
+async def onboard(pl, page):
+    """Welcome card, Home Start, placement taps, and the first trials until the plan takes over."""
+    if await page.locator("#welcome-go").count():
+        await page.click("#welcome-go")
+    await page.click("#start")
+    for _ in range(80):
+        s = await pl.snap()
+        if s["scr"] == "session": return
+        if s["scr"] == "placement" or s["scr"] != "home":
+            ctl = await pl.controls("body")
+            opts = [c for c in ctl if "opt" in c["cls"].split()]
+            if opts:
+                pick = opts[min(1, len(opts) - 1)]  # "Some"
+                await page.click(f'[data-jx="{pick["jx"]}"]'); await asyncio.sleep(0.2); continue
+            btn = [c for c in ctl if c["tag"] == "button" and c["text"] and "Start from zero" not in c["text"] and c["id"] != "start"]
+            if btn:
+                await page.click(f'[data-jx="{btn[-1]["jx"]}"]'); await asyncio.sleep(0.2); continue
+        await asyncio.sleep(0.2)
+
+async def run_session(pl, page, rec, kind, label, mx_s=480):
+    """Drive until the results screen. Returns 'results' | 'stall' | 'timeout'."""
+    t0 = time.time(); pl.stalled = False
+    while time.time() - t0 < mx_s:
+        r = await pl.step()
+        if pl.stalled: return "stall"
+        if r.startswith("screen:results"): return "results"
+        if r.startswith("screen:") and not r.endswith("session"):
+            await asyncio.sleep(0.1)
+    return "timeout"
+
+def parse_ro(txt):
+    try: return int(txt)
+    except Exception: return None
+
+async def home_readouts(page):
+    return await page.evaluate("() => { const o = {}; document.querySelectorAll('.ro').forEach(e => { o[e.dataset.k] = parseInt(e.querySelector('.ro-num').textContent, 10); }); return o; }")
+
+async def storage_kb(page):
+    return await page.evaluate("() => { let n = 0; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); n += (k.length + (localStorage.getItem(k) || '').length) * 2; } return Math.round(n / 1024); }")
+
+async def start_kind(page, kind, spec):
+    """Start the session of this day's kind. Guided goes through Home's Start (the player's own path)."""
+    if kind.get("force"):
+        await page.evaluate("p => M.probes.force(p, { part: 'main', tut: true })", kind["force"])
+    if kind.get("force"):
+        await page.evaluate("() => M.app.runner.start({ minutes: 15 })"); return
+    if kind["kind"] == "guided":
+        await page.click("#start"); return
+    if kind["kind"] == "calm":
+        await page.evaluate("() => M.app.runner.start({ mode: 'calm' })")
+    elif kind["kind"] == "stories":
+        await page.evaluate("() => M.app.runner.start({ mode: 'stories' })")
+    elif kind["kind"] == "exam":
+        ok = await page.evaluate("""() => { const st = M.store.state; const now = Date.now(), tz = new Date().getTimezoneOffset();
+            const day = M.util.dayIndex(now, tz) + 12; st.game.exam = M.modes.examSet(st, M.content, { day, extra: 0, now, tz });
+            M.store.save('journey-exam'); M.app.runner.start({ mode: 'exam' }); return true; }""")
+    elif kind["kind"] == "cup":
+        await page.evaluate("""() => { const st = M.store.state, now = Date.now(); const due = M.cup.retestDue(st, now);
+            let sp; if (due) { sp = M.cup.retestSpec(st, M.content, now); sp.week = due; const rr = M.cup.record(st, due); sp.tier = rr.tier; sp.seed = 'cup/' + due + '/' + ((M.content.meta && M.content.meta.version) || '0') + '/' + rr.tier; }
+            else sp = M.cup.spec(st, M.content, now);
+            M.app.runner.start({ mode: 'cup', cup: sp, minutes: 6 }); }""")
+    elif kind["kind"] == "free":
+        await page.evaluate("p => M.app.runner.start({ mode: 'free', pick: p })", kind["pick"])
+
+async def play_days(browser, url, vp, days, seed, rec, full, minutes=10):
+    tag = vp
+    rng = random.Random(seed)
+    ctx, page = await open_player(browser, vp, url, rec, tag)
+    pl = Player(page, rng, rec, acc=0.75, tag=tag)
+    await fast_probes(page)
+    free_ids = await page.evaluate("() => (M.plan.list ? M.plan.list('free') : []).map(s => s.id)")
+    plan = schedule(days, free_ids if full else free_ids[:2])
+    await page.evaluate("m => M.store.setSettings({ minutes: m })", minutes)
+    log = {"vp": vp, "days": [], "free_ids": free_ids}
+    await onboard(pl, page)
+    prev = None; played = set(); forces = ['m1', 'm2', 'f1', 'f2'] if full else []
+    for d in range(1, days + 1):
+        spec = plan[d]
+        if spec["kind"] == "free":
+            # the first registered segment that Free play offers as playable today and has not been played yet (the rest show as "not yet")
+            ok = await page.evaluate("() => M.plan.listFor(M.store.state, M.content, Date.now(), new Date().getTimezoneOffset(), 'free').filter(s => s.ok).map(s => s.id)")
+            nxt = [x for x in ok if x not in played]
+            if nxt: spec = plan[d] = {"kind": "free", "pick": nxt[0]}; played.add(nxt[0])
+            else: spec = plan[d] = {"kind": "guided"}
+        if spec["kind"] == "guided" and d >= 9 and forces:
+            spec = plan[d] = {"kind": "guided", "force": forces.pop(0)}
+        if d > 1:
+            await page.evaluate("ms => window.__machiDay(ms)", DAY + rng.randint(-3, 3) * 3600000)
+            # back on Home
+            if await page.evaluate("M.app.current()") != "home":
+                await page.evaluate("() => M.app.go('home')")
+            await asyncio.sleep(0.2)
+            await page.evaluate("() => M.app.go('home', null, { replace: true })")
+            ro = await home_readouts(page)
+            if prev: 
+                for k in ("met", "secured", "organic", "deep"):
+                    if ro.get(k) is not None and prev.get(k) is not None and ro[k] < prev[k]:
+                        check(False, f"{tag} day {d}: readout {k} fell {prev[k]} -> {ro[k]} (before today's session)")
+            await start_kind(page, spec, plan)
+        res = await run_session(pl, page, rec, spec, f"{tag} d{d}")
+        s = await pl.snap()
+        head = await page.evaluate("() => { const e = document.querySelector('.res-head'); return e ? e.textContent : null; }")
+        n_after = await page.evaluate("() => M.store.state.sessions.length")
+        log["days"].append({"d": d, "kind": spec["kind"], "pick": spec.get("pick"), "res": res, "head": head, "sessions": n_after})
+        print(f"{tag} day {d:2d} {spec['kind']:8s} {spec.get('pick') or '':14s} -> {res} | {head}", flush=True)
+        if res != "results":
+            check(False, f"{tag} day {d} ({spec['kind']}): {res}")
+            await page.evaluate("() => { try { M.app.runner.finish(true); } catch (e) {} }")
+            await asyncio.sleep(0.3)
+        await asyncio.sleep(0.3)
+        if await page.evaluate("M.app.current()") == "results":
+            rl = await page.evaluate("() => document.body.innerText")
+            if spec["kind"] in ("guided",) and d > 3: log["days"][-1]["retention"] = ("From yesterday" in rl) or ("came back" in rl) or ("recalled" in rl.lower())
+            await page.click(".res-back")
+        await page.wait_for_function("M.app.current() === 'home'", timeout=5000)
+        prev = await home_readouts(page)
+        log["days"][-1]["ro"] = prev
+        log["days"][-1]["kb"] = await storage_kb(page)
+    return ctx, page, pl, log
+
+async def veteran_sweep(browser, url, vp, rec, seed, only=None):
+    """A player with a history (250 words met, stage-2 grammar, sessions, a day's gap): every registered segment in Free play, then every mode."""
+    from org_common import SETUP
+    rng = random.Random(seed)
+    ctx, page = await open_player(browser, vp, url, rec, vp + "-vet")
+    pl = Player(page, rng, rec, acc=0.75, tag=vp + "-vet")
+    await fast_probes(page)
+    if await page.locator("#welcome-go").count(): await page.click("#welcome-go")
+    await page.evaluate(SETUP, {"words": 250, "meet": True, "sessions": 5, "stage": 3, "read": [], "flags": []})
+    await page.evaluate("() => { M.store.setSettings({ minutes: 5 }); M.app.go('home', null, { replace: true }); }")
+    ids = await page.evaluate("() => (M.plan.list ? M.plan.list('free') : []).map(s => s.id)")
+    runs = [{"kind": "free", "pick": i} for i in ids] + [{"kind": "free", "pick": "review"}] + [{"kind": k} for k in ("guided", "calm", "stories", "exam", "cup")] + [{"kind": "guided", "force": p} for p in ("n2", "m1", "m2", "f1", "f2")]
+    out = []
+    for spec in runs:
+        if only and only not in (spec.get("pick"), spec["kind"], spec.get("force")) and not (only == "force" and spec.get("force")): continue
+        await page.evaluate("ms => window.__machiDay(ms)", DAY)
+        await page.evaluate("() => M.app.go('home', null, { replace: true })"); await asyncio.sleep(0.2)
+        await start_kind(page, spec, None)
+        res = await run_session(pl, page, rec, spec, "vet")
+        head = await page.evaluate("() => { const e = document.querySelector('.res-head'); return e ? e.textContent : null; }")
+        n = await page.evaluate("() => { const r = M.store.state.sessions[M.store.state.sessions.length - 1]; return r ? r.n + '/' + Math.round(r.activeMs / 1000) + 's' : -1; }")
+        segs = await page.evaluate("() => Array.from(document.querySelectorAll('.res-segs li')).map(e => e.textContent.slice(0, 50)).join(' | ')")
+        out.append({"spec": spec, "res": res, "head": head, "n": n, "segs": segs})
+        if segs: print("       segs:", segs, flush=True)
+        print(f"  vet {spec['kind']:7s} {spec.get('pick') or '':14s} -> {res} n={n} | {head}", flush=True)
+        if res != "results":
+            check(False, f"{vp} veteran {spec}: {res}")
+            await page.evaluate("() => { try { M.app.runner.finish(true); } catch (e) {} }"); await asyncio.sleep(0.3)
+        if await page.evaluate("M.app.current()") == "results":
+            await page.click(".res-back")
+        await page.wait_for_function("M.app.current() === 'home'", timeout=5000)
+    await ctx.close()
+    return out
+
+async def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--quick", action="store_true"); ap.add_argument("--days", type=int, default=0)
+    ap.add_argument("--vps", default="phone,narrow,sideways"); ap.add_argument("--seed", default="journey-1")
+    ap.add_argument("--file", action="store_true"); ap.add_argument("--only", default="")
+    ap.add_argument("--sweep", default="", help="only the veteran sweep at this viewport (phone|narrow|sideways|desktop); --only picks one segment")
+    a = ap.parse_args()
+    global QUICK
+    QUICK = a.quick
+    OUT.mkdir(exist_ok=True)
+    srv, port = serve()
+    base = f"http://127.0.0.1:{port}/index.html"
+    url = (ROOT / "dist/machi.html").as_uri() if a.file else base
+    rec = Rec(); logs = []
+    try:
+        async with async_playwright() as p:
+            b = await p.chromium.launch()
+            if a.sweep:
+                await veteran_sweep(b, url, a.sweep, rec, a.seed, a.only or None)
+                await b.close(); srv.terminate(); report(rec, logs); print("\nFAILED: %d" % len(FAILS) if FAILS else "\nALL CHECKS PASSED"); sys.exit(1 if FAILS else 0)
+            vps = [v for v in a.vps.split(",") if v]
+            for i, vp in enumerate(vps):
+                if a.only and vp != a.only: continue
+                days = a.days or ((5 if a.quick else 30) if i == 0 else (2 if a.quick else 5))
+                ctx, page, pl, log = await play_days(b, url, vp, days, a.seed + vp, rec, full=(i == 0 and not a.quick), minutes=(5 if (a.quick or i > 0) else 10))
+                logs.append(log)
+                log["registered"] = await page.evaluate("() => ({ seg: Object.keys(M.plan.segments || {}), ex: M.ex.ids() })")
+                await after_checks(b, ctx, page, rec, log, url, vp, quick=(i > 0))
+                await ctx.close()
+            await b.close()
+    finally:
+        srv.terminate()
+    report(rec, logs)
+    print("\nFAILED: %d" % len(FAILS) if FAILS else "\nALL CHECKS PASSED")
+    sys.exit(1 if FAILS else 0)
+
+async def settle_home(page):
+    await page.evaluate("() => M.app.go('home', null, { replace: true })")
+    await asyncio.sleep(0.3)
+
+async def after_checks(b, ctx, page, rec, log, url, vp, quick=False):
+    tag = vp
+    await settle_home(page)
+    # Home (the town) renders with readouts that only grew (checked day by day in play_days)
+    town = await page.evaluate("() => ({ town: !!document.querySelector('.plan-sheet svg, .plan-sheet canvas, .plan-sheet *'), ro: document.querySelectorAll('.ro').length, cap: (document.querySelector('.plan-cap') || {}).textContent || '' })")
+    check(town["town"] and town["ro"] >= 4, f"{tag}: Home renders the town and the four readouts after the last day ({town['cap'][:90]})")
+    ro = await home_readouts(page)
+    first = next((d["ro"] for d in log["days"] if d.get("ro")), None)
+    check(all((ro.get(k) or 0) >= (first.get(k) or 0) for k in ("met", "secured", "organic", "deep")), f"{tag}: readouts at the end {ro} are not below the first day's {first}")
+    # storage
+    kbs = [d["kb"] for d in log["days"] if "kb" in d]
+    check(max(kbs) < 2500, f"{tag}: storage after {len(log['days'])} days is {kbs[-1]} KB (max {max(kbs)} KB; limit 5 MB, check threshold 2.5 MB)")
+    # save round trip: export, import into a fresh profile, same readouts
+    off = await page.evaluate("() => window.__machiOff()")
+    text = await page.evaluate("() => M.store.exportText()")
+    tot = await page.evaluate("() => { const t = M.store.totals(Date.now()); return { met: t.met, secured: t.secured, organic: t.organic, items: Object.keys(M.store.state.items).length, sessions: M.store.state.sessions.length, log: M.store.state.log.length }; }")
+    ctx2 = await b.new_context(viewport=VIEWPORTS[vp], has_touch=True)
+    await ctx2.add_init_script(SHIM)
+    p2 = await ctx2.new_page()
+    p2.on("pageerror", lambda e: rec.errors.append(f"{tag} import pageerror: {e}"))
+    await p2.goto(url); await p2.wait_for_function("document.documentElement.getAttribute('data-ready') === '1'", timeout=60000)
+    await p2.evaluate("ms => window.__machiDay(ms)", off["dayOff"])
+    r = await p2.evaluate("t => { const r = M.store.importText(t); return typeof r === 'object' ? JSON.stringify(r).slice(0, 200) : String(r); }", text)
+    await p2.evaluate("() => M.app.go('home', null, { replace: true })"); await asyncio.sleep(0.4)
+    ro2 = await home_readouts(p2)
+    tot2 = await p2.evaluate("() => { const t = M.store.totals(Date.now()); return { met: t.met, secured: t.secured, organic: t.organic, items: Object.keys(M.store.state.items).length, sessions: M.store.state.sessions.length, log: M.store.state.log.length }; }")
+    check(ro == ro2 and tot == tot2, f"{tag}: export then import into a fresh profile gives the same readouts ({ro} vs {ro2}; {tot} vs {tot2}; import said {r})")
+    await ctx2.close()
+    if quick or url.startswith("file:"): return
+    await two_tab(b, ctx, page, rec, url, vp, off)
+
+async def two_tab(b, ctx, A, rec, url, vp, off):
+    tag = vp
+    B = await ctx.new_page()
+    B.on("pageerror", lambda e: rec.errors.append(f"{tag} B pageerror: {e}"))
+    B.on("console", lambda m: rec.errors.append(f"{tag} B console: {m.text}") if m.type == "error" else None)
+    await B.goto(url); await B.wait_for_function("document.documentElement.getAttribute('data-ready') === '1'", timeout=60000)
+    await B.evaluate("ms => window.__machiDay(ms)", off["dayOff"] + DAY)
+    await A.evaluate("ms => window.__machiDay(ms)", DAY)
+    rng = random.Random("twotab")
+    pa, pb = Player(A, rng, rec, tag="A"), Player(B, rng, rec, tag="B")
+    async def go(pg, pl, n):
+        await pg.bring_to_front(); await asyncio.sleep(0.3)
+        for _ in range(n): await pl.step()
+    await A.bring_to_front(); await settle_home(A)
+    before = set(await A.evaluate("Object.keys(M.store.state.items)"))
+    await A.click("#start"); await go(A, pa, 40)
+    await B.bring_to_front(); await settle_home(B)
+    await B.click("#start"); await go(B, pb, 40)
+    await go(A, pa, 30); await go(B, pb, 30); await go(A, pa, 20)
+    ka = set(await A.evaluate("Object.keys(M.store.state.items)")); kb = set(await B.evaluate("Object.keys(M.store.state.items)"))
+    stored = await A.evaluate("() => { const s = M.store.readFrom(localStorage); return { items: Object.keys(s.items), runs: Object.keys(s.runs || {}).length, sessions: s.sessions.length, log: s.log.length }; }")
+    check(set(stored["items"]) >= (ka | kb) - set(), f"{tag}: two tabs training at once lose nothing: stored {len(stored['items'])} items vs A {len(ka)} and B {len(kb)}")
+    check(len(ka - kb) + len(kb - ka) <= 40, f"{tag}: the tabs converge ({len(ka ^ kb)} keys differ in memory right now)")
+    for pg in (A, B):
+        await pg.bring_to_front(); await pg.evaluate("() => { try { M.app.runner.finish(true); } catch (e) {} }"); await asyncio.sleep(0.4)
+    await A.reload(); await A.wait_for_function("document.documentElement.getAttribute('data-ready') === '1'", timeout=60000)
+    ka2 = set(await A.evaluate("Object.keys(M.store.state.items)"))
+    check(ka2 >= (ka | kb), f"{tag}: after both finish and a reload, every item of both tabs is there ({len(ka2)} items)")
+    await B.close()
+
+QUICK = False
+def a_quick(): return QUICK
+
+def report(rec, logs):
+    OUT.mkdir(exist_ok=True)
+    (OUT / "journey.json").write_text(json.dumps({"logs": logs, "cover": rec.cover, "stalls": rec.stalls, "layout": rec.layout, "small": rec.small[:200], "errors": rec.errors, "trials": rec.trials[-4000:]}, ensure_ascii=False, indent=1), encoding="utf-8")
+    print("\nCoverage (trials seen):")
+    for k in sorted(rec.cover): print(f"  {k:28s} {rec.cover[k]}")
+    if rec.notes:
+        print(f"step errors ({len(rec.notes)}), first 8:"); [print("   ", n) for n in rec.notes[:8]]
+    check(not rec.errors, f"no console errors ({len(rec.errors)}: {rec.errors[:3]})")
+    check(not rec.stalls, f"no stalls ({len(rec.stalls)}: {[ (s['snap'].get('t') or {}).get('ex') for s in rec.stalls]})")
+    for lg in logs[:1]:
+        reg = lg.get("registered") or {}
+        ex_met = {k[3:] for k in rec.cover if k.startswith("ex:")}; seg_met = {k[4:] for k in rec.cover if k.startswith("seg:")}
+        skip_ex = {"demo", "placement", "cup-study", "cup-test"} if False else {"demo"}
+        miss_ex = sorted(set(reg.get("ex", [])) - ex_met - skip_ex); miss_seg = sorted(set(reg.get("seg", [])) - seg_met)
+        rare = {"forecast"}  # a rationed closer (weekly at most); in --quick runs and short runs it may not appear
+        if a_quick(): miss_ex = [x for x in miss_ex if x not in rare | {"cue", "spark", "moment", "story", "flow", "ear", "wayfind", "probe", "drift", "twins", "cup-study", "cup-test"}]; miss_seg = [x for x in miss_seg if x not in rare | {"cues", "sparks", "moment-note", "moment-replay", "story", "flow", "ear", "wayfind", "drift", "twins", "cup-words"} and not x.startswith("probe-")]
+        if miss_ex == ["forecast"]: print("note: forecast (rationed closer) not met in this run"); miss_ex = []
+        if miss_seg == ["forecast"]: miss_seg = []
+        check(not miss_ex, f"every registered exercise met at least once (missing: {miss_ex}; of {len(reg.get('ex', []))})")
+        check(not miss_seg, f"every registered segment met at least once (missing: {miss_seg}; of {len(reg.get('seg', []))})")
+        heads = [(d["d"], d["kind"], d["head"]) for d in lg["days"] if d["d"] >= 3 and d["kind"] in ("guided", "stories", "exam", "calm")]
+        import re
+        pat = re.compile(r"came back|stayed|remembered|recalled", re.I)
+        bad = [h for h in heads if not (h[2] and pat.search(h[2]))]
+        check(len(bad) <= max(1, len(heads) // 6), f"results show the delayed-retention headline after sessions from day 3 on ({len(heads) - len(bad)}/{len(heads)}; without: {bad[:4]})")
+    sm = {}
+    for x in rec.small: sm.setdefault((x["ex"], x["step"], tuple(x["small"][:1])), 0); sm[(x["ex"], x["step"], tuple(x["small"][:1]))] += 1
+    check(not sm, f"every control on a scored screen is at least 44 px ({len(sm)} kinds: {list(sm)[:4]})")
+    check(not rec.layout, f"every scored layout fits ({len(rec.layout)}: {rec.layout[:3]})")
+
+if __name__ == "__main__":
+    asyncio.run(main())

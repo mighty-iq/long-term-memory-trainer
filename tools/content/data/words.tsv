@@ -1,0 +1,1598 @@
+# Machi word list, half 1: the first 250 lemmas in teaching order (CC BY-SA 4.0, see DATA-LICENSES.md).
+# Order: frequency-led (wordfreq re-lemmatised with UniDic), curated, in situational sets inside bands of 125.
+# Columns (tab-separated): lemma (display form) | kana | set (semantic category, used for spreading) |
+#   jm (JMdict idseq when the lookup is ambiguous) | pos override | gloss override (';'-separated) | rankas (lemma:kana)
+# Lines starting with '##' name the situational set that follows (documentation only).
+## A. Who and what
+何	なに	question	1577100		what
+これ	これ	pointing	1628530		this (one)
+それ	それ	pointing	1006970		that (one)
+私	わたし	people	1311110		I; me
+誰	だれ	question	1416830		who
+名前	なまえ	identity	1531710		name
+人	ひと	people	1580640		person; people
+はい	はい	reply	1010080		yes
+いいえ	いいえ	reply	1583250		no
+友達	ともだち	people	1540170		friend
+先生	せんせい	people	1387990		teacher
+学生	がくせい	people	1206900		student
+あの	あの	pointing	1000420		that … (over there)
+この	この	pointing	1582920		this …
+## B. Where
+どこ	どこ	question	1577140		where
+ここ	ここ	pointing	1288810		here
+駅	えき	place	1175140		station
+そこ	そこ	pointing	1006670		there (near you)
+店	みせ	place			shop; store
+あそこ	あそこ	pointing	1000320		over there
+学校	がっこう	place			school
+家	いえ	place	1191730		house; home
+その	その	pointing	1006830		that …
+あれ	あれ	pointing	1000580		that (one) over there
+本	ほん	object	1522150		book
+日本	にほん	country			Japan
+日本語	にほんご	language			Japanese (language)
+英語	えいご	language			English (language)
+そう	そう	reply	2137720	adv	so; that way
+## C. Being somewhere, going
+ある	ある	existence	1296400		to be (things); to have
+いる	いる	existence	1577980		to be (people, animals)
+行く	いく	motion	1578850		to go
+来る	くる	motion	1547720		to come
+帰る	かえる	motion	1221270		to go home; to return
+今	いま	time	1288850		now
+今日	きょう	time	1579110		today
+明日	あした	time	1584660		tomorrow
+昨日	きのう	time	1579260		yesterday
+電車	でんしゃ	transport			train
+乗る	のる	motion			to ride; to get on
+一緒	いっしょ	manner	1163400	adv	together
+## D. At the café
+カフェ	カフェ	place			café
+コーヒー	コーヒー	drink	1049180		coffee
+飲む	のむ	eat-drink			to drink
+水	みず	drink			water
+好き	すき	liking			liked; to like
+食べる	たべる	eat-drink			to eat
+パン	パン	food			bread
+お茶	おちゃ	drink	1002430		tea; green tea
+ください	ください	request	1184270	expr	please (give me)
+いくら	いくら	question	1219980		how much
+円	えん	money	1175570	counter	yen
+百	ひゃく	number	1488000	num	hundred
+二	に	number	1461140	num	two
+三	さん	number	1579350	num	three
+高い	たかい	price	1283190		expensive; high; tall
+安い	やすい	price			cheap
+おいしい	おいしい	taste	1486650		tasty; delicious
+ありがとう	ありがとう	greeting	1586820		thank you
+すみません	すみません	greeting	1295060	expr	excuse me; sorry
+## E. Town and things
+大きい	おおきい	size			big
+小さい	ちいさい	size			small
+新しい	あたらしい	age			new
+古い	ふるい	age			old (of things)
+いい	いい	evaluation	2820690		good	良い:よい
+町	まち	place	1603990		town
+道	みち	place	1454080		road; street; way
+車	くるま	transport			car
+見る	みる	senses	1259290		to see; to look; to watch
+待つ	まつ	action			to wait
+会う	あう	social	1198180		to meet
+公園	こうえん	place			park
+犬	いぬ	animal			dog
+猫	ねこ	animal			cat
+花	はな	nature	1194500		flower
+木	き	nature	1534520		tree
+前	まえ	position	1392580		front; before
+中	なか	position	1423310		inside; in
+上	うえ	position	1352130		on; above
+下	した	position	1184140		under; below
+外	そと	position	1203250		outside
+## F. Day and time
+朝	あさ	time	1428280		morning
+夜	よる	time	1536350		night; evening
+毎日	まいにち	time			every day
+時	じ	time	2020680	counter	o'clock
+一	いち	number	1160790	num	one
+四	よん	number	1579470	num	four
+五	ご	number	1268060	num	five
+六	ろく	number	1585310	num	six
+七	なな	number	1319210	num	seven
+八	はち	number	1583090	num	eight
+九	きゅう	number	1578150	num	nine
+十	じゅう	number	1579840	num	ten
+起きる	おきる	daily			to get up; to wake up
+寝る	ねる	daily			to sleep; to go to bed
+時間	じかん	time			time; hours
+いつ	いつ	question	1188760		when
+## G. Work and study
+会社	かいしゃ	place			company; office
+仕事	しごと	work			work; job
+働く	はたらく	work			to work
+勉強	べんきょう	study			study
+する	する	action	1157170		to do
+読む	よむ	study			to read
+書く	かく	study	1343950		to write
+言葉	ことば	language			word; language
+分かる	わかる	mind	1606560		to understand
+知る	しる	mind			to know
+話す	はなす	communication			to speak; to talk
+聞く	きく	communication	1591110		to listen; to hear; to ask
+意味	いみ	language			meaning
+言う	いう	communication			to say
+覚える	おぼえる	mind			to remember; to learn by heart
+忘れる	わすれる	mind			to forget
+## H. Home and family
+部屋	へや	home			room
+家族	かぞく	family			family
+母	はは	family			(my) mother
+父	ちち	family			(my) father
+子供	こども	people			child
+電話	でんわ	object			phone; phone call
+写真	しゃしん	media			photo
+テレビ	テレビ	media			TV; television
+映画	えいが	media			film; movie
+音楽	おんがく	media			music
+とても	とても	degree	1008630		very
+少し	すこし	degree			a little; a bit
+## I. Feelings and weather
+楽しい	たのしい	feeling			fun; enjoyable
+面白い	おもしろい	feeling			interesting; funny
+元気	げんき	feeling			well; lively
+大丈夫	だいじょうぶ	feeling			all right; OK
+雨	あめ	weather	1171900		rain
+天気	てんき	weather			weather
+暑い	あつい	weather	1343460		hot (weather)
+寒い	さむい	weather			cold (weather)
+## J. Getting around
+歩く	あるく	motion			to walk
+近い	ちかい	distance			near; close
+遠い	とおい	distance			far
+バス	バス	transport	1098390		bus
+次	つぎ	order			next
+降りる	おりる	motion			to get off; to go down
+右	みぎ	direction			right
+左	ひだり	direction			left
+病院	びょういん	place			hospital
+図書館	としょかん	place			library
+レストラン	レストラン	place			restaurant
+銀行	ぎんこう	place			bank
+ホテル	ホテル	place			hotel
+入る	はいる	motion	1465590		to enter; to go in
+出る	でる	motion			to leave; to go out
+切符	きっぷ	object			ticket
+## K. Shopping
+買う	かう	shopping			to buy
+お金	おかね	money	1001820		money
+千	せん	number	1388740	num	thousand
+万	まん	number	1584460	num	ten thousand
+多い	おおい	amount			many; a lot
+たくさん	たくさん	amount	1415870	adv	a lot; many
+ちょっと	ちょっと	degree	1163940		a little; a moment
+## L. When and how often
+もう	もう	time-adv	1012480		already; (not) any more
+まだ	まだ	time-adv	1527110		still; (not) yet
+また	また	time-adv	1524930		again
+いつも	いつも	frequency	1188890		always
+よく	よく	frequency	1605870		often; well
+すぐ	すぐ	time-adv	1430610		soon; right away
+## M. Likes and skills
+悪い	わるい	evaluation			bad
+嫌い	きらい	liking			disliked; to dislike
+大好き	だいすき	liking			love; really like
+上手	じょうず	skill	1353320		good at; skilful
+料理	りょうり	food			cooking; dish
+作る	つくる	action	1597890		to make; to cook
+ご飯	ごはん	food	1270590		meal; cooked rice
+肉	にく	food	1463520		meat
+魚	さかな	food	1578010		fish
+野菜	やさい	food			vegetables
+使う	つかう	action	1305990		to use
+持つ	もつ	action			to hold; to carry
+## N. Body and senses
+手	て	body	1327190		hand
+目	め	body	1604890		eye
+顔	かお	body			face
+頭	あたま	body	1582310		head
+足	あし	body	1404630		foot; leg
+声	こえ	sound			voice
+音	おと	sound	1576900		sound
+色	いろ	colour	1357600		colour
+赤い	あかい	colour			red
+白い	しろい	colour			white
+黒い	くろい	colour			black
+青い	あおい	colour			blue
+## O. Outdoors
+山	やま	nature	1302680		mountain
+海	うみ	nature			sea
+空	そら	nature	1245290		sky
+鳥	とり	animal	1430250		bird
+遊ぶ	あそぶ	leisure			to play; to have fun
+走る	はしる	motion			to run
+休む	やすむ	daily			to rest; to take a day off
+## P. Thinking and telling
+呼ぶ	よぶ	communication			to call
+教える	おしえる	study			to teach; to tell
+思う	おもう	mind	1589350		to think
+思い出す	おもいだす	mind			to recall; to remember
+どう	どう	question	1008910		how
+本当	ほんとう	truth	1523060		truth; real (本当に: really)
+話	はなし	communication	1600900		talk; story
+物	もの	object	1502390		thing
+## Q. People and qualities
+大学	だいがく	place			university
+国	くに	place	1592250		country
+男	おとこ	people			man
+女	おんな	people			woman
+忙しい	いそがしい	feeling			busy
+静か	しずか	quality			quiet
+きれい	きれい	quality	1591900		pretty; clean
+有名	ゆうめい	quality			famous
+大切	たいせつ	quality			important; precious
+簡単	かんたん	quality			easy; simple
+難しい	むずかしい	quality			difficult
+便利	べんり	quality			convenient; handy
+嬉しい	うれしい	feeling			happy; glad
+長い	ながい	size	1429750		long
+早い	はやい	speed	1404975		early; fast
+遅い	おそい	speed	1421970		late; slow
+少ない	すくない	amount			few; not many
+全部	ぜんぶ	amount			all; everything
+同じ	おなじ	quality		adn	same
+## R. At home
+窓	まど	home			window
+ドア	ドア	home			door
+開ける	あける	action	1202450		to open
+閉める	しめる	action			to close; to shut
+椅子	いす	home			chair
+時計	とけい	object			clock; watch
+かばん	かばん	object	1208910		bag
+傘	かさ	object			umbrella
+トイレ	トイレ	place			toilet; restroom
+後ろ	うしろ	position			behind; back
+隣	となり	position			next to; next door
+自転車	じてんしゃ	transport			bicycle
+地図	ちず	object			map
+## S. Greetings and seasons
+どうぞ	どうぞ	greeting			please; go ahead
+お願い	おねがい	request	2036870		request (お願いします: please)
+こんにちは	こんにちは	greeting	1289400		hello; good afternoon
+おはよう	おはよう	greeting	1612820		good morning
+こんばんは	こんばんは	greeting	1289480		good evening
+さようなら	さようなら	greeting	1291050		goodbye
+夏	なつ	season			summer
+冬	ふゆ	season			winter
+春	はる	season			spring
+秋	あき	season	1332650		autumn
+週末	しゅうまつ	time		noun	weekend
+服	ふく	object			clothes
+着る	きる	action	1423000		to wear; to put on
+手紙	てがみ	object			letter
+送る	おくる	action	1402730		to send
+歌	うた	media	1193180		song
+歌う	うたう	media	1588120		to sing
+# ---- band 2 (words 251–500): everyday life widens — family, time, home, food, town, daily verbs, qualities ----
+## T. Family and people
+彼	かれ	people			he; him
+彼女	かのじょ	people			she; her; girlfriend
+みんな	みんな	people			everyone
+自分	じぶん	people			oneself
+兄	あに	family			(my) older brother
+姉	あね	family			(my) older sister
+弟	おとうと	family			younger brother
+妹	いもうと	family			younger sister
+兄弟	きょうだい	family			brothers and sisters
+両親	りょうしん	family			parents
+夫	おっと	family			husband
+妻	つま	family			wife
+息子	むすこ	family			son
+娘	むすめ	family			daughter
+赤ちゃん	あかちゃん	family			baby
+大人	おとな	age			adult
+子	こ	age			child; kid
+男の子	おとこのこ	age			boy
+女の子	おんなのこ	age			girl
+医者	いしゃ	job			doctor
+店員	てんいん	job			shop assistant
+会社員	かいしゃいん	job			office worker
+客	きゃく	job			customer; guest
+一人	ひとり	amount			one person; alone
+二人	ふたり	amount			two people
+## U. Days, weeks and years
+とき	とき	time-adv			time; when
+今年	ことし	time			this year
+去年	きょねん	time			last year
+来年	らいねん	time			next year
+今週	こんしゅう	time			this week
+先週	せんしゅう	time			last week
+来週	らいしゅう	time			next week
+今月	こんげつ	time			this month
+先月	せんげつ	time			last month
+来月	らいげつ	time			next month
+毎朝	まいあさ	frequency			every morning
+毎晩	まいばん	frequency			every evening
+毎週	まいしゅう	frequency			every week
+昼	ひる	time			noon; daytime
+晩	ばん	time			evening
+夕方	ゆうがた	time			early evening
+午前	ごぜん	time			morning (a.m.)
+午後	ごご	time			afternoon (p.m.)
+半	はん	time			half (past)
+分	ふん	counter			minute(s)
+休み	やすみ	time			day off; holiday; break
+誕生日	たんじょうび	time			birthday
+月曜日	げつようび	weekday			Monday
+火曜日	かようび	weekday			Tuesday
+水曜日	すいようび	weekday			Wednesday
+木曜日	もくようび	weekday			Thursday
+金曜日	きんようび	weekday			Friday
+土曜日	どようび	weekday			Saturday
+日曜日	にちようび	weekday			Sunday
+日	ひ	time			day
+月	つき	nature			moon; month
+## V. Around the house
+台所	だいどころ	home			kitchen
+お風呂	おふろ	home			bath
+庭	にわ	home			garden
+壁	かべ	home			wall
+ベッド	ベッド	furniture			bed
+机	つくえ	furniture			desk
+テーブル	テーブル	furniture			table
+冷蔵庫	れいぞうこ	furniture			fridge
+鍵	かぎ	object			key
+電気	でんき	object			electricity; light
+箱	はこ	object			box
+袋	ふくろ	object			bag (plastic, paper)
+紙	かみ	object			paper
+鉛筆	えんぴつ	stationery			pencil
+ペン	ペン	stationery			pen
+ノート	ノート	stationery			notebook
+辞書	じしょ	stationery			dictionary
+新聞	しんぶん	media			newspaper
+雑誌	ざっし	media			magazine
+カメラ	カメラ	device			camera
+パソコン	パソコン	device			computer
+携帯	けいたい	device			mobile phone
+眼鏡	めがね	clothes			glasses
+財布	さいふ	object			wallet
+靴	くつ	clothes			shoes
+帽子	ぼうし	clothes			hat
+シャツ	シャツ	clothes			shirt
+ズボン	ズボン	clothes			trousers
+スカート	スカート	clothes			skirt
+上着	うわぎ	clothes			jacket
+## W. Food and drink
+朝ご飯	あさごはん	meal			breakfast
+昼ご飯	ひるごはん	meal			lunch
+晩ご飯	ばんごはん	meal			dinner
+卵	たまご	food			egg
+牛乳	ぎゅうにゅう	drink			milk
+ジュース	ジュース	drink			juice
+お酒	おさけ	drink			alcohol; sake
+果物	くだもの	food			fruit
+りんご	りんご	food			apple
+みかん	みかん	food			mandarin orange
+米	こめ	food			rice (uncooked)
+砂糖	さとう	food			sugar
+塩	しお	food			salt
+弁当	べんとう	meal			boxed lunch
+食べ物	たべもの	food			food
+飲み物	のみもの	drink			drink
+牛肉	ぎゅうにく	food			beef
+豚肉	ぶたにく	food			pork
+鶏肉	とりにく	food			chicken (meat)
+ラーメン	ラーメン	meal			ramen
+寿司	すし	meal			sushi
+ケーキ	ケーキ	food			cake
+甘い	あまい	taste			sweet
+からい	からい	taste			spicy; hot
+熱い	あつい	taste			hot (to the touch)
+冷たい	つめたい	taste			cold (to the touch)
+温かい	あたたかい	taste			warm (food, drink)
+皿	さら	object			plate
+箸	はし	object			chopsticks
+コップ	コップ	object			glass; cup
+## X. In town
+郵便局	ゆうびんきょく	place			post office
+交番	こうばん	place			police box
+本屋	ほんや	shop			bookshop
+花屋	はなや	shop			florist
+パン屋	パンや	shop			bakery
+スーパー	スーパー	shop			supermarket
+コンビニ	コンビニ	shop			convenience store
+デパート	デパート	shop			department store
+空港	くうこう	place			airport
+映画館	えいがかん	place			cinema
+美術館	びじゅつかん	place			art museum
+建物	たてもの	place			building
+入口	いりぐち	place			entrance
+出口	でぐち	place			exit
+北	きた	direction			north
+南	みなみ	direction			south
+東	ひがし	direction			east
+西	にし	direction			west
+階	かい	counter			floor; storey
+信号	しんごう	street			traffic light
+角	かど	street			corner
+橋	はし	street			bridge
+値段	ねだん	price			price
+売る	うる	shopping			to sell
+払う	はらう	shopping			to pay
+開く	あく	motion			to open (by itself)
+閉まる	しまる	motion			to close (by itself)
+込む	こむ	street			to be crowded
+並ぶ	ならぶ	motion			to line up
+## Y. Things we do every day
+なる	なる	change			to become
+できる	できる	skill			to be able to; can
+考える	かんがえる	mind			to think about
+始まる	はじまる	change			to begin
+始める	はじめる	change			to start (something)
+終わる	おわる	change			to end; to finish
+着く	つく	motion			to arrive
+置く	おく	action			to put
+取る	とる	action			to take
+入れる	いれる	action			to put in
+出す	だす	action			to take out; to send
+返す	かえす	action			to give back
+貸す	かす	lending			to lend
+借りる	かりる	lending			to borrow
+習う	ならう	study			to learn (from someone)
+住む	すむ	daily			to live (somewhere)
+笑う	わらう	feeling			to laugh; to smile
+泣く	なく	feeling			to cry
+困る	こまる	feeling			to be in trouble
+疲れる	つかれる	feeling			to get tired
+手伝う	てつだう	social			to help
+探す	さがす	action			to look for
+見つける	みつける	action			to find
+選ぶ	えらぶ	action			to choose
+決める	きめる	mind			to decide
+洗う	あらう	chores			to wash
+切る	きる	chores			to cut
+掃除	そうじ	chores			cleaning
+洗濯	せんたく	chores			laundry
+シャワー	シャワー	chores			shower
+浴びる	あびる	chores			to take (a shower)
+座る	すわる	posture			to sit
+立つ	たつ	posture			to stand
+急ぐ	いそぐ	speed			to hurry
+遅れる	おくれる	speed			to be late
+泳ぐ	およぐ	sport			to swim
+登る	のぼる	sport			to climb
+飛ぶ	とぶ	motion			to fly
+曲がる	まがる	direction			to turn
+渡る	わたる	direction			to cross
+止まる	とまる	motion			to stop
+## Z. What things are like
+暖かい	あたたかい	weather			warm (weather)
+涼しい	すずしい	weather			cool
+明るい	あかるい	quality			bright
+暗い	くらい	quality			dark
+広い	ひろい	size			wide; spacious
+狭い	せまい	size			narrow; cramped
+重い	おもい	weight			heavy
+軽い	かるい	weight			light
+強い	つよい	strength			strong
+弱い	よわい	strength			weak
+若い	わかい	age			young
+優しい	やさしい	people			kind; gentle
+怖い	こわい	feeling			scary
+痛い	いたい	body			painful; it hurts
+眠い	ねむい	body			sleepy
+美しい	うつくしい	quality			beautiful
+かわいい	かわいい	quality			cute
+汚い	きたない	quality			dirty
+危ない	あぶない	quality			dangerous
+寂しい	さびしい	feeling			lonely
+悲しい	かなしい	feeling			sad
+欲しい	ほしい	liking			wanted (I want …)
+速い	はやい	speed			fast
+低い	ひくい	size			low
+丸い	まるい	shape			round
+黄色い	きいろい	colour			yellow
+茶色	ちゃいろ	colour			brown
+緑	みどり	colour			green
+親切	しんせつ	people			kind (to others)
+下手	へた	skill			bad at
+暇	ひま	daily			free (time)
+大変	たいへん	evaluation			hard; terrible
+特別	とくべつ	evaluation			special
+普通	ふつう	evaluation			ordinary; usual
+色々	いろいろ	amount			various
+## AA. Outside and the weather
+晴れ	はれ	weather			sunny weather
+曇り	くもり	weather			cloudy weather
+雪	ゆき	weather			snow
+風	かぜ	weather			wind
+星	ほし	nature			star
+川	かわ	nature			river
+池	いけ	nature			pond
+島	しま	nature			island
+森	もり	nature			forest
+石	いし	nature			stone
+動物	どうぶつ	animal			animal
+牛	うし	animal			cow
+馬	うま	animal			horse
+虫	むし	animal			insect; bug
+季節	きせつ	season			season
+## AB. Small words that join ideas
+もっと	もっと	degree			more
+一番	いちばん	degree			most; number one
+全然	ぜんぜん	degree			(not) at all
+時々	ときどき	frequency		adv	sometimes
+ゆっくり	ゆっくり	manner		adv	slowly
+まっすぐ	まっすぐ	direction		adv	straight (on)
+でも	でも	conj			but
+それから	それから	conj			and then
+多分	たぶん	manner			probably
+だから	だから	conj			so; that's why
+## AC. Body
+体	からだ	body			body
+口	くち	body			mouth
+耳	みみ	body			ear
+歯	は	body			tooth; teeth
+# ---- band 3 (words 501–750): ideas, school and work, travel, health, feelings, more verbs and qualities ----
+## AD. Things and ideas
+こと	こと	idea			thing; matter
+ところ	ところ	idea			place; point
+後	あと	time			after; later
+間	あいだ	position			between; during
+理由	りゆう	idea			reason
+意見	いけん	idea			opinion
+問題	もんだい	idea			problem; question
+答え	こたえ	idea			answer
+質問	しつもん	communication			question
+説明	せつめい	communication			explanation
+約束	やくそく	social			promise; appointment
+予定	よてい	plan			plan; schedule
+準備	じゅんび	plan			preparation
+経験	けいけん	idea			experience
+興味	きょうみ	feeling			interest
+気持ち	きもち	feeling			feeling
+心	こころ	feeling			heart; mind
+夢	ゆめ	idea			dream
+方法	ほうほう	idea			way; method
+場所	ばしょ	place			place; spot
+世界	せかい	place			world
+自然	しぜん	nature			nature
+生活	せいかつ	daily			life; daily life
+文化	ぶんか	culture			culture
+歴史	れきし	culture			history
+## AE. At school
+授業	じゅぎょう	study			class; lesson
+宿題	しゅくだい	study			homework
+試験	しけん	study			exam
+テスト	テスト	study			test
+教室	きょうしつ	study			classroom
+留学	りゅうがく	study			studying abroad
+漢字	かんじ	language			kanji
+平仮名	ひらがな	language			hiragana
+片仮名	かたかな	language			katakana
+文	ぶん	language			sentence
+作文	さくぶん	language			essay
+練習	れんしゅう	study			practice
+復習	ふくしゅう	study			review
+クラス	クラス	study			class (group)
+生徒	せいと	study			pupil
+先輩	せんぱい	people			senior (at school or work)
+夏休み	なつやすみ	time			summer holidays
+科学	かがく	study			science
+答える	こたえる	communication			to answer
+## AF. At work
+会議	かいぎ	work			meeting
+社長	しゃちょう	work			company president
+給料	きゅうりょう	work			salary
+番号	ばんごう	number			number
+電話番号	でんわばんごう	number			phone number
+住所	じゅうしょ	identity			address
+名刺	めいし	work			business card
+予約	よやく	plan			booking; reservation
+連絡	れんらく	communication			contact; getting in touch
+遅刻	ちこく	work			being late
+## AG. Travel
+旅行	りょこう	travel			trip; travel
+飛行機	ひこうき	transport			plane
+新幹線	しんかんせん	transport			bullet train
+地下鉄	ちかてつ	transport			underground; subway
+タクシー	タクシー	transport			taxi
+船	ふね	transport			ship; boat
+運転	うんてん	transport			driving
+荷物	にもつ	travel			luggage
+席	せき	travel			seat
+乗り場	のりば	travel			boarding place; stop
+駅員	えきいん	job			station staff
+外国	がいこく	country			foreign country
+外国人	がいこくじん	people			foreigner
+村	むら	place			village
+景色	けしき	travel			view; scenery
+観光	かんこう	travel			sightseeing
+案内	あんない	travel			guidance; showing around
+迷う	まよう	travel			to get lost
+交通	こうつう	transport			traffic; transport
+事故	じこ	transport			accident
+## AH. Health and the body
+病気	びょうき	health			illness
+風邪	かぜ	health			a cold
+熱	ねつ	health			fever
+薬	くすり	health			medicine
+怪我	けが	health			injury
+お腹	おなか	body			stomach; belly
+背中	せなか	body			back
+首	くび	body			neck
+指	ゆび	body			finger
+腕	うで	body			arm
+髪	かみ	body			hair
+鼻	はな	body			nose
+気分	きぶん	health			mood; how you feel
+治る	なおる	health			to get better
+入院	にゅういん	health			hospital stay
+## AI. Feelings
+恥ずかしい	はずかしい	feeling			embarrassed
+心配	しんぱい	feeling			worry
+安心	あんしん	feeling			relief
+残念	ざんねん	feeling			a pity; disappointing
+怒る	おこる	feeling			to get angry
+驚く	おどろく	feeling			to be surprised
+喜ぶ	よろこぶ	feeling			to be glad
+真面目	まじめ	people			serious; hard-working
+つまらない	つまらない	evaluation			boring
+素敵	すてき	evaluation			lovely
+嫌	いや	liking			unpleasant; no way
+頑張る	がんばる	feeling			to do one's best
+## AJ. Telling and hearing
+伝える	つたえる	communication			to tell; to pass on
+知らせる	しらせる	communication			to let know
+聞こえる	きこえる	senses			to be heard; can hear
+見える	みえる	senses			to be seen; can see
+挨拶	あいさつ	communication			greeting
+返事	へんじ	communication			reply
+メール	メール	communication			email
+葉書	はがき	communication			postcard
+会話	かいわ	communication			conversation
+## AK. More things we do
+起こす	おこす	action			to wake (someone) up
+生まれる	うまれる	life			to be born
+死ぬ	しぬ	life			to die
+生きる	いきる	life			to live
+結婚	けっこん	life			marriage
+卒業	そつぎょう	life			graduation
+届く	とどく	action			to arrive (be delivered)
+届ける	とどける	action			to deliver; to hand in
+運ぶ	はこぶ	action			to carry
+押す	おす	action			to push; to press
+引く	ひく	action			to pull
+落ちる	おちる	motion			to fall; to drop
+落とす	おとす	action			to drop (something)
+拾う	ひろう	action			to pick up
+捨てる	すてる	action			to throw away
+集める	あつめる	action			to collect
+集まる	あつまる	motion			to gather
+変わる	かわる	change			to change
+変える	かえる	change			to change (something)
+動く	うごく	motion			to move
+続く	つづく	change			to continue
+続ける	つづける	change			to keep doing
+やめる	やめる	change			to stop; to quit
+戻る	もどる	motion			to go back
+迎える	むかえる	social			to meet (someone arriving)
+違う	ちがう	evaluation			to be different; to be wrong
+足りる	たりる	amount			to be enough
+要る	いる	need			to need
+吹く	ふく	weather			to blow
+降る	ふる	weather			to fall (rain, snow)
+晴れる	はれる	weather			to clear up
+冷える	ひえる	weather			to get cold
+## AL. What things are like (2)
+不便	ふべん	evaluation			inconvenient
+必要	ひつよう	evaluation			necessary
+大事	だいじ	evaluation			important
+安全	あんぜん	evaluation			safe
+危険	きけん	evaluation			danger; dangerous
+自由	じゆう	evaluation			free; freedom
+丁寧	ていねい	people			polite; careful
+賑やか	にぎやか	quality			lively
+確か	たしか	evaluation			certain; sure
+正しい	ただしい	evaluation			correct
+間違える	まちがえる	evaluation			to make a mistake
+珍しい	めずらしい	evaluation			rare; unusual
+素晴らしい	すばらしい	evaluation			wonderful
+厳しい	きびしい	people			strict
+細かい	こまかい	size			small; detailed
+深い	ふかい	size			deep
+浅い	あさい	size			shallow
+太い	ふとい	size			thick
+細い	ほそい	size			thin
+薄い	うすい	size			thin; weak (drink)
+急	きゅう	speed			sudden
+## AM. Counting
+一つ	ひとつ	counting			one (thing)
+二つ	ふたつ	counting			two (things)
+三つ	みっつ	counting			three (things)
+四つ	よっつ	counting			four (things)
+五つ	いつつ	counting			five (things)
+歳	さい	counter			years old
+回	かい	counter			times
+枚	まい	counter			(counter for flat things)
+半分	はんぶん	amount			half
+一月	いちがつ	month			January
+二月	にがつ	month			February
+三月	さんがつ	month			March
+四月	しがつ	month			April
+五月	ごがつ	month			May
+六月	ろくがつ	month			June
+七月	しちがつ	month			July
+八月	はちがつ	month			August
+九月	くがつ	month			September
+十月	じゅうがつ	month			October
+十一月	じゅういちがつ	month			November
+十二月	じゅうにがつ	month			December
+## AN. When, how and how much
+食事	しょくじ	meal			meal
+味	あじ	taste			taste
+他	ほか	idea			other
+最初	さいしょ	order			first; beginning
+最後	さいご	order			last; end
+今度	こんど	time			next time
+昔	むかし	time			long ago
+将来	しょうらい	time			the future
+最近	さいきん	time			recently
+特に	とくに	degree			especially
+必ず	かならず	degree			without fail
+絶対	ぜったい	degree			absolutely
+やっと	やっと	time-adv			at last
+初めて	はじめて	time-adv			for the first time
+ずっと	ずっと	time-adv			all along; much (more)
+ちょうど	ちょうど	degree			exactly; just
+大体	だいたい	degree			about; mostly
+例えば	たとえば	conj			for example
+## AO. Everyday actions (2)
+見せる	みせる	action			to show
+消す	けす	device			to turn off; to rub out
+つける	つける	device			to turn on; to switch on
+かける	かける	communication			to make (a call); to hang
+脱ぐ	ぬぐ	clothes			to take off (clothes)
+履く	はく	clothes			to put on (shoes, trousers)
+かぶる	かぶる	clothes			to put on (a hat)
+磨く	みがく	chores			to brush; to polish
+踊る	おどる	leisure			to dance
+泊まる	とまる	travel			to stay (the night)
+撮る	とる	leisure			to take (a photo)
+信じる	しんじる	mind			to believe
+分ける	わける	action			to divide; to share
+比べる	くらべる	mind			to compare
+調べる	しらべる	mind			to look into; to check
+頼む	たのむ	social			to ask (a favour); to order
+謝る	あやまる	social			to apologise
+褒める	ほめる	social			to praise
+叱る	しかる	social			to scold
+## AP. Around town (2)
+駐車場	ちゅうしゃじょう	place			car park
+階段	かいだん	place			stairs
+エレベーター	エレベーター	place			lift
+改札	かいさつ	place			ticket gates
+受付	うけつけ	place			reception
+神社	じんじゃ	place			shrine
+お寺	おてら	place			temple
+動物園	どうぶつえん	place			zoo
+市役所	しやくしょ	place			city hall
+## AQ. Things around us
+鏡	かがみ	object			mirror
+絵	え	leisure			picture; painting
+ピアノ	ピアノ	leisure			piano
+ギター	ギター	leisure			guitar
+ボール	ボール	leisure			ball
+弾く	ひく	leisure			to play (an instrument)
+空気	くうき	nature			air
+火	ひ	nature			fire
+光	ひかり	nature			light
+字	じ	language			(written) character
+形	かたち	shape			shape
+大きさ	おおきさ	size			size
+遊び	あそび	leisure			play; fun
+趣味	しゅみ	leisure			hobby
+祭り	まつり	leisure			festival
+正月	しょうがつ	time			New Year
+世話	せわ	social			care; looking after
+用事	ようじ	daily			errand; something to do
+留守	るす	daily			being out (not at home)
+吸う	すう	body			to breathe in; to smoke
+# ---- band 4 (words 751–1000): giving and receiving, home, cooking, media, money, work, nature, ideas ----
+## BD. Which and why
+どれ	どれ	question			which (one)
+どの	どの	question			which …
+どちら	どちら	question			which (of two); where
+どんな	どんな	question			what kind of
+なぜ	なぜ	question			why
+どうして	どうして	question			why; how
+いくつ	いくつ	question			how many; how old
+## AR. Giving and getting
+あげる	あげる	giving			to give
+もらう	もらう	giving			to get; to receive
+くれる	くれる	giving			to give (me)
+プレゼント	プレゼント	giving			present
+お土産	おみやげ	giving			souvenir
+お礼	おれい	giving			thanks; a thank-you
+招待	しょうたい	social			invitation
+誘う	さそう	social			to invite; to ask out
+断る	ことわる	social			to say no
+紹介	しょうかい	social			introduction
+相談	そうだん	social			talking over; advice
+親友	しんゆう	people			best friend
+仲間	なかま	people			friend; teammate
+近所	きんじょ	place			neighbourhood
+## AS. Around the home (2)
+家具	かぐ	furniture			furniture
+床	ゆか	home			floor
+屋根	やね	home			roof
+玄関	げんかん	home			entrance hall
+カーテン	カーテン	furniture			curtain
+布団	ふとん	furniture			futon
+石鹸	せっけん	object			soap
+ごみ	ごみ	chores			rubbish
+洗濯機	せんたくき	device			washing machine
+エアコン	エアコン	device			air conditioner
+暖房	だんぼう	device			heating
+## AT. Cooking
+焼く	やく	cooking			to grill; to bake
+煮る	にる	cooking			to simmer
+混ぜる	まぜる	cooking			to mix
+醤油	しょうゆ	cooking			soy sauce
+油	あぶら	cooking			oil
+材料	ざいりょう	cooking			ingredients
+お湯	おゆ	cooking			hot water
+沸かす	わかす	cooking			to boil
+冷やす	ひやす	cooking			to chill
+温める	あたためる	cooking			to warm up
+## AU. Films, music and sport
+歌手	かしゅ	media			singer
+番組	ばんぐみ	media			programme
+ニュース	ニュース	media			news
+ラジオ	ラジオ	media			radio
+ドラマ	ドラマ	media			drama (TV)
+アニメ	アニメ	media			anime
+漫画	まんが	media			manga; comic
+小説	しょうせつ	media			novel
+スポーツ	スポーツ	sport			sport
+サッカー	サッカー	sport			football
+野球	やきゅう	sport			baseball
+試合	しあい	sport			match; game
+選手	せんしゅ	sport			player
+勝つ	かつ	sport			to win
+負ける	まける	sport			to lose
+## AV. Shopping and money (2)
+買い物	かいもの	shopping			shopping
+お釣り	おつり	money			change (money back)
+レシート	レシート	money			receipt
+カード	カード	money			card
+現金	げんきん	money			cash
+無料	むりょう	money			free of charge
+品物	しなもの	shopping			goods
+サイズ	サイズ	shopping			size
+似合う	にあう	clothes			to suit
+## AW. Work (2)
+工場	こうじょう	work			factory
+事務所	じむしょ	work			office
+計画	けいかく	plan			plan
+結果	けっか	idea			result
+成功	せいこう	work			success
+失敗	しっぱい	work			failure; mistake
+努力	どりょく	work			effort
+## AX. Town (3)
+警察	けいさつ	place			police
+道路	どうろ	street			road
+広場	ひろば	place			square; plaza
+港	みなと	place			harbour; port
+田舎	いなか	place			the countryside
+建てる	たてる	action			to build
+壊す	こわす	action			to break
+壊れる	こわれる	change			to break (by itself)
+## AY. Nature (2)
+太陽	たいよう	nature			sun
+地震	じしん	weather			earthquake
+台風	たいふう	weather			typhoon
+波	なみ	nature			wave
+葉	は	nature			leaf
+草	くさ	nature			grass
+植物	しょくぶつ	nature			plant
+雲	くも	weather			cloud
+雷	かみなり	weather			thunder; lightning
+## AZ. Big ideas
+関係	かんけい	idea			relationship; connection
+社会	しゃかい	idea			society
+国際	こくさい	idea			international
+平和	へいわ	idea			peace
+戦争	せんそう	idea			war
+過去	かこ	time			the past
+現在	げんざい	time			the present; now
+思い出	おもいで	mind			memory (of a moment)
+記憶	きおく	mind			memory
+習慣	しゅうかん	daily			habit
+性格	せいかく	people			personality
+様子	ようす	idea			how things look; state
+気	き	mind			mind; spirit; attention
+自信	じしん	feeling			confidence
+情報	じょうほう	idea			information
+知識	ちしき	mind			knowledge
+技術	ぎじゅつ	work			technology; skill
+研究	けんきゅう	study			research
+内容	ないよう	idea			content
+例	れい	idea			example
+種類	しゅるい	idea			kind; type
+部分	ぶぶん	idea			part
+全体	ぜんたい	idea			the whole
+## BA. More verbs
+決まる	きまる	change			to be decided
+慣れる	なれる	change			to get used to
+楽しむ	たのしむ	feeling			to enjoy
+悩む	なやむ	feeling			to worry
+守る	まもる	social			to protect; to keep (a promise)
+無くす	なくす	action			to lose
+無くなる	なくなる	change			to run out; to disappear
+増える	ふえる	change			to increase
+減る	へる	change			to decrease
+上がる	あがる	motion			to go up
+下がる	さがる	motion			to go down
+上げる	あげる	motion			to raise
+下げる	さげる	motion			to lower
+貼る	はる	action			to stick
+塗る	ぬる	action			to paint; to spread
+包む	つつむ	action			to wrap
+結ぶ	むすぶ	action			to tie
+割る	わる	action			to break (split)
+折る	おる	action			to fold; to break (a bone)
+植える	うえる	nature			to plant
+育てる	そだてる	life			to bring up; to grow
+育つ	そだつ	life			to grow up
+過ごす	すごす	time			to spend (time)
+訪ねる	たずねる	social			to visit
+通う	かよう	daily			to go regularly; to commute
+通る	とおる	motion			to go through; to pass
+過ぎる	すぎる	time			to pass; to go past
+## BB. What things are like (3)
+懐かしい	なつかしい	feeling			nostalgic; brings back memories
+面倒	めんどう	evaluation			troublesome
+複雑	ふくざつ	evaluation			complicated
+重要	じゅうよう	evaluation			important
+失礼	しつれい	social			rude; excuse me
+結構	けっこう	evaluation			quite; fine (no thank you)
+苦手	にがて	skill			poor at; not fond of
+得意	とくい	skill			good at
+熱心	ねっしん	people			keen
+不安	ふあん	feeling			anxious
+幸せ	しあわせ	feeling			happy
+楽	らく	evaluation			easy; comfortable
+苦しい	くるしい	feeling			painful; hard
+偉い	えらい	people			great; admirable
+うるさい	うるさい	quality			noisy
+## BC. Joining and timing
+そして	そして	conj			and (then)
+それで	それで	conj			so; and so
+しかし	しかし	conj			however
+ところで	ところで	conj			by the way
+じゃあ	じゃあ	conj			well then
+まず	まず	order			first (of all)
+きっと	きっと	degree			surely
+なかなか	なかなか	degree			quite; (not) easily
+かなり	かなり	degree			fairly; quite
+すっかり	すっかり	degree			completely
+しっかり	しっかり	manner			firmly; properly
+はっきり	はっきり	manner			clearly
+そろそろ	そろそろ	time-adv			soon; it's about time
+だんだん	だんだん	time-adv			gradually
+## BE. Shops, places and things to wear
+会場	かいじょう	place			venue; hall
+劇場	げきじょう	place			theatre
+体育館	たいいくかん	place			gym; sports hall
+博物館	はくぶつかん	place			museum
+遊園地	ゆうえんち	place			amusement park
+喫茶店	きっさてん	place			café; coffee shop
+食堂	しょくどう	place			canteen; dining room
+八百屋	やおや	shop			greengrocer
+魚屋	さかなや	shop			fishmonger
+薬局	やっきょく	shop			pharmacy
+床屋	とこや	shop			barber
+美容院	びよういん	shop			hair salon
+切手	きって	communication			stamp
+小包	こづつみ	communication			parcel
+腕時計	うでどけい	clothes			watch
+ネクタイ	ネクタイ	clothes			tie
+ハンカチ	ハンカチ	clothes			handkerchief
+ポケット	ポケット	clothes			pocket
+ボタン	ボタン	clothes			button
+手袋	てぶくろ	clothes			gloves
+靴下	くつした	clothes			socks
+セーター	セーター	clothes			sweater
+コート	コート	clothes			coat
+着物	きもの	clothes			kimono
+## BF. Food (3)
+味噌汁	みそしる	meal			miso soup
+おにぎり	おにぎり	meal			rice ball
+うどん	うどん	meal			udon noodles
+そば	そば	meal			soba noodles
+ハンバーガー	ハンバーガー	meal			hamburger
+サンドイッチ	サンドイッチ	meal			sandwich
+チョコレート	チョコレート	food			chocolate
+アイスクリーム	アイスクリーム	food			ice cream
+お菓子	おかし	food			sweets; snacks
+バター	バター	food			butter
+紅茶	こうちゃ	drink			(black) tea
+緑茶	りょくちゃ	drink			green tea
+氷	こおり	drink			ice
+## BG. Family and people (2)
+祖父	そふ	family			(my) grandfather
+祖母	そぼ	family			(my) grandmother
+おじいさん	おじいさん	family			grandfather; old man
+おばあさん	おばあさん	family			grandmother; old woman
+おじさん	おじさん	family			uncle; man
+おばさん	おばさん	family			aunt; woman
+親	おや	family			parent
+孫	まご	family			grandchild
+夫婦	ふうふ	family			married couple
+恋人	こいびと	people			sweetheart
+## BH. Going out, weather, nature at work
+乗り換える	のりかえる	transport			to change (trains)
+出かける	でかける	motion			to go out
+出発	しゅっぱつ	travel			departure
+到着	とうちゃく	travel			arrival
+休憩	きゅうけい	daily			break; rest
+散歩	さんぽ	leisure			walk; stroll
+運動	うんどう	sport			exercise
+片付ける	かたづける	chores			to tidy up
+濡れる	ぬれる	weather			to get wet
+乾く	かわく	weather			to dry
+曇る	くもる	weather			to cloud over
+止む	やむ	weather			to stop (rain)
+光る	ひかる	nature			to shine
+鳴る	なる	senses			to ring; to sound
+鳴く	なく	animal			to sing; to cry (animals)
+咲く	さく	nature			to bloom
+散る	ちる	nature			to fall (petals, leaves)
+## BI. The world, music and holidays
+天気予報	てんきよほう	weather			weather forecast
+地球	ちきゅう	nature			the earth
+宇宙	うちゅう	nature			space; the universe
+海外	かいがい	country			overseas
+東京	とうきょう	country			Tokyo
+中国	ちゅうごく	country			China
+韓国	かんこく	country			South Korea
+アメリカ	アメリカ	country			America
+イギリス	イギリス	country			Britain
+中国語	ちゅうごくご	language			Chinese (language)
+日本人	にほんじん	people			Japanese person
+曲	きょく	media			tune; piece of music
+楽器	がっき	media			musical instrument
+釣り	つり	leisure			fishing
+旅館	りょかん	travel			Japanese inn
+温泉	おんせん	travel			hot spring
+休日	きゅうじつ	time			day off; holiday
+# ---- band 5 (words 1001–1250): life in society, services, feelings and character, environment, media, more verbs ----
+## BJ. Basics that were still missing
+短い	みじかい	size			short
+易しい	やさしい	evaluation			easy
+厚い	あつい	size			thick
+消える	きえる	change			to go out; to disappear
+直す	なおす	action			to fix; to correct
+眠る	ねむる	body			to sleep
+試す	ためす	action			to try (out)
+合う	あう	evaluation			to fit; to match
+やる	やる	action			to do (casual)
+戻す	もどす	action			to put back
+週間	しゅうかん	counter		counter	week(s)
+一日	いちにち	time			one day; all day
+年	ねん	counter		counter	year(s)
+秒	びょう	counter			second(s)
+時代	じだい	time			era; period
+世紀	せいき	time			century
+日記	にっき	media			diary
+毎年	まいとし	frequency			every year
+毎月	まいつき	frequency			every month
+今朝	けさ	time			this morning
+今夜	こんや	time			tonight
+夜中	よなか	time			the middle of the night
+明後日	あさって	time			the day after tomorrow
+一昨日	おととい	time			the day before yesterday
+平日	へいじつ	time			weekday
+## BK. People who help, and paperwork
+歯医者	はいしゃ	job			dentist
+看護師	かんごし	job			nurse
+警官	けいかん	job			police officer
+運転手	うんてんしゅ	job			driver
+店長	てんちょう	job			shop manager
+部長	ぶちょう	job			department head
+社員	しゃいん	job			employee
+郵便	ゆうびん	communication			post; mail
+窓口	まどぐち	place			counter; window
+手続き	てつづき	paperwork			procedure; paperwork
+申し込む	もうしこむ	paperwork			to apply
+書類	しょるい	paperwork			documents
+サイン	サイン	paperwork			signature
+用紙	ようし	paperwork			form
+料金	りょうきん	money			fee; charge
+税金	ぜいきん	money			tax
+保険	ほけん	money			insurance
+引っ越す	ひっこす	home			to move house
+家賃	やちん	money			rent
+## BL. Society
+人口	じんこう	society			population
+政府	せいふ	society			government
+法律	ほうりつ	society			law
+規則	きそく	society			rule
+経済	けいざい	society			economy
+環境	かんきょう	society			environment
+事件	じけん	society			incident; case
+犯人	はんにん	society			culprit
+原因	げんいん	idea			cause
+影響	えいきょう	idea			influence; effect
+変化	へんか	change			change
+エネルギー	エネルギー	society			energy
+ガス	ガス	home			gas
+水道	すいどう	home			water supply; tap water
+燃える	もえる	change			to burn
+汚れる	よごれる	change			to get dirty
+協力	きょうりょく	social			cooperation; help
+ボランティア	ボランティア	social			volunteer
+世の中	よのなか	society			the world; society
+伝統	でんとう	culture			tradition
+地域	ちいき	place			area; region
+都市	とし	place			city
+首都	しゅと	place			capital city
+平均	へいきん	number			average
+数	かず	number			number; amount
+## BM. Feelings and character (2)
+感じる	かんじる	feeling			to feel
+感動	かんどう	feeling			being moved
+感謝	かんしゃ	feeling			gratitude
+緊張	きんちょう	feeling			nervousness
+我慢	がまん	feeling			patience; putting up with
+後悔	こうかい	feeling			regret
+期待	きたい	feeling			expectation; hope
+希望	きぼう	feeling			hope; wish
+満足	まんぞく	feeling			satisfaction
+自慢	じまん	feeling			pride; boasting
+冗談	じょうだん	communication			joke
+笑顔	えがお	feeling			smile
+涙	なみだ	feeling			tears
+恋	こい	feeling			(romantic) love
+愛	あい	feeling			love
+正直	しょうじき	people			honest
+素直	すなお	people			frank; open
+大人しい	おとなしい	people			quiet; well-behaved
+かわいそう	かわいそう	feeling			poor thing; pitiful
+勇気	ゆうき	feeling			courage
+## BN. Weather and the land
+気温	きおん	weather			(air) temperature
+温度	おんど	weather			temperature
+林	はやし	nature			woods
+土	つち	nature			soil; ground
+砂	すな	nature			sand
+坂	さか	street			slope; hill
+谷	たに	nature			valley
+畑	はたけ	nature			field (crops)
+田んぼ	たんぼ	nature			rice paddy
+梅雨	つゆ	weather			rainy season
+桜	さくら	nature			cherry blossom
+紅葉	こうよう	nature			autumn leaves
+暑さ	あつさ	weather			heat
+寒さ	さむさ	weather			cold
+夕日	ゆうひ	nature			evening sun
+## BO. Words, screens and machines
+記事	きじ	media			article
+広告	こうこく	media			advertisement
+インターネット	インターネット	media			internet
+画面	がめん	device			screen
+動画	どうが	media			video
+電池	でんち	device			battery
+機械	きかい	device			machine
+道具	どうぐ	object			tool
+使い方	つかいかた	device			how to use
+説明書	せつめいしょ	device			instructions (booklet)
+文字	もじ	language			letter; character
+翻訳	ほんやく	language			translation
+通訳	つうやく	language			interpreting; interpreter
+発音	はつおん	language			pronunciation
+単語	たんご	language			word (vocabulary)
+文法	ぶんぽう	language			grammar
+敬語	けいご	language			polite language
+方言	ほうげん	language			dialect
+話題	わだい	communication			topic
+噂	うわさ	communication			rumour
+## BP. School and work (3)
+入学	にゅうがく	study			starting school
+小学校	しょうがっこう	study			primary school
+中学校	ちゅうがっこう	study			junior high school
+高校	こうこう	study			high school
+大学生	だいがくせい	study			university student
+教科書	きょうかしょ	study			textbook
+黒板	こくばん	study			blackboard
+成績	せいせき	study			grades
+合格	ごうかく	study			passing (an exam)
+専門	せんもん	study			speciality; major
+面接	めんせつ	work			interview
+就職	しゅうしょく	work			getting a job
+残業	ざんぎょう	work			overtime
+出張	しゅっちょう	work			business trip
+締め切り	しめきり	work			deadline
+## BQ. More verbs (2)
+気づく	きづく	mind			to notice
+落ち着く	おちつく	feeling			to calm down
+慌てる	あわてる	feeling			to panic
+喧嘩	けんか	social			quarrel; fight
+別れる	わかれる	social			to part; to break up
+付き合う	つきあう	social			to go out (with); to keep company
+祝う	いわう	social			to celebrate
+贈る	おくる	giving			to give (as a gift)
+尋ねる	たずねる	communication			to ask
+確かめる	たしかめる	mind			to make sure
+預ける	あずける	action			to leave (in someone's care)
+預かる	あずかる	action			to look after (something)
+貯める	ためる	money			to save (up)
+稼ぐ	かせぐ	money			to earn
+盗む	ぬすむ	society			to steal
+隠す	かくす	action			to hide (something)
+隠れる	かくれる	motion			to hide
+逃げる	にげる	motion			to run away
+追いかける	おいかける	motion			to chase
+捕まえる	つかまえる	action			to catch
+投げる	なげる	sport			to throw
+蹴る	ける	sport			to kick
+打つ	うつ	sport			to hit
+倒れる	たおれる	motion			to fall down
+転ぶ	ころぶ	motion			to trip; to fall over
+伸びる	のびる	change			to grow (longer)
+太る	ふとる	body			to put on weight
+痩せる	やせる	body			to lose weight
+似る	にる	people			to look like
+間に合う	まにあう	time			to be in time
+寄る	よる	motion			to drop in
+向かう	むかう	motion			to head for
+進む	すすむ	motion			to go forward
+止める	とめる	action			to stop (something)
+閉じる	とじる	action			to close (eyes, a book)
+叩く	たたく	action			to knock; to tap
+触る	さわる	action			to touch
+握る	にぎる	action			to grip; to hold
+叫ぶ	さけぶ	communication			to shout
+黙る	だまる	communication			to fall silent
+眺める	ながめる	senses			to gaze at
+数える	かぞえる	number			to count
+計る	はかる	number			to measure; to time
+足す	たす	number			to add
+用意	ようい	plan			preparation
+## BR. What things are like (4)
+柔らかい	やわらかい	quality			soft
+硬い	かたい	quality			hard
+蒸し暑い	むしあつい	weather			humid; muggy
+明らか	あきらか	evaluation			clear; obvious
+新鮮	しんせん	quality			fresh
+豊か	ゆたか	quality			rich; plentiful
+貧しい	まずしい	quality			poor
+立派	りっぱ	evaluation			splendid
+真剣	しんけん	people			serious; earnest
+適当	てきとう	evaluation			suitable; careless
+意外	いがい	evaluation			unexpected
+当然	とうぜん	evaluation			natural; of course
+正確	せいかく	evaluation			accurate
+平気	へいき	feeling			fine; unbothered
+変	へん	evaluation			strange
+不思議	ふしぎ	evaluation			mysterious; strange
+退屈	たいくつ	feeling			boring; bored
+可能	かのう	evaluation			possible
+無理	むり	evaluation			impossible; unreasonable
+上品	じょうひん	quality			elegant
+## BS. How and when (3)
+突然	とつぜん	time-adv			suddenly
+偶然	ぐうぜん	time-adv			by chance
+実は	じつは	conj			actually; to tell the truth
+結局	けっきょく	time-adv			in the end
+一応	いちおう	degree			for now; just in case
+早速	さっそく	time-adv			at once
+次々	つぎつぎ	time-adv			one after another
+ますます	ますます	degree			more and more
+ほとんど	ほとんど	degree			almost; hardly
+全く	まったく	degree			completely; (not) at all
+決して	けっして	degree			never
+なるべく	なるべく	degree			as much as possible
+やっぱり	やっぱり	degree			after all; as expected
+もちろん	もちろん	degree			of course
+たまに	たまに	frequency			once in a while
+しばらく	しばらく	time-adv			for a while
+さっき	さっき	time-adv			a moment ago
+いつか	いつか	time-adv			someday
+どうも	どうも	greeting			thanks; somehow
+少しも	すこしも	degree			(not) in the least
+## BT. Food, things at home, people
+定食	ていしょく	meal			set meal
+刺身	さしみ	meal			sashimi
+天ぷら	てんぷら	meal			tempura
+焼き鳥	やきとり	meal			yakitori
+カレー	カレー	meal			curry
+ステーキ	ステーキ	meal			steak
+スープ	スープ	meal			soup
+胡椒	こしょう	cooking			pepper
+梅	うめ	food			plum
+デザート	デザート	meal			dessert
+扇風機	せんぷうき	device			electric fan
+ストーブ	ストーブ	device			heater
+冷房	れいぼう	device			air conditioning (cooling)
+掃除機	そうじき	device			vacuum cleaner
+炊飯器	すいはんき	device			rice cooker
+電子レンジ	でんしレンジ	device			microwave
+アイロン	アイロン	device			iron
+段ボール	だんボール	object			cardboard (box)
+少年	しょうねん	age			boy
+少女	しょうじょ	age			girl
+老人	ろうじん	age			elderly person
+若者	わかもの	age			young people
+主婦	しゅふ	job			homemaker
+郊外	こうがい	place			the suburbs
+周り	まわり	position			around; surroundings
+文句	もんく	communication			complaint
+# ---- band 6 (words 1251–1500): time words, home, health, mind, people, work, science, verbs, culture, measures ----
+## BU. When exactly
+先日	せんじつ	time			the other day
+翌日	よくじつ	time			the next day
+前日	ぜんじつ	time			the day before
+当日	とうじつ	time			on the day
+年末	ねんまつ	time			the end of the year
+深夜	しんや	time			late at night
+早朝	そうちょう	time			early morning
+以前	いぜん	time			before; formerly
+以上	いじょう	amount			more than; or more
+以下	いか	amount			less than; or less
+以外	いがい	amount			except; apart from
+途中	とちゅう	time			on the way
+間もなく	まもなく	time-adv			shortly
+一度	いちど	frequency			once
+度	ど	counter			times; degrees
+## BV. Living at home
+暮らす	くらす	daily			to live
+暮らし	くらし	daily			life; living
+家事	かじ	chores			housework
+戸	と	home			door
+引き出し	ひきだし	furniture			drawer
+押し入れ	おしいれ	furniture			closet
+天井	てんじょう	home			ceiling
+廊下	ろうか	home			corridor
+居間	いま	home			living room
+寝室	しんしつ	home			bedroom
+和室	わしつ	home			Japanese-style room
+畳	たたみ	home			tatami mat
+座布団	ざぶとん	furniture			floor cushion
+ベランダ	ベランダ	home			balcony
+## BW. Health (2)
+心臓	しんぞう	body			heart
+骨	ほね	body			bone
+血	ち	body			blood
+肌	はだ	body			skin
+汗	あせ	body			sweat
+咳	せき	health			cough
+頭痛	ずつう	health			headache
+注射	ちゅうしゃ	health			injection
+手術	しゅじゅつ	health			operation
+患者	かんじゃ	health			patient
+健康	けんこう	health			health
+体調	たいちょう	health			physical condition
+## BX. The mind (2)
+感情	かんじょう	feeling			emotion
+機嫌	きげん	feeling			mood
+喜び	よろこび	feeling			joy
+悲しみ	かなしみ	feeling			sadness
+楽しみ	たのしみ	feeling			something to look forward to
+不満	ふまん	feeling			dissatisfaction
+苦労	くろう	feeling			hardship; trouble
+疑う	うたがう	mind			to doubt
+信用	しんよう	mind			trust
+尊敬	そんけい	social			respect
+想像	そうぞう	mind			imagination
+考え	かんがえ	mind			idea; thought
+興奮	こうふん	feeling			excitement
+## BY. People around us
+相手	あいて	people			the other person; partner
+他人	たにん	people			stranger; other people
+知り合い	しりあい	people			acquaintance
+後輩	こうはい	people			junior (at school or work)
+同僚	どうりょう	work			colleague
+上司	じょうし	work			boss
+部下	ぶか	work			subordinate
+親戚	しんせき	family			relatives
+双子	ふたご	family			twins
+長男	ちょうなん	family			eldest son
+長女	ちょうじょ	family			eldest daughter
+## BZ. Work and society (2)
+職場	しょくば	work			workplace
+商品	しょうひん	work			product; goods
+製品	せいひん	work			(manufactured) product
+収入	しゅうにゅう	money			income
+予算	よさん	money			budget
+契約	けいやく	work			contract
+責任	せきにん	work			responsibility
+担当	たんとう	work			in charge (of)
+役	やく	work			role; part
+制度	せいど	society			system
+組織	そしき	society			organisation
+会員	かいいん	social			member
+選挙	せんきょ	society			election
+投票	とうひょう	society			vote
+## CA. Science and the land
+地面	じめん	nature			the ground
+海岸	かいがん	nature			coast; seashore
+砂浜	すなはま	nature			beach
+頂上	ちょうじょう	nature			summit; top
+実験	じっけん	study			experiment
+理科	りか	study			science (school subject)
+数学	すうがく	study			maths
+化学	かがく	study			chemistry
+物理	ぶつり	study			physics
+生物	せいぶつ	study			living things; biology
+種	たね	nature			seed
+根	ね	nature			root
+枝	えだ	nature			branch
+## CB. Doing things (3)
+学ぶ	まなぶ	study			to learn
+教わる	おそわる	study			to be taught
+理解	りかい	mind			understanding
+判断	はんだん	mind			judgement
+決心	けっしん	mind			making up one's mind
+計算	けいさん	number			calculation
+発表	はっぴょう	communication			presentation; announcement
+報告	ほうこく	communication			report
+確認	かくにん	mind			checking; confirmation
+注意	ちゅうい	mind			attention; warning
+注文	ちゅうもん	shopping			order (in a shop)
+利用	りよう	daily			use
+参加	さんか	social			taking part
+出席	しゅっせき	study			attendance
+欠席	けっせき	study			absence
+遠慮	えんりょ	social			holding back; reserve
+整理	せいり	chores			sorting out; tidying
+修理	しゅうり	action			repair
+交換	こうかん	action			exchange
+両替	りょうがえ	money			changing money
+駐車	ちゅうしゃ	transport			parking
+渋滞	じゅうたい	transport			traffic jam
+受ける	うける	study			to take (an exam); to receive
+加える	くわえる	number			to add
+減らす	へらす	number			to reduce
+増やす	ふやす	number			to increase
+繰り返す	くりかえす	action			to repeat
+起こる	おこる	change			to happen
+枯れる	かれる	nature			to wither
+冷める	さめる	change			to cool down
+温まる	あたたまる	change			to warm up
+揺れる	ゆれる	motion			to shake; to sway
+沈む	しずむ	motion			to sink; to set (sun)
+浮かぶ	うかぶ	motion			to float
+流れる	ながれる	motion			to flow
+溶ける	とける	change			to melt
+凍る	こおる	weather			to freeze
+## CC. What things are like (5)
+詳しい	くわしい	quality			detailed; well-informed
+激しい	はげしい	quality			intense; heavy
+恐ろしい	おそろしい	feeling			terrible; frightening
+怪しい	あやしい	evaluation			suspicious
+悔しい	くやしい	feeling			frustrating; galling
+眩しい	まぶしい	senses			dazzling
+酸っぱい	すっぱい	taste			sour
+苦い	にがい	taste			bitter
+濃い	こい	taste			thick; strong; dark
+きつい	きつい	quality			tight; hard
+親しい	したしい	people			close (friends)
+地味	じみ	quality			plain; quiet (style)
+派手	はで	quality			flashy; showy
+単純	たんじゅん	evaluation			simple
+正式	せいしき	evaluation			formal; official
+迷惑	めいわく	social			trouble; nuisance
+## CD. Linking ideas (2)
+つまり	つまり	conj			in short; that is
+または	または	conj			or
+それとも	それとも	conj			or (else)
+ただし	ただし	conj			but; however
+すると	すると	conj			then; whereupon
+一方	いっぽう	conj			on the other hand
+直接	ちょくせつ	manner			directly
+相変わらず	あいかわらず	manner			as usual
+わざわざ	わざわざ	manner			specially; going out of one's way
+ちゃんと	ちゃんと	manner			properly
+ぴったり	ぴったり	manner			exactly; perfectly
+そっと	そっと	manner			gently; quietly
+じっと	じっと	manner			still; fixedly
+## CE. Art, sights and traditions
+旅	たび	travel			journey
+名所	めいしょ	travel			famous sight
+城	しろ	travel			castle
+寺	てら	place			temple
+庭園	ていえん	place			(landscape) garden
+美術	びじゅつ	culture			art; fine arts
+芸術	げいじゅつ	culture			art
+作品	さくひん	culture			work (of art)
+展覧会	てんらんかい	culture			exhibition
+公演	こうえん	culture			performance; show
+演奏	えんそう	culture			(musical) performance
+拍手	はくしゅ	culture			applause
+舞台	ぶたい	culture			stage
+俳優	はいゆう	culture			actor
+歌舞伎	かぶき	culture			kabuki
+茶道	さどう	culture			tea ceremony
+書道	しょどう	culture			calligraphy
+将棋	しょうぎ	leisure			shogi
+花火	はなび	leisure			fireworks
+## CF. Food (4)
+食品	しょくひん	food			food (products)
+調味料	ちょうみりょう	cooking			seasoning
+酢	す	cooking			vinegar
+麺	めん	meal			noodles
+丼	どんぶり	meal			rice bowl (dish)
+漬物	つけもの	food			pickles
+和食	わしょく	meal			Japanese food
+洋食	ようしょく	meal			Western food
+中華	ちゅうか	meal			Chinese food
+## CG. How much, where and in what state
+機会	きかい	idea			chance; opportunity
+都合	つごう	plan			convenience
+具合	ぐあい	health			condition
+調子	ちょうし	health			condition; shape
+状態	じょうたい	idea			state; condition
+程度	ていど	amount			degree; extent
+目的	もくてき	plan			purpose
+目標	もくひょう	plan			goal
+方向	ほうこう	direction			direction
+中心	ちゅうしん	position			centre
+裏	うら	position			back; reverse side
+横	よこ	position			side
+縦	たて	position			length; vertical
+距離	きょり	distance			distance
+重さ	おもさ	weight			weight
+長さ	ながさ	size			length
+高さ	たかさ	size			height
+広さ	ひろさ	size			size (area)
+量	りょう	amount			amount
+合計	ごうけい	number			total
+倍	ばい	number			double; times (as much)
+一部	いちぶ	amount			(a) part
+残り	のこり	amount			the rest
+番	ばん	order			(someone's) turn; number
+順番	じゅんばん	order			order; turn
+列	れつ	order			line; queue
+満員	まんいん	amount			full (of people)
+## CH. Getting around (2)
+線	せん	transport			(railway) line
+急行	きゅうこう	transport			express (train)
+特急	とっきゅう	transport			limited express
+終電	しゅうでん	transport			last train
+始発	しはつ	transport			first train
+往復	おうふく	transport			round trip
+片道	かたみち	transport			one way
+歩道	ほどう	street			pavement
+横断歩道	おうだんほどう	street			pedestrian crossing
+踏切	ふみきり	street			level crossing
+交差点	こうさてん	street			junction; intersection
+通り	とおり	street			street; avenue
+商店街	しょうてんがい	street			shopping street
+## CI. Messages
+伝言	でんごん	communication			message
+連絡先	れんらくさき	communication			contact details
+知らせ	しらせ	communication			news; notice
+宣伝	せんでん	media			advertising
+返信	へんしん	communication			reply
+送信	そうしん	communication			sending
+検索	けんさく	communication			search
+## CJ. Special days and luck
+祝日	しゅくじつ	time			public holiday
+記念日	きねんび	time			anniversary
+結婚式	けっこんしき	social			wedding
+式	しき	social			ceremony
+会	かい	social			gathering; party
+パーティー	パーティー	social			party
+贈り物	おくりもの	giving			gift
+手作り	てづくり	giving			handmade
+冒険	ぼうけん	leisure			adventure
+秘密	ひみつ	social			secret
+夢中	むちゅう	feeling			absorbed (in)
+本気	ほんき	feeling			serious; for real
+運	うん	idea			luck
+奇跡	きせき	idea			miracle
+外出	がいしゅつ	daily			going out
+帰宅	きたく	daily			getting home
+早退	そうたい	work			leaving early
