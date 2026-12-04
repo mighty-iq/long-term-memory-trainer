@@ -274,6 +274,18 @@ class TextChecker:
         got2 = self.tts.reading(self.tts.frontend(fixed))
         if got2 == want and kana_words:
             return fixed, "TTS misread %s (got %s); synthesised from %s" % ("、".join(kana_words), got, fixed)
+        # a replaced word can change how its neighbour is read (よ時に → よときに): give the neighbours of the
+        # replaced words in kana too, then, as a last resort, every kanji word
+        replaced = {k for k, sp in enumerate(spans) if sp[0] == "word" and sp[3][0] in kana_words}
+        for wider in ({j for k in replaced for j in (k - 1, k, k + 1)}, set(range(len(spans)))):
+            fixed2 = ""
+            for k, sp in enumerate(spans):
+                seg = text[sp[1]:sp[2]]
+                if sp[0] == "word" and has_kanji(seg) and k in wider:
+                    seg = kata2hira(rd[k])
+                fixed2 += seg
+            if self.tts.reading(self.tts.frontend(fixed2)) == want:
+                return fixed2, "TTS misread (got %s); synthesised from %s" % (got, fixed2)
         raise BuildError("TTS reading %s does not match %s" % (got, want))
 
     # ------------------------------------------------------------ one text
