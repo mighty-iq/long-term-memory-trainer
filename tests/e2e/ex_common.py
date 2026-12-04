@@ -111,6 +111,14 @@ async def act(pf, s, right=True, kb=False):
         else:
             await pf.click('[data-prac="continue"]')
         return "prac-continue"
+    if s.get("ex") in ("twins", "flow", "ear") and await pf.locator('.trial.is-prac').count():
+        # an intro card of Twins, Flow or Ear (demo steps, practice trials that do not count): answer the practice, then continue
+        ans = await pf.evaluate("() => { const e = document.querySelector('.trial.is-prac'); return e ? e.getAttribute('data-prac-ans') : null; }")
+        if ans is not None and await pf.locator('.trial .opt:not([aria-disabled="true"])').count():
+            await pf.click(f'.trial .opt[data-i="{ans}"]')
+            return "intro-practice"
+        await pf.click('[data-prac="continue"]')
+        return "intro-continue"
     p = s.get("prac")
     if p:
         return "prac-" + await answer_layout(pf, s, p.get("answerIdx"), p.get("answer"), p.get("tiles"), p.get("typed"), kb, practice=True)

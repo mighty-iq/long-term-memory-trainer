@@ -13,7 +13,7 @@
     '.ea-say { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }',
     '.ea-card { display: flex; flex-direction: column; gap: 10px; }',
     '.ea-card p { margin: 0; }',
-    '@media (orientation: landscape) and (max-height: 520px) { .ea-word { font-size: 28px; } .ea-play button { min-height: 48px; } .ea-tag, .ea-tip { display: none; } .ea-card p { font-size: 14px; } }'].join('\n');
+    '@media (orientation: landscape) and (max-height: 520px) { .ea-word { font-size: 28px; } .ea-play button { min-height: 48px; } .ea-tag, .ea-tip { display: none; } .ea-card p { font-size: 14px; } .trial > .ea-card { grid-column: 1 / -1; } }'].join('\n');
   if (M.exStyle && M.exStyle.more) M.exStyle.more('ear', MORE);
 
   function playClip(host, t) { return host.audio.play(t.key, { rate: t.rate && t.rate !== 1 ? t.rate : 1 }); }

@@ -14,7 +14,7 @@
     '.fl-tag { margin: 0; text-align: center; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--tide-ink); }',
     '.fl-card { display: flex; flex-direction: column; gap: 10px; }',
     '.fl-card p { margin: 0; }',
-    '@media (orientation: landscape) and (max-height: 520px) { .fl-sent { font-size: 20px; line-height: 1.6; } .fl-form .fl-lemma { font-size: 28px; } .fl-card p { font-size: 14px; } .fl-tag { display: none; } }'].join('\n');
+    '@media (orientation: landscape) and (max-height: 520px) { .fl-sent { font-size: 20px; line-height: 1.6; } .fl-form .fl-lemma { font-size: 28px; } .fl-card p { font-size: 14px; } .fl-tag { display: none; } .trial > .fl-card { grid-column: 1 / -1; } }'].join('\n');
   if (M.exStyle && M.exStyle.more) M.exStyle.more('flow', MORE);
 
   var TITLE = { kana: 'Kana reading', form: 'Forms', particle: 'Particles' };

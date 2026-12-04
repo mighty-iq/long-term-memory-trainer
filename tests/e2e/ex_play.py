@@ -122,7 +122,7 @@ async def play(page, c, tag, kb=False, wrong_every=5, max_steps=900):
         if lab not in shots and s.get("phase") in ("trial", "repro"):
             shots.add(lab)
             await page.screenshot(path=str(OUT / f"ex-{tag}-{lab}.png"))
-        scored_trial = s.get("phase") == "trial" and not s.get("prac") and not s.get("pracEnd") and s.get("fmt") != "study"
+        scored_trial = s.get("phase") == "trial" and not s.get("prac") and not s.get("pracEnd") and s.get("fmt") != "study" and not await page.locator('.trial.is-prac').count()
         right = True
         if scored_trial:
             scored += 1
@@ -161,6 +161,7 @@ async def run(b, c, vp, path, kb=False):
     ctx, page, errors = await open_app(b, vp=vp)
     await boot(page, kb)
     await page.evaluate("M.store.setSettings({ minutes: 5 })")
+    await page.evaluate("() => { if (M.plan) M.plan.create = null; }")  # these runs test the core session alone; the plan, Stakes and the segments have their own runs
     await onboard(page, c, tag, path, kb)
     r = await play(page, c, tag, kb=kb)
     c.ok(await page.evaluate("M.app.current()") == "results", f"{tag}: the session reached the results screen ({r['steps']} steps)")

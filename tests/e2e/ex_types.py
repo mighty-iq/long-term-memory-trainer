@@ -102,6 +102,7 @@ SETUP = r"""() => {
     e.next = function () { const x = window.__plan.shift(); window.__served = x || null; if (!x) return null; if (x.romaji) M.store.setSettings({ romaji: x.romaji }); return window.__craft(x.o); };
     return e;
   };
+  if (M.plan) M.plan.create = M.session.create; // the runner prefers the plan; this run drives the scripted core
   return P.length;
 }"""
 
