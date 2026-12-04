@@ -175,7 +175,7 @@ class Player:
     async def generic(self, s, right):
         t = s["t"]; pg = self.page
         # a timed stage (Drift watch) runs on the page clock: let simulated time pass, tapping a pop now and then
-        if await pg.locator(".trial .dw-stage").count() and not await pg.locator(".trial [data-act=dw-done]").count():
+        if await pg.locator(".trial .dw-stage:visible").count() and not await pg.locator(".trial [data-act=dw-done]").count():
             await shift(pg, 4000)
             if self.rng.random() < 0.15 and await pg.locator('.trial [data-act="dw-pop"]').count():
                 await pg.click('.trial [data-act="dw-pop"]'); return "dw-pop"

@@ -106,13 +106,6 @@
     '  .trial[data-ex="meet"] .sent-en { padding-bottom: 2px; }',
     '  .trial[data-ex="meet"] .mt-lemma { font-size: 26px; }',
     '  .plc { gap: 10px; }',
-    /* workaround (REQUESTS → S): the shell's one-row feedback for sideways phones is overridden by components.css;
-       here: verdict | answer | Next on one row, the detail under them */
-    '  .fbzone .fb { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 14px; row-gap: 0; align-items: center; padding-top: 6px; }',
-    '  .fbzone .fb-head { grid-column: 1; grid-row: 1; }',
-    '  .fbzone .fb-answer { grid-column: 2; grid-row: 1; font-size: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }',
-    '  .fbzone .fb-detail { grid-column: 1 / span 2; grid-row: 2; font-size: 14px; }',
-    '  .fbzone .fb-next { grid-column: 3; grid-row: 1 / span 2; margin: 0; }',
     '  .fbzone { padding-top: 2px; }',
     '  .trial { padding: 2px 0; }',
     '  .ex-ask { font-size: 15px; }',
