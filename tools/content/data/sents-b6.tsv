@@ -1,5 +1,5 @@
 # Machi anchor sentences, band 6 (words 1251–1500; original; CC BY-SA 4.0). One per new word, in word order.
-先日	station	yuki	先日、駅で先生に会いました。	The other day I ran into my teacher at the station.
+先日	station	yuki	先日、駅で先生に会いました。	The other day I met my teacher at the station.
 翌日	street	ken	翌日、また雨が降りました。	The next day it rained again.
 前日	home	mika	試験の前日は早く寝ます。	I go to bed early the night before an exam.
 当日	station	riku	当日は九時に駅に来てください。	On the day, please come to the station at nine.
@@ -50,12 +50,12 @@
 疑う	cafe	mari	彼の話を疑っています。	I have my doubts about his story.
 信用	office	jun	私は彼を信用しています。	I trust him.
 尊敬	home	yuki	父を尊敬しています。	I respect my father.
-想像	school	ken	宇宙の生活を想像しました。	I imagined life in space.
+想像	school	ken	宇宙での生活を想像しました。	I imagined life in space.
 考え	office	mika	いい考えですね。	That's a good idea.
 興奮	school	riku	試合を見て、興奮しました。	I got excited watching the match.
 相手	school	aya	試合の相手は強いです。	Our opponents are strong.
 他人	office	nao	他人の意見も大切です。	Other people's opinions matter too.
-知り合い	station	emi	駅で知り合いに会いました。	I ran into someone I know at the station.
+知り合い	station	emi	駅で知り合いに会いました。	I met someone I know at the station.
 後輩	office	taku	後輩に仕事を教えました。	I taught the job to someone junior.
 同僚	office	mari	同僚と昼ご飯を食べます。	I have lunch with my colleagues.
 上司	office	jun	上司に相談しました。	I talked it over with my boss.
@@ -72,7 +72,7 @@
 契約	office	yuki	新しい部屋の契約をしました。	I signed the contract for my new flat.
 責任	office	ken	これは私の責任です。	This is my responsibility.
 担当	office	mika	私が担当します。	I'll be in charge of it.
-役	office	riku	会議で大切な役をしました。	I played an important role at the meeting.
+役	street	riku	劇場で、姉は大切な役をしました。	My sister played an important role at the theatre.
 制度	office	aya	新しい制度が始まりました。	A new system has started.
 組織	office	nao	大きい組織で働いています。	I work for a big organisation.
 会員	library	emi	図書館の会員になりました。	I became a member of the library.
@@ -88,7 +88,7 @@
 化学	school	emi	姉は大学で化学を研究しています。	My older sister does chemistry research at university.
 物理	school	taku	物理の試験は難しかったです。	The physics exam was difficult.
 生物	street	mari	海には色々な生物がいます。	All sorts of creatures live in the sea.
-種	home	jun	花の種を植えました。	I planted flower seeds.
+種	shop	jun	花の種を買いました。	I bought some flower seeds.
 根	park	yuki	この木は根が深いです。	This tree has deep roots.
 枝	park	ken	鳥が枝の上で鳴いています。	A bird is singing on a branch.
 学ぶ	school	mika	大学で歴史を学びました。	I studied history at university.
@@ -236,7 +236,7 @@
 記念日	restaurant	aya	今日は二人の記念日です。	Today is our anniversary.
 結婚式	street	nao	友達の結婚式に出ました。	I went to a friend's wedding.
 式	school	emi	式は十時に始まります。	The ceremony starts at ten.
-会	cafe	taku	土曜日に友達の会があります。	There's a get-together with friends on Saturday.
+会	cafe	taku	土曜日に日本語の会があります。	There's a Japanese-language meeting on Saturday.
 パーティー	home	mari	誕生日のパーティーをしました。	We had a birthday party.
 贈り物	shop	jun	母への贈り物を選びました。	I chose a gift for my mother.
 手作り	home	yuki	手作りのケーキです。	It's a homemade cake.

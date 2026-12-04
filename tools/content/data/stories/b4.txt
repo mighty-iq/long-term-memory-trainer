@@ -7,7 +7,7 @@ L - | 旅館には大きい温泉がありました。 | The inn had a big hot s
 L ken | 温泉はいいですね。体が温かくなりました。 | Hot springs are great. I've warmed right up.
 L - | 晩ご飯は焼いた魚と味噌汁でした。 | Dinner was grilled fish and miso soup.
 L yuki | 子供のとき、祖母の家でこの味噌汁を飲みました。 | When I was a child, I had miso soup just like this at my grandmother's.
-L ken | 懐かしい味ですか。 | Does it taste of the old days?
+L ken | 懐かしい味ですか。 | Does it bring back memories?
 L yuki | はい。いい思い出です。 | Yes. It's a happy memory.
 D place | 1 | =旅館 | Where did they stay? | at an inn in the countryside | at a hotel in the middle of Tokyo; at a friend's house; at a campsite by the sea
 D object | 2 | =温泉 | What did the inn have? | a big hot spring | a big garden; a swimming pool; a library
@@ -15,7 +15,7 @@ D food | 4 | =魚 | What did they have for dinner? | grilled fish and miso soup 
 D place | 5 | =祖母 | Where had Yuki had that soup as a child? | at her grandmother's house | at a restaurant near her school; at school; at a friend's house
 D word | 6 | ~懐かしい | Which word did Ken use about the taste? | 懐かしい | 恥ずかしい; うるさい; 珍しい
 D speaker | 3 | @ken | Who said the hot spring had warmed him up? | Ken | Yuki; the innkeeper; a child
-D order | 2>4,5,7 | - | Which of these happened first? | they found the hot spring | they ate dinner; Yuki remembered her grandmother; Yuki called it a happy memory
+D order | 4>5,6,7 | - | Which of these happened first? | they had dinner | Yuki remembered her grandmother; Ken asked about the taste; Yuki called it a happy memory
 P 4 | What will Yuki say about the soup? | that it reminds her of her childhood | that it's too salty; that it's cold
 
 == 01-11 | cafe | yuki ken | 腕時計 無くす ポケット
@@ -39,10 +39,10 @@ P 5 | Where will Ken find the watch? | in his coat pocket | at the office; at Yu
 T 田舎の祖母 | Grandma in the country
 L - | 夏休みに、ミカは田舎の祖母の家に行きました。 | In the summer holidays, Mika went to her grandmother's house in the countryside.
 L - | 祖母は庭で野菜を育てています。 | Her grandmother grows vegetables in the garden.
-L mika | この野菜、とても大きいですね！ | These vegetables are huge!
+L mika | この野菜、とても大きいね！ | These vegetables are huge!
 L - | 二人は野菜を取って、晩ご飯を作りました。 | Together they picked vegetables and made dinner.
 L - | 夜は静かで、星がたくさん見えました。 | The night was quiet, and they could see lots of stars.
-L mika | 田舎の生活は楽しいです。 | Country life is fun.
+L mika | 田舎の生活、楽しいね。 | Country life is fun, isn't it?
 D time | 1 | =夏休み | When did Mika visit? | in the summer holidays | at New Year; during the spring holidays; at the weekend
 D place | 1 | =田舎 | Where does her grandmother live? | in the countryside | in central Tokyo; by the sea; on a small island
 D action | 2 | =育てる | What does her grandmother do in the garden? | grows vegetables | grows flowers; keeps chickens; reads books
@@ -57,7 +57,7 @@ L - | 夜十一時、地震がありました。 | At eleven at night, there was
 L - | 家族はみんな起きて、台所に集まりました。 | The whole family got up and gathered in the kitchen.
 L - | 父は「みんな、大丈夫か」と言いました。 | Their father said, "Is everyone all right?"
 L - | コップが一つ落ちました。 | A glass fell off.
-L mika | 怖かったです。 | That was scary.
+L mika | 怖かった。 | That was scary.
 L - | 母は「気をつけてね」と言いました。 | Their mother said, "Be careful."
 D time | 1 | =時 | What time was the earthquake? | at eleven at night | at nine at night; at midnight; at five in the morning
 D place | 2 | =台所 | Where did the family gather? | in the kitchen | in the garden; at the front door; in Mika's room
@@ -70,7 +70,7 @@ P 3 | What will their father ask? | whether everyone is all right | where the to
 == 03-08 | park | riku jun | サッカー 負ける 勝つ
 T 次は勝ちたい | Next time we'll win
 L - | リクとジュンは週末にサッカーをします。 | Riku and Jun play football at weekends.
-L - | 土曜日の試合は負けました。 | They lost Saturday's match.
+L - | 土曜日の試合に負けました。 | They lost Saturday's match.
 L jun | 残念！でも、楽しかったね。 | What a shame! But it was fun.
 L riku | 次は勝ちたいです。毎日練習しましょう。 | I want to win next time. Let's practise every day.
 L - | 二人は毎朝、公園で練習しました。 | Every morning they practised in the park.
@@ -93,7 +93,7 @@ L - | その花はとても珍しい種類でした。 | The flower was a very r
 L aya | リク、ありがとう。いい研究になります。 | Thanks, Riku. This will really help my research.
 D object | 1 | =植物 | What does Aya research? | plants | animals; history; Japanese music
 D object | 2 | =花 | What did Aya ask Riku about? | the name of a flower | the name of a bird; the age of a tree; the way to the museum
-D destination | 3 | =博物館 | Where did Riku suggest looking? | at the museum | at the library; on the internet; at the park
+D place | 1 | =大学 | Where does Aya do her research? | at university | at a museum; at a hospital; at home
 D object | 4 | =本 | What did they look at there? | old books | old maps; old photographs; paintings
 D description | 5 | =珍しい | What kind of flower was it? | a very rare kind | a very common kind; a poisonous kind; a kind from America
 D speaker | 6 | @aya | Who said thank you? | Aya | Riku; a museum worker; the teacher
@@ -119,7 +119,7 @@ P 4 | What will Nao say? | that it suits her | that he doesn't like it; that it'
 T 台風の日 | Typhoon day
 L - | 台風で、電車が止まりました。 | Because of the typhoon, the trains stopped.
 L - | ナオとエミは駅の前の喫茶店に入りました。 | Nao and Emi went into the coffee shop in front of the station.
-L - | 店のラジオがニュースを伝えています。 | The shop's radio is giving the news.
+L - | 店のラジオがニュースを伝えていました。 | The shop's radio was giving the news.
 L nao | 雨は夜に止むでしょう。 | The rain will probably stop tonight.
 L emi | じゃあ、ここでゆっくりしましょう。 | Well then, let's take it easy here.
 L - | 二人は温かい紅茶を飲んで、たくさん話しました。 | They drank hot tea and talked a lot.

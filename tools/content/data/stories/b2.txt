@@ -44,7 +44,7 @@ L - | 山の上には雪がありました。 | There was snow at the top.
 L yuki | 寒いですね。手が冷たいです。 | It's cold. My hands are freezing.
 L - | ケンは温かいお茶を出しました。 | Ken got out some warm tea.
 L ken | どうぞ。ゆっくり飲んでください。 | Here you are. Drink it slowly.
-L - | 夜、空に星がたくさんありました。 | At night there were lots of stars in the sky.
+L - | 夜まで山にいました。空に星がたくさんありました。 | They stayed on the mountain until night. There were lots of stars in the sky.
 L yuki | 星が本当にきれいです。 | The stars are really beautiful.
 D season | 1 | =冬 | What season was it? | winter | spring; summer; autumn
 D view | 2 | =雪 | What was at the top of the mountain? | snow | a café; a big tree; a river
@@ -61,7 +61,7 @@ L - | 日曜日は雨でした。 | Sunday was rainy.
 L - | ミカの家族はみんな家にいました。 | Mika's whole family was at home.
 L - | 母は洗濯をして、父は部屋の掃除をしました。 | Her mother did the laundry, and her father cleaned the rooms.
 L - | 弟はテレビを見ていました。 | Her little brother was watching TV.
-L mika | 昼ご飯は何がいいですか。 | What shall we have for lunch?
+L mika | 昼ご飯、何がいい？ | What do you want for lunch?
 L - | 弟は「ラーメン！」と言いました。 | Her brother said, "Ramen!"
 L - | 父がからいラーメンを作りました。 | Her father made spicy ramen.
 D weather | 1 | =雨 | What was the weather like? | rainy | sunny; snowy; warm
@@ -81,7 +81,7 @@ L - | 小さい帽子がたくさんありました。 | There were lots of litt
 L mika | この黄色い帽子はいくらですか。 | How much is this yellow hat?
 L - | 店員は「二千円です」と言いました。 | The shop assistant said, "Two thousand yen."
 L - | ミカは黄色い帽子を買いました。 | Mika bought the yellow hat.
-L - | 赤ちゃんはとてもかわいかったです。 | The baby looked very cute in it.
+L - | 赤ちゃんはとてもかわいかったです。 | The baby was very cute.
 D person | 1 | =姉 | Who has a baby? | Mika's older sister | Mika's younger sister; Mika's aunt; the shop assistant
 D place | 2 | =デパート | Where did Mika look for a hat? | at a department store | at a supermarket; at a convenience store; at a bookshop
 D description | 3 | =小さい | What were the hats like? | little | big; old; heavy
@@ -138,7 +138,7 @@ D time | 1 | =七 | What time did Emi wait? | at seven | at half past seven; at 
 D place | 1 | =ホテル | Where did Emi wait? | in front of the hotel | at the station; at the café next to the hotel; by the river
 D duration | 2 | =分 | How late was Nao? | ten minutes | five minutes; thirty minutes; about an hour
 D body | 5 | =足 | What hurt, Emi said? | her feet | her head; her teeth; her ears
-D place | 6 | =川 | Where did they rest? | by a river | at a café; by a pond; in a forest
+D action | 4 | =登る | What did they do after Nao arrived? | climbed the mountain | took a bus; went back to bed; had breakfast together
 D description | 7 | =冷たい | What was the water like? | cold and clear | warm and clear; cold and dirty; hot and cloudy
 D speaker | 3 | @nao | Who said sorry? | Nao | Emi; someone at the hotel; a child
 P 5 | What will they do next? | rest by a river | go back to the hotel; run to the top
@@ -153,7 +153,7 @@ L - | それは彼の財布でした。 | It was his wallet.
 L - | 男の人は「本当にありがとうございます」と言いました。 | The man said, "Thank you so much."
 D object | 1 | =財布 | What did Emi find? | a wallet | a key; a phone; an umbrella
 D colour | 2 | =茶色 | What colour was it? | brown | black; red; yellow
-D destination | 3 | =交番 | Where did she take it? | to the police box | to the station; to a bank; to the post office
+D destination | 3 | =交番 | Where did she take it? | to the police box | to the station; to her office; to the post office
 D time | 4 | =夕方 | When did the man come? | in the early evening | in the late morning; at noon; late at night
 D person | 4 | =男 | Who came for the wallet? | a young man | an old woman; a child; a teacher
 D word | 2 | ~古い | Which word did the story use about the wallet? | 古い | 新しい; 小さい; 大きい

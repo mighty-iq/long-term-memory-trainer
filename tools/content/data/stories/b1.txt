@@ -86,8 +86,8 @@ L mika | 私も作ります！ | I'll cook too!
 L - | ミカも一緒に料理をしました。 | Mika cooked with her.
 L - | 夜七時に、父が帰りました。 | At seven in the evening, her father came home.
 L - | 家族で魚を食べました。 | The family ate the fish together.
-L mika | おいしいですか。 | Is it good?
-L - | 父は「とてもおいしいです」と言いました。 | Her father said, "It's very good."
+L mika | おいしい？ | Is it good?
+L - | 父は「とてもおいしい」と言いました。 | Her father said, "It's very good."
 D trait | 1 | =料理 | What is Mika's mother good at? | cooking | singing; drawing; running
 D food | 2 | =魚 | What kind of dish did her mother make? | a fish dish | a meat stew; a vegetable soup; a rice dish
 D day | 2 | =昨日 | When did this happen? | yesterday | today; last weekend; tomorrow
@@ -187,7 +187,6 @@ D name | 2 | @jun | What is the friend's name? | Jun | Ken; Taku; Riku
 D object | 3 | =手紙 | What did Riku write? | a letter | a song; a story; a list
 D word | 4 | ~元気 | Which word did Riku use to ask how Jun was? | 元気 | 大丈夫; 静か; 有名
 D frequency | 5 | =毎日 | How often does Riku study Japanese? | every day | every weekend; now and then; every morning
-D object | 6 | =写真 | What did he send with the letter? | a photo | a map; some money; a book
 D view | 7 | =木 | What was in the photo? | a tree in front of the school | his family in front of their house; a dog in the park; the sea at sunset
 D description | 8 | =遠い | What is said about Jun's country? | it's very far away | it's very small; it's very cold; it's very big
 P 5 | What will Riku send with the letter? | a photo | some money; a book

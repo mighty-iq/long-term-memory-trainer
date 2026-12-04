@@ -26,7 +26,7 @@
 -	home	riku	父は会社へ行きました。	My father went to the office.
 -	street	aya	バスで町へ行きます。	I go into town by bus.
 -	office	jun	夜、家へ帰ります。	At night I go home.
--	school	nao	学生は図書館へ歩きます。	The students walk to the library.
+-	school	nao	学生は図書館へ歩いて行きます。	The students walk to the library.
 -	cafe	mari	友達と映画を見ました。	I watched a film with a friend.
 -	park	ken	犬と猫がいます。	There's a dog and a cat.
 -	station	mika	駅から学校まで歩きます。	I walk from the station to school.
@@ -106,7 +106,7 @@
 -	station	yuki	ケンはまだ来ない。	Ken still hasn't come.
 -	cafe	aya	昨日、映画を見た。	I saw a film yesterday.
 -	home	riku	もうご飯を食べた。	I've already eaten.
--	station	mari	駅で友達に会った。	I ran into a friend at the station.
+-	station	mari	駅で友達に会った。	I met a friend at the station.
 -	school	jun	先生に手紙を書いた。	I wrote a letter to my teacher.
 -	park	mika	朝、公園を走った。	I ran in the park this morning.
 -	home	nao	昨日は何も食べなかった。	I didn't eat anything yesterday.

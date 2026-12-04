@@ -95,11 +95,11 @@ speech settings), `kanji_twins.json` (curated lookalike groups) and `stamp.json`
   1,131 pairs were checked; the curated pairs below 0.65 are listed in the report.
 - **Sentences** 1,899: words 1–250 have two each (anchor, then another context; s:00001–s:00500), 149 grammar
   examples with no target word (s:00501–s:00649), and one anchor per word 251–1,500 (s:00650–s:01899). Every
-  sentence is original. Length (characters): band 1 mean 9.5 (max 17), grammar examples 11.6 (18), anchors
-  11.8 (24). `level` = highest grammar stage used: 444 stage 1, 1,055 stage 2, 307 stage 3, 60 stage 4,
+  sentence is original. Length (characters): band 1 mean 9.6 (max 17), grammar examples 11.6 (18), anchors
+  11.8 (24). `level` = highest grammar stage used: 444 stage 1, 1,053 stage 2, 309 stage 3, 60 stage 4,
   33 stage 5; a band's sentences use stages up to 2, 3, 4, 5, 5, 5 for bands 1–6. Places: home 421, school 276,
-  street 264, office 178, café 157, park 150, station 138, shop 136, restaurant 64, library 46, hospital 37,
-  platform 32; each of the ten people speaks in 185–194.
+  street 266, office 178, café 157, park 149, shop 137, station 137, restaurant 64, library 46, hospital 37,
+  platform 31; each of the ten people speaks in 185–194.
 - **Grammar** 46 points in five stages (8, 16, 10, 7, 5): particles, copula, polite and plain verb forms,
   adjectives, questions, quoting, invitations, requests, ている, permission, comparison, 前に, でしょう … Each has
   examples from sentences and story lines; the realising parts carry `g:'g:NN'`.
@@ -118,11 +118,11 @@ speech settings), `kanji_twins.json` (curated lookalike groups) and `stamp.json`
   clothing) and matched length and frequency. The build and `content-probe.test.js` fail if one appears in a word,
   sentence, story, Ear pair, sign or form (also inside a compound).
 - **Stories** 62 (band 1: 12; bands 2–6: 10 each) in five series with recurring characters (Yuki & Ken; Mika's
-  family; Riku, Aya and Jun; Nao & Emi; Taku & Mari), 6–8 lines each (419 lines), every word known at the story's
+  family; Riku, Aya and Jun; Nao & Emi; Taku & Mari), 6–8 lines each (420 lines), every word known at the story's
   band and grammar within its stage, ≤ 3 target words each. 399 detail questions of 34 types (each answer checked
   against the line or scene it comes from) and one prediction before the ending per story.
-  Answer-only cues are balanced: the answer is the longest option in 22 % of the details and the shortest in 23 %;
-  the most central option, the most frequent answer of a type and the most frequent option each pick it 21–24 %
+  Answer-only cues are balanced: the answer is the longest option in 23 % of the details and the shortest in 24 %;
+  the most central option, the most frequent answer of a type and the most frequent option each pick it 21–25 %
   of the time (V2's `organic-shortcuts.test.js`; `content-stories.test.js` guards answer length).
 - **Places** 12, **people** 10 (original given names in katakana; none is a listed word).
 - **Pseudowords** 150 for placement, from a fixed seed: not JMdict or wordfreq entries (nor reversed), not one
@@ -131,17 +131,17 @@ speech settings), `kanji_twins.json` (curated lookalike groups) and `stamp.json`
 ## Audio
 
 Open JTalk with the voice Mei at speed 0.9; every clip trimmed (pads 50/80 ms), loudness-matched to −20 LUFS
-(−20.4 to −19.7), peaks ≤ −1 dBFS, MP3 mono 22.05 kHz CBR, decoded and checked. 4,611 clips, about 100 minutes.
+(−20.4 to −19.7), peaks ≤ −1 dBFS, MP3 mono 22.05 kHz CBR, decoded and checked. 4,612 clips, about 100 minutes.
 
 | Clips | n | kbps | KiB | mean length |
 |---|---|---|---|---|
 | kana | 123 | 32 | 177 | 0.37 s |
 | words | 1,500 | 32 | 3,692 | 0.63 s |
 | words `@hi` (band 1, +3 semitones) | 250 | 32 | 552 | 0.57 s |
-| band-1 sentences | 500 | 32 | 3,036 | 1.55 s |
-| grammar examples | 149 | 24 | 813 | 1.86 s |
-| anchors, bands 2–6 | 1,250 | 24 | 7,111 | 1.94 s |
-| story lines | 419 | 24 | 3,331 | 2.71 s |
+| band-1 sentences | 500 | 32 | 3,050 | 1.56 s |
+| grammar examples | 149 | 24 | 814 | 1.86 s |
+| anchors, bands 2–6 | 1,250 | 24 | 7,128 | 1.95 s |
+| story lines | 420 | 24 | 3,342 | 2.72 s |
 | Ear members + `@slow` (speed 0.7) | 138 + 138 | 32 | 617 | 0.54 / 0.61 s |
 | probe words | 144 | 32 | 327 | 0.58 s |
 
@@ -151,15 +151,15 @@ some spectral holes; kana, words, probe words, Ear pairs and band-1 sentences ke
 and dropped: on trimmed clips it averaged 35 kbps. `@hi` clips exist for band 1 only; later words fall back to the
 plain clip (`M.audio.has`).
 
-**Packs** (`M.audioPack({...})`, ≤ 1 MB of JS each, never mixing families; 25.68 MiB of JS in all):
+**Packs** (`M.audioPack({...})`, ≤ 1 MB of JS each, never mixing families; 25.73 MiB of JS in all):
 eager (`audio`, loaded at start on the Pages build): 01 kana 0.23 MiB, 02–07 band 1 (words, `@hi`, sentences)
-5.41 MiB, 08–09 grammar examples 1.06 MiB, 10 Ear 0.81 MiB — 7.51 MiB; lazy (`audioLazy`, loaded on demand):
-11 probe 0.43, 12 st1 0.83, 13–15 b2 2.57, 16 st2 0.64, 17–19 b3 2.62, 20 st3 0.68, 21–23 b4 2.67, 24 st4 0.70,
-25–27 b5 2.76, 28 st5 0.77, 29–31 b6 2.76, 32 st6 0.72 — 18.16 MiB. `M.content.audioIndex` maps every key.
+5.43 MiB, 08–09 grammar examples 1.06 MiB, 10 Ear 0.81 MiB — 7.53 MiB; lazy (`audioLazy`, loaded on demand):
+11 probe 0.43, 12 st1 0.83, 13–15 b2 2.57, 16 st2 0.65, 17–19 b3 2.63, 20 st3 0.68, 21–23 b4 2.68, 24 st4 0.70,
+25–27 b5 2.77, 28 st5 0.77, 29–31 b6 2.77, 32 st6 0.73 — 18.20 MiB. `M.content.audioIndex` maps every key.
 
-**Size budget** (single file ≤ 30 MiB, every clip inline): content JS 2.70 MiB (kanji 764 KiB, sentences 742,
-words 441, stories 305, forms 254, kana 106, audio index 91, the rest 51) + audio 25.68 MiB = 28.4 MiB; with the
-code and styles of 2026-12-04 (0.87 MiB) the single file measures 29.24 MiB. If code needs more room: band-1
+**Size budget** (single file ≤ 30 MiB, every clip inline): content JS 2.70 MiB (kanji 764 KiB, sentences 745,
+words 442, stories 306, forms 254, kana 106, audio index 91, the rest 51) + audio 25.73 MiB = 28.4 MiB; with the
+code and styles of 2026-12-04 (0.99 MiB) the single file measures 29.42 MiB. If code needs more room: band-1
 sentences to 24 kbps (−1.0 MiB, one line in `audio.is_low`), Ear pairs to 24 kbps (−0.2 MiB), or shorter pads on
 every clip (about −1.3 MiB, rewrites every pack).
 
@@ -183,14 +183,19 @@ every clip (about −1.3 MiB, rewrites every pack).
 ## For the Japanese reviewer
 
 `tmp/content-cache/review.tsv` (rebuilt by every write build) has one row per sentence (1,899), story title (62),
-story line (419), story question and prediction (461, English only) and sign (54): id, kind, half (2 = new in
+story line (420), story question and prediction (461, English only) and sign (54): id, kind, half (2 = new in
 half 2), band, grammar level, place, speaker, the Japanese, the reading shown as furigana, the English, what the
 build flagged, and an empty column for the reviewer. Things to look at first:
 
 - **Bare frames** (no richer sentence possible with the words of their band): s:00004 これですか。,
   s:00032 ここですか。, s:00036 そこですか。, s:00475 こんばんは。
 - **Unsure** (grammatical, but the natural form needs later grammar or the context is thin): s:00014, s:00104,
-  s:00199, s:00233 (働いています would be natural), s:00338, s:00386 (〜ませんか is the usual invitation), s:00476.
+  s:00199, s:00233 (働いています would be natural), s:00476.
+- **Review of 2026-12-04**: an independent reviewer read all rows (66 findings: 1 error, 32 unnatural wordings,
+  21 English renderings, 12 logic points; no reading errors). All were fixed in the data except four kept with a
+  reason: 何円ですか (no number word precedes 円 in band 1), 名前は何ですか (お名前 needs a prefix that is not a band-1
+  word), the bride's 白い服 (ドレス is not a listed word) and polite verbs in family talk in bands 1–3 (plain verb
+  forms are stage 4; lines without verbs now use plain forms).
 - Speech rescues (the `build_note` column): the text is right; the audio was rendered from kana there.
 - Speaking rate: at speed 0.9 sentences run at 3.8–9.6 morae/s (mean 7.6). `SPEED` in `audio.py` changes all.
 
@@ -199,7 +204,7 @@ build flagged, and an empty column for the reviewer. Things to look at first:
 The brief asks that a new word, after its anchor, appear in at least three other stories over the following
 ~10 days of a typical intake. Measured with ten stories per band (a story counts when it unlocks within 250 words
 of the word, about ten days at 25 new words a day): 404 of 1,500 words appear in at least one such story, 27 in
-three or more; 549 appear in some story. Adding the other sentences that use a word lifts "three or more" to 160.
+three or more; 551 appear in some story. Adding the other sentences that use a word lifts "three or more" to 162.
 Meeting the target for every word would take roughly 4,500 word-story encounters, about four times the bank;
 see REQUESTS for the options.
 
@@ -210,8 +215,11 @@ see REQUESTS for the options.
   written (とうきょう → toukyou), ー → `-`, n' before vowels; `sents`: its own sentences (anchor first); `lines`:
   the story lines it appears in.
 - `sents[].parts`: a listed word's span carries `w` on each part; kanji runs carry `r`; grammar parts carry `g`.
-  A verb's span includes its ending unless a grammar point realises it (then the ending is its own `g` part).
-  `target: null` for grammar examples.
+  A verb's span includes its ending unless a grammar point realises it (then the ending is its own `g` part);
+  points with no separable ending tag the whole word (g:32 面白かった, g:35 歩く, g:45 寝る前に, g:42 と思います).
+  A particle part may carry `alt`: the other particles that would also be right in that slot (日曜日は/に,
+  公園を/で散歩, 家を/から出る, an object as topic, を/は in negatives); Flow leaves them out of a cloze's wrong
+  answers. `target: null` for grammar examples.
 - Audio keys: kana by sound (`k:h:か`, `k:k:ティ`), words `w:0001` (+ `@hi` in band 1), sentences `s:00001`, story
   lines `sl:SS-EE-n`, Ear `ea:NN:a|b` (+ `@slow`), probe words `p:001`.
 

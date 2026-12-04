@@ -1,6 +1,6 @@
 # Machi anchor sentences, band 4 (words 751–1000; original; CC BY-SA 4.0). One per new word, in word order; only
 # earlier words; all five grammar stages. Same columns as sents.tsv.
-どれ	shop	yuki	どれがいいですか。	Which one is good?
+どれ	shop	yuki	どれがいいですか。	Which one would you like?
 どの	station	ken	どの電車に乗りますか。	Which train are you taking?
 どちら	cafe	mika	お茶とコーヒー、どちらがいいですか。	Tea or coffee — which would you like?
 どんな	cafe	riku	どんな音楽が好きですか。	What kind of music do you like?
@@ -28,7 +28,7 @@
 カーテン	home	nao	カーテンを開けてください。	Please open the curtains.
 布団	home	emi	日本では布団で寝ます。	In Japan people sleep on futons.
 石鹸	home	taku	石鹸で手を洗ってください。	Please wash your hands with soap.
-ごみ	home	mari	ごみを捨ててください。	Please put the rubbish out.
+ごみ	home	mari	ごみを捨ててください。	Please throw away the rubbish.
 洗濯機	home	jun	洗濯機は台所の隣です。	The washing machine is next to the kitchen.
 エアコン	home	yuki	暑いですから、エアコンをつけましょう。	It's hot, so let's turn on the air conditioner.
 暖房	office	ken	寒いですね。暖房をつけてもいいですか。	It's cold. May I turn on the heating?
@@ -86,7 +86,7 @@
 台風	station	riku	台風で電車が止まりました。	The trains stopped because of the typhoon.
 波	street	aya	今日は波が高いです。	The waves are high today.
 葉	park	nao	秋は葉が赤くなります。	In autumn the leaves turn red.
-草	home	emi	庭に草がたくさんあります。	The garden is full of weeds.
+草	home	emi	庭に草がたくさんあります。	There's a lot of grass in the garden.
 植物	home	taku	部屋に植物があります。	There are plants in the room.
 雲	park	mari	空に白い雲があります。	There are white clouds in the sky.
 雷	home	jun	雷が怖いです。	I'm scared of thunder.
@@ -96,12 +96,12 @@
 平和	school	riku	平和な世界が一番です。	A world at peace is best.
 戦争	school	aya	戦争は悲しいです。	War is sad.
 過去	cafe	nao	過去のことは忘れましょう。	Let's forget the past.
-現在	station	emi	現在、十時です。	It's now ten o'clock.
+現在	home	emi	現在、母は銀行で働いています。	My mother currently works at a bank.
 思い出	home	taku	子供のときの思い出は楽しいです。	My childhood memories are happy ones.
 記憶	hospital	mari	その日の記憶がありません。	I have no memory of that day.
 習慣	home	jun	早く寝るのはいい習慣です。	Going to bed early is a good habit.
 性格	school	yuki	彼は性格が明るいです。	He has a cheerful personality.
-様子	home	ken	子供の様子を見てください。	Please keep an eye on the child.
+様子	home	ken	子供の様子を見てください。	Please see how the child is doing.
 気	street	mika	気をつけてください。	Please be careful.
 自信	school	riku	自信がありません。	I'm not confident.
 情報	office	aya	新しい情報が欲しいです。	I'd like new information.
@@ -153,7 +153,7 @@
 幸せ	home	yuki	家族がいて、幸せです。	I'm happy to have my family.
 楽	office	ken	この仕事は楽です。	This job is easy.
 苦しい	park	mika	走るのは苦しいです。	Running is hard work.
-偉い	school	riku	毎日勉強して、偉いですね。	You study every day — well done.
+偉い	office	riku	社長は偉い人です。	The company president is an important person.
 うるさい	home	aya	隣の部屋がうるさいです。	The next room is noisy.
 そして	home	nao	朝ご飯を食べました。そして、学校に行きました。	I had breakfast. Then I went to school.
 それで	school	emi	雨が降りました。それで、試合はありませんでした。	It rained. So there was no match.
@@ -209,13 +209,13 @@
 祖父	home	emi	祖父は八十歳です。	My grandfather is eighty.
 祖母	home	taku	祖母は田舎に住んでいます。	My grandmother lives in the countryside.
 おじいさん	park	mari	公園でおじいさんが本を読んでいます。	An old man is reading a book in the park.
-おばあさん	platform	jun	おばあさんに席をあげました。	I gave my seat to an old woman.
+おばあさん	platform	jun	電車で、おばあさんと話しました。	I talked with an old lady on the train.
 おじさん	street	yuki	隣のおじさんは親切です。	The man next door is kind.
 おばさん	shop	ken	店のおばさんがお菓子をくれました。	The lady at the shop gave me some sweets.
 親	home	mika	親に電話をしました。	I called my parents.
 孫	home	riku	祖母は孫が大好きです。	My grandmother adores her grandchildren.
 夫婦	park	aya	あの夫婦はいつも一緒です。	That couple are always together.
-恋人	cafe	nao	恋人と映画を見ました。	I watched a film with my sweetheart.
+恋人	cafe	nao	恋人と映画を見ました。	I watched a film with my partner.
 乗り換える	platform	emi	次の駅で乗り換えてください。	Please change trains at the next station.
 出かける	home	taku	母は今、出かけています。	My mother has gone out.
 出発	platform	mari	電車は九時に出発します。	The train leaves at nine.

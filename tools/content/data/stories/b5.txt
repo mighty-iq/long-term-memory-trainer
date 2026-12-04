@@ -46,7 +46,7 @@ L - | 夕日の中で、二人は家に帰りました。 | They went home in th
 D season | 1 | =秋 | When did Mika help in the fields? | in autumn | in spring; in summer; in winter
 D view | 2 | =田んぼ | What is all around the fields? | rice paddies | a forest; a big river; new houses
 D description | 3 | =貧しい | What was the village like long ago? | poor | rich; crowded; famous
-D food | 4 | =米 | What does it grow now? | vegetables and rice | fruit and tea; only flowers; cherries and plums
+D person | 1 | =祖父 | Whose fields did Mika help in? | her grandfather's | her father's; her grandmother's; a neighbour's
 D feeling | 5 | =面白い | What does Mika think of her grandfather's stories? | they're always interesting | they're a bit boring; they're far too long; they're sad and strange
 D time | 6 | =夕日 | When did they go home? | in the evening sun | late at night; in the cold rain; at noon
 P 4 | What does the village grow now? | plenty of vegetables and rice | nothing; only flowers
@@ -55,12 +55,12 @@ P 4 | What does the village grow now? | plenty of vegetables and rice | nothing;
 T 母の誕生日 | Mum's birthday
 L - | 今日は母の誕生日です。 | Today is Mika's mother's birthday.
 L - | 家族はみんなで母を祝いました。 | The whole family celebrated.
-L - | ミカは母に手紙を贈りました。 | Mika gave her mother a letter.
+L - | ミカは母に花を贈りました。手紙も書きました。 | Mika gave her mother flowers. She wrote her a letter too.
 L - | 弟はケーキを作りました。少し変な形でした。 | Her little brother made a cake. It was a slightly strange shape.
 L - | 母は手紙を読んで、涙が出ました。 | When her mother read the letter, tears came to her eyes.
-L - | 母は「ありがとう。とても幸せです」と言いました。 | Her mother said, "Thank you. I'm so happy."
+L - | 母は「ありがとう。とても幸せ」と言いました。 | Her mother said, "Thank you. I'm so happy."
 D person | 1 | =母 | Whose birthday was it? | Mika's mother's | Mika's father's; Mika's grandmother's; Mika's grandfather's
-D object | 3 | =手紙 | What did Mika give? | a letter | some flowers; a scarf; a birthday card
+D object | 3 | =花 | What did Mika give her mother? | flowers | a scarf; a cake; a book
 D person | 4 | =弟 | Who made the cake? | Mika's little brother | Mika's grandmother; the bakery near the station; Mika
 D description | 4 | =変 | What was the cake like? | a slightly strange shape | burnt on one side; much too sweet; far too big for the family
 D action | 5 | =涙 | What happened when her mother read the letter? | tears came to her eyes | she laughed out loud; she said nothing; she read it twice
@@ -75,7 +75,7 @@ L aya | 大丈夫。リクは毎日頑張りましたよ。 | Don't worry. You w
 L - | 結果は合格でした。成績もよかったです。 | He passed. His marks were good too.
 L riku | やった！アヤ、ありがとう。 | Yes! Thank you, Aya.
 L - | その夜、二人はレストランで合格を祝いました。 | That night, they celebrated at a restaurant.
-D feeling | 2 | =緊張 | How did Riku feel before the results? | nervous | sleepy; confident; scared
+D feeling | 2 | =緊張 | How did Riku feel before the results? | nervous | sleepy; confident; relaxed
 D speaker | 3 | @aya | Who said Riku had worked hard every day? | Aya | the teacher; Jun; Riku's mother
 D description | 4 | =合格 | What was the result? | he passed | he failed; it was postponed; he missed the exam
 D description | 4 | =成績 | What were his marks like? | good | quite low; average; not given
@@ -86,10 +86,10 @@ P 3 | What will the result be? | he passes | he fails; there's no result yet
 == 03-11 | home | jun riku | 日記 方言 敬語
 T ジュンの日記 | Jun's diary
 L - | ジュンは毎晩、日本語で日記を書きます。 | Every evening, Jun writes his diary in Japanese.
-L jun | 今日はリクのおばあさんに会いました。 | Today I met Riku's grandmother.
-L jun | おばあさんは方言で話しました。全然分かりませんでした。 | She spoke in dialect. I didn't understand a thing.
-L jun | 敬語も難しいです。でも、だんだん慣れました。 | Polite language is hard too. But I'm gradually getting used to it.
-L jun | 明日はリクと公園で桜を見ます。 | Tomorrow Riku and I are going to see the cherry blossoms in the park.
+L jun | 今日はリクのおばあさんに会った。 | Today I met Riku's grandmother.
+L jun | おばあさんは方言で話した。全然分からなかった。 | She spoke in dialect. I didn't understand a thing.
+L jun | 敬語も難しい。でも、だんだん慣れた。 | Polite language is hard too. But little by little I got used to it.
+L jun | 明日はリクと公園で桜を見る。 | Tomorrow Riku and I are going to see the cherry blossoms in the park.
 L - | ジュンは日記を閉じて、すぐ眠りました。 | Jun closed his diary and fell asleep straight away.
 D frequency | 1 | =毎晩 | How often does Jun write his diary? | every evening | every morning; once or twice a week; once a month
 D person | 2 | =おばあさん | Who did Jun meet today? | Riku's grandmother | Riku's teacher; Riku's sister; a shop assistant
@@ -105,15 +105,15 @@ L - | 朝、エミの自転車がありませんでした。 | One morning, Emi'
 L emi | 誰かが盗みました！ | Someone's stolen it!
 L - | エミとナオは交番に行って、警官に話しました。 | Emi and Nao went to the police box and told an officer.
 L - | 警官は自転車の色や形を尋ねました。 | The officer asked about the bicycle's colour and shape.
-L - | 一週間で、警察は犯人を捕まえました。 | Within a week, the police caught the thief.
+L - | 一週間で、警察は犯人を捕まえました。 | It took the police a week to catch the thief.
 L - | エミの自転車は少し汚れていましたが、大丈夫でした。 | Emi's bicycle was a bit dirty, but it was fine.
 D time | 1 | =朝 | When did Emi notice her bicycle was gone? | in the morning | at night; at noon; in the afternoon
 D object | 1 | =自転車 | What was stolen? | Emi's bicycle | Emi's bag; Nao's car; Emi's phone
 D place | 3 | =交番 | Where did they go? | to the police box | to the station; to city hall; to a shop
 D description | 4 | =色 | What did the officer ask about? | the bicycle's colour and shape | Emi's home address and phone number; the time it happened; Nao's name
-D duration | 5 | =週間 | How long did the police take to catch the thief? | under a week | just one day; about a month; over a year
+D duration | 5 | =週間 | How long did the police take to catch the thief? | a week | a day; a month; a year
 D description | 6 | =汚れる | What state was the bicycle in? | a bit dirty, but fine | broken beyond repair; clean and like new; painted a different colour
-P 4 | Will the police find the bicycle? | yes, within a week | no, never; Emi finds it herself
+P 4 | Will the police find the bicycle? | yes, after a week | no, never; Emi finds it herself
 
 == 04-10 | street | nao emi | 夕日 眺める 拾う
 T 海の夕日 | Sunset over the sea

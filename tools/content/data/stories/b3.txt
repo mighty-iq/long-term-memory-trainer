@@ -3,8 +3,8 @@
 == 01-08 | platform | yuki ken | 新幹線 荷物 席
 T 新幹線の窓 | The bullet-train window
 L - | 金曜日の朝、ユキとケンは新幹線に乗りました。 | On Friday morning, Yuki and Ken got on the bullet train.
-L ken | 荷物が重いです。何が入っていますか。 | My luggage is heavy. What's in it?
-L yuki | 本とカメラです。 | Books and a camera.
+L ken | ユキの荷物は重いね。何が入っている？ | Your luggage is heavy, Yuki. What's in it?
+L yuki | 本とカメラ。 | Books and a camera.
 L - | ユキは窓の席に座りました。 | Yuki sat in the window seat.
 L yuki | 見て！山の上に雪がある。 | Look! There's snow on the mountains.
 L ken | 本当だ。きれいだね。 | You're right. It's beautiful.
@@ -64,14 +64,14 @@ L - | 水曜日に、弟の風邪は治りました。 | By Wednesday, his cold 
 D day | 1 | =月曜日 | When did he get a fever? | on Monday morning | on Sunday night; on Friday; on Tuesday morning
 D description | 2 | =風邪 | What was wrong with him? | a cold | a broken leg; a toothache; a stomachache
 D action | 2 | =休む | What did he do about school? | stayed at home | went in late; went anyway; left early
-D destination | 3 | =病院 | Where did their mother take him? | to the hospital | to the pharmacy; to his school; to a friend's house
+D destination | 3 | =病院 | Where did their mother take him? | to the hospital | to the chemist's; to his school; to a friend's house
 D word | 4 | ~寝る | What did the doctor tell him to do besides taking the medicine? | 寝る | 困る; 食べる; 遊ぶ
 D day | 6 | =水曜日 | When was he better? | on Wednesday | on Tuesday; on Thursday; at the weekend
 P 4 | What will the doctor give him? | some medicine | nothing; a letter for school
 
 == 03-06 | school | riku aya | 漢字 練習 褒める
 T 漢字のテスト | The kanji test
-L - | 金曜日に漢字のテストがあります。 | There's a kanji test on Friday.
+L - | 金曜日に漢字のテストがありました。 | There was a kanji test on Friday.
 L - | リクは毎晩、漢字を練習しました。 | Riku practised kanji every evening.
 L aya | 何回書いた？ | How many times did you write them?
 L riku | 一つの字を十回書いたよ。 | I wrote each character ten times.
@@ -93,7 +93,7 @@ L - | リクは空港でジュンを迎えました。 | Riku met Jun at the air
 L jun | 日本は初めてです！ | It's my first time in Japan!
 L riku | 荷物、運ぶよ。 | I'll carry your bags.
 L - | ジュンの荷物はとても大きかったです。 | Jun's luggage was very big.
-L jun | 外国の旅行は楽しいですね。 | Travelling abroad is fun!
+L jun | 外国旅行は楽しいですね。 | Travelling abroad is fun!
 L - | 二人は地下鉄でリクの家に行きました。 | The two of them took the underground to Riku's house.
 D time | 1 | =八月 | When did Jun come? | in August | in July; in April; in December
 D place | 2 | =空港 | Where did Riku meet him? | at the airport | at the station; at the harbour; at his school
@@ -115,7 +115,7 @@ D destination | 1 | =市役所 | Where did Emi go? | to city hall | to the post 
 D object | 2 | =住所 | What did she write at reception besides her name? | her new address | her phone number; her birthday; her job
 D object | 3 | =番号 | What did she take? | a numbered ticket | a pen from the counter; a form to fill in; a map
 D duration | 4 | =時間 | How long did she wait? | an hour | ten minutes; thirty minutes; two hours
-D feeling | 5 | =疲れる | How did Emi feel? | tired | happy; angry; sleepy
+D feeling | 5 | =疲れる | How did Emi feel? | tired | happy; angry; bored
 D description | 6 | =暗い | What was it like outside when she left? | already dark | very sunny; raining; very cold
 P 4 | How long will Emi wait? | about an hour | five minutes; all day
 
@@ -142,13 +142,13 @@ L - | 午後三時から会議があります。 | There's a meeting at three in
 L - | タクとマリは朝から準備をしました。 | Taku and Mari got ready from the morning on.
 L taku | 部屋の鍵がない！ | The key to the room has gone!
 L mari | 大丈夫。私の机の上にありますよ。 | It's all right. It's on my desk.
-L - | 会議で、タクは新しい方法を説明しました。 | At the meeting, Taku explained a new way of working.
+L - | 会議で、タクは新しい方法を説明しました。 | At the meeting, Taku explained a new method.
 L - | 社長は「いい意見ですね」と言いました。 | The president said, "That's a good idea."
-L taku | マリ、ありがとう。 | Thank you, Mari.
+L taku | マリ、鍵をありがとう。 | Thanks for the key, Mari.
 D time | 1 | =三 | What time did the meeting start? | at three | at one; at two; at four
 D object | 3 | =鍵 | What couldn't Taku find? | the key to the room | his notes for the meeting; his phone; his reading glasses
 D position | 4 | =机 | Where was it? | on Mari's desk | in Taku's bag; on the floor; by the door
-D action | 5 | =説明 | What did Taku do at the meeting? | explained a new way of working | asked a question about the budget; told a joke; apologised for being late
+D action | 5 | =説明 | What did Taku do at the meeting? | explained a new method | asked a question about the budget; told a joke; apologised for being late
 D person | 6 | =社長 | Who said "That's a good idea"? | the company president | Mari; the president's secretary; a customer
 D companion | 7 | @mari | Who did Taku thank? | Mari | the president; Yuki; Aya
 P 4 | Where is the key? | on Mari's desk | in the meeting room; at Taku's home

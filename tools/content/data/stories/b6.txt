@@ -39,8 +39,8 @@ L - | 年末、ミカの家族はみんなで家事をしました。 | At the e
 L - | 父は和室の畳をきれいにしました。 | Her father cleaned the tatami in the Japanese-style room.
 L - | 母は押し入れを整理しました。 | Her mother sorted out the closet.
 L - | 押し入れの中から、古い写真が出ました。 | Some old photos turned up in the closet.
-L mika | この人は誰ですか。 | Who's this?
-L - | 母は笑って、「若いときの父です」と言いました。 | Her mother laughed and said, "That's your father when he was young."
+L mika | この人、誰？ | Who's this?
+L - | 母は笑いました。それは若いときの父でした。 | Her mother laughed. It was Mika's father as a young man.
 D time | 1 | =年末 | When did the family do the housework? | at the end of the year | in spring; on a Sunday in summer; on New Year's Day
 D person | 2 | =父 | Who cleaned the tatami? | Mika's father | Mika's mother; Mika's grandfather; her brother
 D object | 2 | =畳 | What did her father clean? | the tatami | the windows; the kitchen; the family car
@@ -55,7 +55,7 @@ T 祖父の手術 | Grandpa's operation
 L - | 祖父は心臓の手術を受けました。 | Mika's grandfather had a heart operation.
 L - | ミカと母は朝から病院で待ちました。 | Mika and her mother waited at the hospital from the morning.
 L - | 病院には患者がたくさんいました。 | The hospital was full of patients.
-L mika | 大丈夫ですか。とても心配です。 | Will he be all right? I'm so worried.
+L mika | 大丈夫？とても心配だよ。 | Will he be all right? I'm so worried.
 L - | 三時に、医者が来ました。 | At three, the doctor came.
 L - | 医者は「手術は成功しました」と言いました。 | The doctor said, "The operation was a success."
 L - | 今、祖父はまた元気に畑で働いています。 | Now her grandfather is working in his fields again, full of energy.
@@ -71,28 +71,28 @@ P 5 | What will the doctor say? | the operation was a success | he needs a secon
 T 化学の実験 | The chemistry experiment
 L - | アヤは大学で化学の実験をしています。 | Aya is doing a chemistry experiment at university.
 L - | 今日はリクも手伝いました。 | Today Riku helped too.
-L aya | この水に、塩を少し加えてください。 | Add a little salt to this water.
-L - | すると、水が青くなりました。 | Then the water turned blue.
+L aya | この氷に、塩を少し加えてください。 | Add a little salt to this ice.
+L - | すると、氷はもっと冷たくなりました。 | Then the ice got even colder.
 L riku | 本当ですか。どうしてですか。 | Really? Why?
 L aya | それは秘密です。来週、発表しますから。 | That's a secret. I'm presenting it next week.
 D place | 1 | =大学 | Where is Aya doing the experiment? | at university | at home in her kitchen; at a hospital; in a café near campus
 D person | 2 | @riku | Who helped today? | Riku | Jun and Ken; Aya's teacher; Mika
 D object | 3 | =塩 | What did Aya ask him to add? | a little salt | a spoonful of sugar; a drop of oil; some vinegar
-D colour | 4 | =青い | What colour did the water turn? | blue | red; green; yellow
+D description | 4 | =冷たい | What happened to the ice? | it got even colder | it melted at once; it turned blue; it got warmer
 D word | 6 | ~秘密 | Which word did Aya use? | 秘密 | 特別; 大切; 有名
 D time | 6 | =来週 | When is Aya presenting? | next week | tomorrow morning; next month; at the end of the year
-P 3 | What will happen to the water? | it will turn blue | it will boil; nothing at all
+P 3 | What will happen to the ice? | it will get even colder | it will melt; nothing at all
 
 == 03-13 | station | jun riku | 特急 往復 城
 T 城への旅 | A trip to the castle
-L - | 土曜日、ジュンとリクは特急で旅に出ました。 | On Saturday, Jun and Riku set off on a trip by limited express.
+L - | 土曜日の朝、ジュンとリクは駅に行きました。 | On Saturday morning, Jun and Riku went to the station.
 L jun | 往復の切符を二枚ください。 | Two return tickets, please.
-L - | 電車は満員でしたが、二人は座りました。 | The train was packed, but they found seats.
+L - | 二人は特急で旅に出ました。電車は満員でした。 | They set off by limited express. The train was packed.
 L - | 町の中心に、古い城がありました。 | In the centre of the town stood an old castle.
 L riku | 城の上から町が全部見えますね。 | You can see the whole town from the top of the castle.
 L - | 帰る前に、二人は駅の前で丼を食べました。 | Before heading home, they ate rice bowls in front of the station.
 D day | 1 | =土曜日 | On which day did they set off? | Saturday | Sunday; Friday; Monday
-D transport | 1 | =特急 | How did they travel? | by limited express | by bus; by car; by local train
+D transport | 3 | =特急 | How did they travel? | by limited express | by bus; by car; by local train
 D object | 2 | =往復 | What tickets did Jun ask for? | two return tickets | two one-way tickets; one return ticket; one express ticket
 D description | 3 | =満員 | What was the train like? | packed | empty; late; very cold
 D position | 4 | =中心 | Where was the castle? | in the centre of the town | on a mountain outside the town; by the sea; next to the station
@@ -106,30 +106,32 @@ L - | 入口の前に長い列がありました。 | There was a long queue in 
 L - | 二人は三十分以上待ちました。 | They waited more than thirty minutes.
 L emi | この作品が一番好きです。海の絵です。 | I like this work best. It's a painting of the sea.
 L nao | 海の色がきれいですね。 | The colour of the sea is beautiful.
-L - | 帰る前に、エミはその絵のカードを買いました。 | Before leaving, Emi bought a card of that painting.
+L - | 帰る前に、エミはその絵の葉書を買いました。 | Before leaving, Emi bought a postcard of that painting.
 D day | 1 | =日曜日 | When did they go? | on Sunday | on Saturday; on a Friday evening; on a holiday Monday
 D position | 2 | =列 | What was in front of the entrance? | a long queue | a big poster; a big fountain; a café with tables outside
 D duration | 3 | =以上 | How long did they wait? | more than thirty minutes | about ten minutes; a little over an hour; they didn't have to wait at all
 D object | 4 | =絵 | What was Emi's favourite work? | a painting of the sea | a painting of a mountain; a photo of a castle; a statue
 D speaker | 5 | @nao | Who praised the colour of the sea? | Nao | Emi; a guide; a child
-D object | 6 | =カード | What did Emi buy? | a card of that painting | a book about the painter; a poster of the museum; a pen
+D object | 6 | =葉書 | What did Emi buy? | a postcard of that painting | a book about the painter; a poster of the museum; a pen
 P 3 | How long will they wait? | more than thirty minutes | five minutes; they'll give up
 
 == 04-12 | street | nao emi | 歌舞伎 舞台 俳優
 T 初めての歌舞伎 | First kabuki
 L - | ナオとエミは東京で初めて歌舞伎を見ました。 | Nao and Emi saw kabuki for the first time, in Tokyo.
 L - | 公演は四時に始まりました。 | The performance began at four.
-L - | 舞台の上の俳優は、着物がとても派手でした。 | The actors on stage wore very showy kimono.
+L - | 隣の席に、有名な俳優がいました。 | In the next seat sat a famous actor.
+L - | 舞台の上の着物はとても派手でした。 | The kimono on stage were very showy.
 L nao | 言葉が難しいけど、面白いですね。 | The language is hard, but it's interesting.
 L - | 最後に、みんなが拍手しました。 | At the end, everyone applauded.
 L emi | また来ましょう。今度は祖母と一緒に来たいです。 | Let's come again. Next time I want to bring my grandmother.
 D place | 1 | =東京 | Where did they see kabuki? | in Tokyo | in Kyoto; in Osaka; at a school hall
 D time | 2 | =四 | When did the performance begin? | at four | at two; at six; at seven
-D description | 3 | =派手 | What were the actors' kimono like? | very showy | plain and simple; very old; dark blue
-D feeling | 4 | =面白い | What did Nao think of it? | hard, but interesting | easy, but quite boring; too long and too loud; scary
-D action | 5 | =拍手 | What did everyone do at the end? | applauded | stood up and left; sang; cried
-D person | 6 | =祖母 | Who does Emi want to bring next time? | her grandmother | her grandfather; her little sister; her boss
-P 3 | What will Nao think of it? | hard, but interesting | easy and boring; far too loud
+D person | 3 | =俳優 | Who was in the next seat? | a famous actor | a famous singer; Nao's teacher; an old friend of Emi's
+D description | 4 | =派手 | What were the kimono on stage like? | very showy | plain and simple; very old; dark blue
+D feeling | 5 | =面白い | What did Nao think of it? | hard, but interesting | easy, but quite boring; too long and too loud; scary
+D action | 6 | =拍手 | What did everyone do at the end? | applauded | stood up and left; sang; cried
+D person | 7 | =祖母 | Who does Emi want to bring next time? | her grandmother | her grandfather; her little sister; her boss
+P 4 | What will Nao think of it? | hard, but interesting | easy and boring; far too loud
 
 == 05-08 | office | taku mari | 責任 上司 報告
 T タクの失敗 | Taku's mistake
@@ -151,14 +153,14 @@ P 4 | What will Mari suggest? | reporting it to the boss | hiding the mistake; g
 == 05-09 | restaurant | taku mari | 契約 製品 担当
 T 大きい契約 | The big contract
 L - | 今日、タクとマリの会社は大きい契約をしました。 | Today, Taku and Mari's company signed a big contract.
-L - | 相手は有名な製品の会社です。 | The other side is a company known for famous products.
-L - | この仕事は二人の担当でした。 | This work was the two of them's job.
+L - | 相手の会社は製品が有名です。 | The other company is known for its products.
+L - | この仕事は二人の担当でした。 | The two of them were in charge of this work.
 L mari | 今夜は中華にしましょう。 | Let's have Chinese food tonight.
 L - | 二人は駅の横の店で麺と丼を食べました。 | They ate noodles and rice bowls at a restaurant next to the station.
 L taku | マリ、いつもありがとう。来年も頑張りましょう。 | Mari, thanks as always. Let's keep it up next year too.
 D description | 1 | =契約 | What did the company do today? | signed a big contract | lost an important customer; moved office; hired new staff
-D description | 2 | =製品 | What is the other company known for? | its famous products | its cheap prices; its old building; its president
-D person | 3 | =担当 | Whose job was this work? | Taku and Mari's | the boss's; Mari's alone; a new colleague's
+D description | 2 | =製品 | What is the other company famous for? | its products | its low prices; its president; its old building
+D person | 3 | =担当 | Who was in charge of this work? | Taku and Mari | the boss; Mari alone; a new colleague
 D speaker | 4 | @mari | Who suggested Chinese food? | Mari | Taku; the boss; a waiter
 D position | 5 | =横 | Where was the restaurant? | next to the station | behind the office; on the shopping street; by the river
 D food | 5 | =麺 | What did they eat? | noodles and rice bowls | sushi and tempura; pizza; curry

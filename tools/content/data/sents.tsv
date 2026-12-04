@@ -79,7 +79,7 @@
 昨日	street	yuki	昨日、駅に行きました。	I went to the station yesterday.
 昨日	school	ken	昨日は学校に行きませんでした。	I didn't go to school yesterday.
 電車	platform	mika	電車が来ました。	The train is here.
-電車	station	riku	これは何の電車ですか。	What train is this?
+電車	station	riku	この電車はどこに行きますか。	Where does this train go?
 乗る	platform	aya	電車に乗ります。	I'll take the train.
 乗る	street	emi	ケンは電車に乗りましたか。	Did Ken get on the train?
 一緒	street	jun	一緒に行きますか。	Are you coming along?
@@ -199,7 +199,7 @@
 会社	office	mika	私の会社はここです。	My company is here.
 会社	home	riku	明日は会社に行きません。	I'm not going to the office tomorrow.
 仕事	station	aya	今日は仕事です。	I'm working today.
-仕事	cafe	nao	仕事は何ですか。	What do you do for work?
+仕事	cafe	nao	あの人の仕事は何ですか。	What does that person do for a living?
 働く	office	emi	会社で働きます。	I work at a company.	unsure
 働く	cafe	taku	毎日、カフェで働きます。	I work at a café every day.
 勉強	school	mari	勉強の時間です。	It's study time.
@@ -237,7 +237,7 @@
 父	office	ken	父は会社で働きます。	My father works for a company.	unsure
 父	street	mika	父の車は古いです。	My father's car is old.
 子供	park	riku	公園に子供がいます。	There are children in the park.
-子供	street	aya	子供と一緒に行きます。	I'm going with my child.
+子供	street	aya	子供と一緒に行きます。	I'm going with the kids.
 電話	home	nao	母に電話します。	I'll call my mother.
 電話	station	emi	電話はどこにありますか。	Where is the phone?
 写真	home	taku	これは家族の写真です。	This is a photo of my family.
@@ -328,8 +328,8 @@
 すぐ	street	mika	駅はすぐそこです。	The station is just over there.
 悪い	station	riku	今日は天気が悪いです。	The weather is bad today.
 悪い	cafe	aya	私が悪いです。	It's my fault.
-嫌い	home	nao	私は雨が嫌いです。	I don't like rain.
-嫌い	school	emi	何が嫌いですか。	What don't you like?
+嫌い	home	nao	私は雨が嫌いです。	I hate rain.
+嫌い	school	emi	何が嫌いですか。	What do you dislike?
 大好き	home	taku	私は猫が大好きです。	I love cats.
 大好き	cafe	mari	日本の音楽が大好きです。	I love Japanese music.
 上手	cafe	jun	日本語が上手ですね。	Your Japanese is good.
@@ -339,7 +339,7 @@
 作る	home	riku	毎日、料理を作ります。	I cook every day.
 作る	school	aya	何を作りますか。	What will you make?
 ご飯	home	nao	ご飯を食べましたか。	Have you eaten?
-ご飯	office	emi	一緒にご飯を食べますか。	Shall we eat together?	unsure
+ご飯	office	emi	一緒にご飯を食べますか。	Will you have a meal with me?
 肉	restaurant	taku	肉が好きです。	I like meat.
 肉	shop	mari	今日は肉を買います。	I'll buy meat today.
 魚	restaurant	jun	魚を食べますか。	Do you eat fish?
@@ -350,20 +350,20 @@
 使う	street	aya	毎日、車を使います。	I use the car every day.
 持つ	station	nao	私が持ちます。	I'll carry it.
 持つ	library	emi	その本は私が持ちます。	I'll carry that book.
-手	home	taku	手が小さいですね。	Your hands are small.
+手	home	taku	子供の手は小さいですね。	Children's hands are so small.
 手	park	mari	手に何がありますか。	What's in your hand?
 目	street	jun	目が大きい猫ですね。	What a big-eyed cat.
 目	hospital	yuki	目がいいですね。	You have good eyes.
-顔	station	ken	その人の顔を覚えました。	I've memorised that person's face.
+顔	station	ken	その人の顔を覚えました。	I remembered that person's face.
 顔	street	mika	あの人の顔を見ましたか。	Did you see that person's face?
 頭	school	riku	頭がいいですね。	You're clever.
 頭	home	aya	猫が頭の上にいます。	The cat is on my head.
 足	park	nao	犬の足は小さいです。	The dog's paws are small.
-足	shop	emi	足が大きいですね。	You have big feet.
+足	shop	emi	この犬は足が大きいですね。	This dog has big feet, doesn't it?
 声	cafe	taku	いい声ですね。	What a nice voice.
 声	home	mari	母の声が好きです。	I like my mother's voice.
 音	home	jun	何の音ですか。	What's that sound?
-音	platform	yuki	電車の音が大きいです。	The train is loud.
+音	platform	yuki	電車の音が大きいです。	The train noise is loud.
 色	shop	ken	何色ですか。	What colour is it?
 色	park	mika	いい色ですね。	What a nice colour.
 赤い	street	riku	赤い車ですね。	That's a red car.
@@ -387,7 +387,7 @@
 走る	park	ken	毎日、公園を走ります。	I run in the park every day.
 走る	station	mika	駅まで走りました。	I ran to the station.
 休む	hospital	riku	今日は会社を休みます。	I'm taking the day off work today.
-休む	park	aya	ちょっと休みますか。	Shall we rest a bit?	unsure
+休む	park	aya	ちょっと休みますか。	Are you going to take a short break?
 呼ぶ	school	nao	先生を呼びます。	I'll call the teacher.
 呼ぶ	home	emi	母が私を呼びました。	My mother called me.
 教える	school	taku	先生は英語を教えます。	The teacher teaches English.
@@ -395,7 +395,7 @@
 思う	cafe	jun	私もそう思います。	I think so too.
 思う	school	yuki	はい、そう思います。	Yes, I think so.
 思い出す	street	ken	名前を思い出しました。	I've remembered the name.
-思い出す	restaurant	mika	母の料理を思い出します。	It reminds me of my mother's cooking.
+思い出す	restaurant	mika	母の料理を思い出します。	I remember my mother's cooking.
 どう	restaurant	riku	日本の料理はどうですか。	How do you like Japanese food?
 どう	school	aya	どう思いますか。	What do you think?
 本当	cafe	nao	本当ですか。	Really?
@@ -434,7 +434,7 @@
 長い	school	mari	先生の話は長いです。	The teacher's talks are long.
 早い	station	jun	朝が早いですね。	You're up early.
 早い	platform	yuki	今日は早い電車に乗ります。	Today I'm taking an early train.
-遅い	platform	ken	電車が遅いです。	The train is late.
+遅い	platform	ken	もう遅いです。家に帰ります。	It's late already. I'm going home.
 遅い	office	mika	今日は遅いですね。	You're late today.
 少ない	cafe	riku	今日は人が少ないです。	There aren't many people today.
 少ない	street	aya	この町は店が少ないです。	This town has few shops.
@@ -487,7 +487,7 @@
 春	park	ken	春は花がきれいです。	The flowers are pretty in spring.
 春	school	mika	春に日本に来ました。	I came to Japan in the spring.
 秋	street	riku	秋の山はきれいです。	The mountains are beautiful in autumn.
-秋	school	aya	秋に大学に入ります。	I start university in the autumn.
+秋	school	aya	秋は本をたくさん読みます。	In autumn I read lots of books.
 週末	cafe	nao	週末は何をしますか。	What are you doing at the weekend?
 週末	station	emi	週末、山に行きました。	I went to the mountains at the weekend.
 服	shop	taku	新しい服を買いました。	I bought some new clothes.
@@ -500,5 +500,5 @@
 送る	street	aya	母に手紙を送りました。	I sent a letter to my mother.
 歌	cafe	nao	いい歌ですね。	What a nice song.
 歌	school	emi	日本の歌が好きです。	I like Japanese songs.
-歌う	park	taku	一緒に歌いますか。	Shall we sing together?
+歌う	park	taku	一緒に歌いますか。	Will you sing with me?
 歌う	home	mari	母はよく歌います。	My mother often sings.

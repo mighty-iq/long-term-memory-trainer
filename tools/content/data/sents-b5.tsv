@@ -44,7 +44,7 @@
 引っ越す	home	mika	来月、東京に引っ越します。	I'm moving to Tokyo next month.
 家賃	home	riku	この部屋は家賃が安いです。	The rent for this room is cheap.
 人口	school	aya	東京は人口が多いです。	Tokyo has a large population.
-政府	office	nao	政府の情報を読みました。	I read the government's information.
+政府	office	nao	新聞で政府の計画を読みました。	I read about the government's plan in the newspaper.
 法律	office	emi	法律を守ってください。	Please obey the law.
 規則	school	taku	学校の規則は厳しいです。	The school rules are strict.
 経済	school	mari	大学で経済を勉強しています。	I'm studying economics at university.
@@ -173,7 +173,7 @@
 進む	school	ken	次の部分に進みましょう。	Let's move on to the next part.
 止める	street	mika	ここに車を止めてもいいですか。	May I park here?
 閉じる	school	riku	目を閉じてください。	Please close your eyes.
-叩く	home	aya	ドアを叩きました。	I knocked on the door.
+叩く	school	aya	みんなが手を叩きました。	Everyone clapped.
 触る	park	nao	犬に触ってもいいですか。	May I touch the dog?
 握る	street	emi	子供の手を握りました。	I held the child's hand.
 叫ぶ	park	taku	男の子が大きい声で叫びました。	A boy shouted at the top of his voice.
@@ -192,7 +192,7 @@
 貧しい	street	yuki	昔、この村は貧しかったです。	Long ago, this village was poor.
 立派	street	ken	立派な建物ですね。	What a splendid building!
 真剣	office	mika	彼は真剣に話しました。	He spoke in earnest.
-適当	office	riku	適当な時間に来てください。	Please come whenever suits you.
+適当	office	riku	適当な言葉を探しています。	I'm looking for the right word.
 意外	school	aya	答えは意外でした。	The answer was unexpected.
 当然	office	nao	約束を守るのは当然です。	Keeping your promises is only natural.
 正確	station	emi	正確な時間を教えてください。	Please tell me the exact time.
@@ -243,7 +243,7 @@
 段ボール	home	ken	段ボールに本を入れました。	I put the books in a cardboard box.
 少年	park	mika	少年が川で釣りをしています。	A boy is fishing in the river.
 少女	park	riku	少女が花を持っています。	A girl is holding flowers.
-老人	platform	aya	老人に席をあげました。	I gave my seat to an elderly person.
+老人	street	aya	この町には老人が多いです。	There are a lot of elderly people in this town.
 若者	street	nao	この町には若者が多いです。	There are lots of young people in this town.
 主婦	home	emi	母は主婦です。	My mother is a homemaker.
 郊外	home	taku	郊外の家は広いです。	Houses in the suburbs are spacious.

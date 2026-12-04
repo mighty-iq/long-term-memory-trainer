@@ -14,6 +14,20 @@ NUMERALS = set("一二三四五六七八九十百千万")
 PUNCT = set("。、？！「」")
 CONTENT_SU = ("名詞", "動詞", "形容詞", "形状詞", "副詞", "連体詞", "代名詞", "感動詞", "接続詞", "接頭辞", "接尾辞")
 PATTERN_SPREAD = {"v:masenka": 1, "v:tekudasai": 1, "v:temoii": 4, "v:mae": 2}  # later spans that share the tag
+# Points with no separable ending: the whole word carries the tag, so a highlighted span reads as a unit
+# (歩く, not く; 面白かった, not かった; 寝る前に, not る前に). と思います also tags the verb after と.
+WHOLE_WORD = {"g:32", "g:35", "g:45"}
+WITH_NEXT_WORD = {"g:42"}
+# Particles that could also stand in a slot (Flow's cloze must not offer them as wrong answers): rules for the
+# pairs that Flow's own CONFLICT table does not already keep apart.
+TIME_NI = {"朝", "夜", "昼", "夕方", "午前", "午後", "週末", "春", "夏", "秋", "冬", "正月", "誕生日", "時", "分", "夏休み",
+           "冬休み", "年末", "翌日", "前日", "当日", "深夜", "早朝", "夜中", "最後", "最初"}
+PATH_VERBS = {"散歩", "歩く", "走る", "泳ぐ", "飛ぶ", "ジョギング", "ドライブ"}
+LEAVE_VERBS = {"出る", "降りる", "出発", "離れる"}
+OBJ_VERBS = {"食べる", "飲む", "読む", "見る", "書く", "買う", "作る", "使う", "聞く", "習う", "教える", "勉強", "知る", "忘れる",
+             "覚える", "持つ", "待つ", "探す", "洗う", "払う", "送る", "撮る", "着る", "売る", "借りる", "貸す", "開ける",
+             "閉める", "呼ぶ", "歌う", "弾く", "飼う", "取る", "決める", "調べる", "練習", "掃除", "洗濯", "料理"}
+NEGATIVE_ENDS = ("ません", "ない", "なかった", "ませんでした")
 
 
 def norm_lemma(l):
@@ -250,6 +264,86 @@ class TextChecker:
         return out
 
     @staticmethod
+    def whole_word_tags(parts):
+        """Spread the tag of a whole-word point over the word's other parts (and over the verb after と思う)."""
+        for i, p in enumerate(parts):
+            g = p.get("g")
+            if g in WHOLE_WORD and p.get("w"):
+                j = i - 1
+                while j >= 0 and parts[j].get("w") == p["w"] and parts[j].get("g") in (None, g):
+                    parts[j]["g"] = g
+                    j -= 1
+            elif g in WITH_NEXT_WORD and not p.get("w") and i + 1 < len(parts) and parts[i + 1].get("w"):
+                w, j = parts[i + 1]["w"], i + 1
+                while j < len(parts) and parts[j].get("w") == w:
+                    parts[j]["g"] = g
+                    j += 1
+
+    def particle_alts(self, parts):
+        """alt: the other particles that would also be right in a particle part's slot (time nouns take は or に;
+        a path takes を or で with walking verbs; leaving takes を or から; an object may be the topic, は or を,
+        and in negatives を may become は). Flow leaves them out of a cloze's wrong answers."""
+        byid = {w["id"]: w for w in self.words}
+
+        def word_before(i):
+            j = i - 1
+            if j >= 0 and parts[j].get("w"):
+                return byid[parts[j]["w"]]
+            return None
+
+        def clause(i):
+            """Lemmas of the words after part i up to the end of its clause, and the clause's tail text."""
+            lem, tail = [], ""
+            for q in parts[i + 1:]:
+                if q["t"] in ("。", "？", "！", "、", "「", "」"):
+                    break
+                tail += q["t"]
+                if q.get("w") and (not lem or lem[-1] != byid[q["w"]]["lemma"]):
+                    lem.append(byid[q["w"]]["lemma"])
+            return lem, tail
+
+        def verbs(i):
+            """Lemmas of the verbs (and する-nouns used with する) in the clause after part i."""
+            out, seen = [], []
+            for q in parts[i + 1:]:
+                if q["t"] in ("。", "？", "！", "、", "「", "」"):
+                    break
+                if q.get("w") and (not seen or seen[-1] != q["w"]):
+                    seen.append(q["w"])
+            for k, wid in enumerate(seen):
+                w = byid[wid]
+                if w["pos"] == "verb" and w["lemma"] != "する":
+                    out.append(w["lemma"])
+                elif k + 1 < len(seen) and byid[seen[k + 1]]["lemma"] == "する":
+                    out.append(w["lemma"])
+            return out
+
+        for i, p in enumerate(parts):
+            t, g = p["t"], p.get("g")
+            if not g or t not in ("は", "に", "を", "で", "から"):
+                continue
+            prev = word_before(i)
+            vb = verbs(i)
+            tail = clause(i)[1]
+            invite = any(q.get("g") == "g:26" for q in parts[i + 1:])
+            alt = set()
+            if prev is not None and vb and t in ("は", "に") and \
+                    (prev["lemma"] in TIME_NI or prev["lemma"].endswith(("曜日", "月")) or prev["set"] in ("weekday", "month", "season")):
+                alt.add("に" if t == "は" else "は")
+            if t in ("を", "で") and any(l in PATH_VERBS for l in vb):
+                alt.add("で" if t == "を" else "を")
+            if t in ("を", "から") and any(l in LEAVE_VERBS for l in vb):
+                alt.add("から" if t == "を" else "を")
+            if t == "は" and prev is not None and prev["pos"] == "noun" and "を" not in tail and \
+                    prev["set"] not in ("people", "family", "job", "animal", "time", "time-adv", "weekday", "month", "season") \
+                    and any(l in OBJ_VERBS for l in vb):
+                alt.add("を")
+            if t == "を" and not invite and tail.rstrip("か").endswith(NEGATIVE_ENDS):
+                alt.add("は")
+            if alt:
+                p["alt"] = sorted(alt)
+
+    @staticmethod
     def reading_of(parts):
         return "".join(kata2hira(p.get("r", p["t"])) for p in parts if p["t"] not in PUNCT)
 
@@ -311,6 +405,8 @@ class TextChecker:
         parts = self.parts(spans, rd, keys, whole)
         if "".join(p["t"] for p in parts) != text:
             raise BuildError("parts do not rebuild the text")
+        self.whole_word_tags(parts)
+        self.particle_alts(parts)
         for k, sp in enumerate(spans):
             if sp[0] != "word":
                 continue

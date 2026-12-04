@@ -15,7 +15,7 @@
 準備	home	mika	晩ご飯の準備をしています。	I'm getting dinner ready.
 経験	office	riku	いい経験になりました。	It was a good experience.
 興味	school	aya	音楽に興味があります。	I'm interested in music.
-気持ち	park	nao	今日はいい気持ちです。	I feel good today.
+気持ち	home	nao	母の気持ちが分かります。	I understand how my mother feels.
 心	home	emi	彼女は心が優しいです。	She has a kind heart.
 夢	school	taku	私の夢は先生になることです。	My dream is to become a teacher.
 方法	office	mari	いい方法を考えましょう。	Let's think of a good way.
@@ -62,7 +62,7 @@
 船	street	jun	船で島に行きました。	We went to the island by boat.
 運転	street	yuki	父は運転が上手です。	My father is a good driver.
 荷物	station	ken	荷物が重いです。	My luggage is heavy.
-席	platform	mika	窓の席がいいです。	I'd like a window seat.
+席	platform	mika	あの席に座りましょう。	Let's sit in those seats.
 乗り場	station	riku	タクシー乗り場はどこですか。	Where's the taxi rank?
 駅員	station	aya	駅員に道を聞きました。	I asked a station worker the way.
 外国	cafe	nao	外国に行ったことがありますか。	Have you ever been abroad?
@@ -81,7 +81,7 @@
 怪我	hospital	mari	足に怪我をしました。	I hurt my foot.
 お腹	home	jun	お腹が痛いです。	My stomach hurts.
 背中	home	yuki	父の背中は大きいです。	My father has a broad back.
-首	office	ken	首が疲れました。	My neck is stiff.
+首	office	ken	首が痛いです。	My neck hurts.
 指	home	mika	指を切りました。	I cut my finger.
 腕	street	riku	腕に時計をしています。	He's wearing a watch.
 髪	home	aya	姉は髪が長いです。	My older sister has long hair.
@@ -96,10 +96,10 @@
 怒る	home	riku	父はすぐ怒ります。	My father gets angry quickly.
 驚く	cafe	aya	その話を聞いて驚きました。	I was surprised to hear that.
 喜ぶ	home	nao	母はとても喜びました。	My mother was delighted.
-真面目	school	emi	彼はとても真面目な学生です。	He's a very hard-working student.
+真面目	school	emi	彼はとても真面目な学生です。	He's a very serious student.
 つまらない	cafe	taku	この映画はつまらないです。	This film is boring.
 素敵	shop	mari	素敵な帽子ですね。	What a lovely hat!
-嫌	street	jun	雨の日は嫌です。	I don't like rainy days.
+嫌	street	jun	雨の日は嫌です。	I hate rainy days.
 頑張る	school	yuki	試験、頑張ってください。	Good luck in your exam.
 伝える	school	ken	先生に伝えてください。	Please tell the teacher.
 知らせる	station	mika	駅に着く時間を知らせてください。	Please let me know when you'll arrive at the station.
@@ -180,7 +180,7 @@
 六月	street	taku	六月は雨が多いです。	There's a lot of rain in June.
 七月	home	mari	七月に海に行きます。	I'm going to the sea in July.
 八月	street	jun	八月はとても暑いです。	August is very hot.
-九月	school	yuki	九月に学校が始まります。	School starts in September.
+九月	school	yuki	九月に学校がまた始まります。	School starts again in September.
 十月	park	ken	十月は涼しくて、いい季節です。	October is cool — a lovely season.
 十一月	home	mika	十一月に旅行します。	I'm going travelling in November.
 十二月	office	riku	十二月は忙しいです。	December is busy.
