@@ -1,0 +1,165 @@
+# Machi micro-stories, band 5 (original; CC BY-SA 4.0). Words 1–1250, all five grammar stages.
+
+== 01-12 | home | ken yuki | 引っ越す 段ボール 郊外
+T ケンの新しい部屋 | Ken's new flat
+L - | ケンは郊外の部屋に引っ越します。 | Ken is moving to a flat in the suburbs.
+L - | 家賃は安いですけど、駅から少し遠いです。 | The rent is cheap, but it's a little far from the station.
+L - | 部屋には段ボールがたくさんありました。 | There were cardboard boxes everywhere.
+L yuki | 手伝います。この箱は何ですか。 | I'll help. What's in this box?
+L ken | 本です。重いから、気をつけて。 | Books. It's heavy, so be careful.
+L - | 二人は夕方までに全部運びました。 | They had carried everything by the early evening.
+L ken | ユキ、ありがとう。今度、晩ご飯を作ります。 | Thanks, Yuki. Next time I'll cook you dinner.
+D place | 1 | =郊外 | Where is Ken moving to? | a flat in the suburbs | a house by the sea; a room in the city centre; his parents' house
+D description | 2 | =家賃 | What is good about the new place? | the rent is cheap | it's next to the station; it's very big; it has a garden
+D object | 3 | =段ボール | What filled the room? | cardboard boxes | old furniture; plants; bicycles
+D object | 5 | =本 | What was in the heavy box? | books | dishes; clothes; a computer
+D time | 6 | =夕方 | By when had they carried everything? | by the early evening | by noon; by midnight; by the next morning
+D plan | 7 | =今度 | What did Ken promise Yuki? | to cook her dinner next time | to help her move; to buy her a book; to drive her home
+P 4 | What will Ken say about the box? | that it holds heavy books | that it's empty; that it's Yuki's
+
+== 01-13 | park | yuki ken | 桜 緊張 付き合う
+T 桜の下の弁当 | Lunch under the cherry trees
+L - | 四月の週末、ユキとケンは公園で桜を見ました。 | One April weekend, Yuki and Ken went to see the cherry blossoms in the park.
+L - | 桜の下で、二人は弁当を食べました。 | They ate a packed lunch under the trees.
+L - | ケンは少し緊張していました。 | Ken was a little nervous.
+L ken | ユキ、実は、ずっと好きでした。 | Yuki, actually, I've liked you for a long time.
+L - | ユキは驚いて、それから笑顔になりました。 | Yuki was surprised, and then she smiled.
+L yuki | 私も。付き合いましょう。 | Me too. Let's go out together.
+L - | その日から、二人は付き合っています。 | From that day on, they have been going out.
+D time | 1 | =四月 | When did they go to see the blossoms? | one weekend in April | one evening in March; on a school day in May; on New Year's Day
+D food | 2 | =弁当 | What did they eat under the trees? | a packed lunch | ice cream; sushi; nothing
+D feeling | 3 | =緊張 | How was Ken feeling? | a little nervous | very sleepy; angry; bored
+D word | 4 | ~好き | Which word did Ken use about his feelings? | 好き | 嫌い; 上手; 下手
+D action | 5 | =笑顔 | What did Yuki do after the surprise? | she smiled | she cried; she ran away; she said nothing
+D speaker | 6 | @yuki | Who said "Let's go out together"? | Yuki | Ken; Mika; a stranger
+D order | 3>5,6,7 | - | Which of these happened first? | Ken got nervous | Yuki smiled; Yuki said "me too"; they started going out
+P 4 | How will Yuki react? | surprised, then smiling | angry; she'll leave
+
+== 02-10 | park | mika | 畑 田んぼ 昔
+T 祖父の畑 | Grandpa's fields
+L - | 秋、ミカは祖父の畑を手伝いました。 | In autumn, Mika helped in her grandfather's fields.
+L - | 周りには田んぼがたくさんあります。 | There are rice paddies all around.
+L - | 祖父は「昔、この村は貧しかった」と言いました。 | Her grandfather said, "Long ago, this village was poor."
+L - | 今は野菜も米もたくさんできます。 | Now it grows plenty of vegetables and rice.
+L mika | 祖父の話はいつも面白いです。 | Grandpa's stories are always interesting.
+L - | 夕日の中で、二人は家に帰りました。 | They went home in the evening sun.
+D season | 1 | =秋 | When did Mika help in the fields? | in autumn | in spring; in summer; in winter
+D view | 2 | =田んぼ | What is all around the fields? | rice paddies | a forest; a river; houses
+D description | 3 | =貧しい | What was the village like long ago? | poor | rich; crowded; famous
+D food | 4 | =米 | What does it grow now? | vegetables and rice | fruit and tea; flowers; cherries
+D feeling | 5 | =面白い | What does Mika think of her grandfather's stories? | they're always interesting | they're a bit boring; they're too long; they're sad
+D time | 6 | =夕日 | When did they go home? | in the evening sun | at noon; late at night; in the rain
+P 4 | What does the village grow now? | plenty of vegetables and rice | nothing; only flowers
+
+== 02-11 | home | mika | 祝う 贈る 涙
+T 母の誕生日 | Mum's birthday
+L - | 今日は母の誕生日です。 | Today is Mika's mother's birthday.
+L - | 家族はみんなで母を祝いました。 | The whole family celebrated.
+L - | ミカは母に手紙を贈りました。 | Mika gave her mother a letter.
+L - | 弟はケーキを作りました。少し変な形でした。 | Her little brother made a cake. It was a slightly strange shape.
+L - | 母は手紙を読んで、涙が出ました。 | When her mother read the letter, tears came to her eyes.
+L - | 母は「ありがとう。とても幸せです」と言いました。 | Her mother said, "Thank you. I'm so happy."
+D person | 1 | =母 | Whose birthday was it? | Mika's mother's | Mika's father's; Mika's brother's; Mika's grandmother's
+D object | 3 | =手紙 | What did Mika give? | a letter | flowers; a scarf; a book
+D person | 4 | =弟 | Who made the cake? | Mika's little brother | Mika; Mika's father; a bakery
+D description | 4 | =変 | What was the cake like? | a slightly strange shape | burnt; too sweet; very big
+D action | 5 | =涙 | What happened when her mother read the letter? | tears came to her eyes | she laughed out loud; she said nothing; she read it twice
+D word | 6 | ~幸せ | Which word did her mother use? | 幸せ | 平気; 退屈; 不安
+P 5 | How will her mother react to the letter? | she'll be moved to tears | she'll laugh; she'll be angry
+
+== 03-10 | school | riku aya | 合格 成績 祝う
+T 試験の結果 | Exam results
+L - | 今日は日本語の試験の結果が出ます。 | Today the results of the Japanese exam come out.
+L riku | 緊張します。結果が心配です。 | I'm nervous. I'm worried about the result.
+L aya | 大丈夫。リクは毎日頑張りましたよ。 | Don't worry. You worked hard every day.
+L - | 結果は合格でした。成績もよかったです。 | He passed. His marks were good too.
+L riku | やった！アヤ、ありがとう。 | Yes! Thank you, Aya.
+L - | その夜、二人はレストランで合格を祝いました。 | That night, they celebrated at a restaurant.
+D feeling | 2 | =緊張 | How did Riku feel before the results? | nervous | sleepy; confident; bored
+D speaker | 3 | @aya | Who said Riku had worked hard every day? | Aya | the teacher; Jun; Riku's mother
+D description | 4 | =合格 | What was the result? | he passed | he failed; it was postponed; he missed the exam
+D description | 4 | =成績 | What were his marks like? | good | low; average; not given
+D place | 6 | =レストラン | Where did they celebrate? | at a restaurant | at Riku's house; at school; in the park
+D time | 6 | =夜 | When did they celebrate? | that night | the next morning; at the weekend; at lunchtime
+P 3 | What will the result be? | he passes | he fails; there's no result yet
+
+== 03-11 | home | jun riku | 日記 方言 敬語
+T ジュンの日記 | Jun's diary
+L - | ジュンは毎晩、日本語で日記を書きます。 | Every evening, Jun writes his diary in Japanese.
+L jun | 今日はリクのおばあさんに会いました。 | Today I met Riku's grandmother.
+L jun | おばあさんは方言で話しました。全然分かりませんでした。 | She spoke in dialect. I didn't understand a thing.
+L jun | 敬語も難しいです。でも、だんだん慣れました。 | Polite language is hard too. But I'm gradually getting used to it.
+L jun | 明日はリクと公園で桜を見ます。 | Tomorrow Riku and I are going to see the cherry blossoms in the park.
+L - | ジュンは日記を閉じて、すぐ眠りました。 | Jun closed his diary and fell asleep straight away.
+D frequency | 1 | =毎晩 | How often does Jun write his diary? | every evening | every morning; at weekends; once a month
+D person | 2 | =おばあさん | Who did Jun meet today? | Riku's grandmother | Riku's teacher; Riku's sister; a shop assistant
+D language | 3 | =方言 | How did she speak? | in dialect | in English; very fast; very quietly
+D description | 4 | =敬語 | What else does Jun find hard? | polite language | kanji; numbers; the trains
+D plan | 5 | =桜 | What will Jun and Riku do tomorrow? | see the cherry blossoms in the park | go to the sea; study for an exam; visit Riku's grandmother again
+D action | 6 | =眠る | What did Jun do after writing? | fell asleep straight away | watched TV; phoned Riku; went out
+P 3 | Did Jun understand the grandmother? | no, not a thing | yes, everything; only her name
+
+== 04-09 | street | emi nao | 盗む 警官 捕まえる
+T 自転車がない | The missing bicycle
+L - | 朝、エミの自転車がありませんでした。 | One morning, Emi's bicycle was gone.
+L emi | 誰かが盗みました！ | Someone's stolen it!
+L - | エミとナオは交番に行って、警官に話しました。 | Emi and Nao went to the police box and told an officer.
+L - | 警官は自転車の色や形を尋ねました。 | The officer asked about the bicycle's colour and shape.
+L - | 一週間で、警察は犯人を捕まえました。 | Within a week, the police caught the thief.
+L - | エミの自転車は少し汚れていましたが、大丈夫でした。 | Emi's bicycle was a bit dirty, but it was fine.
+D time | 1 | =朝 | When did Emi notice her bicycle was gone? | in the morning | at night; at noon; in the afternoon
+D object | 1 | =自転車 | What was stolen? | Emi's bicycle | Emi's bag; Nao's car; Emi's phone
+D place | 3 | =交番 | Where did they go? | to the police box | to the station; to city hall; to a shop
+D description | 4 | =色 | What did the officer ask about? | the bicycle's colour and shape | Emi's address; the time; Nao's name
+D duration | 5 | =週間 | How long did the police take to catch the thief? | under a week | one day; a month; a year
+D description | 6 | =汚れる | What state was the bicycle in? | a bit dirty, but fine | broken; brand new; painted red
+P 4 | Will the police find the bicycle? | yes, within a week | no, never; Emi finds it herself
+
+== 04-10 | street | nao emi | 夕日 眺める 拾う
+T 海の夕日 | Sunset over the sea
+L - | 夕方、ナオとエミは海へ行きました。 | In the early evening, Nao and Emi went to the sea.
+L - | 二人は砂の上に座って、夕日を眺めました。 | They sat on the sand and gazed at the sunset.
+L emi | 空が赤くて、本当にきれいです。 | The sky's so red. It's really beautiful.
+L nao | エミ、これをどうぞ。 | Emi, this is for you.
+L - | 小さい箱の中に、青い石がありました。 | Inside a small box was a blue stone.
+L nao | 海で拾いました。エミの好きな色ですから。 | I found it by the sea. Because blue is your favourite colour.
+L - | エミはとても喜びました。 | Emi was delighted.
+D time | 1 | =夕方 | When did they go to the sea? | in the early evening | in the morning; at midnight; at noon
+D position | 2 | =砂 | Where did they sit? | on the sand | on a bench; on the rocks; in the car
+D colour | 3 | =赤い | What colour was the sky? | red | grey; purple; dark blue
+D object | 5 | =石 | What was in the box? | a blue stone | a ring; a letter; a shell
+D reason | 6 | =色 | Why did Nao choose it? | blue is Emi's favourite colour | it was expensive; it was old; Emi asked for it
+D feeling | 7 | =喜ぶ | How did Emi feel? | delighted | embarrassed; sad; bored
+P 4 | What will Nao give Emi? | a small box with a stone | a letter; nothing
+
+== 05-06 | office | taku mari | 出張 通訳 海外
+T タクの出張 | Taku's business trip
+L - | タクは来週、初めて海外に出張します。 | Next week, Taku is going abroad on business for the first time.
+L taku | 英語が苦手ですから、不安です。 | I'm not good at English, so I'm nervous.
+L mari | 会議には通訳がいますよ。大丈夫です。 | There'll be an interpreter at the meetings. You'll be fine.
+L - | 出張はとても忙しかったですが、楽しかったです。 | The trip was very busy, but fun.
+L - | タクはマリにお土産を買いました。 | Taku bought Mari a souvenir.
+L taku | マリ、チョコレートです。どうぞ。 | Mari, it's chocolate. Here you are.
+D destination | 1 | =海外 | Where is Taku going on business? | abroad | to Tokyo; to a factory nearby; to a hotel in the mountains
+D trait | 2 | =苦手 | What is Taku not good at? | English | driving; flying; cooking
+D person | 3 | =通訳 | Who will help at the meetings? | an interpreter | Mari; the president; a guide
+D description | 4 | =忙しい | What was the trip like? | very busy but fun | quiet and boring; short; cancelled
+D object | 6 | =チョコレート | What souvenir did Taku bring Mari? | chocolate | tea; a bag; a book
+D speaker | 3 | @mari | Who said there would be an interpreter? | Mari | the president; Taku; Yuki
+P 3 | What will Mari tell him? | that there will be an interpreter | to stay at home; to study English all week
+
+== 05-07 | office | taku mari | 締め切り 残業 機械
+T 締め切りの夜 | Deadline night
+L - | 明日の朝が締め切りです。 | The deadline is tomorrow morning.
+L - | タクとマリは夜まで残業しました。 | Taku and Mari worked overtime until late.
+L - | 九時に、突然、機械が止まりました。 | At nine, the machine suddenly stopped.
+L mari | 落ち着いてください。説明書を見ましょう。 | Stay calm. Let's look at the manual.
+L - | 二人は説明書を読んで、機械を直しました。 | They read the manual and fixed the machine.
+L - | 十二時に仕事が終わりました。締め切りに間に合いました。 | They finished at midnight. They met the deadline.
+D time | 1 | =朝 | When is the deadline? | tomorrow morning | tonight; next week; tomorrow afternoon
+D action | 2 | =残業 | What did Taku and Mari do? | worked overtime | went home early; had dinner; took a break
+D time | 3 | =九 | What time did the machine stop? | at nine | at eight; at ten; at eleven
+D object | 4 | =説明書 | What did Mari suggest looking at? | the manual | the internet; the clock; the president's notes
+D action | 5 | =直す | What did they do with the machine? | fixed it | bought a new one; called a repairman; gave up on it
+D time | 6 | =時 | When did they finish? | at midnight | at ten; at eleven; at one in the morning
+P 4 | What will they do about the machine? | read the manual and fix it | go home; wait until morning
