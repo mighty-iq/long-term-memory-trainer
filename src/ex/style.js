@@ -148,6 +148,14 @@
     s.textContent = CSS;
     (document.head || document.documentElement).appendChild(s);
   }
+  // Per-exercise styles from their own files: M.exStyle.more('twins', cssText)
+  function more(id, css) {
+    if (typeof document === 'undefined' || document.getElementById('ex-style-' + id)) return;
+    var s = document.createElement('style');
+    s.id = 'ex-style-' + id;
+    s.textContent = css;
+    (document.head || document.documentElement).appendChild(s);
+  }
   add();
-  M.exStyle = { css: CSS, add: add };
+  M.exStyle = { css: CSS, add: add, more: more };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

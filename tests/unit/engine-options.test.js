@@ -43,6 +43,7 @@ test('meaning options: one foil per semantic set, no gloss overlap with the answ
     if (r.options.length === k) {
       assert.equal(new Set(sets).size, sets.length, 'two foils share a set for ' + t.id + ': ' + r.options.join(' | '));
       const all = r.options.map(en); assert.equal(new Set(all).size, all.length, 'near-identical options ' + r.options.join(' | '));
+      for (let a = 0; a < all.length; a++) for (let b = 0; b < all.length; b++) if (a !== b) assert.ok(all[a].indexOf(all[b] + ' ') !== 0, 'one option extends another: ' + r.options.join(' | '));
       foils.forEach((x) => assert.ok(!x.w.gloss.some((g) => t.gloss.indexOf(g) >= 0)));
       if ((i % 5) < 3 && t.set) foils.forEach((x) => assert.notEqual(x.w.set, t.set));
     } else hits.many++;

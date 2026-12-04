@@ -48,6 +48,12 @@
     if (p.facet === 'mean') t.check = { kind: 'meaning', target: { gloss: item.gloss, syn: item.syn || [] } };
     else if (p.facet === 'kana') t.check = { kind: 'kana', target: item.ch, opts: { label: item.romaji } };
     else t.check = { kind: 'kana', target: { kana: item.kana, lemma: item.lemma } };
+    // Twins (CONTRACTS-2 §3): 20-30% of eligible recognition trials become a two-way lookalike discrimination for the same key.
+    // The ladder and Elo read the trial as choice2; it never counts as a step on the format ladder (frontier false).
+    if (!sp.early && !sp.easy && !sp.retest && M.twins) {
+      const f = M.twins.inline(env, item, p.facet, fmt, exposures);
+      if (f) { Object.assign(t, f); delete t.dir; delete t.tiles; return { trial: t, used: { frontier: false }, skill }; }
+    }
     return { trial: t, used, skill };
   }
   M.trials = { build, skillKey, ladderFor };

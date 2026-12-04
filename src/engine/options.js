@@ -74,10 +74,12 @@
       const en = M.match && M.match.normEn ? M.match.normEn : (x) => String(x).toLowerCase();
       const forms = (w) => w.gloss.map(en);
       const tf = forms(t);
+      // two glosses clash when equal after normalising, or one starts with the other as whole words ("that" / "that over there")
+      const near = (a, b) => a.some((x) => b.some((y) => x === y || x.indexOf(y + ' ') === 0 || y.indexOf(x + ' ') === 0));
       const clash = (w, chosen) => {
         const f = forms(w);
-        if (f.some((x) => tf.indexOf(x) >= 0)) return true;
-        return chosen.some((c) => (c.set && c.set === w.set) || forms(c).some((x) => f.indexOf(x) >= 0));
+        if (near(f, tf)) return true;
+        return chosen.some((c) => (c.set && c.set === w.set) || near(forms(c), f));
       };
       const ok = (w) => w.id !== t.id && !overlap(w.gloss, t.gloss) && !(own && w.set === own);
       const pickFrom = (list) => { for (const w of list) { if (foils.length >= need) break; if (ok(w) && !clash(w, foils)) foils.push(w); } };
