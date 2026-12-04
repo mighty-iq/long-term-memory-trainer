@@ -28,16 +28,26 @@
     var n = 0, strs = function (a) { return Array.isArray(a) ? a.filter(function (x) { return typeof x === 'string'; }) : []; };
     if (r.fsrs != null && !(isObj(r.fsrs) && num(r.fsrs.S, -1) > 0 && num(r.fsrs.D, null) != null && num(r.fsrs.last, null) != null)) { delete r.fsrs; n++; }
     else if (r.fsrs) { r.fsrs.reps = Math.max(0, Math.floor(num(r.fsrs.reps, 1))); r.fsrs.lapses = Math.max(0, Math.floor(num(r.fsrs.lapses, 0))); }
-    // a missing list or ACT-R state gets an empty one (the session pushes onto them); a malformed one counts as a repair
-    ['ctx', 'ctxOk'].forEach(function (f) { var a = strs(r[f]); if (r[f] !== undefined && (!Array.isArray(r[f]) || a.length !== r[f].length)) n++; r[f] = a; });
-    var ok = Array.isArray(r.succ) ? r.succ.filter(function (x) { return Array.isArray(x) && num(x[0], null) != null && (x[1] == null || num(x[1], null) != null) && (x[3] == null || num(x[3], null) != null); }) : [];
-    if (r.succ !== undefined && (!Array.isArray(r.succ) || ok.length !== r.succ.length)) n++;
-    r.succ = ok.map(function (x) { return [x[0], x[1] == null ? null : x[1], typeof x[2] === 'string' ? x[2] : '-', x[3] == null ? null : x[3], x[4] ? 1 : 0]; });
-    var a = r.actr, enc = isObj(a) && Array.isArray(a.enc) ? a.enc.filter(function (e) { return Array.isArray(e) && num(e[0], null) != null && num(e[1], null) != null; }) : null;
-    if (a !== undefined && (!isObj(a) || !enc || enc.length !== a.enc.length || num(a.alpha, null) == null)) n++;
-    var a0 = M.actr && M.actr.params && num(M.actr.params.alpha0, null) != null ? M.actr.params.alpha0 : 0.3;
-    r.actr = { alpha: num(isObj(a) ? a.alpha : null, a0), enc: enc || [] };
-    if (isObj(a)) for (var k in a) if (k !== 'alpha' && k !== 'enc' && okKey(k)) r.actr[k] = a[k];
+    // a missing list or ACT-R state gets an empty one (the session pushes onto them); a malformed one counts as a repair.
+    // Valid parts are left as they are (no copies on an ordinary load).
+    ['ctx', 'ctxOk'].forEach(function (f) {
+      if (Array.isArray(r[f]) && r[f].every(function (x) { return typeof x === 'string'; })) return;
+      if (r[f] !== undefined) n++;
+      r[f] = strs(r[f]);
+    });
+    var rowOk = function (x) { return Array.isArray(x) && num(x[0], null) != null && (x[1] == null || num(x[1], null) != null) && typeof x[2] === 'string' && (x[3] == null || num(x[3], null) != null); };
+    if (!(Array.isArray(r.succ) && r.succ.every(rowOk))) {
+      if (r.succ !== undefined) n++;
+      r.succ = (Array.isArray(r.succ) ? r.succ : []).filter(function (x) { return Array.isArray(x) && num(x[0], null) != null && (x[1] == null || num(x[1], null) != null) && (x[3] == null || num(x[3], null) != null); })
+        .map(function (x) { return [x[0], x[1] == null ? null : x[1], typeof x[2] === 'string' ? x[2] : '-', x[3] == null ? null : x[3], x[4] ? 1 : 0]; });
+    }
+    var a = r.actr, encOk = function (e) { return Array.isArray(e) && num(e[0], null) != null && num(e[1], null) != null; };
+    if (!(isObj(a) && num(a.alpha, null) != null && Array.isArray(a.enc) && a.enc.every(encOk))) {
+      if (a !== undefined) n++;
+      var a0 = M.actr && M.actr.params && num(M.actr.params.alpha0, null) != null ? M.actr.params.alpha0 : 0.3;
+      r.actr = { alpha: num(isObj(a) ? a.alpha : null, a0), enc: isObj(a) && Array.isArray(a.enc) ? a.enc.filter(encOk) : [] };
+      if (isObj(a)) for (var k in a) if (k !== 'alpha' && k !== 'enc' && okKey(k)) r.actr[k] = a[k];
+    }
     ['first', 'seen', 'upd'].forEach(function (f) { if (r[f] !== undefined && num(r[f], null) == null) { delete r[f]; n++; } });
     return n;
   }
