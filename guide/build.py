@@ -43,19 +43,23 @@ def render(html_path, pdf_path):
         b.close()
 
 def page_map(pdf, items):
-    import pdfplumber
+    import pdfplumber, logging
+    logging.getLogger("pdfminer").setLevel(logging.ERROR)
     pages = {}
     with pdfplumber.open(str(pdf)) as d:
-        texts = [(pg.extract_text() or "") for pg in d.pages]
-    # skip cover (page 1) and contents pages: search from the first page after the contents list
-    start = next((n for n, t in enumerate(texts) if re.search(r"^1\s*What Machi trains", t, re.M) and "Contents" not in t[:60]), 2)
+        lines = [[re.sub(r"\s+", " ", l).strip() for l in (pg.extract_text() or "").split("\n")] for pg in d.pages]
+    # the contents list sits before the first chapter: look for headings only on pages after the contents pages
+    start = 0
+    for n, ls in enumerate(lines):
+        if "Contents" in ls[:3]: start = n + 1
+    while start < len(lines) and any(re.match(r"^\d+ ", l) and l.endswith(tuple("0123456789")) and "." not in l[:3] and len(l) > 25 and False for l in lines[start]): start += 1
+    first = next((n for n in range(start, len(lines)) if "1 What Machi trains" in lines[n][:4] or "1What Machi trains" in lines[n][:4]), start)
     for lvl, i, label in items:
-        key = re.sub(r"\s+", " ", label).strip()
-        for n in range(start, len(texts)):
-            flat = re.sub(r"\s+", " ", texts[n])
-            if key in flat or re.sub(r"^(\d+)\s", r"\1", key) in flat:
+        key = re.sub(r"\s+", " ", label).strip(); alt = re.sub(r"^(\d+)\s", r"\1", key)
+        for n in range(first, len(lines)):
+            if key in lines[n] or alt in lines[n]:
                 pages[i] = n + 1; break
-    return pages, len(texts)
+    return pages, len(lines)
 
 def set_meta(pdf, built_dt):
     import pikepdf

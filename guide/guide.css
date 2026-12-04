@@ -32,18 +32,18 @@ code, .mono { font-family: "DejaVu Sans Mono", monospace; font-size: 8.4pt; back
 .cover h1 { border: 0; padding: 0; page-break-before: auto; font-size: 54pt; letter-spacing: -.02em; margin: 14mm 0 2mm; }
 .cover .ja { font-size: 40pt; color: var(--red); margin-left: 4mm; font-weight: 700; }
 .cover .sub { font: 400 17pt/1.25 Barlow; max-width: 120mm; margin-bottom: 10mm; }
-.cover .join { margin-top: 12mm; padding: 5mm 6mm; border-left: 3pt solid var(--tide); background: var(--wash); font-size: 11pt; }
+.cover .join { max-width: 112mm; margin-top: 12mm; padding: 5mm 6mm; border-left: 3pt solid var(--tide); background: var(--wash); font-size: 11pt; }
 .cover .join a { font-weight: 600; font-size: 13pt; }
 .cover .foot { position: absolute; left: 14mm; right: 14mm; bottom: 10mm; font-size: 8.4pt; color: #5b6770; border-top: .5pt solid var(--rule); padding-top: 3mm; }
-.cover svg { position: absolute; right: 12mm; top: 100mm; }
+.cover svg { position: absolute; right: 14mm; bottom: 30mm; }
 /* contents */
 .toc { page-break-before: always; }
 .toc h1 { page-break-before: auto; }
 .toc ol { list-style: none; padding: 0; margin: 0; }
-.toc li { display: flex; align-items: baseline; margin: 0; padding: 1.1mm 0; border-bottom: .3pt dotted var(--rule); }
+.toc li { display: flex; align-items: baseline; margin: 0; padding: .55mm 0; font-size: 9.2pt; border-bottom: .3pt dotted var(--rule); }
 .toc li a { color: var(--ink); border: 0; flex: 1; display: flex; align-items: baseline; }
 .toc li .t { flex: 1; } .toc li .pg { width: 10mm; text-align: right; font-variant-numeric: tabular-nums; color: var(--sepia); font-weight: 600; font-family: Barlow; }
-.toc li.l1 { font-weight: 600; margin-top: 1.4mm; } .toc li.l2 { padding-left: 6mm; font-size: 9pt; }
+.toc li.l1 { font-weight: 600; margin-top: 1.4mm; } .toc li.l2 { padding-left: 6mm; font-size: 8.6pt; }
 .toc li.l2 a { color: #34414c; }
 /* boxes */
 .box { border: .6pt solid var(--rule); border-left: 2.4pt solid var(--tide); background: var(--wash); padding: 2.6mm 3.6mm; margin: 2.4mm 0 3.6mm; break-inside: avoid; }

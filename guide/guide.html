@@ -23,7 +23,7 @@
    <g stroke="#E0452B" stroke-width="1.6"><path d="M79 112l20 0M81 116l16 0"/></g>
    <path d="M0 110 H160" stroke="#2A9FD6" stroke-width="1" stroke-dasharray="3 2"/>
   </svg>
-  <div class="foot">Licence: this guide is shared under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/) by the Chimera community. Machi's code is MIT. Guide built <span id="built">2026-12-04 15:35</span> UTC for Machi content version <span>0.1.0</span>.</div>
+  <div class="foot">Licence: this guide is shared under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/) by the Chimera community. Machi's code is MIT. Guide built <span id="built">2026-12-04 15:42</span> UTC for Machi content version <span>0.1.0</span>.</div>
  </div>
 </section>
 <section class="toc"><h1 id="contents" style="border-top:3pt solid #1B2129">Contents</h1><ol>
@@ -65,7 +65,7 @@
 <li class="l2"><a href="#s6-1"><span class="t">The five memory checks</span><span class="pg">22</span></a></li>
 <li class="l2"><a href="#s6-2"><span class="t">The schedule and your baseline</span><span class="pg">22</span></a></li>
 <li class="l2"><a href="#s6-3"><span class="t">Reading a meter: up, flat, down, unclear</span><span class="pg">23</span></a></li>
-<li class="l2"><a href="#s6-4"><span class="t">Your experiments</span><span class="pg">10</span></a></li>
+<li class="l2"><a href="#s6-4"><span class="t">Your experiments</span><span class="pg">23</span></a></li>
 <li class="l2"><a href="#s6-5"><span class="t">Plateaus, and what Machi changes</span><span class="pg">24</span></a></li>
 <li class="l1"><a href="#sec7"><span class="t">7 The Weekly Cup, sharing and the community</span><span class="pg">25</span></a></li>
 <li class="l2"><a href="#s7-1"><span class="t">The Weekly Cup</span><span class="pg">25</span></a></li>
@@ -75,7 +75,7 @@
 <li class="l2"><a href="#s8-1"><span class="t">Saves and backups</span><span class="pg">26</span></a></li>
 <li class="l2"><a href="#s8-2"><span class="t">What a pooling export contains</span><span class="pg">26</span></a></li>
 <li class="l1"><a href="#sec9"><span class="t">9 What Machi covers of long-term memory</span><span class="pg">27</span></a></li>
-<li class="l2"><a href="#s9-1"><span class="t">Transfer, and what to expect</span><span class="pg">28</span></a></li>
+<li class="l2"><a href="#s9-1"><span class="t">Transfer: the open problem Machi attacks</span><span class="pg">28</span></a></li>
 <li class="l1"><a href="#sec10"><span class="t">10 References and credits</span><span class="pg">29</span></a></li>
 <li class="l2"><a href="#s10-1"><span class="t">References</span><span class="pg">29</span></a></li>
 <li class="l2"><a href="#s10-2"><span class="t">Credits and licences</span><span class="pg">31</span></a></li>
@@ -147,7 +147,7 @@
 <li><b>Review with Scene shift.</b> Items that are due come back in changing scenes (section 4.1). Twins trials and Stakes blocks sit inside the review; a focal Cue (section 4.11) hides in it once planted.</li>
 <li><b>New items.</b> Anchor first meetings in small groups, with an early check every four to eight items (section 4.2). New items only start when nothing learned is waiting for review.</li>
 <li><b>Module.</b> One of Story, Ear, Flow, Twins or Wayfinding, chosen from what you need and how each has been going. It appears from your second session, once you know 20 items. Its share of the session is <span class="num">20%</span> at 150 words or fewer and grows steadily to <span class="num">50%</span> at 1,000 words or more.</li>
-<li><b>Close.</b> A re-test of today's new items after a long gap within the session.</li>
+<li><b>Close.</b> From 88% of the session's time, a re-test of today's new items after a long gap within the session.</li>
 <li><b>Closers.</b> A Spark or two about earlier details, the forecast of tomorrow's recall, and an optional Moments note. Each closer gets about 6% of the time, and all closers together at most 20%.</li>
 </ol>
 <p>A session is a plan of steps rather than a fixed script, so the same app runs Calm, Stories-first, Exam and the Weekly Cup by changing the list.</p>
@@ -373,7 +373,7 @@
 <g font-family="Barlow, sans-serif" font-size="9">
 <path d="M10 60H510" stroke="#1B2129"/>
 <rect x="10" y="40" width="60" height="40" fill="#F4F7F9" stroke="#9A7B5B"/><text x="40" y="58" text-anchor="middle">Day one</text><text x="40" y="70" text-anchor="middle" font-size="8">play only</text>
-<rect x="78" y="40" width="156" height="40" fill="#DCEFF8" stroke="#2A9FD6"/><text x="156" y="55" text-anchor="middle">Run-in + two baselines</text><text x="156" y="68" text-anchor="middle" font-size="8">one check opens a session; each on its own day</text>
+<rect x="78" y="40" width="156" height="40" fill="#DCEFF8" stroke="#2A9FD6"/><text x="156" y="55" text-anchor="middle">Run-in + two baselines</text><text x="156" y="68" text-anchor="middle" font-size="8">one check per session, own day each</text>
 <rect x="282" y="40" width="60" height="40" fill="#fff" stroke="#E0452B" stroke-width="1.6"/><text x="312" y="58" text-anchor="middle">Burst 1</text><text x="312" y="70" text-anchor="middle" font-size="8">2 runs, ≤14 days</text>
 <rect x="404" y="40" width="60" height="40" fill="#fff" stroke="#E0452B" stroke-width="1.6"/><text x="434" y="58" text-anchor="middle">Burst 2</text>
 <text x="238" y="28" fill="#5b6770">every 21 days after the baseline</text><path d="M240 32l36 0" stroke="#5b6770"/>
@@ -477,8 +477,8 @@
 <tr><td>Conditioning, priming as a capacity, sleep cueing, emotional memory, face perception</td><td>left out</td><td>not trainable, or not appropriate; at-home sleep cueing helped some users and harmed others</td></tr>
 </tbody></table>
 <p>Two choices deserve a word. First, <b>Wayfinding</b> is the only exercise led by space: place memory is thin in a flat language trainer, so it is a small, honest bet, measured by checks that use different material. Second, <b>sleep cueing</b> is left out: in a home study, cueing during sleep helped undisturbed sleepers and hurt people the cues woke (research note R1, section 2.10), and a web page cannot stage sleep. The sleep lever Machi does use is a night between two sessions (<a href="#r-mazza">Mazza et al. 2016</a>), which costs nothing and harms no one.</p>
-<h2 id="s9-1">Transfer, and what to expect</h2>
-<p>Whether practice carries over to untrained tasks is an open engineering problem. Brain-training programmes improve what they practise, with far transfer close to zero in large reviews (<a href="#r-simons">Simons et al. 2016</a>; <a href="#r-sala">Sala et al. 2019</a>), and these reviews are a list of failure modes that Machi is designed around: gains that stay in the training task, strategies that fade, and claims that run ahead of the evidence. So Machi tags every exercise with the mechanism it bets on, aims at named everyday targets that share operations with the training (names, intentions, lookalikes, sources, calibration), measures on untrained material at three distances, and tells you what it finds, including a flat line. Join us on Discord to compare notes: <a href="https://discord.gg/chmr">https://discord.gg/chmr</a>.</p>
+<h2 id="s9-1">Transfer: the open problem Machi attacks</h2>
+<p>Nobody yet knows which route carries practice over to untrained tasks, so Machi works several routes at once and measures each: adaptive load, variability during retrieval, relational structure (lookalikes, sources, order), attention and encoding stance, and explicit bridges to everyday life. Large reviews of brain-training programmes found gains that stay in the trained task, with far transfer close to zero (<a href="#r-simons">Simons et al. 2016</a>; <a href="#r-sala">Sala et al. 2019</a>). Machi reads those reviews as a list of failure modes to design around: gains that stay in the training task, strategies that fade, and claims that run ahead of the evidence. So every exercise is tagged with the mechanism it bets on, the targets are named everyday abilities that share operations with the training (names, intentions, lookalikes, sources, calibration), measurement happens on untrained material at three distances, and Machi tells you what it finds, a flat line included. Join us on Discord to compare notes: <a href="https://discord.gg/chmr">https://discord.gg/chmr</a>.</p>
 <h1 id="sec10"><span class="no">10</span>References and credits</h1>
 <h2 id="s10-1">References</h2>
 <p>Every study the guide cites, with the depth at which our notes record reading it (<i>full text</i>, <i>abstract only</i>, or <i>documentation</i>). Effect sizes in the guide are as the authors report them. Links open the paper or its open copy. The full notes are in <code>docs/research/</code> in the repository.</p>
@@ -542,7 +542,7 @@
 <tr><td><b>wordfreq</b>, Robyn Speer (<a href="https://github.com/rspeer/wordfreq">github.com/rspeer/wordfreq</a>)</td><td>each word's frequency rank</td><td>data CC BY-SA 4.0</td></tr>
 <tr><td><b>UniDic</b> 2.1.2, The UniDic Consortium (through <code>unidic-lite</code>)</td><td>lemma counts; one of three pitch-accent votes</td><td>BSD</td></tr>
 <tr><td><b>kanjium</b> pitch accent list (<a href="https://github.com/mifunetoshiro/kanjium">github.com/mifunetoshiro/kanjium</a>)</td><td>one of three pitch-accent votes (shown only where at least two sources agree)</td><td>CC BY-SA 4.0</td></tr>
-<tr><td><b>Open JTalk</b> (<a href="https://open-jtalk.sourceforge.net">open-jtalk.sourceforge.net</a>) with the HTS voice <b>“Mei”</b>, Nagoya Institute of Technology, released by the MMDAgent Project Team (<a href="http://www.mmdagent.jp/">mmdagent.jp</a>)</td><td>every audio clip, synthesised at build time at several speeds and pitches</td><td>modified BSD; the voice under CC BY 3.0</td></tr>
+<tr><td><b>Open JTalk</b> (<a href="https://open-jtalk.sourceforge.net">open-jtalk.sourceforge.net</a>) with the HTS voice <b>“Mei”</b>, Nagoya Institute of Technology, released by the MMDAgent Project Team (<a href="https://www.mmdagent.jp/">mmdagent.jp</a>)</td><td>every audio clip, synthesised at build time at several speeds and pitches</td><td>modified BSD; the voice under CC BY 3.0</td></tr>
 <tr><td><b>Machi's own content</b></td><td>sentences, stories and their questions, word selection and order, learner glosses, grammar points, minimal pairs, signs, held-out probe words, places, characters and made-up words</td><td>CC BY-SA 4.0</td></tr>
 <tr><td><b>Barlow</b> typeface (<a href="https://github.com/jpt/barlow">github.com/jpt/barlow</a>)</td><td>the app's Latin type and the headings of this guide</td><td>SIL Open Font License 1.1</td></tr>
 </tbody></table>
@@ -555,7 +555,7 @@
 <p class="small">The full UniDic BSD notice and the other licence texts are in <code>DATA-LICENSES.md</code>. Build-time tools that leave no data in the app (SudachiPy and fugashi for the vocabulary check, loudness and signal-processing libraries, FFmpeg with the LAME encoder, jamdict) are listed there too.</p>
 
 <h2 id="s10-3">Colophon</h2>
-<p>This guide is shared under <b>CC BY-SA 4.0</b> by the Chimera community. It was typeset from <code>guide/guide.html</code> with headless Chromium (<code>guide/build.py</code> rebuilds it) in Barlow for headings, Inter for text and Noto Sans CJK JP and Noto Serif CJK JP for Japanese (all under the SIL Open Font License 1.1), and all fonts are embedded. Every number in it was checked against the code and the content data of version <span>0.1.0</span> of Machi (<code>docs/dev/GUIDE-CHECK.md</code>). Built <span>2026-12-04 15:35</span> UTC.</p>
+<p>This guide is shared under <b>CC BY-SA 4.0</b> by the Chimera community. It was typeset from <code>guide/guide.html</code> with headless Chromium (<code>guide/build.py</code> rebuilds it) in Barlow for headings, Inter for text and Noto Sans CJK JP and Noto Serif CJK JP for Japanese (all under the SIL Open Font License 1.1), and all fonts are embedded. Every number in it was checked against the code and the content data of version <span>0.1.0</span> of Machi (<code>docs/dev/GUIDE-CHECK.md</code>). Built <span>2026-12-04 15:42</span> UTC.</p>
 <div class="box"><div class="h">Join us</div><p>Machi is built by the Chimera community on Discord. Come and test the bets with us: <a href="https://discord.gg/chmr">https://discord.gg/chmr</a>. Share your result card, your experiment results and your pooling export, and tell us what Machi gets wrong.</p></div>
 
 </body>
