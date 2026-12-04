@@ -74,7 +74,7 @@
   function stage() { return R && R.ui ? R.ui.stage : null; }
   // The first trial, once: after the screen exists and the audio is in.
   function kick() { if (R && R.ui && !R.loading && !R.kicked && !R.ended) { R.kicked = true; nextTrial(); } }
-  // the bar counts scored answers only (not study cards, probe steps or other skip-feedback steps); run.n keeps counting every step
+  // the bar counts scored answers only (not study cards or memory-check steps); run.n keeps counting every step
   function scoredN() { return R.run.scored == null ? R.run.n : R.run.scored; }
   function progress() {
     if (!R || !R.ui) return;
@@ -144,7 +144,7 @@
     R.phase = 'answered';
     if (R.cueTap) res.cueTap = true;
     try { R.engine.record(res, meta); } catch (e) { M.errors.add('session.record', e.message); }
-    run.n++; if (t.fmt !== 'study' && !t.skipFeedback && !meta.skipFeedback) run.scored = (run.scored == null ? 0 : run.scored) + 1;
+    run.n++; if (t.fmt !== 'study' && t.ex !== 'probe') run.scored = (run.scored == null ? 0 : run.scored) + 1;
     if (t.fmt !== 'study' && res.correct) run.correct++; if (t.isNew) run.newN++;
     run.last = Date.now(); run.activeMs = R.clock.read();
     if (R.touched.indexOf(t.key) < 0) R.touched.push(t.key);
