@@ -56,9 +56,9 @@
   }
   function twinDetail(t) {
     var b = t.twinItem; if (!b) return null;
-    if (t.kind === 'kana') return 'Its lookalike: ' + b.ch + ' (' + b.romaji + ')';
-    if (t.kind === 'kanji') return 'Its lookalike: ' + b.ch + ' (' + M.twins.glossOf('kanji', b) + ')';
-    return 'Its lookalike: ' + b.kana + ' (' + M.twins.glossOf('word', b) + ')';
+    if (t.kind === 'kana') return 'Easily mixed up with: ' + b.ch + ' (' + b.romaji + ')';
+    if (t.kind === 'kanji') return 'Easily mixed up with: ' + b.ch + ' (' + M.twins.glossOf('kanji', b) + ')';
+    return 'Easily mixed up with: ' + b.kana + ' (' + M.twins.glossOf('word', b) + ')';
   }
 
   // pair(t, el, host, done): draws one pair trial into el. done({ correct, idx, given, ev, ctl })
@@ -67,7 +67,7 @@
     top.appendChild(cue.el);
     el.appendChild(top);
     el.appendChild(M.exu.ask(askText(t, cue.type)));
-    var ch = M.ui.choice({ options: t.options, label: 'Two lookalike answers', onPick: function (i, ev) {
+    var ch = M.ui.choice({ options: t.options, label: 'Two answers that are easy to mix up', onPick: function (i, ev) {
       if (fin) return; fin = true; ch.lock(); done({ correct: i === t.answerIdx, idx: i, given: t.options[i], ev: ev, ctl: ch });
     } });
     M.exu.longOpts(ch.el, t.options);
@@ -83,7 +83,7 @@
     top.appendChild(M.ui.stim(t.label, { size: size }));
     if (t.pos && t.of) top.appendChild(h('p.tw-pos', t.pos + ' of ' + t.of));
     el.appendChild(top);
-    el.appendChild(M.exu.ask('Seen this exact one earlier in this round, a lookalike of one you saw, or neither?'));
+    el.appendChild(M.exu.ask('Did you see this exact one earlier (Old), one that is easily mixed up with it (Similar), or neither (New)?'));
     var ch = M.ui.choice({ options: M.twins.OSN, label: 'Old, similar or new', onPick: function (i, ev) {
       if (fin) return; fin = true; clearTimeout(timer); ch.lock();
       done({ correct: M.twins.OSN[i].toLowerCase() === t.answer, idx: i, given: M.twins.OSN[i], ev: ev, ctl: ch });
@@ -100,8 +100,8 @@
   }
   function osnDetail(t) {
     if (t.answer === 'old') return 'Same one, shown ' + (t.lag + 1) + ' trial' + (t.lag ? 's' : '') + ' ago.';
-    if (t.answer === 'similar') return (t.refLabel || 'A lookalike') + ' was shown ' + (t.lag + 1) + ' trials ago; this one is its lookalike.';
-    return 'Not shown before, and none of its lookalikes either.';
+    if (t.answer === 'similar') return (t.refLabel || 'A similar one') + ' was shown ' + (t.lag + 1) + ' items ago; this one is easily mixed up with it.';
+    return 'Not shown before, and nothing easily mixed up with it either.';
   }
 
   function draw(t, el, host, done) { return t.tw === 'osn' ? drawOsn(t, el, host, done) : drawPair(t, el, host, done); }

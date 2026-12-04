@@ -41,13 +41,13 @@
     }
     var A = sel.a[0], A2 = sel.a[1], B = sel.b[0], B2 = sel.b[1], F = sel.fresh;
     var demos = [
-      { label: 'How Twins works · 1 of 4: a pair', cap: 'Lookalikes blur together in memory. In a pair you get a cue and two lookalike answers. Here the cue is the sound “' + A.romaji + '”, so the answer is ' + A.ch + ', not ' + A2.ch + '.',
+      { label: 'How Twins works · 1 of 4: a pair', cap: 'Some things are easy to mix up, like ' + A.ch + ' and ' + A2.ch + '. People often confuse such pairs, so Twins trains you to tell them apart. Here the cue is the sound “' + A.romaji + '”: look closely at the two answers. The one that matches is ' + A.ch + ', not ' + A2.ch + '.',
         body: function () { return [h('div.tw-cue', h('p.tw-kind', 'Sound'), M.ui.stim(A.romaji, { size: 'xl' })), demoChoice([A2.ch, A.ch], 1)]; } },
-      { label: 'How Twins works · 2 of 4: old', cap: 'In an old / similar / new round, items pass one at a time. ' + A.ch + ' came up a few trials ago and here it is again, exactly the same: call it Old.',
+      { label: 'How Twins works · 2 of 4: old', cap: 'In this kind of round, items pass one at a time. ' + A.ch + ' came up a few items ago and here it is again, exactly the same: tap Old.',
         body: function () { return [h('div.tw-cue', M.ui.stim(A.ch, { size: 'xl' }), h('p.tw-kind', 'earlier: ' + A.ch + ' … now: ' + A.ch)), demoChoice(['Old', 'Similar', 'New'], 0)]; } },
-      { label: 'How Twins works · 3 of 4: similar', cap: A.ch + ' was shown earlier. Now ' + A2.ch + ' appears: not the same, but a lookalike of ' + A.ch + '. Call it Similar.',
+      { label: 'How Twins works · 3 of 4: similar', cap: A.ch + ' was shown earlier. Now ' + A2.ch + ' appears: not the same, but the one people often mix it up with. Tap Similar.',
         body: function () { return [h('div.tw-cue', M.ui.stim(A2.ch, { size: 'xl' }), h('p.tw-kind', 'earlier: ' + A.ch + ' … now: ' + A2.ch)), demoChoice(['Old', 'Similar', 'New'], 1)]; } },
-      { label: 'How Twins works · 4 of 4: new', cap: F.ch + ' has not been shown in this round and none of its lookalikes have either. Call it New.',
+      { label: 'How Twins works · 4 of 4: new', cap: F.ch + ' has not been shown in this round, and nothing easily mixed up with it has either. Tap New.',
         body: function () { return [h('div.tw-cue', M.ui.stim(F.ch, { size: 'xl' }), h('p.tw-kind', 'nothing like it earlier')), demoChoice(['Old', 'Similar', 'New'], 2)]; } }
     ];
     function demo(i) {
@@ -62,7 +62,7 @@
     var P = [
       { kind: 'pair', t: { tw: 'pair', kind: 'kana', cue: { type: 'romaji', text: B2.romaji }, options: slot ? [B.ch, B2.ch] : [B2.ch, B.ch], answerIdx: slot ? 1 : 0, answer: B2.ch, item: B2, twinItem: B }, why: 'The sound “' + B2.romaji + '” is ' + B2.ch + '.' },
       { kind: 'osn', t: { tw: 'osn', kind: 'kana', label: B.ch, answer: 'new', lag: 0, item: B, refLabel: null }, why: B.ch + ' has not appeared yet: New.' },
-      { kind: 'osn', t: { tw: 'osn', kind: 'kana', label: B2.ch, answer: 'similar', lag: 0, item: B2, refLabel: B.ch }, why: B2.ch + ' is a lookalike of ' + B.ch + ', which was just shown: Similar.' },
+      { kind: 'osn', t: { tw: 'osn', kind: 'kana', label: B2.ch, answer: 'similar', lag: 0, item: B2, refLabel: B.ch }, why: B2.ch + ' is the one people often mix up with ' + B.ch + ', which was just shown: Similar.' },
       { kind: 'osn', t: { tw: 'osn', kind: 'kana', label: B.ch, answer: 'old', lag: 1, item: B, refLabel: B.ch }, why: B.ch + ' is the very one from two trials ago: Old.' }
     ];
     function practice(i) {
@@ -85,9 +85,9 @@
       Array.prototype.slice.call(scratch.children).forEach(function (c) { (c.classList.contains('ex-top') ? body : el).appendChild(c); });
     }
     function rule() {
-      var head = frame('Before the first call that counts', 'Twins keeps lookalikes apart in memory, so the cues stay close on purpose.');
+      var head = frame('Before your first scored answer', 'Mixed-up pairs are what Twins trains, so the answers sit close together on purpose.');
       var box = h('div.ex-prac-end');
-      box.appendChild(h('p.ex-rule', 'From here on calls count. Right calls make the lookalikes closer and the gap before a repeat longer; misses ease them back. Machi tells you each change and why. Pairs also appear inside your reviews.'));
+      box.appendChild(h('p.ex-rule', 'From here on your answers count. When you get most of them right, the pairs get harder to tell apart and the wait before a pair comes back gets longer; after misses, Machi eases off. It tells you each change and why. Pairs also appear inside your reviews.'));
       box.appendChild(nextBtn('Start', function () { U.mark('twins-intro'); el.classList.remove('is-prac'); el.removeAttribute('data-prac-ans'); onDone(); }));
       el.appendChild(box);
     }
