@@ -44,6 +44,7 @@
     "src/content/forms.js",
     "src/content/grammar.js",
     "src/content/ear.js",
+    "src/content/signs.js",
     "src/content/audio-index.js"
   ],
   "audio": [

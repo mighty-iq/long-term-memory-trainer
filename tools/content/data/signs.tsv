@@ -1,0 +1,57 @@
+# Town signs for Wayfinding (CC BY-SA 4.0). Readings are checked against JMdict or, for compounds it lacks, the
+# speech front end. A sign that is a word in the list links to it (w) at build time.
+# Columns: kind (place/direction/exit/facility) | written | kana | English
+place	駅	えき	station
+place	学校	がっこう	school
+place	病院	びょういん	hospital
+place	図書館	としょかん	library
+place	銀行	ぎんこう	bank
+place	公園	こうえん	park
+place	ホテル	ほてる	hotel
+place	レストラン	れすとらん	restaurant
+place	カフェ	かふぇ	café
+place	大学	だいがく	university
+place	郵便局	ゆうびんきょく	post office
+place	交番	こうばん	police box
+place	美術館	びじゅつかん	art museum
+place	映画館	えいがかん	cinema
+place	本屋	ほんや	bookshop
+place	花屋	はなや	florist
+place	パン屋	ぱんや	bakery
+place	薬局	やっきょく	pharmacy
+place	スーパー	すーぱー	supermarket
+place	コンビニ	こんびに	convenience store
+place	神社	じんじゃ	shrine
+place	お寺	おてら	temple
+place	動物園	どうぶつえん	zoo
+place	駐車場	ちゅうしゃじょう	car park
+place	市役所	しやくしょ	city hall
+direction	右	みぎ	right
+direction	左	ひだり	left
+direction	北	きた	north
+direction	南	みなみ	south
+direction	東	ひがし	east
+direction	西	にし	west
+direction	上	うえ	up
+direction	下	した	down
+exit	出口	でぐち	exit
+exit	入口	いりぐち	entrance
+exit	北口	きたぐち	north exit
+exit	南口	みなみぐち	south exit
+exit	東口	ひがしぐち	east exit
+exit	西口	にしぐち	west exit
+exit	中央口	ちゅうおうぐち	central exit
+exit	非常口	ひじょうぐち	emergency exit
+facility	トイレ	といれ	toilets
+facility	改札	かいさつ	ticket gates
+facility	切符売り場	きっぷうりば	ticket office
+facility	階段	かいだん	stairs
+facility	エレベーター	えれべーたー	lift
+facility	エスカレーター	えすかれーたー	escalator
+facility	案内所	あんないじょ	information
+facility	待合室	まちあいしつ	waiting room
+facility	バス停	ばすてい	bus stop
+facility	乗り場	のりば	boarding point
+facility	タクシー乗り場	たくしーのりば	taxi rank
+facility	ホーム	ほーむ	platform
+facility	受付	うけつけ	reception

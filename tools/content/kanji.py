@@ -28,7 +28,7 @@ def used(reading, word_kanas):
     return any(v in k for v in variants(r) for k in word_kanas)
 
 
-def build(jd, kvg, words):
+def build(jd, kvg, words, log=None):
     order, users = [], {}
     for w in words:
         for ch in w["kanji"]:
@@ -56,27 +56,43 @@ def build(jd, kvg, words):
                     "comps": kvg.components(ch), "strokes": g["strokes"],
                     "words": [w["id"] for w in users[ch]], "twins": [],
                     "_deep": set(kvg.all_components(ch)), "_n": len(g["strokes"])})
-    add_twins(out)
+    add_twins(out, kvg, log if log is not None else [])
     for k in out:
         del k["_deep"], k["_n"]
     return out
 
 
-def add_twins(kanji):
+TWIN_MIN = 0.65  # shapes.similarity threshold for a curated pair to count (docs/dev/CONTENT.md)
+
+
+def load_twin_groups():
+    import json
+    import os
+    from common import DATA
+    with open(os.path.join(DATA, "kanji_twins.json"), encoding="utf-8") as fh:
+        return [[c for c in g.split() if c] for g in json.load(fh)["groups"]]
+
+
+def add_twins(kanji, kvg, log):
+    """Twins = curated lookalike pairs (data/kanji_twins.json) whose both kanji are in use and whose KanjiVG shapes
+    are similar (shapes.similarity ≥ TWIN_MIN); up to three per kanji, most similar first."""
+    import shapes
+    used = {k["ch"]: k for k in kanji}
+    pairs = set()
+    for g in load_twin_groups():
+        for i, a in enumerate(g):
+            for b in g[i + 1:]:
+                if a != b and a in used and b in used:
+                    pairs.add(tuple(sorted((a, b))))
+    sims, dropped = {}, []
+    for a, b in sorted(pairs):
+        s = shapes.similarity(kvg.load(a)["strokes"], kvg.load(b)["strokes"])
+        if s >= TWIN_MIN:
+            sims[(a, b)] = s
+        else:
+            dropped.append("%s%s %.2f" % (a, b, s))
     for k in kanji:
-        a = k["_deep"] | set(k["comps"])
-        cands = []
-        for o in kanji:
-            if o is k:
-                continue
-            b = o["_deep"] | set(o["comps"])
-            shared = a & b
-            contains = k["ch"] in b or o["ch"] in a  # 木 inside 本, 休 …
-            if not shared and not contains:
-                continue
-            jac = len(shared) / max(1, len(a | b))
-            score = jac + (0.5 if contains else 0) + (0.25 if set(k["comps"]) & set(o["comps"]) else 0) \
-                - 0.02 * abs(k["_n"] - o["_n"])
-            if score >= 0.3:
-                cands.append((-score, o["ch"]))
+        cands = [(-s, b if a == k["ch"] else a) for (a, b), s in sims.items() if k["ch"] in (a, b)]
         k["twins"] = [c for _, c in sorted(cands)[:3]]
+    log.append("kanji twins: %d checked pairs among %d kanji; %d curated pairs below %.2f: %s" % (
+        len(sims), len(kanji), len(dropped), TWIN_MIN, ", ".join(dropped)))

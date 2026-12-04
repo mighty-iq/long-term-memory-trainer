@@ -64,12 +64,14 @@ def build_all(args, stamp):
     sents_mod.grammar_examples(G.points, sents, [])
     report["log"] += ck.log
     ear = build_ear(jd, an, words, acc, tts, report["log"])
+    import signs as signs_mod
+    signs = signs_mod.build(jd, tts, words, report["log"])
     kana_items = kana_mod.build(K)
-    kanji_items = kanji_mod.build(jd, K, words)
+    kanji_items = kanji_mod.build(jd, K, words, report["log"])
     pseudo = pseudo_mod.build(jd, wf, words, kana_items)
     return {"jd": jd, "tts": tts, "words": words, "sents": sents, "kana": kana_items, "kanji": kanji_items,
             "places": places, "people": people, "pseudo": pseudo, "report": report, "acc": acc, "forms": forms,
-            "grammar": G.points, "ear": ear}
+            "grammar": G.points, "ear": ear, "signs": signs}
 
 
 def build_ear(jd, an, words, acc, tts, log):
