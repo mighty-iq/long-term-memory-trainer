@@ -47,6 +47,8 @@
   }
 
   M.app.exportBackup = exportBackup;
+  // M.app.settings.extras.push(fn(page)): other owners add fields before the Reset zone (CONTRACTS-2 §6)
+  M.app.settings = Object.assign(M.app.settings || {}, { extras: (M.app.settings && M.app.settings.extras) || [] });
   M.app.screens.settings = {
     render: function (root) {
       var h = M.ui.h, s = M.store.settings(), B = window.MACHI_BUILD || {};
@@ -104,6 +106,7 @@
           M.ui.button('Delete everything', function () { M.store.reset(); M.app.applyTheme('auto'); M.app.go('home'); }, { cls: 'small primary', data: { act: 'reset-confirm' } })));
       var step1 = M.ui.button('Reset progress…', function () { step1.classList.add('hidden'); step2.classList.remove('hidden'); }, { cls: 'small', data: { act: 'reset' } });
       danger.appendChild(step1); danger.appendChild(step2);
+      (M.app.settings.extras || []).forEach(function (fn) { try { fn(page); } catch (e) { if (M.errors) M.errors.add('settings.extra', e.message); } });
       page.appendChild(danger);
 
       page.appendChild(h('footer.page-foot', h('nav.links', M.app.link('sources', 'Sources and licences'), M.app.chimera.link('Chimera Discord')),

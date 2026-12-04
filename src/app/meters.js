@@ -140,25 +140,16 @@
       sheet.appendChild(M.ui.h('p.mt-res', 'Your ' + DIST[d][0].toLowerCase() + ' meter reads up against your baseline. ', M.app.link('meters', 'See it'), ' · Share it with the Chimera community: ', M.ui.ext('https://discord.gg/chmr', 'discord.gg/chmr')));
     });
   });
-  // ---- Settings: a Measurement field before the reset zone (wrapped until the shell has a settings hook) ----
-  var S0 = M.app.screens.settings;
-  if (S0 && !S0._v4) {
-    var render0 = S0.render;
-    S0.render = function (root) {
-      var r = render0.apply(this, arguments);
-      try {
-        var h = M.ui.h, page = root.querySelector('.settings') || root, danger = page.querySelector('.field.danger');
-        var on = !(M.probes.cfg(M.store.state).off);
-        var i = h('input#probes-switch', { type: 'checkbox', checked: on });
-        i.addEventListener('change', function () { M.probes.setCfg(M.store.state, { off: i.checked ? 0 : 1 }, Date.now()); M.store.save('probes-cfg'); });
-        var f = h('div.field', { data: { field: 'measure' } }, h('h3', 'Memory checks and meters'),
-          h('p.label', 'Short checks on material you never train open some sessions in your first weeks, then a few days every three weeks. They feed the meters.'),
-          h('label.switch', i, h('span', 'Memory checks')), h('div.row', M.app.link('meters', 'Open meters', 'btn small'), M.app.link('pool', 'Pooling page', 'btn small quiet')));
-        page.insertBefore(f, danger || null);
-      } catch (e) { M.errors.add('settings.v4', e.message); }
-      return r;
-    };
-    S0._v4 = true;
-  }
+  // ---- Settings: a Measurement field before the reset zone (through the shell's M.app.settings.extras hook) ----
+  M.app.settings = M.app.settings || { extras: [] };
+  M.app.settings.extras.push(function (page) {
+    var h = M.ui.h;
+    var on = !(M.probes.cfg(M.store.state).off);
+    var i = h('input#probes-switch', { type: 'checkbox', checked: on });
+    i.addEventListener('change', function () { M.probes.setCfg(M.store.state, { off: i.checked ? 0 : 1 }, Date.now()); M.store.save('probes-cfg'); });
+    page.appendChild(h('div.field', { data: { field: 'measure' } }, h('h3', 'Memory checks and meters'),
+      h('p.label', 'Short checks on material you never train open some sessions in your first weeks, then a few days every three weeks. They feed the meters.'),
+      h('label.switch', i, h('span', 'Memory checks')), h('div.row', M.app.link('meters', 'Open meters', 'btn small'), M.app.link('pool', 'Pooling page', 'btn small quiet'))));
+  });
   M.app.meters = { compute: compute, exportPool: exportPool, fmt: fmt };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));
