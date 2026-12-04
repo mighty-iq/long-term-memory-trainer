@@ -117,7 +117,7 @@
 .cue-btn { min-width: var(--tap); min-height: var(--tap); padding: 0 10px; font-size: 20px; line-height: 1; flex: none; }
 .cue-btn[hidden] { display: none; }
 .cue-btn.is-tapped { background: var(--ink); color: var(--paper); }
-.caption { position: fixed; z-index: 25; right: max(8px, env(safe-area-inset-right)); bottom: max(6px, env(safe-area-inset-bottom)); max-width: min(70vw, 460px); margin: 0;
+.caption { position: sticky; z-index: 25; align-self: flex-end; margin: 6px max(8px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom)) 0; bottom: max(4px, env(safe-area-inset-bottom)); max-width: min(70vw, 460px);
   padding: 2px 8px; font-size: 12px; line-height: 1.4; color: var(--ink-2); background: var(--paper); border: 1px dashed var(--ink-3); border-radius: 4px; pointer-events: none;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .caption[hidden] { display: none; }
