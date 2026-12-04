@@ -117,7 +117,7 @@
 .cue-btn { min-width: var(--tap); min-height: var(--tap); padding: 0 10px; font-size: 20px; line-height: 1; flex: none; }
 .cue-btn[hidden] { display: none; }
 .cue-btn.is-tapped { background: var(--ink); color: var(--paper); }
-.caption { position: sticky; z-index: 25; align-self: flex-end; margin: 6px max(8px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom)) 0; bottom: max(4px, env(safe-area-inset-bottom)); max-width: min(70vw, 460px);
+.caption { position: fixed; z-index: 25; right: max(8px, env(safe-area-inset-right)); bottom: max(6px, env(safe-area-inset-bottom)); max-width: min(70vw, 460px);
   padding: 2px 8px; font-size: 12px; line-height: 1.4; color: var(--ink-2); background: var(--paper); border: 1px dashed var(--ink-3); border-radius: 4px; pointer-events: none;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .caption[hidden] { display: none; }
@@ -241,3 +241,5 @@
 .ro-all summary::-webkit-details-marker { display: none; }
 .ro-all summary::after { content: "\25BE"; margin-left: auto; }
 .ro-all[open] summary::after { content: "\25B4"; }
+/* test builds: the story's line list keeps clear of the caption */
+.session:has(.caption:not([hidden])) .sr-lines { padding-bottom: 36px; }
