@@ -28,9 +28,21 @@
   if (M.exStyle && M.exStyle.more) M.exStyle.more('drift', CSS);
   var MARKS = ['│', '─', '╱', '╲'], TICK_MS = 2500, PHRASE_MS = 6000, TARGET_P = 0.14;
 
+  // Where the player is in the calm block: reveals in a row since the last story or watch (the engine sends params.block
+  // of them, then a story, then another set). The count restarts after a story or a watch, or after a long gap.
+  var seq = { n: 0, at: 0 };
+  function bump(step) {
+    var now = Date.now();
+    if (step !== 'reveal' || now - seq.at > 180000) seq.n = 0;
+    if (step === 'reveal') seq.n++;
+    seq.at = now;
+    return seq.n;
+  }
   function reveal(t, host) {
     var h = M.ui.h, U = M.exu, el = host.el, it = t.item || {}, kana = t.facet === 'kana';
+    var n = bump('reveal'), B = (M.drift && M.drift.params.block) || 5;
     var top = h('div.ex-top.dr-card');
+    if (n <= B) top.appendChild(h('p.label.dr-prog', { data: { prog: n + '/' + B } }, 'Calm recall ' + n + ' of ' + B));
     if (!U.seen('drift-first')) top.appendChild(U.caption('Drift: calm recall. Think of it, reveal when you are ready, then say how it came. Nothing is timed.'));
     top.appendChild(h('div.dr-item', kana ? M.ui.ja(it.ch) : U.word(it, { furigana: U.readMode(it.id) === 'hide' ? 'hide' : 'show' })));
     if (it.audio) top.appendChild(h('div.ex-plays', U.playBtn('▶ Hear it', function () { host.audio.play(it.audio); }, { data: { act: 'hear' } })));
@@ -63,14 +75,19 @@
   function radio(t, host) {
     var st = M.stories ? M.stories.index(host.content).stories[t.story] : null;
     if (!st) { t.out = { heard: false }; host.done({ correct: true, skipFeedback: true }); return; }
+    bump('radio');
     M.exDrift._cur = { step: 'radio' };
     M.exStoryReader.mount(host.el, { story: st, content: host.content, host: host, trial: t, radio: true, tut: !M.exu.seen('radio-first'),
       onEnd: function (out) { M.exu.mark('radio-first'); t.out = { heard: true, en: out.en }; M.exDrift._cur = null; host.done({ correct: true, skipFeedback: true }); } });
+    // one line, so the switch from recalling to listening is never a surprise
+    var note = M.ui.h('p.label.dr-note', { data: { note: 'radio' } }, 'Story radio: a story you have read, to listen to again. The words come back while you listen.');
+    host.el.insertBefore(note, host.el.firstChild);
   }
 
   // Drift watch. Seeded marks so a test can know the targets; the phrases come from scenes the player has met.
   function pops(t, host) {
     var h = M.ui.h, U = M.exu, el = host.el, rng = M.rng.make('dw:' + (t.seed || 1));
+    bump('pops');
     var out = { ms: 0, pops: 0, un: 0, ws: [], tg: [0, 0], fa: 0 };
     if (t.first && !U.seen('drift-watch')) {
       var go = M.ui.button('Start', function () { U.mark('drift-watch'); M.ui.clear(el); run(); }, { cls: 'primary big', data: { act: 'dw-start' } });
