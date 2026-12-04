@@ -27,3 +27,5 @@
 - 2026-12-03 23:15 — Economy: three parallel builders (E sonnet; C and S opus); no new research rounds in half 1; independent Japanese review of authored sentences deferred to half 2 (before release), C self-reviews meanwhile.
 - 2026-12-03 23:15 — Our own romaji→kana converter instead of WanaKana: its MIT notice names a commercial trainer's community, and the rules keep such names out of the tool.
 - 2026-12-03 23:15 — FSRS updates only on the first review of an item-facet per local day; same-day dynamics belong to the ACT-R controller (FSRS-6's same-day formula is unverified, R3).
+- 2026-12-04 00:05 — Audio stays at speed 0.9 (mean 7.8 morae/s; 106 of 500 sentences outside 5.5–8.5, mostly short ones); a slower variant or SPEED 0.8 is one change in tools/content/audio.py if the owner hears it as too fast. 32 kbps kept: 24 kbps lost most of the 4–8 kHz band that separates さ/し/しゃ (C's measurement).
+- 2026-12-04 00:05 — Licence-required attributions (KanjiVG, wordfreq, kanjium authors) stay in DATA-LICENSES.md and the Sources screen: CC BY-SA requires them; the owner is told, and those sources can be swapped if he objects.
