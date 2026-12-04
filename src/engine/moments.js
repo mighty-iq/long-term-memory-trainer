@@ -145,7 +145,8 @@
   if (M.plan && M.plan.register) {
     M.plan.register('moment-note', { role: 'closer', title: 'Moment', blurb: 'Note one moment of your day in a line.', ex: ['moment'],
       modes: { guided: 1, stories: 1, calm: 1 }, minMs: 15000, maxMs: 75000, grace: 60000,
-      eligible(ctx) { return !ctx.fixed && wantNote(ctx.state, ctx.now, ctx.tz) ? 1 : 0; }, create: createNote });
+      // not in the very first session: that one stays the two-minute start
+      eligible(ctx) { return !ctx.fixed && (ctx.sessions || 0) >= 1 && wantNote(ctx.state, ctx.now, ctx.tz) ? 1 : 0; }, create: createNote });
     M.plan.register('moment-replay', { role: 'opener', title: 'Moments', blurb: 'Recall a moment of your own before you see your note.', ex: ['moment'],
       modes: { guided: 1, stories: 1, calm: 1 }, minMs: 20000, maxMs: 120000, grace: 30000,
       eligible(ctx) { return !ctx.fixed && (dueReplays(ctx.state, ctx.now).length || duePair(ctx.state, ctx.now)) ? 1 : 0; }, create: createReplay });

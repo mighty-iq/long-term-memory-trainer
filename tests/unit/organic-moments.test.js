@@ -104,6 +104,8 @@ test('registration: closer and opener in Guided, Stories-first and Calm; never i
   assert.equal(n.role, 'closer'); assert.equal(r.role, 'opener');
   ['guided', 'stories', 'calm'].forEach((m) => { assert.ok(n.modes[m] > 0); assert.ok(r.modes[m] > 0); });
   assert.equal(n.eligible(ctx(blank(), T0, 'x', { fixed: { seed: 1 } })), 0);
+  assert.equal(n.eligible(ctx(blank(), T0, 'x')), 0, 'not in the very first session');
+  assert.equal(n.eligible(ctx(M.orgT.sessions(blank(), 1, T0 - DAY), T0, 'x')), 1);
   assert.equal(MO.createNote(ctx(blank(), T0, 'x', { fixed: { seed: 1 } })), null);
 });
 

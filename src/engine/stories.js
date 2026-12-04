@@ -161,12 +161,13 @@
   }
   function pick(state, content, now, opts) { return candidates(state, content, now, opts)[0] || null; }
 
-  // Weekly Cup: one story for everyone at a tier (bands up to the tier), chosen by the seed.
+  // Weekly Cup: one story for everyone at a tier, chosen by the seed. Tiers follow words known (1: < 50, 2: < 250,
+  // 3: < 750, 4: more; src/engine/cup.js), so the story's band reaches tier − 1 (band 1 for tiers 1 and 2).
   function fixedStory(content, fixed) {
     const all = (content.stories || []).slice().sort((a, b) => (a.id < b.id ? -1 : 1));
     if (!all.length || !fixed) return null;
-    const tier = Math.max(1, Number(fixed.tier) || 1);
-    let pool = all.filter((s) => (s.band || 1) <= tier);
+    const tier = Math.max(1, Number(fixed.tier) || 1), maxBand = Math.max(1, tier - 1);
+    let pool = all.filter((s) => (s.band || 1) <= maxBand);
     if (!pool.length) pool = all.filter((s) => (s.band || 1) === Math.min.apply(null, all.map((x) => x.band || 1)));
     return pool[M.util.hash(String(fixed.seed) + '|story|' + tier) % pool.length];
   }
@@ -229,7 +230,9 @@
 
   // ---- the segment ----
   function createSegment(ctx) {
-    const fixed = ctx.fixed || null, content = ctx.content, state = ctx.state, rng = ctx.rng.fork('story');
+    const fixed = ctx.fixed || null, content = ctx.content, state = ctx.state;
+    // the Weekly Cup draws everything from its seed, so every device gets the same trials
+    const rng = fixed ? M.rng.make(String(fixed.seed) + '|story') : ctx.rng.fork('story');
     let story = null, kind = 'new';
     if (fixed) { story = fixedStory(content, fixed); kind = 'cup'; }
     else { const c = pick(state, content, ctx.now, { salt: ctx.day }); if (c) { story = c.story; kind = c.kind; } }
@@ -251,12 +254,20 @@
           // the check only after a story read to its end (never about lines the player did not see)
           if (out.done) {
             const open = fixed ? OPEN_CUP() : openTypes(state);
-            checkTrials(story, content, rng.fork('check'), open).forEach((x) => queue.push(x));
+            const ck = checkTrials(story, content, rng.fork('check'), open);
+            ck.forEach((x) => queue.push(x));
+            // the Weekly Cup's story comes with its sparks: the same seeded questions for everyone, open types only
+            if (fixed && M.sparks && M.sparks.fixedQuestions) {
+              const asked = new Set(ck.map((x) => x.did).filter(Boolean));
+              M.sparks.fixedQuestions({ content, fixed, now: res.at || ctx.now }).filter((q) => !asked.has(q.qid)).slice(0, 2)
+                .forEach((q, i) => queue.push(Object.assign(M.sparks.build(q, content, M.rng.make(String(fixed.seed) + '|cupspark' + i), res.at || ctx.now, {}), { conf: true, cup: true, lead: 'Spark · from the story' })));
+            }
           }
           return null;
         }
-        if (t.step === 'check') {
+        if (t.step === 'check' || t.cup) {
           tally.n++; if (res.correct) tally.correct++;
+          if (t.cup) return null;
           if (!fixed) {
             noteCheck(state, story.id, t.ck, !!res.correct, res.at);
             if (t.ck === 'detail' && M.sparks && M.sparks.noteTypeAsked) M.sparks.noteTypeAsked(state, t.dtype, res.at);
@@ -286,7 +297,8 @@
   }
   if (M.plan && M.plan.register) M.plan.register('story', {
     role: 'module', title: 'Story', blurb: 'A short story with its characters, read while you listen.', ex: ['story'],
-    modes: { guided: 1, stories: 3, free: 1 }, minMs: 90000, maxMs: 300000, grace: 120000, eligible, create: createSegment, audio
+    modes: { guided: 1, stories: 3, free: 1 }, minMs: 90000, maxMs: 300000, grace: 120000, eligible, create: createSegment, audio,
+    cup: true   // the Weekly Cup may run it with ctx.fixed (a seeded story, its check and two sparks; nothing written)
   });
 
   M.stories = { params, index, tokens, known, coverage, hist, completed, noteRead, noteCheck, radioNote, wordStats, candidates, pick, fixedStory,

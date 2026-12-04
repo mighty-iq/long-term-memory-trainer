@@ -133,9 +133,16 @@ test('Weekly Cup: the same story for everyone at a tier, nothing written', () =>
   assert.ok(ts.length >= 2);
   assert.ok(!Object.keys(s.game).some((k) => k.indexOf('story:') === 0 || k.indexOf('sparkT:') === 0), 'no history written');
   ts.filter((t) => t.ck === 'detail').forEach((t) => assert.ok(M.sparks.OPEN0.indexOf(t.dtype) >= 0));
-  // the checks are the same on another device (same seed)
+  // the cup's story comes with two sparks of open types; the same on another device (same seed)
+  const sp = ts.filter((t) => t.ex === 'spark');
+  assert.equal(sp.length, 2); sp.forEach((t) => { assert.ok(t.cup && M.sparks.OPEN0.indexOf(t.type) >= 0); assert.equal(t.options[t.answerIdx], t.answer); });
   const ts2 = drive(S.createSegment(ctx(know(blank(), 200, T0, { stage: 2 }), now, 'other', { fixed: fx })), now, (t) => (t.step === 'read' ? { out: { seen: 99, done: true } } : {}));
   assert.equal(ts2[0].story, a.id);
+  assert.deepEqual(ts2.map((t) => t.qid || t.did || t.word || t.step), ts.map((t) => t.qid || t.did || t.word || t.step));
+  assert.deepEqual(ts2.filter((t) => t.ex === 'spark').map((t) => t.options), sp.map((t) => t.options));
+  // tiers 1 and 2 read band 1, tier 3 up to band 2
+  assert.ok(S.fixedStory(C, { seed: 'x', tier: 2 }).band === 1 && S.fixedStory(C, { seed: 'y', tier: 3 }).band <= 2);
+  assert.ok(M.plan.segments.story.cup);
 });
 
 test('plan registration: module segment with Stories-first weight, eligible only with a readable story', () => {
