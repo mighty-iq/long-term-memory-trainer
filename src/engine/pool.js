@@ -30,7 +30,9 @@
     if (opts.ua && opts.envUa) out.ua = String(opts.envUa).slice(0, 200);
     out.days = t0 == null ? 0 : dOf(now);
     const pl = prof.placement || {};
-    out.start = { stage: prof.stage || 0, kana: pl.kana === true, words: pl.words && typeof pl.words === 'object' ? { est: pl.words.est, band: pl.words.band, reliable: pl.words.reliable } : null, claims: pl.claims || null };
+    out.start = { stage: prof.stage || 0, kana: pl.kana === true, level: pl.level ? pl.level.id : null, claims: pl.claims || (pl.h ? { h: pl.h, k: pl.k, words: pl.words } : null),
+      vocab: pl.vocab ? { est: pl.vocab.est, lo: pl.vocab.lo, hi: pl.vocab.hi, reliable: !!pl.vocab.reliable, form: pl.vocab.form, f: pl.vocab.f, verified: pl.vocab.verified } : null,
+      listen: pl.listen || null, kanji: pl.kanji ? { n: pl.kanji.n, ok: pl.kanji.ok, band: pl.kanji.band } : null };
     out.settings = { minutes: prof.settings && prof.settings.minutes, retention: prof.settings && prof.settings.retention, mode: prof.settings && prof.settings.mode };
     out.sessions = (state.sessions || []).filter((s) => s && typeof s.start === 'number').sort((a, b) => a.start - b.start).map((s) => ({ d: dOf(s.start), min: r3((s.activeMs || 0) / 60000), n: s.n || 0, ok: s.correct || 0, nw: s.newN || 0 }));
     const ex = {};

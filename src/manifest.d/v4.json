@@ -8,9 +8,11 @@
     "src/engine/meters-log.js",
     "src/engine/meters-stats.js",
     "src/engine/meters.js",
-    "src/engine/pool.js"
+    "src/engine/pool.js",
+    "src/engine/placement.js"
   ],
   "ex": [
+    "src/ex/placement/steps.js",
     "src/ex/probe/style.js",
     "src/ex/probe/draw.js",
     "src/ex/probe/map.js",

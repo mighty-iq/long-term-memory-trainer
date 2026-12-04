@@ -1,9 +1,11 @@
-// Placement-lite (PLAN §6): an onboarding screen before the first session. Three taps of self-report (hiragana,
-// katakana, words known), then — only if hiragana is claimed — the 60-second kana gate (placement/gate.js). Sets
-// profile.stage (0 = learn hiragana first, 1 = reads hiragana) and profile.placement (claims, gate scores, kana known
-// or not, a word-band prior). Total beginners reach their first kana in three taps; "Start from zero" skips it all.
-// Hook: the first Start (no items, no sessions, no placement yet) opens this screen instead of the session, through
-// the shell's M.app.onboard(start) (CONTRACTS-2 §6; V3 switched X's runner wrapper to it).
+// Placement (PLAN §6; R3 Q3), the onboarding screen before the first session (Home's Start calls M.app.onboard).
+// Three taps of self-report set a prior only. Total beginners (no hiragana) start at once and meet their first kana
+// within 30 seconds. Readers take the 60-second kana gate (gate.js); those who also claim 100 words or more go on to
+// the vocabulary test, about two minutes adaptive over the 250-word bands with made-up words mixed in, then meaning
+// checks on their "yes" words, a listen-and-fill-one-kana task (the audio check) and kanji for the band reached
+// (steps.js, engine M.placement). Everything after the three taps is skippable and the whole test stays under five
+// minutes. Sets profile.stage (0 learn hiragana first, 1 reads hiragana) and profile.placement (claims, gate, vocab
+// estimate with its 90% interval and reliability, checks, our own level name, the careful start in teaching order).
 (function (M) { 'use strict';
   var Q = [
     { id: 'h', q: 'Can you read hiragana?', ja: 'あ い う え お', a: [['no', 'No'], ['some', 'Some'], ['yes', 'Yes']] },
@@ -11,7 +13,8 @@
     { id: 'words', q: 'About how many Japanese words do you know?', ja: null, a: [['0', 'None yet'], ['lt100', 'Under 100'], ['100-500', '100–500'], ['500+', 'More']] }
   ];
   var BAND = { '0': 0, lt100: 1, '100-500': 2, '500+': 3 };
-  var gateRun = null;
+  var LIMIT_MS = 300000;
+  var run = null;
 
   function needs() {
     var st = M.store && M.store.state;
@@ -20,31 +23,32 @@
     var pl = st.profile && st.profile.placement;
     return !(pl && Object.keys(pl).length);
   }
-
-  function save(pl, stage) {
-    M.store.setProfile({ stage: stage, placement: pl });
-    M.store.flag('placement');
-  }
+  function save(pl, stage) { M.store.setProfile({ stage: stage, placement: pl }); M.store.flag('placement'); }
+  // a second run uses the other parallel pool (placement as a check)
+  function formFor() { var pl = M.store.state.profile.placement || {}; return pl.vocab && pl.vocab.form === 'A' ? 'B' : 'A'; }
 
   M.app.screens.placement = {
     render: function (root, params) {
-      var h = M.ui.h, U = M.exu, ans = {};
+      var h = M.ui.h, U = M.exu, ans = {}, t0 = Date.now(), P = M.exPlacement;
       var page = h('div.plc');
       root.appendChild(page);
       var startFn = params && typeof params.start === 'function' ? params.start : null;
+      var rng = M.rng && M.rng.make ? M.rng.make(((M.store.state.profile && M.store.state.profile.id) || 'p') + ':placement') : null;
+      var gateRes = null, out = { v: 2 };
       function begin() { if (startFn) startFn(); else M.app.runner.start({ placed: true }); }
       function zero() {
-        if (gateRun) { gateRun.stop(); gateRun = null; }
-        save({ v: 1, h: ans.h || null, k: ans.k || null, words: ans.words || null, band: BAND[ans.words] || 0, kana: false, gate: null, skipped: true, at: Date.now() }, 0);
+        stop();
+        save({ v: 2, h: ans.h || null, k: ans.k || null, words: ans.words || null, claims: Object.assign({}, ans), band: BAND[ans.words] || 0, kana: false, gate: null, skipped: true, level: M.placement.level(0, false), at: Date.now() }, 0);
         begin();
       }
-      function top(label, skip) {
+      function stop() { if (run && run.stop) run.stop(); run = null; }
+      function topRow(label, skip) {
         return h('div.plc-top', h('p.plc-prog.label', label), skip ? M.ui.button('Start from zero', zero, { cls: 'quiet small', data: { act: 'zero' } }) : null);
       }
       function ask(i) {
         var q = Q[i];
         M.ui.clear(page);
-        page.appendChild(top((i + 1) + ' of 3', true));
+        page.appendChild(topRow((i + 1) + ' of 3', true));
         if (i === 0) page.appendChild(h('h1', 'Before your first session'));
         page.appendChild(h('p.plc-q', q.q, q.ja ? h('span', ' ', M.ui.ja(q.ja)) : null));
         var ch = M.ui.choice({ options: q.a.map(function (x) { return x[1]; }), label: q.q, onPick: function (j) {
@@ -54,56 +58,119 @@
         } });
         page.appendChild(ch.el);
         if (i === 0) page.appendChild(h('p.label', 'Three taps set where you start. Machi keeps adjusting as you play.'));
-        M.exPlacement._step = 'q' + i;
+        P._step = 'q' + i;
       }
       function afterClaims() {
+        out.claims = Object.assign({}, ans);
         if (ans.h === 'no') {
-          save({ v: 1, h: 'no', k: ans.k, words: ans.words, band: BAND[ans.words] || 0, kana: false, gate: null, at: Date.now() }, 0);
+          save({ v: 2, h: 'no', k: ans.k, words: ans.words, claims: out.claims, band: BAND[ans.words] || 0, kana: false, gate: null, level: M.placement.level(0, false), at: Date.now() }, 0);
           begin();
           return;
         }
         var withKata = ans.k === 'some' || ans.k === 'yes';
         M.ui.clear(page);
-        page.appendChild(top('Quick check', false));
+        page.appendChild(topRow('Quick check', false));
         page.appendChild(h('h1', 'A 60-second kana check'));
         page.appendChild(h('p', 'You will hear ' + (withKata ? '12 hiragana, then 6 katakana' : '12 hiragana') + '. Tap the kana you hear. Answers are not shown during the check.'));
         var go = M.ui.button('Start the check', function () { gate(withKata); }, { cls: 'primary big', data: { act: 'gate' } });
         page.appendChild(go);
         page.appendChild(M.ui.button('Skip: start from zero', zero, { cls: 'quiet', data: { act: 'zero' } }));
         U.focusSoon(go);
-        M.exPlacement._step = 'gate-intro';
+        P._step = 'gate-intro';
       }
       function gate(withKata) {
         M.ui.clear(page);
         var box = h('div.gate');
         page.appendChild(box);
-        var seed = ((M.store.state.profile && M.store.state.profile.id) || 'p') + ':placement';
-        var rng = M.rng && M.rng.make ? M.rng.make(seed) : null;
-        M.exPlacement._step = 'gate';
-        gateRun = M.exGate.run(box, { content: M.content, rng: rng, withKata: withKata }, function (r) { gateRun = null; result(r); });
+        P._step = 'gate';
+        run = M.exGate.run(box, { content: M.content, rng: rng, withKata: withKata }, function (r) { run = null; afterGate(r); });
       }
-      function result(r) {
-        var P = M.exGate.params, hOk = r.h.ok >= P.passH, kOk = !!r.k && r.k.ok >= P.passK;
-        var pl = { v: 1, h: ans.h, k: ans.k, words: ans.words, band: BAND[ans.words] || 0, kana: hOk && kOk, gate: { h: r.h, k: r.k, ms: r.ms, done: r.done }, at: Date.now() };
-        save(pl, hOk ? 1 : 0);
+      function afterGate(r) {
+        var G = M.exGate.params, hOk = r.h.ok >= G.passH, kOk = !!r.k && r.k.ok >= G.passK;
+        gateRes = { r: r, hOk: hOk, kOk: kOk };
+        out.gate = { h: r.h, k: r.k, ms: r.ms, done: r.done };
+        if (hOk && (ans.words === '100-500' || ans.words === '500+') && M.placement) return vocabIntro();
+        result();
+      }
+      function vocabIntro() {
         M.ui.clear(page);
-        page.appendChild(top('Your start', false));
+        page.appendChild(h('div.plc-top', h('p.plc-prog.label', 'Words'), M.ui.button('Skip: use my answers', function () { result(); }, { cls: 'quiet small', data: { act: 'skip-rest' } })));
+        page.appendChild(h('h1', 'Now the words you know'));
+        page.appendChild(h('p', 'About two minutes: words appear one at a time, some real and some made up. Tap “I know it” only when you know what it means; meanings are checked next, then a few sounds and kanji.'));
+        var go = M.ui.button('Start', function () { vocab(); }, { cls: 'primary big', data: { act: 'vocab' } });
+        page.appendChild(go); U.focusSoon(go);
+        P._step = 'vocab-intro';
+      }
+      function over() { return Date.now() - t0 > LIMIT_MS; }
+      function vocab() {
+        P._step = 'vocab';
+        run = M.exPlcSteps.vocab(page, { rng: rng.fork('vocab'), claim: ans.words, form: formFor() }, function (v) {
+          run = null;
+          out.vocab = Object.assign({ form: v.form, items: v.n, skipped: !!v.skipped }, v.res);
+          if (v.skipped || over()) return result();
+          var items = M.placement.verifyItems(M.content, rng.fork('verify'), v.yesIds, M.placement.params.verify);
+          if (items.length < 4) return listen();
+          P._step = 'verify';
+          M.exPlcSteps.verify(page, { items: items }, function (x) {
+            var ok = x.r.filter(function (a) { return a[2]; }).length;
+            out.verify = { n: x.r.length, ok: ok };
+            Object.assign(out.vocab, M.placement.rescale(out.vocab, out.verify));
+            if (x.skipped || over()) return result();
+            listen();
+          });
+        });
+      }
+      function listen() {
+        var items = M.placement.listenItems(M.content, rng.fork('listen'), M.placement.params.listen, M.audio && M.audio.has ? M.audio.has : null);
+        if (!items.length) return kanji();
+        P._step = 'listen';
+        M.exPlcSteps.listen(page, { items: items }, function (x) {
+          out.listen = { n: x.r.length, ok: x.r.filter(function (a) { return a[2]; }).length, audio: x.noAudio ? false : true };
+          if ((x.skipped && !x.noAudio) || over()) return result();
+          kanji();
+        });
+      }
+      function kanji() {
+        var band = Math.max(1, (out.vocab && out.vocab.top) || 1), items = M.placement.kanjiItems(M.content, rng.fork('kanji'), band, M.placement.params.kanji);
+        if (!items.length) return result();
+        P._step = 'kanji';
+        M.exPlcSteps.kanji(page, { items: items }, function (x) {
+          out.kanji = { band: band, n: x.r.length, ok: x.r.filter(function (a) { return a[2]; }).length, none: !!x.noAudio };
+          result();
+        });
+      }
+      function result() {
+        stop(); page.classList.remove('plc-step');
+        var g = gateRes || { r: { h: { n: 0, ok: 0 }, k: null, ms: 0 }, hOk: false, kOk: false };
+        var est = out.vocab && out.vocab.est != null ? out.vocab.est : null;
+        var lvl = M.placement.level(est != null ? est : BAND[ans.words] >= 1 ? 0 : 0, g.hOk);
+        var pl = Object.assign({ v: 2, h: ans.h, k: ans.k, words: ans.words, band: BAND[ans.words] || 0, kana: g.hOk && g.kOk, level: lvl,
+          start: out.vocab && out.vocab.lo != null && out.vocab.reliable ? M.placement.startAt(out.vocab) : 0, at: Date.now(), ms: Date.now() - t0 }, out);
+        save(pl, g.hOk ? 1 : 0);
+        M.ui.clear(page);
+        page.appendChild(topRow('Your start', false));
         var res = h('div.plc-res', { role: 'status' });
-        res.appendChild(h('p.label', 'Hiragana'));
-        res.appendChild(h('p.plc-score.num', r.h.ok + ' of ' + r.h.n));
-        res.appendChild(h('p.muted', 'in ' + Math.round(r.ms / 1000) + ' s' + (r.k ? ' · katakana ' + r.k.ok + ' of ' + r.k.n : '')));
-        var msg = !hOk ? 'Machi starts with hiragana. The ones you already know will move fast.'
-          : kOk ? 'You read both scripts: Machi skips the kana lessons and starts with words.'
-          : 'You read hiragana: Machi skips those lessons and starts with words' + (r.k ? ', and teaches katakana as you go.' : ' and katakana.');
+        res.appendChild(h('p.label', 'Starting level'));
+        res.appendChild(h('p.plc-level', lvl.name));
+        res.appendChild(h('p.muted', lvl.what));
+        if (gateRes) res.appendChild(h('p', 'Hiragana ' + g.r.h.ok + ' of ' + g.r.h.n + (g.r.k ? ' · katakana ' + g.r.k.ok + ' of ' + g.r.k.n : '') + ' in ' + Math.round(g.r.ms / 1000) + ' s'));
+        if (est != null) {
+          res.appendChild(h('p', 'Words: about ' + est + (out.vocab.lo != null ? ' (likely between ' + out.vocab.lo + ' and ' + out.vocab.hi + ')' : '') + '.'));
+          if (!out.vocab.reliable) res.appendChild(h('p.muted', 'Several made-up words got a yes, so this estimate is rough. Training data will settle it within a few sessions.'));
+        }
+        if (out.listen && out.listen.audio === false) res.appendChild(h('p.muted', 'No sound? Check the volume or silent switch; captions are in Settings for test builds.'));
+        var msg = !g.hOk ? 'Machi starts with hiragana. The ones you already know will move fast.'
+          : g.kOk ? 'You read both scripts: Machi skips the kana lessons and starts with words.'
+          : 'You read hiragana: Machi skips those lessons and starts with words' + (g.r.k ? ', and teaches katakana as you go.' : ' and katakana.');
         res.appendChild(h('p', msg));
         page.appendChild(res);
         var go = M.ui.button('Start session', begin, { cls: 'primary big', data: { act: 'start' } });
         page.appendChild(go);
         U.focusSoon(go);
-        M.exPlacement._step = 'result';
+        P._step = 'result';
       }
       ask(0);
-      return function () { if (gateRun) { gateRun.stop(); gateRun = null; } };
+      return function () { stop(); };
     },
     onBack: function () { M.app.go('home', null, { fromPop: true }); }
   };
@@ -115,5 +182,5 @@
     return false;
   };
 
-  M.exPlacement = { needs: needs, questions: Q, band: BAND, _step: null };
+  M.exPlacement = { needs: needs, questions: Q, band: BAND, _step: null, _cur: null, limitMs: LIMIT_MS };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));
