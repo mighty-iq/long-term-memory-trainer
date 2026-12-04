@@ -87,6 +87,19 @@
     }
     return out;
   }
+  // Placed players (profile.placement.start = a position in the teaching order): words before it come as quick recall checks, not
+  // First meetings (right: a normal record; wrong: the session teaches it). Words that need unmet kana wait as usual.
+  function nextCheckBatch(state, content, size, exclude) {
+    const pl = (state.profile && state.profile.placement) || {}, start = pl.start | 0;
+    if (!(start > 0)) return [];
+    const ix = index(content), out = [];
+    for (let i = 0; i < ix.words.length && i < start && out.length < size; i++) {
+      const w = ix.words[i];
+      if (hasRec(state, w.id, 'mean') || (exclude && exclude.has(w.id)) || !canIntroduceWord(state, content, w)) continue;
+      out.push(w);
+    }
+    return out;
+  }
   // Grammar points open by rank once enough words are known for their stage, never more than `young` points still new at once.
   // Literal points (は, ます …) also wait for the kana they are written with. size <= 2: a batch teaches one or two points.
   const gparams = { words: { 1: 6, 2: 25, 3: 60, 4: 110, 5: 170 }, young: 3, youngS: 2 };
@@ -114,5 +127,5 @@
     }
     return out;
   }
-  M.teach = { gparams, literal, nextGrammarBatch, params, index, units, isMet, kanaWanted, hiraganaProgress, canIntroduceWord, nextKanaBatch, nextWordBatch };
+  M.teach = { gparams, literal, nextGrammarBatch, params, index, units, isMet, kanaWanted, hiraganaProgress, canIntroduceWord, nextKanaBatch, nextWordBatch, nextCheckBatch };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

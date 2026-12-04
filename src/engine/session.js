@@ -12,8 +12,10 @@
 // Sleep bridge (R1 2.10): rec.lh = local hour of learning; an item's first relearn on a later day logs fr:1, gh (hours
 // since learning) and lh. opts.bridgeFirst puts last evening's words first; opts.welcome (after a break) starts with a
 // longer warm-up of likely-kept items, then catches up by priority (most established first) and adds no pile of new ones.
+// N1's fixed-lag first retrieval (V4): a new word comes back once, flcMs after its first meeting, before ACT-R schedules
+// it; the same delay in every session makes that first retrieval a comparable measure of learning (log flc = delay in s).
 (function (M) { 'use strict';
-  const params = { warmEnd: 0.07, closeStart: 0.88, warmMax: 6, maxRep: 6, maxRepReview: 3, errGap: 4, errSpread: 5, checkMin: 4, checkSpread: 5,
+  const params = { warmEnd: 0.07, flcMs: 30000, closeStart: 0.88, warmMax: 6, maxRep: 6, maxRepReview: 3, errGap: 4, errSpread: 5, checkMin: 4, checkSpread: 5,
     minGap: 2, openMax: 4, openOrder: ['listen', 'read', 'form'], extendMax: 6, extendN: 3, extendAcc: 0.8, extendAccLow: 0.6, extendEnd: 0.75, lateBatch: 0.12, relaxedP: 0.97, ctxDefaultRt: 3000, rtKeep: 60,
     grammarEvery: 3, logMax: 2000, ctxKeep: 12, ctxOkKeep: 8, succKeep: 6, welcomeWarm: 12, welcomeEnd: 0.25 };
 
@@ -101,7 +103,7 @@
     if (opts.maxNew != null) quota = Math.min(quota, opts.maxNew);
     const noExtend = opts.maxNew != null;
 
-    let n = 0, recent = [], open = {}, batch = [], checkQ = [], closeQ = null, sinceCheck = 0, lastKind = null, lastScript = null, lastSet = null, extended = 0, lastAt = now;
+    let n = 0, recent = [], open = {}, batch = [], pq = [], checkQ = [], closeQ = null, sinceCheck = 0, lastKind = null, lastScript = null, lastSet = null, extended = 0, lastAt = now;
     let holding = !!opts.holdClose, closing = false, tail = false, batches = 0, sinceGrammar = 0, lastPhase = 'warm';
     const active = new Map(), touched = new Set(), failed = new Set(), planned = new Set(), introduced = [], setCount = {};
     let checkTarget = params.checkMin + rng.int(params.checkSpread);
@@ -117,11 +119,18 @@
     const dueLeft = () => due.filter((d) => !d.fresh && !touched.has(d.key)).length;
     const takeFrom = (arr, blockedFn, skipTouched) => { const i = arr.findIndex((k) => !(skipTouched && touched.has(k)) && !blockedFn(k)); return i < 0 ? null : arr.splice(i, 1)[0]; };
 
+    // the word whose fixed-lag first retrieval is due (earliest first)
+    function pickFixed(nowMs, blockedFn) {
+      let best = null;
+      for (const ent of active.values()) if (ent.fix && nowMs >= ent.fix && !blockedFn(ent.key) && (!best || ent.fix < best.fix)) best = ent;
+      return best;
+    }
     function pickActr(nowSec, relaxed) {
       let best = null, bp = 2;
       for (const ent of active.values()) {
         const r = items[ent.key];
         if (!r || ent.reps >= (ent.isNew ? params.maxRep : params.maxRepReview)) continue;
+        if (ent.fix) continue; // waits for its fixed-lag first retrieval
         if (!relaxed && n < ent.notBefore) continue;
         // a crammed word (spacing experiment): its extra retrievals come as soon as the gap allows
         if (ent.mass > 0 && !(relaxed ? looseBlocked(ent.key) : strictBlocked(ent.key))) return ent;
@@ -153,6 +162,13 @@
       if (sinceGrammar >= params.grammarEvery - 1 && typeof M.teach.nextGrammarBatch === 'function') {
         const gb = M.teach.nextGrammarBatch(state, content, Math.min(size, 2), planned) || [];
         if (gb.length) { pick = gb; kind = 'grammar'; }
+      }
+      if (!pick && typeof M.teach.nextCheckBatch === 'function') {
+        const cb = M.teach.nextCheckBatch(state, content, 6, planned);
+        if (cb.length) { // a placed player: quick checks of words below the placement start (no First meeting, not counted against the new quota)
+          for (const w of cb) { planned.add(w.id); pq.push(F.key(w.id, 'mean')); }
+          return { key: pq.shift(), phase: 'new', pcheck: true, minDist: 0 };
+        }
       }
       if (!pick) {
         const kb = M.teach.nextKanaBatch(state, content, size, planned, lastScript === 'h' ? 'k' : 'h');
@@ -195,13 +211,15 @@
         const r = pickActr(nowSec, true); return r ? { key: r.key, phase: 'review' } : null;
       }
       if (t < warmEnd && (k = takeFrom(warm, strictBlocked, true))) return { key: k, phase: 'warm', easy: true };
+      if (t < params.closeStart) { const fx = pickFixed(nowMs, strictBlocked) || pickFixed(nowMs, looseBlocked); if (fx) return { key: fx.key, phase: 'new', flc: Math.round((nowMs - fx.fix + params.flcMs) / 1000) }; }
+      if (pq.length && t < params.closeStart) return { key: pq.shift(), phase: 'new', pcheck: true, minDist: 0 };
       if (batch.length && t < params.closeStart) return { key: batch.shift(), phase: 'new', study: true };
       if (t >= params.closeStart && holding) return null;
       if (t >= params.closeStart) {
         if (!closeQ) buildClose();
         if ((k = takeFrom(closeQ, strictBlocked))) return { key: k, phase: 'close', retest: true, minDist: 1 };
       }
-      if ((k = takeFrom(checkQ, strictBlocked))) return { key: k, phase: 'new', early: true, minDist: 1 };
+      if ((k = takeFrom(checkQ, (x) => strictBlocked(x) || !!(active.get(x) || {}).fix))) return { key: k, phase: 'new', early: true, minDist: 1 };
       const a = pickActr(nowSec, false);
       if (a) return { key: a.key, phase: a.isNew ? 'new' : 'review' };
       const d = pickDue(strictBlocked);
@@ -232,6 +250,7 @@
         // a leech's new first meeting happens in a different scene (contexts.pick reads reanchor)
         if (sp.reanchor) { tr.ctx = M.contexts.pick({ ctx: (rec0 && rec0.ctx) || [], reanchor: 1 }, content, rng, 2, p.itemId); tr.reanchor = true; }
         n++; tr.id = opts.nextId ? opts.nextId() : sid + '-' + n;
+        if (sp.flc) tr.flc = sp.flc;
         lastPhase = sp.phase;
         recent.push(sp.key); if (recent.length > 12) recent.shift();
         if (tr.answerIdx != null) env.lastSlot = tr.answerIdx;
@@ -259,7 +278,7 @@
         if (rec.lh == null) rec.lh = hourOf(at);
         if (rec.reanchor) delete rec.reanchor;
         if (XP && p.facet === 'mean' && !rec.xp) { const xp = XP.assign(state, p.itemId, at, tz); if (xp) rec.xp = xp; }
-        active.set(key, { key, notBefore: n + params.minGap, reps: 0, isNew: true, mass: XP && p.facet === 'mean' ? XP.massReps(rec, state) : 0 });
+        active.set(key, { key, notBefore: n + params.minGap, reps: 0, isNew: true, fix: p.facet === 'mean' && !isGrammar(p.itemId) ? at + params.flcMs : 0, mass: XP && p.facet === 'mean' ? XP.massReps(rec, state) : 0 });
         introduced.push(key); sum.newN++; sum.newKeys.push(key);
         if (p.facet === 'kana') sum.newKana++; else if (isGrammar(p.itemId)) sum.newGrammar++; else sum.newWords++;
         if (++sinceCheck >= 1 && !batch.length && (sinceCheck >= checkTarget || sinceCheck > params.checkMin)) {
@@ -269,6 +288,7 @@
         const correct = !!res.correct;
         A.observe(rec.actr, tSec, correct, res.rtMs == null ? null : res.rtMs / 1000);
         if (!correct) failed.add(key);
+        if (!correct && tr.pcheck) { batch.unshift(key); } // a missed placement check becomes a First meeting
         // FSRS: only the first review of an item-facet on a new local day (and re-initialisation on its first day)
         let G = FS.grade(res, { medianRt: medianRt(p.facet), conf: res.conf });
         if (tr.phase !== 'close' && G > 3) G = 3;
@@ -299,7 +319,7 @@
         }
         let ent = active.get(key);
         if (!correct && !ent) { ent = { key, notBefore: 0, reps: 0, isNew: !!(tr.isNew || introduced.indexOf(key) >= 0) }; active.set(key, ent); }
-        if (ent) { ent.reps++; if (ent.mass > 0) ent.mass--; ent.notBefore = correct ? n + params.minGap : n + params.errGap + rng.int(params.errSpread); }
+        if (ent) { ent.fix = 0; ent.reps++; if (ent.mass > 0) ent.mass--; ent.notBefore = correct ? n + params.minGap : n + params.errGap + rng.int(params.errSpread); }
         touched.add(key);
         // ladder and Elo
         ev = M.ladder.update(M.trials.ladderFor(state, p.facet, tr.item).lad, correct, o.used);
@@ -313,6 +333,7 @@
       sum.phase[tr.phase] = (sum.phase[tr.phase] || 0) + 1;
       const le = { id: res.id, key, fac: p.facet, ex: tr.ex, phase: tr.phase, fmt: tr.fmt, dist: tr.dist || 0, correct: study ? true : !!res.correct, near: !!res.near, diag: res.diag || null, rtMs: res.rtMs == null ? null : res.rtMs, hint: !!res.hint, ctxId: U.shortId(res.ctxId || tr.ctx.id), at, g: grade };
       if (nov != null) le.nov = nov;
+      if (tr.flc) le.flc = tr.flc;
       if (res.conf != null) le.conf = res.conf;
       if (res.cueTap) le.cueTap = 1;
       if (firstRelearn) Object.assign(le, firstRelearn);

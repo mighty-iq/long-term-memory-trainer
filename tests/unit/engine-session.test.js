@@ -163,3 +163,19 @@ test('close phase re-tests today\'s new items in a different context than their 
   assert.ok(close.every((t) => t.retest && t.fmt !== 'study'));
   const newKeys = new Set(r.sum.newKeys); assert.ok(close.filter((t) => newKeys.has(t.key)).length >= close.length * 0.6);
 });
+test('placement.start: words before it come as quick recall checks (no First meeting); right makes a normal record, wrong is taught', () => {
+  const mk = () => fresh({ stage: 1, placement: { kana: true, start: 12 } });
+  const wrongIds = new Set();
+  const st = mk();
+  const r = play(st, 0, 91, { responder: (tr, rr) => { const ok = rr.next() < 0.6; if (!ok && tr.pcheck) wrongIds.add(tr.itemId); return ok; } });
+  const checks = r.trials.filter((t) => t.pcheck);
+  assert.ok(checks.length >= 6, 'checks ' + checks.length);
+  const early = new Set(content.words.slice(0, 12).map((w) => w.id));
+  assert.ok(checks.every((t) => t.fmt !== 'study' && early.has(t.itemId)), 'checks are recall trials of words below start');
+  const studied = r.trials.filter((t) => t.fmt === 'study').map((t) => t.itemId);
+  const firstStudy = r.trials.findIndex((t) => t.fmt === 'study' && !early.has(t.itemId));
+  for (const id of early) if (!wrongIds.has(id)) assert.ok(studied.indexOf(id) < 0, id + ' was known: no First meeting');
+  for (const id of wrongIds) assert.ok(studied.indexOf(id) >= 0, id + ' was missed: taught');
+  assert.ok(Object.keys(st.items).some((k) => /#mean$/.test(k) && early.has(k.split('#')[0]) && st.items[k].fsrs), 'a right check leaves a normal record');
+  assert.ok(firstStudy < 0 || firstStudy > 0);
+});

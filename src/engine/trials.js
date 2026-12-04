@@ -57,6 +57,7 @@
     if (isGrammar(item)) return buildGrammar(env, sp, p, item);
     const rec = env.state.items[sp.key];
     const base = { phase: sp.phase, key: sp.key, itemId: p.itemId, item, facet: p.facet, kind: p.facet === 'kana' ? 'kana' : 'word', isNew: !!sp.study };
+    if (sp.pcheck) base.pcheck = true;
     if (sp.early) base.early = true;
     if (sp.retest) base.retest = true;
     const { lad, skill } = ladderFor(env.state, p.facet, item);
