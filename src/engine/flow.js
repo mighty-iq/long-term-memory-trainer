@@ -71,7 +71,7 @@
         const gr = p.g && g[p.g];
         if (!gr || gr.kind !== 'particle' || p.t !== gr.name.split(' ')[0] || !known(p.t, p.g)) return;
         const f = PARTICLE_FAM.findIndex((x) => x.indexOf(p.t) >= 0); if (f < 0) return;
-        const e = { sid: s.id, i, p: p.t, fam: f, s }; (fam[f] = fam[f] || []).push(e); all.push(e);
+        const e = { sid: s.id, i, p: p.t, fam: f, s, alt: Array.isArray(p.alt) ? p.alt : [] }; (fam[f] = fam[f] || []).push(e); all.push(e);
       });
     }
     const sibs = Object.keys(fam).filter((f) => new Set(fam[f].map((e) => e.p)).size >= 2 && fam[f].length >= params.block).map(Number).sort();
@@ -143,7 +143,8 @@
     const own = PARTICLE_FAM[sib].filter((p) => (pool.fam[sib] || []).some((e) => e.p === p && used.indexOf(e.sid) < 0));
     if (!own.length) return null;
     const p = own[rng.int(own.length)], cand = pool.fam[sib].filter((e) => e.p === p && used.indexOf(e.sid) < 0), e = cand[rng.int(cand.length)];
-    const okF = (q) => q !== p && (CONFLICT[p] || []).indexOf(q) < 0 && (CONFLICT[q] || []).indexOf(p) < 0;
+    const alts = e.alt || [];
+    const okF = (q) => q !== p && alts.indexOf(q) < 0 && (CONFLICT[p] || []).indexOf(q) < 0 && (CONFLICT[q] || []).indexOf(p) < 0;
     const foils = [];
     const all = [].concat.apply([], PARTICLE_FAM);
     for (const q of rng.shuffle(inPlay.filter(okF)).concat(rng.shuffle(all.filter((q) => okF(q) && inPlay.indexOf(q) < 0)))) {

@@ -76,6 +76,7 @@ test('particle rounds: the answer is the sentence\'s own tagged particle; foils 
       const s = sById[t.sent], part = s.parts[t.blank]; assert.equal(part.t, t.answer); assert.ok(part.g);
       assert.equal(t.options.filter((o) => o === part.t).length, 1); assert.equal(t.options[t.answerIdx], part.t); assert.equal(new Set(t.options).size, 4);
       t.options.forEach((a) => t.options.forEach((b) => { if (a !== b) assert.ok((F.CONFLICT[a] || []).indexOf(b) < 0, a + ' with ' + b); }));
+      (part.alt || []).forEach((a) => assert.ok(t.options.indexOf(a) < 0, 'alt ' + a + ' offered as a wrong option'));
       assert.ok(!seen.has(t.sent)); seen.add(t.sent);
     }
   }
