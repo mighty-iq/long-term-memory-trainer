@@ -39,7 +39,7 @@
     if (M.app.chimera) M.app.chimera.closeLight();
     if (!ready()) { M.app.go('session', { missing: true }); return false; }
     var now = Date.now(), set = M.store.settings();
-    var run = o.resume || { id: rid(), start: now, last: now, activeMs: 0, n: 0, correct: 0, newN: 0, minutes: o.minutes || set.minutes, eng: [],
+    var run = o.resume || { id: rid(), start: now, last: now, activeMs: 0, n: 0, scored: 0, correct: 0, newN: 0, minutes: o.minutes || set.minutes, eng: [],
       mode: o.mode || set.mode || 'guided', pick: o.pick || null, cup: o.cup || null };
     run.seed = run.seed || (M.store.state.profile.id + ':' + run.id);
     var rng = M.rng && M.rng.make ? M.rng.make(run.seed + ':' + run.eng.length) : fallbackRng(run.seed + ':' + run.eng.length);
@@ -74,11 +74,13 @@
   function stage() { return R && R.ui ? R.ui.stage : null; }
   // The first trial, once: after the screen exists and the audio is in.
   function kick() { if (R && R.ui && !R.loading && !R.kicked && !R.ended) { R.kicked = true; nextTrial(); } }
+  // the bar counts scored answers only (not study cards, probe steps or other skip-feedback steps); run.n keeps counting every step
+  function scoredN() { return R.run.scored == null ? R.run.n : R.run.scored; }
   function progress() {
     if (!R || !R.ui) return;
     var f = Math.min(1, R.clock.read() / (R.run.minutes * 60000));
     R.ui.bar.style.setProperty('--p', String(f));
-    R.ui.count.textContent = R.run.n + (R.run.n === 1 ? ' answer' : ' answers');
+    var sc = scoredN(); R.ui.count.textContent = sc + (sc === 1 ? ' answer' : ' answers');
   }
 
   function nextTrial() {
@@ -142,7 +144,8 @@
     R.phase = 'answered';
     if (R.cueTap) res.cueTap = true;
     try { R.engine.record(res, meta); } catch (e) { M.errors.add('session.record', e.message); }
-    run.n++; if (t.fmt !== 'study' && res.correct) run.correct++; if (t.isNew) run.newN++;
+    run.n++; if (t.fmt !== 'study' && !t.skipFeedback && !meta.skipFeedback) run.scored = (run.scored == null ? 0 : run.scored) + 1;
+    if (t.fmt !== 'study' && res.correct) run.correct++; if (t.isNew) run.newN++;
     run.last = Date.now(); run.activeMs = R.clock.read();
     if (R.touched.indexOf(t.key) < 0) R.touched.push(t.key);
     R.exCount[t.ex] = (R.exCount[t.ex] || 0) + 1;
@@ -221,7 +224,7 @@
     var h = M.ui.h;
     R.pauseDlg = M.ui.dialog({ title: 'Paused', cls: 'pause', sheet: true, dismiss: true,
       body: function (b) {
-        b.appendChild(h('p.muted', R.run.n + (R.run.n === 1 ? ' answer' : ' answers') + ' · ' + M.ui.fmtMs(R.clock.read()) + ' practised. Your progress is saved after every answer.'));
+        b.appendChild(h('p.muted', scoredN() + (scoredN() === 1 ? ' answer' : ' answers') + ' · ' + M.ui.fmtMs(R.clock.read()) + ' practised. Your progress is saved after every answer.'));
         if (M.app.playtest.on()) b.appendChild(h('div.row', M.app.playtest.button()));
       },
       actions: [{ label: 'End session', kind: 'quiet', id: 'pause-end', value: 'end' }, { label: 'Resume', kind: 'primary', id: 'pause-resume', value: 'resume' }],
