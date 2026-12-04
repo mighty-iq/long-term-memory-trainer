@@ -273,6 +273,7 @@
           deep: M.store.state.game.readouts.deep, bests: ro.bests, surveyed: surveyed });
       } catch (e) { M.errors.add('readouts', e.message); }
     }
+    if (run.mode === 'cup' && run.cup && M.cup && sum) { try { M.cup.save(M.store.state, run.cup, sum, tNow); } catch (e) { M.errors.add('cup', e.message); } }
     M.store.save('finish'); M.store.mirrorClear();
     var results = M.app.results.compute(run, sum, totals0, M.store.totals(tNow), { early: early, counted: !!row, rated: R.rated, exCount: R.exCount, plateau: plateau, milestones: mile });
     R = null;

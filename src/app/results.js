@@ -27,6 +27,7 @@
     else if (older.n) head = 'Words from earlier sessions: ' + older.ok + ' of ' + older.n + ' came back today';
     else if (newN) head = newN + ' new ' + (newN === 1 ? 'item' : 'items') + ' met. Tomorrow shows what stayed';
     else head = run.n ? 'Session saved' : 'No answers this time';
+    if (run.mode === 'cup' && run.cup) head = 'Weekly Cup ' + run.cup.week + (run.cup.parts.some(function (p) { return p.phase === 'test3'; }) ? ': three days on' : ' played');
     if (y.n && older.n) subs.push('From earlier sessions: ' + older.ok + ' of ' + older.n);
     if (orgGain > 0 && (y.n || older.n)) subs.push(orgGain + (orgGain === 1 ? ' new organic memory' : ' new organic memories'));
     var sub = subs.length ? subs.join(' · ') : null;
@@ -41,7 +42,7 @@
       activeMs: run.activeMs || 0, events: events.slice(-4), early: !!o.early, counted: !!o.counted, milestone: milestone,
       segs: segs, mode: (sum && sum.mode) || run.mode || 'guided', run: { id: run.id, start: run.start, eng: (run.eng || []).slice() },
       plateau: (o.plateau || []).map(function (f) { return M.plateau ? M.plateau.text(f) : null; }).filter(Boolean),
-      milestones: (o.milestones || []).slice(0, 4),
+      milestones: (o.milestones || []).slice(0, 4), cupWeek: run.cup ? run.cup.week : null,
       exs: Object.keys(o.exCount || {}).filter(function (k) { return !(o.rated || {})[k]; }) };
   }
 
@@ -60,7 +61,7 @@
         h('span.res-org-t', r.organic === 1 ? 'memory turned organic this session' : 'memories turned organic this session', h('span.label', ' · ' + r.organicTotal + ' organic in all')));
       else if (r.organicTotal > 0) org = h('div.res-org', h('span.res-num', String(r.organicTotal)), h('span.res-org-t', 'organic memories so far'));
       else org = h('div.res-org', h('span.res-org-t.muted', 'Organic memories come after a week or more: recalled without a hint, quickly, in three different contexts.'));
-      sheet.appendChild(org);
+      if (r.mode !== 'cup') sheet.appendChild(org);
       var facts = h('dl.res-facts',
         h('div', h('dt', 'New'), h('dd.num', String(r.newN))),
         h('div', h('dt', 'Newly secured'), h('dd.num', String(r.secured))),

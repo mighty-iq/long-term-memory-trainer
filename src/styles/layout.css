@@ -220,3 +220,16 @@
 .ds-jp { margin: 0; font-size: 22px; color: var(--verm-ink); }
 .ds-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 50vh; overflow: auto; }
 .ds-list li { padding: 6px 0; border-top: 1px solid var(--rule); font-size: 14px; }
+
+/* Weekly Cup: fresh-word card and test, share */
+.cup-word { align-items: center; text-align: center; gap: 4px; }
+.cup-word .label { margin: 0; }
+.cup-jp { margin: 0; font-size: clamp(38px, 11vw, 60px); line-height: 1.15; }
+.cup-kana { margin: 0; font-size: 20px; color: var(--ink-2); }
+.cup-rom { margin: 0; font-size: 16px; color: var(--ink-3); }
+.cup-gloss { margin: 0; text-align: center; font-size: 22px; font-weight: 600; }
+.cup-row { justify-content: center; }
+.cup-row .btn.big { width: auto; min-width: 160px; }
+.cup-share { display: flex; flex-direction: column; gap: 6px; }
+.cup-res { border: 1.5px solid var(--ink); border-radius: var(--r); padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.cup-res p { margin: 0; }
