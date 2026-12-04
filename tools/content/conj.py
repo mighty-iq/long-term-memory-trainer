@@ -13,6 +13,7 @@ from common import BuildError, kata2hira
 
 VERB_FORMS = ["dict", "masu", "masen", "mashita", "masendeshita", "te", "ta", "nai", "nakatta", "tai", "mashou", "teiru"]
 IADJ_FORMS = ["dict", "kunai", "katta", "kunakatta", "kute", "desu"]
+IADJ_EXTRA = ["ku"]  # adverb form (早く), segmentation only
 NAADJ_FORMS = ["da", "desu", "janai", "datta", "na", "de"]
 # extra surfaces a sentence may use (segmentation only; not exported): polite and past forms of ている, たくない
 VERB_EXTRA = ["teimasu", "teimashita", "teimasen", "teita", "teinai", "takunai", "takatta", "nakute", "nakereba"]
@@ -116,7 +117,7 @@ def _verb(lemma, kana, vc):
         ends["nakereba"] = ("", "", "なければ")
     for f, (st, rd, e) in ends.items():
         out[f] = (st + e, rd + e, len(st))
-    out["dict"] = (lemma, kana, len(lemma))
+    out["dict"] = (lemma, kana, len(lemma) - 1)
     return out
 
 
@@ -127,7 +128,7 @@ def _iadj(lemma, kana):
         s, r = lemma[:-2] + "よ", kana[:-2] + "よ"
     else:
         s, r = lemma[:-1], kana[:-1]
-    t = {"kunai": "くない", "katta": "かった", "kunakatta": "くなかった", "kute": "くて"}
+    t = {"kunai": "くない", "katta": "かった", "kunakatta": "くなかった", "kute": "くて", "ku": "く"}
     out = {f: (s + e, r + e, len(s)) for f, e in t.items()}
     out["dict"] = (lemma, kana, len(lemma))
     out["desu"] = (lemma + "です", kana + "です", len(lemma))
@@ -153,7 +154,8 @@ def word_forms(w, jm_pos, extra=False):
         return {f: allf[f] for f in keep if f in allf and f not in omit}
     if w["pos"] == "i-adj":
         allf = _iadj(w["lemma"], w["kana"])
-        return {f: allf[f] for f in IADJ_FORMS if f not in OMIT.get(w["lemma"], ())}
+        keep = IADJ_FORMS + (IADJ_EXTRA if extra else [])
+        return {f: allf[f] for f in keep if f not in OMIT.get(w["lemma"], ())}
     if w["pos"] == "na-adj":
         allf = _naadj(w["lemma"], w["kana"])
         return {f: allf[f] for f in NAADJ_FORMS if f not in OMIT.get(w["lemma"], ())}

@@ -1,0 +1,49 @@
+# Machi grammar points (original descriptions; CC BY-SA 4.0). Five stages; a stage opens as the learner's words grow
+# (stage 1 with the first words, stage 2 by about word 50, stage 3 by word 251, stage 4 by word 501, stage 5 by word 751).
+# Columns: id | stage | kind (particle/form/pattern) | name (as shown) | English (what it does) | form (how it is built; optional)
+g:01	1	particle	は	topic: "as for …"	N は …
+g:02	1	form	です	is, am, are (polite)	N / adjective + です
+g:03	1	particle	か	question marker (a spoken "?")	… か
+g:04	1	particle	の	of, 's (joins two nouns)	N の N
+g:05	1	particle	も	also, too	N も …
+g:06	1	form	じゃないです	is not (polite)	N + じゃないです
+g:07	1	particle	ね	…, isn't it? (seeking agreement)	… ね
+g:08	1	particle	よ	… (I'm telling you)	… よ
+g:09	2	form	〜ます	do, will do (polite verb)	V-stem + ます
+g:10	2	form	〜ません	don't, won't (polite)	V-stem + ません
+g:11	2	form	〜ました	did (polite past)	V-stem + ました
+g:12	2	form	〜ませんでした	didn't (polite past)	V-stem + ませんでした
+g:13	2	form	でした	was, were (polite)	N + でした
+g:14	2	particle	を	marks what the action is done to	N を V
+g:15	2	particle	に	to, at, on (destination, time, where something is)	N に
+g:16	2	particle	で	at, in, by (where something is done; by what means)	N で V
+g:17	2	particle	へ	toward	N へ 行く
+g:18	2	particle	と	with, and	N と N
+g:19	2	particle	から	from	N から
+g:20	2	particle	まで	until, as far as	N まで
+g:21	2	particle	が	marks who or what (with ある, いる, 好き …)	N が …
+g:22	2	particle	や	and (among others)	N や N
+g:23	2	form	〜な	na-adjective before a noun	A な N
+g:24	2	particle	と (quoting)	say …, called … (quotes words)	… と言います
+g:25	3	form	〜ましょう	let's …	V-stem + ましょう
+g:26	3	pattern	〜ませんか	won't you …? (an invitation)	V-stem + ませんか
+g:27	3	form	〜て	… and then (te-form)	V-te
+g:28	3	pattern	〜てください	please (do) …	V-te + ください
+g:29	3	form	〜ています	is …-ing; is in a state	V-te + います
+g:30	3	form	〜たい	want to …	V-stem + たい
+g:31	3	form	〜くない	is not … (i-adjective)	A-く + ない
+g:32	3	form	〜かった	was … (i-adjective)	A-かった
+g:33	3	form	〜くて / 〜で	… and … (linking adjectives)	A-くて / A で
+g:34	3	form	〜く / 〜に	…-ly (adjective as adverb)	A-く / A に
+g:35	4	form	dictionary form	plain non-past (casual speech; before a noun)	V (dictionary)
+g:36	4	form	〜ない	plain negative	V-a + ない
+g:37	4	form	〜た	plain past	V-ta
+g:38	4	form	〜なかった	plain past negative	V-a + なかった
+g:39	4	form	だ / だった	plain is / was	N + だ
+g:40	4	pattern	〜から	because, so	… から
+g:41	4	pattern	〜けど	but, although	… けど
+g:42	5	pattern	〜と思います	I think (that) …	plain + と思います
+g:43	5	pattern	〜てもいいですか	may I …?	V-te + もいいですか
+g:44	5	particle	より	than	N より
+g:45	5	pattern	〜前に	before …-ing	V (dictionary) + 前に
+g:46	5	form	でしょう	probably …; …, right?	… でしょう

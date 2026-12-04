@@ -1,0 +1,157 @@
+# Machi grammar examples (original, written for this app; CC BY-SA 4.0). No target word: band-1 words only, any
+# grammar stage; they fill the grammar points that the word sentences reach rarely. Same columns as sents.tsv.
+# も, じゃないです, よ
+-	school	emi	私も学生です。	I'm a student too.
+-	park	aya	ケンも犬が好きです。	Ken likes dogs too.
+-	street	riku	今日も雨です。	It's raining today too.
+-	station	mika	これは私のかばんじゃないです。	This isn't my bag.
+-	street	jun	ここは駅じゃないです。	This isn't the station.
+-	school	nao	あの人は先生じゃないです。	That person isn't a teacher.
+-	shop	yuki	その店のパンはおいしいですよ。	The bread at that shop is good, you know.
+-	street	taku	バスはすぐ来ますよ。	The bus will come soon, you know.
+-	station	emi	図書館は駅の前にありますよ。	The library is in front of the station.
+-	home	mari	明日は雨ですよ。	It's going to rain tomorrow, you know.
+-	cafe	ken	それは私の傘ですよ。	That's my umbrella!
+# ませんでした, でした
+-	home	aya	昨日はテレビを見ませんでした。	I didn't watch TV yesterday.
+-	cafe	riku	ミカは来ませんでした。	Mika didn't come.
+-	home	jun	朝は何も食べませんでした。	I didn't eat anything this morning.
+-	school	nao	その言葉の意味が分かりませんでした。	I didn't understand what that word meant.
+-	street	ken	昨日は雨でした。	It rained yesterday.
+-	shop	mika	あの店は静かでした。	That shop was quiet.
+-	school	emi	先生はとても元気でした。	The teacher was very well.
+-	street	taku	そこは銀行でした。	That was a bank.
+# へ, と, から, まで, や, quoting と
+-	home	yuki	明日、日本へ行きます。	Tomorrow I'm going to Japan.
+-	home	riku	父は会社へ行きました。	My father went to the office.
+-	street	aya	バスで町へ行きます。	I go into town by bus.
+-	office	jun	夜、家へ帰ります。	At night I go home.
+-	school	nao	学生は図書館へ歩きます。	The students walk to the library.
+-	cafe	mari	友達と映画を見ました。	I watched a film with a friend.
+-	park	ken	犬と猫がいます。	There's a dog and a cat.
+-	station	mika	駅から学校まで歩きます。	I walk from the station to school.
+-	office	taku	九時から仕事です。	Work starts at nine.
+-	home	emi	母から手紙が来ました。	A letter came from my mother.
+-	library	riku	七時まで図書館にいます。	I'll be at the library until seven.
+-	street	jun	駅まで歩きました。	I walked to the station.
+-	shop	yuki	肉や魚を買いました。	I bought meat, fish and other things.
+-	park	aya	犬や猫が好きです。	I like dogs, cats and so on.
+-	station	ken	かばんに本や地図があります。	There's a book, a map and other things in the bag.
+-	park	nao	春や秋が好きです。	I like spring, autumn and so on.
+-	park	mari	公園に花や木があります。	There are flowers, trees and so on in the park.
+-	shop	mika	「ありがとう」と言いました。	I said "thank you."
+-	school	emi	英語で何と言いますか。	What do you call it in English?
+-	school	taku	先生は「おはよう」と言いました。	The teacher said "good morning."
+# stage 3: ましょう, ませんか, て, てください, ています, たい, くない, かった, くて/で, く/に
+-	station	ken	一緒に行きましょう。	Let's go together.
+-	cafe	yuki	コーヒーを飲みましょう。	Let's have a coffee.
+-	park	aya	公園で休みましょう。	Let's rest in the park.
+-	school	riku	歌を歌いましょう。	Let's sing a song.
+-	street	mari	バスを待ちましょう。	Let's wait for the bus.
+-	cafe	jun	一緒に映画を見ませんか。	Would you like to see a film together?
+-	school	nao	明日、公園に行きませんか。	Shall we go to the park tomorrow?
+-	home	mika	お茶を飲みませんか。	Would you like some tea?
+-	school	taku	週末、一緒に遊びませんか。	Do you want to hang out at the weekend?
+-	office	emi	駅まで歩きませんか。	Shall we walk to the station?
+-	home	ken	朝起きて、コーヒーを飲みます。	In the morning I get up and drink coffee.
+-	station	aya	駅に行って、電車に乗りました。	I went to the station and got on the train.
+-	home	riku	家に帰って、ご飯を食べました。	I went home and had dinner.
+-	home	yuki	本を読んで、寝ます。	I read a book, then go to sleep.
+-	shop	jun	店に入って、パンを買いました。	I went into the shop and bought bread.
+-	station	mika	ちょっと待ってください。	Please wait a moment.
+-	hospital	nao	ここに名前を書いてください。	Please write your name here.
+-	school	taku	窓を開けてください。	Please open the window.
+-	office	emi	ドアを閉めてください。	Please close the door.
+-	platform	ken	次の駅で降りてください。	Please get off at the next station.
+-	library	aya	ユキは今、本を読んでいます。	Yuki is reading a book right now.
+-	park	riku	犬が公園で走っています。	A dog is running in the park.
+-	home	mari	父は銀行で働いています。	My father works at a bank.
+-	station	yuki	ケンは駅で待っています。	Ken is waiting at the station.
+-	cafe	jun	私はその人を知っています。	I know that person.
+-	school	nao	日本に行きたいです。	I want to go to Japan.
+-	park	taku	水が飲みたいです。	I want to drink some water.
+-	shop	emi	新しい服を買いたいです。	I want to buy new clothes.
+-	office	ken	今日は家で休みたいです。	Today I want to rest at home.
+-	school	yuki	日本語を上手に話したいです。	I want to speak Japanese well.
+-	shop	aya	この店は高くないです。	This shop isn't expensive.
+-	street	riku	今日は寒くないです。	It isn't cold today.
+-	station	mari	駅は遠くないです。	The station isn't far.
+-	cafe	jun	このパンはおいしくないです。	This bread isn't good.
+-	school	mika	日本語は難しくないです。	Japanese isn't difficult.
+-	cafe	nao	映画はとても面白かったです。	The film was really interesting.
+-	park	taku	昨日は暑かったです。	It was hot yesterday.
+-	library	emi	その本は高かったです。	That book was expensive.
+-	school	ken	週末は楽しかったです。	The weekend was fun.
+-	restaurant	yuki	昨日の料理はおいしくなかったです。	Yesterday's food wasn't good.
+-	home	aya	この部屋は大きくて、きれいです。	This room is big and clean.
+-	shop	riku	あの店は安くて、おいしいです。	That place is cheap and good.
+-	park	mari	公園は静かで、きれいです。	The park is quiet and pretty.
+-	office	jun	その人は有名で、忙しいです。	That person is famous and busy.
+-	station	mika	この地図は新しくて、便利です。	This map is new and handy.
+-	home	nao	早く起きてください。	Please get up early.
+-	library	taku	静かに歩いてください。	Please walk quietly.
+-	school	emi	名前をきれいに書きました。	I wrote my name neatly.
+-	school	ken	ミカは日本語を上手に話します。	Mika speaks Japanese well.
+-	office	yuki	今日は早く帰ります。	Today I'll go home early.
+# stage 4: dictionary form, ない, た, なかった, だ/だった, から (because), けど
+-	cafe	aya	明日、何をする？	What are you doing tomorrow?
+-	street	riku	毎日、駅まで歩く。	Every day I walk to the station.
+-	home	mari	今日は家で勉強する。	I'm studying at home today.
+-	office	jun	本を読む時間がありません。	I have no time to read.
+-	station	mika	一緒に行く？	Are you coming with me?
+-	home	nao	今日は学校に行かない。	I'm not going to school today.
+-	restaurant	taku	肉は食べない。	I don't eat meat.
+-	school	emi	その言葉は知らない。	I don't know that word.
+-	shop	ken	お金がない。	I have no money.
+-	station	yuki	ケンはまだ来ない。	Ken still hasn't come.
+-	cafe	aya	昨日、映画を見た。	I saw a film yesterday.
+-	home	riku	もうご飯を食べた。	I've already eaten.
+-	station	mari	駅で友達に会った。	I ran into a friend at the station.
+-	school	jun	先生に手紙を書いた。	I wrote a letter to my teacher.
+-	park	mika	朝、公園を走った。	I ran in the park this morning.
+-	home	nao	昨日は何も食べなかった。	I didn't eat anything yesterday.
+-	street	taku	電車に乗らなかった。	I didn't take the train.
+-	cafe	emi	その話は知らなかった。	I didn't know about that.
+-	park	ken	友達は来なかった。	My friend didn't come.
+-	home	yuki	テレビは見なかった。	I didn't watch TV.
+-	street	aya	今日は雨だ。	It's raining today.
+-	cafe	riku	それは本当だ。	That's true.
+-	home	mari	昨日は雨だった。	It rained yesterday.
+-	school	jun	あの人は先生だった。	That person used to be a teacher.
+-	street	mika	この町は静かだった。	This town was quiet.
+-	home	nao	雨ですから、家にいます。	It's raining, so I'm staying home.
+-	shop	taku	高いですから、買いません。	It's expensive, so I won't buy it.
+-	home	emi	寒いから、窓を閉めます。	It's cold, so I'll close the window.
+-	office	ken	忙しいですから、すぐ帰ります。	I'm busy, so I'll head home soon.
+-	station	yuki	近いですから、歩きましょう。	It's close, so let's walk.
+-	restaurant	aya	高いですけど、おいしいです。	It's expensive, but it's good.
+-	school	riku	日本語は難しいですけど、楽しいです。	Japanese is hard, but it's fun.
+-	office	mari	行きたいですけど、時間がありません。	I'd like to go, but I don't have time.
+-	home	jun	小さい部屋ですけど、きれいです。	It's a small room, but it's clean.
+-	street	mika	雨ですけど、公園に行きます。	It's raining, but I'm going to the park.
+# stage 5: と思います, てもいいですか, より, 前に, でしょう
+-	home	nao	明日は雨だと思います。	I think it'll rain tomorrow.
+-	library	taku	この本は面白いと思います。	I think this book is interesting.
+-	office	emi	ケンはもう帰ったと思います。	I think Ken has already gone home.
+-	street	ken	その店は高いと思います。	I think that shop is expensive.
+-	cafe	aya	ユキは来ないと思います。	I don't think Yuki is coming.
+-	home	aya	写真を見てもいいですか。	May I look at the photos?
+-	school	riku	窓を開けてもいいですか。	May I open the window?
+-	cafe	mari	この椅子を使ってもいいですか。	May I use this chair?
+-	hospital	jun	ここで待ってもいいですか。	May I wait here?
+-	school	mika	トイレに行ってもいいですか。	May I go to the toilet?
+-	park	nao	犬は猫より大きいです。	Dogs are bigger than cats.
+-	park	taku	夏は冬より暑いです。	Summer is hotter than winter.
+-	station	emi	電車はバスより便利です。	The train is more convenient than the bus.
+-	shop	ken	この店はあの店より安いです。	This shop is cheaper than that one.
+-	restaurant	yuki	魚より肉が好きです。	I like meat more than fish.
+-	home	aya	寝る前に本を読みます。	I read before I go to sleep.
+-	home	riku	家を出る前に電話をします。	I'll call before I leave home.
+-	station	mari	電車に乗る前に切符を買います。	I buy a ticket before I get on the train.
+-	cafe	jun	仕事に行く前にコーヒーを飲みます。	I have a coffee before I go to work.
+-	school	mika	帰る前に先生と話しました。	I talked with the teacher before going home.
+-	street	nao	明日は雨でしょう。	It will probably rain tomorrow.
+-	station	taku	ケンはもう駅にいるでしょう。	Ken is probably at the station already.
+-	cafe	emi	その映画は面白いでしょう。	That film is probably interesting.
+-	office	ken	週末は忙しいでしょう。	You'll probably be busy at the weekend.
+-	shop	yuki	あの店は高いでしょう。	That shop is probably expensive.

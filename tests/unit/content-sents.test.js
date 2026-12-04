@@ -22,26 +22,28 @@ test('sentences: ids, parts rebuild the sentence, furigana on kanji parts, targe
     }
     const linked = [...new Set(s.parts.filter((p) => p.w).map((p) => p.w))];
     assert.deepEqual(s.words, linked, s.id + ' words = linked words in order');
-    assert.ok(s.words.includes(s.target), s.id + ' contains its target');
-    assert.ok(typeof s.en === 'string' && /^[A-Z].*[.?!]$/.test(s.en), s.id + ' English sentence');
+    if (s.target !== null) assert.ok(s.words.includes(s.target), s.id + ' contains its target');
+    assert.ok(typeof s.en === 'string' && /^[A-Z"].*[.?!]"?$/.test(s.en), s.id + ' English sentence');
     assert.ok(placeIds.has(s.place), s.id + ' place');
     assert.ok(personIds.has(s.who), s.id + ' person');
-    assert.ok(s.level === 1 || s.level === 2, s.id + ' level');
+    assert.ok(Number.isInteger(s.level) && s.level >= 1 && s.level <= 5, s.id + ' level');
     assert.equal(s.audio, s.id);
     assert.ok(C.audioIndex[s.audio], s.id + ' audio');
-    assert.ok(text.replace(/[。、？！]/g, '').length <= 20, s.id + ' short');
+    const band = s.target === null ? 1 : C.words[wordIdx.get(s.target)].band;
+    assert.ok(text.replace(/[。、？！「」]/g, '').length <= (band === 1 && s.target !== null ? 20 : 26), s.id + ' short');
   }
 });
 
-test('sentences use only words taught at or before their target', () => {
+test('sentences use only words taught at or before their target (no target: band-1 words only)', () => {
+  const band1End = Math.max(...C.words.filter((w) => w.band === 1).map((w) => wordIdx.get(w.id)));
   for (const s of C.sents) {
-    const t = wordIdx.get(s.target);
+    const t = s.target === null ? band1End : wordIdx.get(s.target);
     for (const w of s.words) assert.ok(wordIdx.get(w) <= t, s.id + ' uses ' + w + ' before it is taught');
   }
 });
 
-test('every word: anchor and alternate differ in place and person; every kanji in a sentence is taught', () => {
-  for (const w of C.words) {
+test('every half-1 word: anchor and alternate differ in place and person; every kanji in a sentence is taught', () => {
+  for (const w of C.words.slice(0, 250)) {
     const [a, b] = w.sents.map((id) => C.sents[Number(id.slice(2)) - 1]);
     assert.equal(a.target, w.id);
     assert.equal(b.target, w.id);

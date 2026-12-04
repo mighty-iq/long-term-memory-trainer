@@ -29,6 +29,8 @@ def build_all(args, stamp):
     import accent
     import analyse
     import conj
+    import grammar as grammar_mod
+    import textcheck
     import freq
     import kana as kana_mod
     import kanji as kanji_mod
@@ -53,16 +55,20 @@ def build_all(args, stamp):
     jm_entries = {w["id"]: jd.entry(w["_jm"]) for w in words}
     forms = conj.build(words, jm_entries, an, tts, report["log"])
     places, people = load_world()
-    sb = sents_mod.Sentences(words, jm_entries, people, places, an, tts)
+    G = grammar_mod.Grammar()
+    ck = textcheck.TextChecker(words, jm_entries, people, an, tts, G)
+    sb = sents_mod.Sentences(words, ck, places, people)
     sents, errors = sb.build(report["flags"])
-    report["log"] += sb.log
     if errors:
         raise BuildError("sentence errors (%d):\n  " % len(errors) + "\n  ".join(errors))
+    sents_mod.grammar_examples(G.points, sents, [])
+    report["log"] += ck.log
     kana_items = kana_mod.build(K)
     kanji_items = kanji_mod.build(jd, K, words)
     pseudo = pseudo_mod.build(jd, wf, words, kana_items)
     return {"jd": jd, "tts": tts, "words": words, "sents": sents, "kana": kana_items, "kanji": kanji_items,
-            "places": places, "people": people, "pseudo": pseudo, "report": report, "acc": acc, "forms": forms}
+            "places": places, "people": people, "pseudo": pseudo, "report": report, "acc": acc, "forms": forms,
+            "grammar": G.points}
 
 
 def main():

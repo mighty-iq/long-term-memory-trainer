@@ -115,24 +115,50 @@ def render_clip(tts, meter, njd, speed, half_tone, label):
 
 
 # ---------------------------------------------------------------- plan of clips
+SLOW = 0.7  # @slow variants (Ear pairs)
+
+
 def plan(data):
-    """[(key, text-for-tts, intended reading (hiragana), speed, half_tone, accent or None, group)]"""
-    tts = data["tts"]
+    """[(key, text-for-tts, intended reading (hiragana), speed, half_tone, accent or None, group, family)].
+    family decides the pack: kana, b1 … b6 (words with their sentences), gx (grammar examples), ear, st1 … st6
+    (story lines by band), probe. Packs never mix families (docs/dev/CONTENT.md: which load at start)."""
     clips = []
     seen = set()
+
+    def add(key, text, want, speed, ht, acc, group, fam):
+        if key in seen:
+            return
+        seen.add(key)
+        clips.append((key, text, want, speed, ht, acc, group, fam))
     for k in data["kana"]:
-        if not k["audio"] or k["audio"] in seen:
+        if not k["audio"]:
             continue
-        seen.add(k["audio"])
         unit = k["audio"].split(":", 2)[2]
-        clips.append((k["audio"], hira2kata(unit), kata2hira(unit), SPEED, 0.0, None, "kana"))
+        add(k["audio"], hira2kata(unit), kata2hira(unit), SPEED, 0.0, None, "kana", "kana")
+    sent_by = {s["id"]: s for s in data["sents"]}
     for w in data["words"]:
         acc = w["accent"]["n"] if w["accent"] else None
+        fam = "b%d" % w["band"]
         for suffix, ht in (("", 0.0), ("@hi", HI_TONE)):
-            clips.append((w["audio"] + suffix, w["lemma"], kata2hira(w["kana"]), SPEED, ht, acc, w["id"]))
+            add(w["audio"] + suffix, w["lemma"], kata2hira(w["kana"]), SPEED, ht, acc, w["id"], fam)
         for sid in w["sents"]:
-            s = next(x for x in data["sents"] if x["id"] == sid)
-            clips.append((s["audio"], s["_tts"], s["_reading"], SPEED, 0.0, None, w["id"]))
+            s = sent_by[sid]
+            add(s["audio"], s["_tts"], s["_reading"], SPEED, 0.0, None, w["id"], fam)
+    for s in data["sents"]:
+        if s["target"] is None:
+            add(s["audio"], s["_tts"], s["_reading"], SPEED, 0.0, None, s["id"], "gx")
+    for e in data.get("ear", []):
+        for m in (e["a"], e["b"]):
+            acc = m.get("_acc")
+            if not m.get("w"):
+                add(m["audio"], m["_tts"], kata2hira(m["kana"]), SPEED, 0.0, acc, e["id"], "ear")
+            add(m["audio"] + "@slow", m["_tts"], kata2hira(m["kana"]), SLOW, 0.0, acc, e["id"], "ear")
+    for st in data.get("stories", []):
+        for ln in st["lines"]:
+            sp, ht = data["voices"].get(ln["who"] or "", (SPEED, 0.0))
+            add(ln["audio"], ln["_tts"], ln["_reading"], sp, ht, None, st["id"], "st%d" % st["band"])
+    for pw in data.get("probe", []):
+        add(pw["audio"], pw["_tts"], kata2hira(pw["kana"]), SPEED, 0.0, pw.get("_acc"), pw["id"], "probe")
     return clips
 
 
@@ -163,14 +189,14 @@ def build(data, check=False):
     rendered = {}
     stats = []
     problems = []
-    for key, text, want, speed, ht, acc, group in clips:
+    for key, text, want, speed, ht, acc, group, fam in clips:
         njd = frontend_checked(tts, text, want, acc, log, key)
         mp3, meta = render_clip(tts, meter, njd, speed, ht, key)
         if meta["peak"] > CEILING_DB + 0.01 or meta["peak_dec"] >= 0.0:
             problems.append("%s clips (peak %.2f dBFS, decoded %.2f dBFS)" % (key, meta["peak"], meta["peak_dec"]))
         if abs(meta["lufs"] - TARGET_LUFS) > TOL_LU:
             problems.append("%s loudness %.1f LUFS is outside %.0f ± %.0f" % (key, meta["lufs"], TARGET_LUFS, TOL_LU))
-        if key.startswith("s:"):
+        if key.startswith(("s:", "sl:")):
             m = morae("".join(n["pron"].replace("’", "") for n in njd if n["pos"] != "記号"))
             meta = dict(meta, rate=round(m / meta["speech"], 2))
             if not 5.5 <= meta["rate"] <= 8.5:
@@ -179,38 +205,48 @@ def build(data, check=False):
         stats.append((key, group, meta))
     if problems:
         raise BuildError("audio checks failed:\n  " + "\n  ".join(problems))
-    packs, index = pack(clips, rendered)
-    return {"packs": packs, "index": index, "stats": stats, "summary": summarise(stats, packs)}
+    packs, index, eager, lazy = pack(clips, rendered)
+    return {"packs": packs, "index": index, "eager": eager, "lazy": lazy, "stats": stats,
+            "summary": summarise(stats, packs)}
+
+
+EAGER = ("kana", "b1", "gx", "ear")  # families the Pages build loads at start; the rest load on demand
 
 
 def pack(clips, rendered):
-    """Packs in teaching order: pack-01 holds the kana; later packs hold each word's clips with its sentences."""
-    groups = []
-    for key, _, _, _, _, _, group in clips:
-        g = "kana" if group == "kana" else group
-        if not groups or groups[-1][0] != g:
-            groups.append((g, []))
-        groups[-1][1].append(key)
-    packs, cur, cur_size, name_n = [], [], 0, 1
-    for g, keys in groups:
-        size = sum(len(base64.b64encode(rendered[k])) + len(k) + 6 for k in keys)
-        if cur and (cur_size + size > PACK_LIMIT or (cur[0][0] == "kana") != (g == "kana")):
-            packs.append(cur)
-            cur, cur_size = [], 0
-        cur.append((g, keys))
-        cur_size += size
-    if cur:
-        packs.append(cur)
-    out, index = {}, {}
-    for i, p in enumerate(packs, 1):
-        name = "pack-%02d" % i
-        obj = {}
-        for _, keys in p:
+    """Packs by family in plan order (never mixing families), each ≤ PACK_LIMIT bytes of JS; a group (a word and
+    its sentences, a story) never splits. Returns (packs {name: js}, index {key: name}, eager [names], lazy [names])."""
+    fams = []
+    for key, _, _, _, _, _, group, fam in clips:
+        if not fams or fams[-1][0] != fam:
+            fams.append((fam, []))
+        g = fams[-1][1]
+        if not g or g[-1][0] != group:
+            g.append((group, []))
+        g[-1][1].append(key)
+    out, index, eager, lazy, n = {}, {}, [], [], 0
+    for fam, groups in fams:
+        cur, size = [], 0
+        chunks = []
+        for group, keys in groups:
+            gs = sum(len(base64.b64encode(rendered[k])) + len(k) + 6 for k in keys)
+            if cur and size + gs > PACK_LIMIT:
+                chunks.append(cur)
+                cur, size = [], 0
+            cur += keys
+            size += gs
+        if cur:
+            chunks.append(cur)
+        for keys in chunks:
+            n += 1
+            name = "pack-%02d" % n
+            obj = {}
             for k in keys:
                 obj[k] = base64.b64encode(rendered[k]).decode("ascii")
                 index[k] = name
-        out[name] = pack_js(obj)
-    return out, index
+            out[name] = pack_js(obj)
+            (eager if fam in EAGER else lazy).append(name)
+    return out, index, eager, lazy
 
 
 def pack_js(obj):

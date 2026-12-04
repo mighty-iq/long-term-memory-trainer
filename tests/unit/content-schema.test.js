@@ -75,7 +75,7 @@ test('words: ids in order, fields, accents only with agreement, twins, audio, tw
     assert.equal(w.audio, w.id);
     assert.ok(C.audioIndex[w.audio], 'audio ' + w.audio);
     assert.ok(C.audioIndex[w.audio + '@hi'], 'audio ' + w.audio + '@hi');
-    assert.ok(w.sents.length >= 2, w.id + ' needs two sentences');
+    assert.ok(w.sents.length >= (wordIdx.get(w.id) < 250 ? 2 : 1), w.id + ' needs its sentences (two for words 1–250, an anchor after)');
     for (const s of w.sents) assert.ok(sentById.has(s), 'sentence exists ' + s);
     assert.equal(sentById.get(w.sents[0]).target, w.id, w.id + ' anchor first');
   }

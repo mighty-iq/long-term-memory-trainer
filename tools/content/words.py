@@ -5,7 +5,7 @@ import re
 from common import DATA, BuildError, has_kanji, hira2kata, is_kanji, kata2hira, read_tsv
 from romaji import to_romaji
 
-BAND = 125  # teaching band size (PLAN §10: situational sets inside 100–150-word bands)
+BAND = 250  # teaching band (CONTRACTS-2 §8: six bands of 250; situational sets of 100–150 words inside each)
 
 POS_MAP = [  # first JMdict POS that matches wins (nouns before adverbs: 今, 明日, 全部 are taught as nouns)
     ("Ichidan verb", "verb"), ("Godan verb", "verb"), ("Kuru verb", "verb"), ("suru verb - included", "verb"),
