@@ -6,8 +6,8 @@ Most memory training teaches a technique. Machi goes after the memory itself: th
 
 **What you do**
 • Meet each word in a small scene with a person and a place, guess first, then say it
-• Recall it later against changing scenes, voices and sentences (Scene shift), on a schedule that adapts to you
-• Read micro-stories in series, then answer surprise questions about details nobody asked you to keep
+• Recall it later against changing scenes, voices and sentences, on a schedule that adapts to you
+• Read short stories in series, then answer surprise questions about details nobody asked you to keep
 • Tell lookalikes apart, bet confidence on your answers, hear long vowels and small っ, find your way through a town by its signs
 • Plant cues in your day and log the words that pop into your head
 • Calm mode for tired evenings, Moments for replaying your own day
@@ -16,11 +16,11 @@ Most memory training teaches a technique. Machi goes after the memory itself: th
 Home is a survey plan of your memory town. Buildings grow with stability and take root when their memories turn organic. No streaks, nothing that punishes a missed day. A seeded Weekly Cup that everyone at a tier plays identically, with a share card.
 
 **The bets**
-Each exercise is tagged with the transfer mechanism it bets on, and Machi checks the bets with untrained memory checks at near, mid and far distance, baselines, and meters that say up, flat or down with honest intervals. Pool your export with ours and we test them together.
+Each exercise is tagged with the transfer mechanism it bets on. Machi checks the bets with memory checks at near, mid and far distance, baselines, and meters that read up, flat or down with honest intervals. Pool your export with ours and we test them together.
 
 **Play:** https://mighty-iq.github.io/long-term-memory-trainer/
-Offline: one HTML file with every word, story and sound clip (in the repo)
-Guide (PDF, with the research and references): in the repo under guide/
+**Offline, one file with every word, story and sound:** https://github.com/mighty-iq/long-term-memory-trainer/raw/main/dist/machi.html
+**Guide (PDF, with the research and references):** https://mighty-iq.github.io/long-term-memory-trainer/guide/machi-guide.pdf
 
 Free, open source (MIT code, CC BY-SA content), and everything stays on your device.
 
