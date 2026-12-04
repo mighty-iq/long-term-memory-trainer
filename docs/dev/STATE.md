@@ -1,32 +1,30 @@
 # STATE (rewritten at every milestone; under 100 lines; times UTC)
 
-Updated: 2026-12-04 14:05 UTC
+Updated: 2026-12-04 15:22 UTC
 
 ## Phase
 2 — build, **half 2 in progress** (owner said "Continue" 2026-12-04 11:38 UTC). Name Machi; look survey sheet; session split grows with level. Half 1 is done (see DECISIONS and the commit "Half 1 done").
 
 ## How half 2 is organised
 - Contracts: `docs/dev/CONTRACTS-2.md` (with `CONTRACTS.md`). Owners per file in CONTRACTS-2 §1. Requests: `docs/dev/REQUESTS.md`.
-- Wave 1: **C2** content (running; words to 1,000+ with stories per band), **V1** recall family (done 12:58 UTC), **V3** spine, progression and game layer (done ~13:35 UTC: plan, modes, saves format 2, experiments, sleep bridge, welcome-back, plateau, town, readouts, Weekly Cup).
-- Wave 2: **V2** organic family (done ~14:15 UTC: Stories, Sparks with first-ask bursts, Cues + pop log, Drift, Moments); **V4** measurement + full placement + Wayfinding (running since ~13:35 UTC); **IT** integration journey tests and cross-module fixes (running since ~14:20 UTC).
-- Then: independent Japanese review of every sentence and story; integration (lead); reviews on a frozen commit; fresh-player agents; fix rounds; guide PDF; Discord post; release checklist page → owner's yes → merge to main.
+- Built: **C2** content (1,500 words, 1,899 sentences, 62 stories, forms, 46 grammar points, 69 Ear pairs, 144 probe words; Japanese review applied), **V1** recall family, **V3** spine, progression and game layer, **V2** organic family, **V4** probes, meters, pooling, full placement, Wayfinding.
+- Running: **IT** journey tests and cross-module fixes (plus placement start, Flow particle alternatives, Settings extras hook); **V4** resumed to make the near meter readable within ~3 weeks (fixed-protocol micro-block); **guide** writing the PDF guide.
+- Then: freeze a commit → reviews (code, items, science and claims, play-through and accessibility) and fresh-player agents (driver `tests/e2e/fp_driver.py`; briefs in tmp/briefs/review-*.md and fresh-player.md) → fix rounds by resuming the original builders → test build to the owner → release checklist page → owner's yes → merge to main.
 
 ## In progress (intent)
 - Lead: stub `src/engine/plan.js` (registries only) and manifest fragments (`src/manifest.d/<owner>.json`) in place so builders can register segments at load time; V3 adds `M.plan.create`.
 - Builders write progress notes to `tmp/notes/<name>.md` (git-ignored); the lead polls REQUESTS.md and the notes.
 
 ## Next (lead)
-1. Poll builders; settle interface changes in one message to every owner; keep the manifest and build working.
-2. When C2 finishes: start the Japanese reviewer (brief tmp/briefs/jp-review.md, sonnet), then C2 fixes what it flags.
-3. When V2 and V4 finish: integration (plan end-to-end browser runs over simulated days, phones, two tabs, size), then reviews on a frozen commit and fresh-player agents.
+1. Poll IT, V4 and guide; push when the unit suite is green on committed files (the lead's push helper, kept outside the repository).
+2. When IT and V4 finish: freeze a commit, start the reviewers (three at a time), then fresh-player agents per exercise group.
+3. Send the owner a new test build (playtest mode) once the reviews' fixes are in; then the release checklist page.
 
 ## Running subagents (notes files)
-- C2 content (opus) — `tmp/notes/c2.md`; agent IDs for resuming are in `tmp/notes/lead.md`
-- IT integration (sonnet) — `tmp/notes/it.md` (started ~14:20 UTC)
-- V4 measurement, placement, Wayfinding (opus) — `tmp/notes/v4.md` (started ~13:35 UTC)
+- IT integration (sonnet) — `tmp/notes/it.md`; V4 (opus, resumed) — `tmp/notes/v4.md`; guide (sonnet) — `tmp/notes/guide.md`. Agent IDs for resuming are in `tmp/notes/lead.md`.
 
-## Last verified (2026-12-04 11:49 UTC)
-- Unit 119/0; build and `--check` OK with manifest fragments and lazy-audio support (no lazy packs yet). Half-1 browser suites as in the half-1 commit.
+## Last verified (2026-12-04 15:00 UTC, commit 786f845 pushed)
+- Unit 338/0 on committed files (clean worktree); privacy check clean; sims: retention 0.867–0.882 in every mode (target 0.85), exam 0.987 (0.95); single file 29.4 MiB.
 
 ## Open questions / owner inputs
 - PDFs of the flagged papers (board list) — not received yet; affected parameters stay in the engines' params objects.
