@@ -3,7 +3,7 @@
 // words once all their kana have been met, never two members of the same `set` in a batch, <= 2 per set per session.
 (function (M) { 'use strict';
   const F = () => M.facets;
-  const params = { hiraganaShare: 0.5, hiraganaS: 1, maxPerSet: 2, rowMax: 5, small: 'ゃゅょャュョ' };
+  const params = { hiraganaShare: 0.5, hiraganaS: 1, maxPerSet: 2, rowMax: 5, small: 'ゃゅょャュョぁぃぅぇぉァィゥェォ' };
   const cache = new WeakMap();
   function index(content) {
     let ix = cache.get(content);
@@ -31,6 +31,7 @@
   }
   const hasRec = (state, id, facet) => !!state.items[F().key(id, facet)];
   function isMet(state, k) {
+    if (k.kind === 'small') return true; // っ, ッ, ー have no sound of their own: taught through words
     const pl = (state.profile && state.profile.placement) || {};
     if (pl.kana === true) return true;
     if (k.script === 'h' && ((state.profile && state.profile.stage) || 0) >= 1) return true;
@@ -61,7 +62,7 @@
     for (const sc of (prefer === 'k' ? ['k', 'h'] : ['h', 'k'])) {
       if (!w[sc]) continue;
       const list = sc === 'h' ? ix.hira : ix.kata;
-      const open = list.filter((k) => !hasRec(state, k.id, 'kana') && !(exclude && exclude.has(k.id)));
+      const open = list.filter((k) => k.kind !== 'small' && !hasRec(state, k.id, 'kana') && !(exclude && exclude.has(k.id)));
       if (!open.length) continue;
       const g = open[0], row = open.filter((k) => k.row === g.row && k.kind === g.kind).slice(0, params.rowMax);
       const take = row.length > 4 ? (row.length === 5 ? 3 : 4) : row.length;

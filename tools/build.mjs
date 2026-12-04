@@ -21,8 +21,7 @@ const linked = fill(css.map((f) => `<link rel="stylesheet" href="${f}">`).join('
 const safe = (s, f) => { if (/<\/script/i.test(s)) { console.error('contains </script: ' + f); process.exit(1); } return s; };
 const inlined = fill(css.map((f) => `<style>\n${fs.readFileSync(path.join(root, f), 'utf8')}\n</style>`).join('\n'),
   js.map((f) => `<script>\n${safe(fs.readFileSync(path.join(root, f), 'utf8'), f)}\n</script>`).join('\n'));
-const outs = [['index.html', linked], ['dist/machi.html', inlined]];
-if (test) outs[1][0] = 'dist/machi-test.html';
+const outs = test ? [["dist/machi-test.html", inlined]] : [["index.html", linked], ["dist/machi.html", inlined]];
 let stale = false;
 for (const [rel, text] of outs) {
   const p = path.join(root, rel);

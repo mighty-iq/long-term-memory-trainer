@@ -117,8 +117,9 @@
       const ks = []; for (const k of introduced.concat(Array.from(failed))) if (ks.indexOf(k) < 0 && items[k]) ks.push(k);
       closeQ = rng.shuffle(ks);
     }
-    function choose(nowMs) {
-      const t = (nowMs - start) / total, nowSec = nowMs / 1000;
+    function choose(nowMs, activeMs) {
+      // session phase from the active-time clock when the runner passes it (pauses and hidden tabs do not count)
+      const t = (activeMs != null ? activeMs : nowMs - start) / total, nowSec = nowMs / 1000;
       if (t >= 1) return null;
       let k;
       if (t < params.warmEnd && (k = takeFrom(warm, strictBlocked, true))) return { key: k, phase: 'warm', easy: true };
@@ -141,9 +142,9 @@
       if ((k = takeFrom(closeQ, strictBlocked))) return { key: k, phase: 'close', retest: true, minDist: 1 };
       return null;
     }
-    function next(nowMs) {
+    function next(nowMs, activeMs) {
       for (let guard = 0; guard < 20; guard++) {
-        const sp = choose(nowMs);
+        const sp = choose(nowMs, activeMs);
         if (!sp) return null;
         const p = F.parse(sp.key);
         if (!ix.byId[p.itemId]) continue;
