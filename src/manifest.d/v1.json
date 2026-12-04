@@ -1,4 +1,13 @@
 {
-  "engine": ["src/engine/twins.js"],
-  "ex": ["src/ex/twins/twins.js", "src/ex/twins/intro.js"]
+  "engine": [
+    "src/engine/twins.js",
+    "src/engine/stakes.js",
+    "src/engine/flow.js"
+  ],
+  "ex": [
+    "src/ex/twins/twins.js",
+    "src/ex/twins/intro.js",
+    "src/ex/stakes/stakes.js",
+    "src/ex/flow/flow.js"
+  ]
 }

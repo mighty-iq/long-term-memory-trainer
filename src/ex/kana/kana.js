@@ -146,17 +146,27 @@
   function render(t, host) {
     var U = M.exu;
     if (t.fmt === 'study') { study(t, host); return; }
+    var go = function () { renderTrial(t, host); };
+    if (t.stake && M.exStakes) M.exStakes.gate(t, host, go); else go();
+  }
+  function renderTrial(t, host) {
+    var U = M.exu;
     var env = { content: host.content, rng: host.rng, crutch: U.crutch(), touch: U.touch(), play: function (k, v) { return U.play(host, k, v); } };
     var key = layout(t);
     M.exTutor.wrap(host, key, function () { return practice(t, env, key); }, function () {
       if (key === 'kana-sound') host.voidRt(); // listening to the options, not recall, fills that time
       var it = t.item;
       draw(t, host.el, env, function (res) {
-        host.el.classList.add('ex-answered');
-        if (res.correct && res.ctl && res.ctl.mark && key === 'kana-sound') res.ctl.mark(res.idx, 'right');
-        host.done({ correct: res.correct, near: res.near, diag: res.diag, given: res.given, ev: res.ev,
-          show: { answer: it.ch, sub: env.crutch || key === 'kana-type' || key === 'kana-tiles' ? it.romaji : null } });
-        if (it.audio) U.play(host, it.audio, null); // the right sound, once more
+        var finish = function (conf) {
+          host.el.classList.add('ex-answered');
+          if (res.correct && res.ctl && res.ctl.mark && key === 'kana-sound') res.ctl.mark(res.idx, 'right');
+          var sub = env.crutch || key === 'kana-type' || key === 'kana-tiles' ? it.romaji : null;
+          var out = { correct: res.correct, near: res.near, diag: res.diag, given: res.given, ev: res.ev, show: { answer: it.ch, sub: sub } };
+          if (conf != null) { out.conf = conf; out.show.sub = M.exStakes.sub(sub, conf, res.correct); }
+          host.done(out);
+          if (it.audio) U.play(host, it.audio, null); // the right sound, once more
+        };
+        if (t.stake && M.exStakes) M.exStakes.ask(t, host, res, finish); else finish(null);
       });
     });
   }

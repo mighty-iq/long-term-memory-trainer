@@ -96,6 +96,10 @@
   }
 
   function render(t, host) {
+    var gate = function (fn) { if (t.stake && M.exStakes) M.exStakes.gate(t, host, fn); else fn(); };
+    gate(function () { renderTrial(t, host); });
+  }
+  function renderTrial(t, host) {
     var U = M.exu, it = t.item || {};
     // no example in the placeholder of a real trial: it would be this item's own answer
     var env = { content: host.content, rng: host.rng, play: function (k, v) { return U.play(host, k, v); }, hint: function () { host.hint(); } };
@@ -105,13 +109,19 @@
       host.el.appendChild(p.top);
       host.el.appendChild(U.ask(p.ask));
       controls(t, host.el, env, function (res) {
-        host.el.classList.add('ex-answered');
-        p.unmask();
-        if (res.correct && p.scene) { p.scene.fill(); p.scene.reveal(); }
-        var show = null;
-        if (t.facet === 'listen' && R().typedKind(t) === 'kana' && !R().isChoice(t)) show = { answer: it.kana, sub: ((it.lemma !== it.kana ? it.lemma + ' · ' : '') + (it.gloss || []).slice(0, 2).join('; ')) || null };
-        host.done({ correct: res.correct, near: res.near, diag: res.diag, given: res.given, ev: res.ev, show: show });
-        if (t.facet !== 'listen' && it.audio) U.play(host, it.audio, t.ctx && t.ctx.voice); // the word, in this context's voice
+        // Stakes blocks (CONTRACTS-2 §3): the confidence comes after the answer and before anything is revealed
+        var finish = function (conf) {
+          host.el.classList.add('ex-answered');
+          p.unmask();
+          if (res.correct && p.scene) { p.scene.fill(); p.scene.reveal(); }
+          var show = null;
+          if (t.facet === 'listen' && R().typedKind(t) === 'kana' && !R().isChoice(t)) show = { answer: it.kana, sub: ((it.lemma !== it.kana ? it.lemma + ' · ' : '') + (it.gloss || []).slice(0, 2).join('; ')) || null };
+          var out = { correct: res.correct, near: res.near, diag: res.diag, given: res.given, ev: res.ev, show: show };
+          if (conf != null) { out.conf = conf; out.show = Object.assign({}, show || {}, { sub: M.exStakes.sub(show && show.sub, conf, res.correct) }); }
+          host.done(out);
+          if (t.facet !== 'listen' && it.audio) U.play(host, it.audio, t.ctx && t.ctx.voice); // the word, in this context's voice
+        };
+        if (t.stake && M.exStakes) M.exStakes.ask(t, host, res, finish); else finish(null);
       });
     });
   }
