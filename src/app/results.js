@@ -32,12 +32,12 @@
     if (orgGain > 0 && (y.n || older.n)) subs.push(orgGain + (orgGain === 1 ? ' new organic memory' : ' new organic memories'));
     var sub = subs.length ? subs.join(' · ') : null;
     var SK = { 'mean:word': 'Meaning', 'form:word': 'Saying it in Japanese', 'listen:word': 'Listening', 'read:word': 'Kanji reading', 'kana:h': 'Hiragana', 'kana:k': 'Katakana' };
-    var events = ((sum && sum.events) || []).filter(function (e) { return e && e.reason; }).map(function (e) { return (SK[e.skill] || e.skill || 'Practice') + ': ' + e.reason; });
+    var events = ((sum && sum.events) || []).filter(function (e) { return e && e.reason; }).map(function (e) { return (SK[e.skill] || e.skill || 'Practice') + ': ' + (M.plain ? M.plain.change(e.reason) : e.reason); });
     var milestone = null;
     if (!t0.organic && t1.organic) milestone = 'Your first organic memory';
     else if (t0.met < 50 && t1.met >= 50) milestone = '50 items met';
     var segs = ((sum && sum.segs) || []).filter(function (x) { return x && (x.n > 0 || (x.lines && x.lines.length)); })
-      .map(function (x) { return { id: x.id, title: x.title || x.id, lines: (x.lines || []).slice(0, 3), n: x.n || 0, correct: x.correct || 0, role: x.role }; });
+      .map(function (x) { return { id: x.id, title: x.title || x.id, lines: (x.lines || []).slice(0, 3).map(function (l) { return M.plain ? M.plain.line(l) : l; }), n: x.n || 0, correct: x.correct || 0, role: x.role }; });
     return { head: head, sub: sub, organic: orgGain, organicTotal: t1.organic || 0, secured: secGain, newN: newN, answers: run.n || 0,
       activeMs: run.activeMs || 0, events: events.slice(-4), early: !!o.early, counted: !!o.counted, milestone: milestone,
       segs: segs, mode: (sum && sum.mode) || run.mode || 'guided', run: { id: run.id, start: run.start, eng: (run.eng || []).slice() },

@@ -79,6 +79,7 @@
     "src/app/playtest.js",
     "src/app/home.js",
     "src/app/runner.js",
+    "src/app/plain.js",
     "src/app/results.js",
     "src/app/settings.js",
     "src/app/sources.js"
