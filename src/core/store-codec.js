@@ -6,7 +6,7 @@
 // shares one); game 'machi:v1:g:<0-15>' and probes 'machi:v1:p:<0-7>' (bucket by key); sessions 'machi:v1:s'; log
 // 'machi:v1:l:<session id>' (one part per session: entries are appended, old sessions only shrink from the front);
 // any other top-level field (added by other owners) 'machi:v1:f:<name>'. The head keeps the small core fields.
-// Rounding: S, D, alpha and difficulty to 3 decimals, times to seconds (upd and log times stay in ms), success gaps to 0.1 day.
+// Rounding: S, D, alpha and difficulty to 3 decimals, times to seconds (upd and log times stay in ms), success gaps to 1e-4 day (9 s: a gap 7 s short of the organic 7-day threshold must stay short).
 // Storage keeps an item's last 16 ACT-R encounters (memory keeps up to actr.params.maxEnc) and its last 6 successes.
 // Fields the codec does not know travel unchanged in a trailing object.
 (function (M) { 'use strict';
@@ -44,7 +44,7 @@
     if (r.succ != null) {
       if (Array.isArray(r.succ) && r.succ.every(function (s) { return Array.isArray(s) && s.length === 5 && num(s[0]) && typeof s[2] === 'string' && s[2].indexOf(' ') < 0; })) {
         su = [];
-        r.succ.slice(-SUCC_KEEP).forEach(function (s) { su.push(sec(s[0]), num(s[1]) ? Math.round(s[1] * 10) : null, s[2], num(s[3]) ? Math.round(s[3]) : null, s[4] ? 1 : 0); });
+        r.succ.slice(-SUCC_KEEP).forEach(function (s) { su.push(sec(s[0]), num(s[1]) ? Math.round(s[1] * 1e4) : null, s[2], num(s[3]) ? Math.round(s[3]) : null, s[4] ? 1 : 0); });
       } else put('succ', r.succ);
     }
     // upd keeps its milliseconds: merges pick the newer record by it
@@ -67,7 +67,7 @@
     }
     if (typeof a[2] === 'string') r.ctx = a[2] ? a[2].split(' ') : [];
     if (typeof a[3] === 'string') r.ctxOk = a[3] ? a[3].split(' ') : [];
-    if (Array.isArray(a[4])) { r.succ = []; for (i = 0; i + 4 < a[4].length; i += 5) r.succ.push([unsec(a[4][i]), a[4][i + 1] == null ? null : a[4][i + 1] / 10, a[4][i + 2], a[4][i + 3], a[4][i + 4]]); }
+    if (Array.isArray(a[4])) { r.succ = []; for (i = 0; i + 4 < a[4].length; i += 5) r.succ.push([unsec(a[4][i]), a[4][i + 1] == null ? null : a[4][i + 1] / 1e4, a[4][i + 2], a[4][i + 3], a[4][i + 4]]); }
     if (num(a[5])) r.first = unsec(a[5]);
     if (num(a[6])) r.seen = unsec(a[6]);
     if (num(a[7])) r.upd = a[7] + BASE;

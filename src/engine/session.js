@@ -69,18 +69,23 @@
     // lowest predicted recall first; after a break, the most established first (catch-up by priority, R5 2.5); last
     // evening's words first in a morning session
     due.sort((a, b) => (b.bridge ? 1 : 0) - (a.bridge ? 1 : 0) || (welcome ? (b.S || 0) - (a.S || 0) : a.R - b.R) || (a.key < b.key ? -1 : 1));
+    // one facet of a word per session: the most urgent one; its siblings wait for a later session (FSRS counts only a day's
+    // first review of a facet anyway), so siblings never meet inside a block and retrieval of a word varies across days
+    const dueItems = new Set();
+    due = due.filter((d) => { const id = F.parse(d.key).itemId; if (dueItems.has(id)) return false; dueItems.add(id); return true; });
     const due0 = due.length;
     const fresh = [];
     // further facets of a word open once its meaning holds (PLAN §4; rules in M.facets.canOpen): listening (audio → meaning),
     // kanji reading (only for words written with kanji) and production (meaning → Japanese); at most openMax new ones of each per session
     for (const key of Object.keys(items)) {
       const p = F.parse(key), r = items[key], it = ix.byId[p.itemId];
-      if (p.facet !== 'mean' || !r.fsrs || !it) continue;
+      if (p.facet !== 'mean' || !r.fsrs || !it || dueItems.has(p.itemId) || (relearn && !relearn.ids.has(p.itemId))) continue;
       for (const fac of params.openOrder) {
         if (items[F.key(p.itemId, fac)] || !F.canOpen(fac, items, p.itemId)) continue;
         if (fac === 'listen' && !it.audio) continue;
         if (fac === 'read' && (it.uk || !it.kanji || !it.kanji.length)) continue;
         fresh.push({ key: F.key(p.itemId, fac), R: 1.01, fresh: true, first: r.first || 0, fac });
+        break; // one new facet of a word per session, so siblings never meet inside a block
       }
     }
     fresh.sort((a, b) => a.first - b.first || params.openOrder.indexOf(a.fac) - params.openOrder.indexOf(b.fac));
