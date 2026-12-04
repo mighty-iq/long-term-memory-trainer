@@ -2,8 +2,10 @@
 
 Checks (all must pass): absent from every JMdict reading and headword (as hiragana and as katakana),
 absent from wordfreq's Japanese list (both scripts), the mora-reversed string is not a word either,
-not within kana edit distance 1 of any taught word, no rude substring, no duplicates.
-Generation uses a fixed seed, so the list is the same on every build."""
+not a word next to a particle (すもうへ, とひじょう), not within kana edit distance 1 of any taught word,
+no rude substring, no duplicates.
+Generation uses a fixed seed, so the list is the same on every build with the same taught words;
+adding words can drop a candidate that became one edit from a taught word, which shifts the list."""
 import random
 
 from common import hira2kata, kata2hira
@@ -24,6 +26,7 @@ GEM_OK = set("かきくけこさしすせそたちつてとぱぴぷぺぽ")  # 
 RUDE = ["ちん", "まん", "うんこ", "くそ", "しね", "ばか", "あほ", "ぶす", "でぶ", "はげ", "きも", "うざ", "ころ", "おっぱ",
         "せっく", "えろ", "ぱい", "けつ", "しっこ", "へん"]
 VOWEL_SAME = {"a": "あ", "i": "い", "u": "う", "e": "え", "o": "お"}
+PARTICLES = set("へにをがはのとでもや")
 
 
 def vowel(m):
@@ -74,6 +77,14 @@ def build(jd, wf_surface, words, kana_items):
                     cand in wf_surface or hira2kata(cand) in wf_surface:
                 bad = True
         if bad or any(r in s for r in RUDE):
+            continue
+        stems = []  # a word next to a particle reads as a phrase (すもう+へ, と+ひじょう)
+        if len(ms) >= 3 and ms[-1] in PARTICLES:
+            stems.append("".join(ms[:-1]))
+        if len(ms) >= 3 and ms[0] in PARTICLES:
+            stems.append("".join(ms[1:]))
+        if any(t in kana_forms or jd.is_word(t) or jd.is_word(hira2kata(t)) or
+               t in wf_surface or hira2kata(t) in wf_surface for t in stems):
             continue
         rom = to_romaji(s)
         if any(v * 3 in rom for v in "aiueo") or "eii" in rom or "ouu" in rom:
