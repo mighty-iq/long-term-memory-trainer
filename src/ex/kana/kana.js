@@ -192,7 +192,7 @@
       } });
       box.appendChild(sc.el);
     } else {
-      box.appendChild(h('p.repro-ask', 'Enter it once yourself: “' + it.romaji + '”.'));
+      box.appendChild(h('p.repro-ask', 'That miss is already counted. Now enter it once, so it sticks: “' + it.romaji + '”.'));
       var w;
       var submit = function (v) {
         if (checkTyped(v, t).ok) { w.lock(); finish(); }

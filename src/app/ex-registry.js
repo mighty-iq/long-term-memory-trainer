@@ -69,7 +69,7 @@
     var h = M.ui.h;
     var answer = String(trial.answer == null ? '' : trial.answer);
     var note = h('p.repro-note', { role: 'status' });
-    var box = h('div.repro', h('p.repro-ask', 'Enter it once yourself:'));
+    var box = h('div.repro', h('p.repro-ask', 'That miss is already counted. Now enter the right one once, so it sticks:'));
     var finish = function () { box.classList.add('done'); o.onDone(); };
     if (Array.isArray(trial.options) && trial.options.length) {
       var ans = trial.answerIdx != null ? trial.answerIdx : trial.options.indexOf(answer);

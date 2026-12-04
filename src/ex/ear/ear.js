@@ -36,6 +36,25 @@
     return ch;
   }
 
+  // The hint must describe the target's own member of the contrast: the short member gets a short-member hint.
+  function count(s, re) { return (String(s || '').match(re) || []).length; }
+  function tipFor(t) {
+    var a = (t.heard && t.heard.kana) || '', b = (t.other && t.other.kana) || '', T = M.ear.TIP;
+    if (t.type === 'long') {
+      var longer = Array.from(a).length > Array.from(b).length;
+      return Array.from(a).length === Array.from(b).length ? T.long : longer ? T.long : 'This one is short: one beat, no stretch. The other word holds its vowel for two beats.';
+    }
+    if (t.type === 'sokuon') {
+      var hasA = count(a, /[っッ]/g) > count(b, /[っッ]/g);
+      return count(a, /[っッ]/g) === count(b, /[っッ]/g) ? T.sokuon : hasA ? T.sokuon : 'No silent beat here: the consonant follows straight on. The other word has a small っ.';
+    }
+    if (t.type === 'n') {
+      var na = count(a, /[んン]/g), nb = count(b, /[んン]/g);
+      return na === nb ? T.n : na > nb ? T.n : 'No extra ん beat here. The other word has one.';
+    }
+    return t.tip;
+  }
+
   function drawSay(t, el, host, done) {
     var h = M.ui.h, U = M.exu, fin = false;
     var top = h('div.ex-top');
@@ -43,7 +62,7 @@
     top.appendChild(h('p.ea-word', { lang: 'ja' }, t.word.kana));
     top.appendChild(h('p.ea-en', t.word.en));
     top.appendChild(h('div.ea-play', U.playBtn('▶ Hear it', function () { host.audio.play(t.key, {}); }, { cls: 'big', data: { act: 'hear' }, aria: 'Hear the clip again' })));
-    top.appendChild(h('p.ea-tip', t.tip));
+    top.appendChild(h('p.ea-tip', tipFor(t)));
     el.appendChild(top);
     el.appendChild(U.ask('Say it out loud, then compare with the clip. Did yours sound like it?'));
     function fin_(ok) { if (fin) return; fin = true; done({ correct: ok, given: ok ? 'matched' : 'not yet' }); }
@@ -96,7 +115,7 @@
       if (t.ea === 'say') { drawSay(t, host.el, host, function (res) { host.el.classList.add('ex-answered'); host.done({ correct: res.correct, given: res.given, skipFeedback: true }); }); return; }
       drawIdentify(t, host.el, host, function (res) {
         host.el.classList.add('ex-answered');
-        var show = { answer: t.answer, sub: t.heard.kana + ' (' + t.heard.en + ') — the other was ' + t.other.kana + ' (' + t.other.en + ')', detail: t.tip };
+        var show = { answer: t.answer, sub: t.heard.kana + ' (' + t.heard.en + ') — the other was ' + t.other.kana + ' (' + t.other.en + ')', detail: tipFor(t) };
         host.done({ correct: res.correct, given: res.given, ev: res.ev, show: show });
       });
     };
