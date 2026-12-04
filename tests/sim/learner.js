@@ -15,8 +15,17 @@
     }
     function pShort(m, now) { return m && m.enc ? Math.exp(-((now - m.last) / 1000) / (35 * (1 + 0.5 * m.n))) : 0; }
     // Respond to a trial at time now; returns { result, pTrue, ms }.
+    // A word's other facets are not blank when first tested: they start from a share of the meaning's memory
+    // (hearing a known word, reading its kanji, producing it) — without this the sim treats every opened facet as unknown.
+    const TRANSFER = { listen: 0.6, read: 0.4, form: 0.3 };
+    function seed(key) {
+      const i = key.lastIndexOf('#'), f = TRANSFER[key.slice(i + 1)], mm = mem[key.slice(0, i) + '#mean'];
+      return f && mm ? { S: mm.S * f, last: mm.last, n: 1, day: mm.day, enc: false } : null;
+    }
     L.respond = function (tr, now, tz) {
-      const m = mem[tr.key], study = tr.fmt === 'study';
+      const study = tr.fmt === 'study';
+      if (!mem[tr.key] && !study) { const s0 = seed(tr.key); if (s0) mem[tr.key] = s0; }
+      const m = mem[tr.key];
       let ms, correct = true, p = 0, pl = 0;
       if (!study) {
         pl = pLong(m, now, tr.dist);
