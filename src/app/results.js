@@ -20,13 +20,16 @@
       if (!g) return;
       g.n++; if (e.correct) g.ok++;
     });
-    var newN = run.newN || 0, head, sub = null;
-    if (y.n) head = 'From yesterday: ' + y.ok + ' of ' + y.n + ' came back today';
-    else if (older.n) head = 'From earlier sessions: ' + older.ok + ' of ' + older.n + ' came back';
+    // the headline is delayed retention, never practice accuracy (PLAN §5); new organic memories come next to it
+    var newN = run.newN || 0, head, subs = [];
+    var orgGain = Math.max(0, (t1.organic || 0) - (t0.organic || 0)), secGain = Math.max(0, (t1.secured || 0) - (t0.secured || 0));
+    if (y.n) head = 'Yesterday’s words: ' + y.ok + ' of ' + y.n + ' came back today';
+    else if (older.n) head = 'Words from earlier sessions: ' + older.ok + ' of ' + older.n + ' came back today';
     else if (newN) head = newN + ' new ' + (newN === 1 ? 'item' : 'items') + ' met. Tomorrow shows what stayed';
     else head = run.n ? 'Session saved' : 'No answers this time';
-    if (y.n && older.n) sub = 'From earlier sessions: ' + older.ok + ' of ' + older.n;
-    var orgGain = Math.max(0, (t1.organic || 0) - (t0.organic || 0)), secGain = Math.max(0, (t1.secured || 0) - (t0.secured || 0));
+    if (y.n && older.n) subs.push('From earlier sessions: ' + older.ok + ' of ' + older.n);
+    if (orgGain > 0 && (y.n || older.n)) subs.push(orgGain + (orgGain === 1 ? ' new organic memory' : ' new organic memories'));
+    var sub = subs.length ? subs.join(' · ') : null;
     var SK = { 'mean:word': 'Meaning', 'form:word': 'Saying it in Japanese', 'listen:word': 'Listening', 'read:word': 'Kanji reading', 'kana:h': 'Hiragana', 'kana:k': 'Katakana' };
     var events = ((sum && sum.events) || []).filter(function (e) { return e && e.reason; }).map(function (e) { return (SK[e.skill] || e.skill || 'Practice') + ': ' + e.reason; });
     var milestone = null;
