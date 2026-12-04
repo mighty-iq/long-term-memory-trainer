@@ -93,3 +93,8 @@ Town (Home): districts = content areas, buildings = item groups, height = stabil
 - `M.content.kanji[].twins` (lookalikes: 未/末, 土/士 …), `words[].twins` kept; `M.content.signs = [{ id, w?, jp, kana, en, kind:'place'|'direction'|'exit'|'facility' }]` for Wayfinding.
 - `M.content.probeWords = [{ id:'p:001', jp, kana, gloss, audio, set:1–12 }]` — ≥ 120 held-out words never used in training, sentences or stories (V4's N2 probe; alternate forms by set).
 - Audio: kana and words keep their quality; sentences, story lines and Ear pairs may use a lower speech bitrate if needed. The single file must stay ≤ 30 MiB (32 MiB publish limit); the Pages build loads `audio` (kana + band 1) at start and `audioLazy` packs by band on demand. `M.content.audioIndex[key] = 'pack-NN'` covers every clip.
+
+## 9. Save-state additions (half 2)
+- `state.tombs = { '<game|probes key>': upd }` — a deleted key's tombstone; merges keep a key deleted unless it was set again (or changed) after the deletion.
+- Item records may carry `miss` (time of the newest miss; the item stays out of organic while it is newer than the last success row) and `xp` (experiment arm); log entries may carry `nov`, `ln` (a story-line frame), `conf`, `cueTap`, `seg`, `ex`.
+- Saves are format 2 (`src/core/store-codec.js`): a head plus parts (item buckets, game and probe buckets, sessions, one log part per session); an answer's save runs after its feedback frame (`M.app.runner.flushSave()` forces it in tests).
