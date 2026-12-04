@@ -1,11 +1,13 @@
-// Session runner: drives M.session (CONTRACTS §3) and the exercises (§5). One trial at a time: render, stamp onset,
-// take the answer, record it in the engine, save, then feedback (and the reproduce step after an error).
-// Pause on request or when the page is hidden; save on every answer and keep a sessionStorage mirror; an interrupted
-// session is recovered once at boot. Active time comes from the one clock (M.clock).
+// Session runner: drives the session plan (M.plan.create, CONTRACTS-2 §2; M.session alone as a fallback) and the
+// exercises (§5). Before the set starts the lazy audio packs it may draw on are loaded (never mid-set). One trial at a
+// time: render, stamp onset, take the answer, record it in the engine, save, then feedback (and the reproduce step after
+// an error). The focal-cue button shows while a trial has cueBtn; captions show what each clip says (test builds and a
+// hidden setting). Pause on request or when the page is hidden; save on every answer and keep a sessionStorage mirror;
+// an interrupted session is recovered once at boot. Active time comes from the one clock (M.clock).
 (function (M) { 'use strict';
   var R = null;            // the running session
   var interrupted = null;  // a run from this tab that was cut off (offered on Home)
-  var AUTO_NEXT_MS = 1200;
+  var AUTO_NEXT_MS = 1200, CAP_GRACE_MS = 150000, LOADING_NOTE_MS = 400;
   var DIAG = {
     'long-vowel': 'Long vowel: the length changes the word.', sokuon: 'Small っ: a short stop before the consonant.',
     n: 'ん: check the n.', dakuten: 'Voicing marks: か and が are different sounds.',
@@ -24,22 +26,32 @@
     return r;
   }
 
+  // The engine for a run: the plan (modes, segments) when it exists, else the core composer alone.
+  function makeEngine(run, now, rng, set, left) {
+    var opts = { minutes: left, retention: set.retention, tz: new Date().getTimezoneOffset(), mode: run.mode || set.mode, pick: run.pick || null, cup: run.cup || null,
+      has: M.audio && M.audio.has ? M.audio.has : null };
+    if (M.plan && M.plan.create) return M.plan.create(M.store.state, M.content, now, rng.fork('session'), opts);
+    return M.session.create(M.store.state, M.content, now, rng.fork('session'), opts);
+  }
+  // start({ mode, pick, cup, minutes, resume })
   function start(o) {
     o = o || {};
     if (M.app.chimera) M.app.chimera.closeLight();
     if (!ready()) { M.app.go('session', { missing: true }); return false; }
     var now = Date.now(), set = M.store.settings();
-    var run = o.resume || { id: rid(), start: now, last: now, activeMs: 0, n: 0, correct: 0, newN: 0, minutes: set.minutes, eng: [] };
+    var run = o.resume || { id: rid(), start: now, last: now, activeMs: 0, n: 0, correct: 0, newN: 0, minutes: o.minutes || set.minutes, eng: [],
+      mode: o.mode || set.mode || 'guided', pick: o.pick || null, cup: o.cup || null };
     run.seed = run.seed || (M.store.state.profile.id + ':' + run.id);
     var rng = M.rng && M.rng.make ? M.rng.make(run.seed + ':' + run.eng.length) : fallbackRng(run.seed + ':' + run.eng.length);
-    var left = Math.max(1, Math.round((run.minutes * 60000 - run.activeMs) / 60000));
+    var left = Math.max(1, (run.minutes * 60000 - run.activeMs) / 60000);
     var engine;
-    try { engine = M.session.create(M.store.state, M.content, now, rng.fork('session'), { minutes: left, retention: set.retention, tz: new Date().getTimezoneOffset() }); }
+    try { engine = makeEngine(run, now, rng, set, left); }
     catch (e) { M.errors.add('session.create', e.message); M.app.go('session', { failed: true }); return false; }
     if (engine.id && run.eng.indexOf(engine.id) < 0) run.eng.push(engine.id);
     interrupted = null;
     R = { run: run, engine: engine, rng: rng, clock: M.clock.create(), trial: null, ctl: null, phase: 'idle', touched: [], exCount: {}, rated: {},
-      lastEx: null, timer: null, fb: null, ui: null, ended: false, totals0: M.store.totals(now), offDlg: null };
+      lastEx: null, timer: null, fb: null, ui: null, ended: false, totals0: M.store.totals(now), offDlg: null, base: run.activeMs || 0,
+      capMs: left * 60000 + CAP_GRACE_MS, loading: true, cueTap: false };
     R.clock.add(run.activeMs).start();
     R.offDlg = M.ui.dialog.onChange(function (n) {
       if (!R) return;
@@ -48,10 +60,20 @@
     });
     M.store.runPut(run); M.store.save('run-start'); M.store.mirror(run, []);
     M.app.go('session');
+    // lazy audio: every pack this set may draw on, loaded before the first trial (the single file has them all inline)
+    var mine = R, keys = [];
+    try { keys = M.audio.keysFor ? M.audio.keysFor(M.store.state, M.content, engine) : []; } catch (e) { M.errors.add('audio.keys', e.message); }
+    R.clock.pause('loading');
+    var loaded = function () { if (R !== mine || !R.loading) return; R.loading = false; R.clock.resume('loading'); if (R.ui) R.ui.stage.removeAttribute('data-loading'); kick(); };
+    var p = M.audio.ensure ? M.audio.ensure(keys) : null;
+    if (p && p.then) { p.then(loaded, loaded); setTimeout(function () { if (R === mine && R.loading && R.ui) R.ui.stage.setAttribute('data-loading', '1'); }, LOADING_NOTE_MS); }
+    else loaded();
     return true;
   }
 
   function stage() { return R && R.ui ? R.ui.stage : null; }
+  // The first trial, once: after the screen exists and the audio is in.
+  function kick() { if (R && R.ui && !R.loading && !R.kicked && !R.ended) { R.kicked = true; nextTrial(); } }
   function progress() {
     if (!R || !R.ui) return;
     var f = Math.min(1, R.clock.read() / (R.run.minutes * 60000));
@@ -60,12 +82,13 @@
   }
 
   function nextTrial() {
-    if (!R || R.ended || !R.ui) return;
+    if (!R || R.ended || !R.ui || R.loading) return;
     clearTimeout(R.timer);
     if (R.fb) { R.fb.remove(); R.fb = null; }
-    if (R.clock.read() >= R.run.minutes * 60000) return finish(false);
+    var active = R.clock.read() - R.base;
+    if (active >= R.capMs) return finish(false);
     var t = null;
-    try { t = R.engine.next(Date.now(), R.clock.read()); } catch (e) { M.errors.add('session.next', e.message); }
+    try { t = R.engine.next(Date.now(), active); } catch (e) { M.errors.add('session.next', e.message); }
     if (!t) return finish(false);
     if (R.lastEx && t.ex !== R.lastEx && (R.exCount[R.lastEx] || 0) >= 3 && !R.rated[R.lastEx] && M.app.playtest.on()) {
       var ex = R.lastEx; R.rated[ex] = true;
@@ -76,9 +99,29 @@
   }
   function exTitle(id) { var d = M.ex.get(id); return d ? d.title : id; }
 
+  // The focal-cue button (CONTRACTS-2 §2): shown while the trial has cueBtn or the plan keeps a cue active.
+  function cueShow(t) {
+    var b = R && R.ui && R.ui.cue;
+    if (!b) return;
+    var on = !!(t && t.cueBtn) || !!(R.engine.cueActive && R.engine.cueActive());
+    b.hidden = !on;
+    b.setAttribute('aria-pressed', 'false'); b.classList.remove('is-tapped');
+    if (on) { b.textContent = (t && t.cueLabel) || '◇'; b.setAttribute('aria-label', (t && t.cueAria) || 'Cue spotted'); }
+  }
+  function onCue() {
+    if (!R || R.ended || !R.trial || R.loading) return;
+    var b = R.ui && R.ui.cue;
+    if (R.phase === 'trial') { if (!R.trial.cueBtn) return; R.cueTap = true; }
+    else if (R.trial.cueBtn && R.engine.cueTap) { try { R.engine.cueTap(R.trial.id); } catch (e) { M.errors.add('session.cueTap', e.message); } }
+    else return;
+    if (b) { b.setAttribute('aria-pressed', 'true'); b.classList.add('is-tapped'); }
+  }
+
   function show(t) {
     if (!R || R.ended) return;
-    R.trial = t; R.phase = 'trial'; R.lastEx = t.ex;
+    R.trial = t; R.phase = 'trial'; R.lastEx = t.ex; R.cueTap = false;
+    if (M.ui.captions) M.ui.captions.clear();
+    cueShow(t);
     var st = stage(), h = M.ui.h;
     M.ui.clear(st);
     var el = h('div.trial', { data: { ex: t.ex || '', fmt: t.fmt || '', phase: t.phase || '', key: t.key || '' } });
@@ -97,7 +140,8 @@
     if (!R || R.ended) return;
     var t = R.trial, run = R.run;
     R.phase = 'answered';
-    try { R.engine.record(res); } catch (e) { M.errors.add('session.record', e.message); }
+    if (R.cueTap) res.cueTap = true;
+    try { R.engine.record(res, meta); } catch (e) { M.errors.add('session.record', e.message); }
     run.n++; if (t.fmt !== 'study' && res.correct) run.correct++; if (t.isNew) run.newN++;
     run.last = Date.now(); run.activeMs = R.clock.read();
     if (R.touched.indexOf(t.key) < 0) R.touched.push(t.key);
@@ -203,6 +247,7 @@
     if (R.pauseDlg) { var d = R.pauseDlg; R.pauseDlg = null; d.close('x'); }
     var sum = null;
     try { sum = R.engine.summary(); } catch (e) { M.errors.add('session.summary', e.message); }
+    if (sum && sum.errors) sum.errors.forEach(function (x) { M.errors.add('plan', x); });
     R.run.activeMs = R.clock.read(); R.clock.stop();
     if (R.offDlg) R.offDlg();
     var run = R.run, totals0 = R.totals0;
@@ -249,16 +294,21 @@
       pauseBtn.setAttribute('data-rt-ignore', '1');
       var bar = h('div.sbar', { role: 'progressbar', 'aria-label': 'Session time', 'aria-valuemin': '0', 'aria-valuemax': '100' }, h('span.sbar-fill'));
       var count = h('span.scount.label');
-      var top = h('div.stop', pauseBtn, h('div.sprog', bar, count));
+      var cue = h('button.btn.small.cue-btn', { type: 'button', hidden: true, 'aria-pressed': 'false' }, '◇');
+      cue.setAttribute('data-rt-ignore', '1');
+      cue.addEventListener('click', onCue);
+      var top = h('div.stop', pauseBtn, h('div.sprog', bar, count), cue);
       var st = h('div.stage', { role: 'main' });
       var fb = h('div.fbzone');
-      root.appendChild(h('div.session', top, st, fb));
-      R.ui = { stage: st, fb: fb, bar: bar, count: count };
+      var cap = M.ui.captions && M.ui.captions.enabled() ? M.ui.captions.el() : null;
+      root.appendChild(h('div.session', top, st, fb, cap));
+      R.ui = { stage: st, fb: fb, bar: bar, count: count, cue: cue };
+      if (R.loading) st.appendChild(h('p.label.loading-note', 'Loading sounds…'));
       document.addEventListener('keydown', onKey, true);
       document.addEventListener('pointerdown', onInput, true);
       document.addEventListener('keydown', onInput, true);
       document.addEventListener('visibilitychange', onVisibility);
-      setTimeout(nextTrial, 0);
+      setTimeout(kick, 0);
       return function () {
         document.removeEventListener('keydown', onKey, true);
         document.removeEventListener('pointerdown', onInput, true);
@@ -275,6 +325,7 @@
     interrupted: function () { return interrupted; }, endInterrupted: endInterrupted,
     running: function () { return !!R && !R.ended; },
     activeMs: function () { return R ? R.clock.read() : 0; },
+    engine: function () { return R ? R.engine : null; },
     where: function () { return R && R.trial ? { n: R.run.n, ex: R.trial.ex, fmt: R.trial.fmt, phase: R.phase } : null; },
     _R: function () { return R; }
   };

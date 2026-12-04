@@ -48,7 +48,8 @@
     else if (seen.length >= params.distinctFirst && rng.next() < params.neverSeenShare) { d = 3; needUnseen = true; }
     const ok = (c) => c.id !== last && (seen.length >= params.distinctFirst || seen.indexOf(c.id) < 0) && (!needUnseen || seen.indexOf(c.id) < 0);
     const tryOrder = [d, d + 1, d - 1, d + 2, d - 2, 3, 2, 1, 0].filter((x, i, a) => x >= 0 && x <= 3 && a.indexOf(x) === i);
-    for (const x of tryOrder) { const c = gen(x).filter(ok); if (c.length) return rng.pick(c); }
+    // nov: a designed never-seen context (~10% of later reviews) — the context-transfer index compares these with the rest
+    for (const x of tryOrder) { const c = gen(x).filter(ok); if (c.length) { const out = rng.pick(c); if (needUnseen) out.nov = true; return out; } }
     const c = gen(1).concat(gen(2)).filter((q) => q.id !== last);
     return c.length ? rng.pick(c) : anchor;
   }

@@ -102,9 +102,31 @@
   .trial { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 10px 16px; align-items: center; }
   .trial > .ex-top { grid-row: 1 / span 6; }
   .trial > :not(.ex-top) { grid-column: 2; }
-  .fb { flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 14px; }
-  .fb .fb-next { width: auto; min-width: 140px; margin-left: auto; min-height: var(--tap); }
+  /* one row for feedback: verdict | answer | Next, the detail under them (.fbzone .fb outranks components.css's .fb) */
+  .fbzone { padding-top: 2px; }
+  .fbzone .fb { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 14px; row-gap: 0; align-items: center; padding-top: 4px; }
+  .fbzone .fb-head { grid-column: 1; grid-row: 1; }
+  .fbzone .fb-answer { grid-column: 2; grid-row: 1; font-size: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fbzone .fb-detail { grid-column: 1 / span 2; grid-row: 2; font-size: 14px; }
+  .fbzone .fb-next { grid-column: 3; grid-row: 1 / span 2; margin: 0; width: auto; min-width: 140px; min-height: var(--tap); }
 }
+/* focal-cue button (fixed place in the session bar), captions (test builds), loading note */
+.cue-btn { min-width: var(--tap); min-height: var(--tap); padding: 0 10px; font-size: 20px; line-height: 1; flex: none; }
+.cue-btn[hidden] { display: none; }
+.cue-btn.is-tapped { background: var(--ink); color: var(--paper); }
+.caption { position: fixed; z-index: 25; right: max(8px, env(safe-area-inset-right)); bottom: max(6px, env(safe-area-inset-bottom)); max-width: min(70vw, 460px); margin: 0;
+  padding: 2px 8px; font-size: 12px; line-height: 1.4; color: var(--ink-2); background: var(--paper); border: 1px dashed var(--ink-3); border-radius: 4px; pointer-events: none;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.caption[hidden] { display: none; }
+.cap-tag { color: var(--ink-3); }
+.loading-note { visibility: hidden; text-align: center; margin: 18vh 0 0; }
+.stage[data-loading] .loading-note { visibility: visible; }
+
+/* Home panels (registered by other owners) */
+.home-panels { display: flex; flex-direction: column; gap: 8px; }
+.hpanel { border: 1px solid var(--rule); border-radius: var(--r); padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+.hpanel p { margin: 0; }
+.hpanel h3 { font-size: 15px; margin: 0; }
 
 /* Results */
 .results { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; padding-top: 10px; }
@@ -118,6 +140,8 @@
 .res-facts dd { margin: 0; font-size: 22px; font-weight: 600; }
 .res-sub { font-size: 17px; }
 .res-events { margin: 0; padding-left: 18px; color: var(--ink-2); }
+.res-segs { margin: 0; padding-left: 18px; }
+.res-segs li { margin: 2px 0; }
 .res-mile { border: 1.5px solid var(--verm); border-radius: var(--r); padding: 12px; }
 .res-mile p { margin: 0; }
 .res-back { margin-top: 6px; }

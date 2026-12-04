@@ -1,16 +1,357 @@
-// Session plan (CONTRACTS-2 §2). Registries for segments and inline contributions; V3 adds create() around the core composer.
-// Loads right after session.js and before every owner's fragment files, so segments can register at load time.
+// Session plan (CONTRACTS-2 §2). A session is a list of steps: openers (a scheduled probe, a Moments replay) → the core
+// (M.session: warm, review with Scene shift, new items; its close held back) → module segment(s) → the core's close →
+// closers (sparks, forecasts, a Moments note). Modes change the list (PLAN §5): Calm runs a 'main' segment instead of
+// the core, Stories-first halves intake and runs two module slots, Exam runs the core alone on a fixed set, Free play
+// runs one picked segment, the Weekly Cup runs fixed parts. Segments and inline contributions register here (this file
+// loads right after session.js and before every owner's fragment). Budgets come from the session length and are set
+// when a step starts: time a step leaves unused passes to the next; a segment may overrun by its grace to finish a
+// unit. One trial-id counter for everything; record() goes to the issuer; segment trials are logged here (core trials
+// by the core). Pure: time and randomness come in.
 (function (M) { 'use strict';
   const segments = {}, inlines = {};
   function register(id, def) {
     if (!id || !def || typeof def.create !== 'function') throw new Error('M.plan.register needs an id and create(ctx, budgetMs)');
-    segments[id] = Object.assign({ id, role: 'module', modes: {}, minMs: 60000, maxMs: 300000, grace: 0, eligible: () => 1 }, def);
+    segments[id] = Object.assign({ id, role: 'module', modes: {}, minMs: 60000, maxMs: 300000, grace: 0, eligible: () => 1 }, def, { id });
     return segments[id];
   }
   function inline(id, def) {
     if (!id || !def) throw new Error('M.plan.inline needs an id and a definition');
-    inlines[id] = Object.assign({ id, modes: {} }, def);
+    inlines[id] = Object.assign({ id, modes: {} }, def, { id });
     return inlines[id];
   }
-  M.plan = Object.assign(M.plan || {}, { register, inline, segments, inlines });
+
+  const MODES = ['guided', 'calm', 'stories', 'exam', 'free', 'cup'];
+  const params = {
+    moduleBase: 0.20, moduleGrow: 0.30, moduleFrom: 150, moduleSpan: 850, moduleMinKnown: 20, moduleMinSessions: 1,
+    openerShare: 0.15, openersMax: 0.45, closerShare: 0.06, closersMax: 0.2, coreMinShare: 0.35, coreMinMs: 90000, closeMinMs: 30000,
+    tailMinMs: 45000, hardGraceMs: 120000, closerLateMs: 30000, storiesIntake: 0.5, storiesSlots: 2, storiesShareMin: 0.25, calmIntake: 0.5,
+    lpGain: 2, lpNovel: 0.25, lpMinTrials: 3, repeatDamp: 0.6, examRetention: 0.95, examGapShare: 0.2, logMax: 2000
+  };
+  const DAY = 86400000;
+  const hourOf = (now, tz) => Math.floor(((((now - (tz || 0) * 60000) % DAY) + DAY) % DAY) / 3600000);
+  const safe = (fn, d) => { try { return fn(); } catch (e) { return d; } };
+
+  // Items retrieved at least once (an FSRS record exists), by kind; kanji = distinct kanji in known words.
+  function known(state, content) {
+    const items = state.items || {}, k = { kana: 0, words: 0, kanji: 0, grammar: 0 }, kj = new Set();
+    const byId = M.teach && M.teach.index && content ? M.teach.index(content).byId : {};
+    for (const key in items) {
+      const r = items[key];
+      if (!r || !r.fsrs) continue;
+      const i = key.lastIndexOf('#'), id = key.slice(0, i), fac = key.slice(i + 1);
+      if (fac === 'kana') k.kana++;
+      else if (id.indexOf('g:') === 0) { if (fac === 'mean') k.grammar++; }
+      else if (fac === 'mean') { k.words++; const w = byId[id]; if (w && w.kanji) for (const c of w.kanji) kj.add(c); }
+    }
+    k.kanji = kj.size;
+    return k;
+  }
+  // Module share of a guided session grows with words known (PLAN §5; the owner chose "grows with level").
+  function moduleShare(k, sessions) {
+    if ((sessions || 0) < params.moduleMinSessions || (k.kana + k.words + k.grammar) < params.moduleMinKnown) return 0;
+    return params.moduleBase + params.moduleGrow * M.util.clamp((k.words - params.moduleFrom) / params.moduleSpan, 0, 1);
+  }
+  // Per-segment accuracy by session from the log, oldest first: { segId: [{ sid, n, ok }] }; last session's modules.
+  function segHistory(state) {
+    const out = {}, lastSeg = {};
+    let lastSid = null;
+    for (const e of state.log || []) {
+      if (!e || !e.seg || e.seg === 'core' || e.fmt === 'study' || e.ns || e.fixed) continue;
+      const sid = String(e.id || '').replace(/-\d+$/, '');
+      const h = out[e.seg] = out[e.seg] || [];
+      let b = h[h.length - 1];
+      if (!b || b.sid !== sid) { b = { sid, n: 0, ok: 0 }; h.push(b); }
+      b.n++; if (e.correct) b.ok++;
+      if (sid !== lastSid) { lastSid = sid; for (const k in lastSeg) delete lastSeg[k]; }
+      lastSeg[e.seg] = 1;
+    }
+    return { by: out, last: lastSeg };
+  }
+  // Learning progress: how much a module's accuracy moved between its last two sessions and the two before (ZPDES-like).
+  function lpOf(hist, id) {
+    const h = (hist.by[id] || []).filter((b) => b.n >= params.lpMinTrials);
+    if (h.length < 2) return params.lpNovel;
+    const acc = (a) => a.reduce((s, b) => s + b.ok, 0) / Math.max(1, a.reduce((s, b) => s + b.n, 0));
+    const recent = h.slice(-2), older = h.slice(-4, -2);
+    return older.length ? Math.abs(acc(recent) - acc(older)) : Math.abs(acc(h.slice(-1)) - acc(h.slice(-2, -1)));
+  }
+  function weightOf(def, mode, ctx) {
+    const w = (def.modes && def.modes[mode]) || 0;
+    if (!(w > 0)) return 0;
+    const e = safe(() => (def.eligible ? Number(def.eligible(ctx)) : 1), 0);
+    return e > 0 ? w * e : 0;
+  }
+  function candidates(role, mode, ctxFor) {
+    return Object.keys(segments).sort().map((id) => segments[id]).filter((d) => d.role === role)
+      .map((d) => ({ id: d.id, def: d, w: weightOf(d, mode, ctxFor('elig:' + d.id)) })).filter((c) => c.w > 0);
+  }
+  function pickWeighted(list, rng) {
+    const tot = list.reduce((s, c) => s + c.w, 0);
+    if (!(tot > 0)) return null;
+    let x = rng.next() * tot;
+    for (const c of list) { x -= c.w; if (x < 0) return c; }
+    return list[list.length - 1];
+  }
+  const bound = (def, ms) => Math.min(def.maxMs, Math.max(def.minMs, ms));
+
+  // The steps of one session: [{ kind:'seg'|'core', id, role, plan (ms), part }].
+  function compose(mode, T, ctxFor, opts, rng, base) {
+    const steps = [], seg = (id, role, ms, extra) => Object.assign({ kind: 'seg', id, role, plan: ms, def: segments[id] }, extra || {});
+    if (mode === 'cup') {
+      const parts = ((opts.cup && opts.cup.parts) || []).filter((p) => segments[p.id]);
+      for (const p of parts) steps.push(seg(p.id, 'module', p.ms || bound(segments[p.id], T / parts.length), { part: p, fixed: true }));
+      return steps;
+    }
+    if (mode === 'free' && opts.pick && segments[opts.pick]) {
+      const d = segments[opts.pick];
+      steps.push(seg(opts.pick, d.role === 'opener' || d.role === 'closer' ? d.role : 'module', Math.min(T, d.maxMs)));
+      return steps;
+    }
+    let used = 0;
+    const roomFor = (ms, cap) => used + ms <= cap * T;
+    // openers: a probe only when due (never in Calm: no scores there), then other openers by weight
+    if (mode === 'guided' || mode === 'stories' || mode === 'calm') {
+      const pid = mode === 'calm' ? null : opts.probe || (M.probes && M.probes.due ? safe(() => M.probes.due(base.state, base.now, base.tz), null) : null);
+      if (pid && segments[pid]) { const ms = bound(segments[pid], T * params.openerShare); if (roomFor(ms, params.openersMax)) { steps.push(seg(pid, 'opener', ms)); used += ms; } }
+      for (const c of candidates('opener', mode, ctxFor).filter((x) => x.id.indexOf('probe-') !== 0).sort((a, b) => b.w - a.w)) {
+        const ms = bound(c.def, T * params.openerShare);
+        if (roomFor(ms, params.openersMax)) { steps.push(seg(c.id, 'opener', ms)); used += ms; }
+      }
+    }
+    // main: the core, or Calm's main segment
+    let main = { kind: 'core', id: 'core', role: 'core', part: 'main', plan: 0 };
+    if (mode === 'calm') { const m = candidates('main', mode, ctxFor).sort((a, b) => b.w - a.w)[0]; if (m) main = seg(m.id, 'main', 0); }
+    const usesCore = main.kind === 'core';
+    // modules
+    const mods = [];
+    if (mode === 'guided' || mode === 'stories') {
+      const share0 = moduleShare(base.known, base.sessions);
+      const slots = mode === 'stories' ? params.storiesSlots : 1, share = mode === 'stories' && share0 > 0 ? Math.max(params.storiesShareMin, share0) : share0;
+      const hist = segHistory(base.state);
+      const cands = candidates('module', mode, ctxFor).map((c) => Object.assign({}, c, { w: c.w * (1 + params.lpGain * lpOf(hist, c.id)) * (hist.last[c.id] ? params.repeatDamp : 1) }));
+      for (let s = 0; s < slots && share > 0 && cands.length; s++) {
+        const c = pickWeighted(cands, rng);
+        if (!c) break;
+        const ms = bound(c.def, T * share);
+        if (T - used - ms < Math.max(params.coreMinMs, T * params.coreMinShare)) break;
+        mods.push(seg(c.id, 'module', ms)); used += ms;
+      }
+    }
+    // closers: every eligible one, heaviest first, within the closers' share
+    const closers = [];
+    if (mode === 'guided' || mode === 'stories' || mode === 'calm') {
+      let cu = 0;
+      for (const c of candidates('closer', mode, ctxFor).sort((a, b) => b.w - a.w || (a.id < b.id ? -1 : 1))) {
+        const ms = bound(c.def, T * params.closerShare);
+        if (cu + ms > T * params.closersMax || T - used - ms < (usesCore ? params.coreMinMs : 0)) continue;
+        closers.push(seg(c.id, 'closer', ms)); cu += ms; used += ms;
+      }
+    }
+    const rest = Math.max(0, T - used), closeShare = 1 - M.session.params.closeStart;
+    if (usesCore) {
+      main.plan = rest * (1 - closeShare);
+      steps.push(main);
+      mods.forEach((m) => steps.push(m));
+      steps.push({ kind: 'core', id: 'core', role: 'core', part: 'close', plan: rest * closeShare });
+    } else {
+      main.plan = rest;
+      steps.push(main);
+    }
+    closers.forEach((c) => steps.push(c));
+    return steps;
+  }
+
+  // Exam settings (PLAN §5): a date and a fixed set → successive relearning toward the date at a high retention target.
+  function examOpts(state, now, tz) {
+    const ex = state.game && state.game.exam;
+    if (!ex || !Array.isArray(ex.ids) || typeof ex.day !== 'number') return null;
+    const left = ex.day - M.util.dayIndex(now, tz);
+    if (left < 0) return null;
+    const ids = new Set(ex.ids);
+    let unmet = 0;
+    for (const id of ex.ids) if (!(state.items || {})[id + (id.indexOf('k:') === 0 ? '#kana' : '#mean')]) unmet++;
+    return { relearn: { ids, gapDays: Math.max(1, Math.round(left * params.examGapShare)) }, maxNew: unmet, retention: ex.retention || params.examRetention, left };
+  }
+
+  // create(state, content, now, rng, opts) → { id, next(nowMs, activeMs), record(res, meta), summary(), cueActive() }
+  // opts = { minutes, retention, tz, mode, pick, cup, probe, has }. activeMs counts from this plan's start.
+  function create(state, content, now, rng, opts) {
+    opts = opts || {};
+    const U = M.util;
+    state.items = state.items || {}; state.log = state.log || []; state.profile = state.profile || {};
+    const set = state.profile.settings || {};
+    let mode = opts.mode || set.mode || 'guided';
+    if (MODES.indexOf(mode) < 0) mode = 'guided';
+    const minutes = opts.minutes || set.minutes || 15, T = minutes * 60000, tz = opts.tz || 0;
+    let retention = opts.retention || set.retention || 0.85;
+    const coreOpts = {};
+    if (mode === 'exam') {
+      const ex = examOpts(state, now, tz);
+      if (ex) { retention = Math.max(retention, ex.retention); Object.assign(coreOpts, { relearn: ex.relearn, maxNew: ex.maxNew }); } else mode = 'guided';
+    }
+    if (mode === 'free' && !(opts.pick && segments[opts.pick])) { if (opts.pick === 'review') coreOpts.maxNew = 0; }
+    if (mode === 'stories') coreOpts.intakeFactor = params.storiesIntake;
+    const sid = U.uid(rng.fork('sid'));
+    let n = 0;
+    const nextId = () => sid + '-' + (++n);
+    const base = { state, content, now, tz, mode, minutes, retention, known: known(state, content), sessions: (state.sessions || []).length,
+      day: U.dayIndex(now, tz), hour: hourOf(now, tz), fixed: null, has: opts.has || null };
+    const ctxFor = (label, extra) => Object.assign({}, base, { rng: rng.fork('seg:' + label) }, extra || {});
+    const steps = compose(mode, T, ctxFor, opts, rng.fork('compose'), base);
+    const usesCore = steps.some((s) => s.kind === 'core');
+    if (mode === 'calm' && usesCore) coreOpts.intakeFactor = params.calmIntake; // Calm without its Drift segment: a gentler core
+    const inl = [];
+    if (usesCore) for (const id of Object.keys(inlines).sort()) {
+      const d = inlines[id];
+      if (!(d.modes && d.modes[mode] > 0)) continue;
+      const st = d.prepare ? safe(() => d.prepare(ctxFor('inline:' + id)), null) : {};
+      if (st) inl.push({ id, def: d, st });
+    }
+    let core = null, coreMs = 0, coreN = 0, cur = 0, lastA = null, lastStep = null, lastTrial = null, lastAt = now, tailAdded = false, ended = false;
+    const open = {}, tally = { n: 0, correct: 0 }, errors = [];
+    const err = (where, e) => { if (errors.length < 20) errors.push(where + ': ' + (e && e.message ? e.message : e)); };
+    const plannedAfter = (i) => steps.slice(i + 1).reduce((s, x) => s + (x.done ? 0 : x.plan), 0);
+
+    function startStep(st, a) {
+      st.started = true; st.ms = 0;
+      const avail = T - a - plannedAfter(cur);
+      if (st.kind === 'core') {
+        if (st.part === 'main') {
+          const mainMs = Math.max(params.coreMinMs * M.session.params.closeStart, avail);
+          const total = mainMs / M.session.params.closeStart;
+          const closeStep = steps.find((x) => x.kind === 'core' && x.part === 'close');
+          if (closeStep) closeStep.plan = total - mainMs;
+          core = M.session.create(state, content, now, rng.fork('core'), Object.assign({ minutes: total / 60000, retention, tz, holdClose: !!closeStep, sid, nextId, has: base.has }, coreOpts));
+          st.budget = mainMs;
+        } else if (st.part === 'close') { st.budget = Math.max(params.closeMinMs, avail); core.releaseClose(); core.setBudget(coreMs + st.budget); }
+        else { st.budget = Math.max(0, T - a); core.reopen(); core.setBudget(coreMs + st.budget); }
+        return true;
+      }
+      const d = st.def;
+      st.budget = st.fixed ? st.plan : Math.min(d.maxMs, Math.max(st.plan, avail));
+      if (!st.fixed && st.budget < d.minMs * 0.5 && st.role !== 'main') return false; // no room left: skip it
+      st.grace = d.grace || 0;
+      const extra = st.fixed ? { fixed: Object.assign({}, opts.cup, { part: st.part }) } : null;
+      st.src = safe(() => d.create(ctxFor(st.id + ':' + cur, extra), st.budget), null);
+      return !!st.src;
+    }
+    function issue(tr, st, owner, x) {
+      if (owner !== 'core') tr.id = nextId(); else coreN++;
+      tr.seg = owner === 'core' ? 'core' : owner === 'inline' ? x.id : st.id;
+      if (owner === 'seg') tr.phase = st.role;
+      else if (owner === 'inline' && !tr.phase) tr.phase = core && core.phase ? core.phase() : 'review';
+      open[tr.id] = { tr, st, owner, x };
+      lastStep = st; lastTrial = tr;
+      return tr;
+    }
+    function pull(st, nowMs) {
+      if (st.kind === 'core') {
+        if (st.part !== 'close') for (const x of inl) {
+          if (!x.def.insert) continue;
+          const tr = safe(() => x.def.insert(x.st, { n: coreN, t: core ? Math.min(1, coreMs / core.budget()) : 0, phase: core && core.phase ? core.phase() : 'warm' }), null);
+          if (tr) return issue(tr, st, 'inline', x);
+        }
+        let tr = null;
+        try { tr = core.next(nowMs, coreMs); } catch (e) { err('core.next', e); }
+        if (!tr) return null;
+        for (const x of inl) if (x.def.decorate) { try { x.def.decorate(tr, x.st); } catch (e) { err(x.id + '.decorate', e); } }
+        return issue(tr, st, 'core');
+      }
+      if (st.ms >= st.budget + (st.grace || 0)) return null; // hard stop past the grace
+      let tr = null;
+      try { tr = st.src.next(nowMs, st.ms); } catch (e) { err(st.id + '.next', e); }
+      return tr ? issue(tr, st, 'seg') : null;
+    }
+    function next(nowMs, activeMs) {
+      if (ended) return null;
+      const a = activeMs != null ? activeMs : nowMs - now;
+      if (lastA != null && lastStep) { const dt = Math.max(0, a - lastA); lastStep.ms += dt; if (lastStep.kind === 'core') coreMs += dt; }
+      lastA = a;
+      if (a >= T + params.hardGraceMs) { ended = true; return null; }
+      for (let guard = 0; guard < 64; guard++) {
+        if (cur >= steps.length) {
+          // time left after every step: a review-only tail on the core, once
+          if (!tailAdded && core && T - a >= params.tailMinMs && mode !== 'cup' && mode !== 'free') { tailAdded = true; steps.push({ kind: 'core', id: 'core', role: 'core', part: 'tail', plan: T - a }); continue; }
+          ended = true; return null;
+        }
+        const st = steps[cur];
+        if (!st.started && !startStep(st, a)) { st.done = true; cur++; continue; }
+        if (st.kind !== 'core' && a >= T + (st.role === 'closer' ? params.closerLateMs : st.grace || 0)) { st.done = true; cur++; continue; }
+        const tr = st.done ? null : pull(st, nowMs);
+        if (tr) return tr;
+        st.done = true; cur++;
+      }
+      ended = true; return null;
+    }
+    function logSeg(tr, res, meta, st) {
+      const study = tr.fmt === 'study', ns = !study && !!(tr.skipFeedback || (meta && meta.skipFeedback));
+      const e = { id: tr.id, ex: tr.ex || null, seg: tr.seg, phase: tr.phase, key: tr.key || null, fac: tr.facet || null, fmt: tr.fmt || null,
+        correct: study ? true : !!res.correct, near: !!res.near, rtMs: res.rtMs == null ? null : res.rtMs, hint: !!res.hint, at: res.at };
+      if (res.conf != null) e.conf = res.conf;
+      if (res.cueTap) e.cueTap = 1;
+      if (ns) e.ns = 1;
+      if (st && st.fixed) e.fixed = 1;
+      state.log.push(e);
+      if (state.log.length > params.logMax) state.log.splice(0, state.log.length - params.logMax);
+      if (!study && !ns) { tally.n++; if (res.correct) tally.correct++; }
+    }
+    function record(res, meta) {
+      const o = res && open[res.id];
+      if (!o) return null;
+      delete open[res.id];
+      if (typeof res.at === 'number') lastAt = res.at;
+      if (o.owner === 'core') {
+        const out = core.record(res);
+        for (const x of inl) if (x.def.record) { try { x.def.record(res, o.tr, x.st); } catch (e) { err(x.id + '.record', e); } }
+        return out;
+      }
+      let info = null;
+      try { info = o.owner === 'inline' ? (o.x.def.record ? o.x.def.record(res, o.tr, o.x.st) : null) : (o.st.src.record ? o.st.src.record(res) : null); }
+      catch (e) { err((o.owner === 'inline' ? o.x.id : o.st.id) + '.record', e); }
+      logSeg(o.tr, res, meta, o.st);
+      return { event: (info && info.event) || null, grade: null, info: info || null };
+    }
+    function summary() {
+      const cs = core ? core.summary() : { n: 0, correct: 0, newN: 0, newKana: 0, newWords: 0, newGrammar: 0, phases: {}, retest: { n: 0, correct: 0 }, due0: 0, dueLeft: 0, quota: 0, events: [], newKeys: [] };
+      const segs = [];
+      for (const st of steps) {
+        if (st.kind !== 'seg' || !st.src) continue;
+        const s = safe(() => (st.src.summary ? st.src.summary() : null), null) || {};
+        segs.push({ id: st.id, role: st.role, title: s.title || st.def.title || st.id, lines: Array.isArray(s.lines) ? s.lines.slice(0, 6) : [], n: s.n || 0, correct: s.correct || 0, ms: st.ms || 0 });
+      }
+      return Object.assign({}, cs, { id: sid, mode, start: now, end: lastAt, activeMs: lastAt - now, minutes, segs, nAll: cs.n + tally.n, correctAll: cs.correct + tally.correct,
+        steps: steps.map((s) => (s.kind === 'core' ? 'core:' + s.part : s.role + ':' + s.id)), errors: errors.slice() });
+    }
+    function cueActive() {
+      if (lastTrial && lastTrial.cueBtn) return true;
+      for (const x of inl) if (x.def.active && safe(() => x.def.active(x.st), false)) return true;
+      return false;
+    }
+    // Clips the planned segments may draw on (def.audio(ctx) → keys), so the runner can load lazy packs before the set.
+    function audioKeys() {
+      const out = [];
+      for (const st of steps) {
+        if (st.kind !== 'seg' || !st.def || typeof st.def.audio !== 'function') continue;
+        const k = safe(() => st.def.audio(ctxFor('audio:' + st.id, st.fixed ? { fixed: Object.assign({}, opts.cup, { part: st.part }) } : null)), null);
+        if (Array.isArray(k)) k.forEach((x) => out.push(x));
+      }
+      return out;
+    }
+    // A cue tap that came between trials goes to the trial before it (inline defs with tap(st, id, trial) hear of it).
+    function cueTap(id) {
+      const e = state.log.slice(-40).reverse().find((x) => x.id === id);
+      if (e) e.cueTap = 1;
+      for (const x of inl) if (x.def.tap) { try { x.def.tap(x.st, id, lastTrial && lastTrial.id === id ? lastTrial : null); } catch (er) { err(x.id + '.tap', er); } }
+    }
+    return { id: sid, mode, next, record, summary, cueActive, cueTap, audioKeys, _debug: { steps, core: () => core, inl } };
+  }
+
+  // Free play: every segment that plays in Free mode, with its title and one line.
+  function list(mode) {
+    mode = mode || 'free';
+    return Object.keys(segments).sort().map((id) => segments[id]).filter((d) => d.modes && d.modes[mode] > 0)
+      .map((d) => ({ id: d.id, title: d.title || d.id, blurb: d.blurb || '', role: d.role, ex: d.ex || [] }));
+  }
+
+  M.plan = Object.assign(M.plan || {}, { register, inline, segments, inlines, create, list, params, MODES, known, moduleShare, segHistory, lpOf, examOpts, compose });
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

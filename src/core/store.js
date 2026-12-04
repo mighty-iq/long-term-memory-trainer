@@ -204,7 +204,11 @@
         part.profile = rt.state.profile; part.updated = 0;
         mergeInto(part);
       },
-      exportText: function () { return JSON.stringify(SC.exportable(rt.state)); },
+      exportText: function () {
+        var o = SC.exportable(rt.state);
+        if (M.save && M.save.applyFilters) o = M.save.applyFilters(o, 'backup');
+        return JSON.stringify(o);
+      },
       importText: function (text) {
         var r = SC.parseImport(text, rt.now());
         if (!r.ok) return r;

@@ -2,7 +2,7 @@
 // The runtime that reads and writes storage is src/core/store.js. Shapes: docs/dev/CONTRACTS.md §4.
 (function (M) { 'use strict';
   var SCHEMA = 1, LOG_MAX = 2000, SESS_MAX = 1000, ENC_MAX = 40, SUCC_MAX = 8, DAY = 86400000;
-  var DEFAULT_SETTINGS = { minutes: 15, retention: 0.85, split: 'grows', mode: 'guided', theme: 'auto', romaji: 'fade', playtest: false };
+  var DEFAULT_SETTINGS = { minutes: 15, retention: 0.85, split: 'grows', mode: 'guided', theme: 'auto', romaji: 'fade', playtest: false, captions: false, momentsInBackup: false };
   var OK_SETTINGS = {
     minutes: function (v) { return [5, 10, 15, 20].indexOf(v) >= 0; },
     retention: function (v) { return typeof v === 'number' && v >= 0.7 && v <= 0.97; },
@@ -10,7 +10,9 @@
     mode: function (v) { return typeof v === 'string' && v.length < 20; },
     theme: function (v) { return v === 'auto' || v === 'light' || v === 'dark'; },
     romaji: function (v) { return v === 'fade' || v === 'on' || v === 'off'; },
-    playtest: function (v) { return typeof v === 'boolean'; }
+    playtest: function (v) { return typeof v === 'boolean'; },
+    captions: function (v) { return typeof v === 'boolean'; },
+    momentsInBackup: function (v) { return typeof v === 'boolean'; }
   };
 
   function isObj(x) { return !!x && typeof x === 'object' && !Array.isArray(x); }
@@ -249,11 +251,11 @@
     return state;
   }
 
-  // Backup copy: everything stored, minus per-tab runs and any private free text (Moments text never leaves).
+  // Backup copy: everything stored, minus per-tab runs. Private free text (Moments) is stripped by the export filters
+  // (M.save.applyFilters, src/core/save.js), which see the player's "include my Moments notes" switch.
   function exportable(state) {
     var o = JSON.parse(JSON.stringify(state));
     delete o.runs; delete o.by;
-    if (Array.isArray(o.moments)) o.moments = o.moments.map(function (m) { var c = Object.assign({}, m); delete c.text; return c; });
     return o;
   }
 

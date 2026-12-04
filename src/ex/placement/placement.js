@@ -2,7 +2,8 @@
 // katakana, words known), then — only if hiragana is claimed — the 60-second kana gate (placement/gate.js). Sets
 // profile.stage (0 = learn hiragana first, 1 = reads hiragana) and profile.placement (claims, gate scores, kana known
 // or not, a word-band prior). Total beginners reach their first kana in three taps; "Start from zero" skips it all.
-// Hook: the first Start (no items, no sessions, no placement yet) opens this screen instead of the session.
+// Hook: the first Start (no items, no sessions, no placement yet) opens this screen instead of the session, through
+// the shell's M.app.onboard(start) (CONTRACTS-2 §6; V3 switched X's runner wrapper to it).
 (function (M) { 'use strict';
   var Q = [
     { id: 'h', q: 'Can you read hiragana?', ja: 'あ い う え お', a: [['no', 'No'], ['some', 'Some'], ['yes', 'Yes']] },
@@ -30,8 +31,8 @@
       var h = M.ui.h, U = M.exu, ans = {};
       var page = h('div.plc');
       root.appendChild(page);
-      var startOpts = params && params.opts || null;
-      function begin() { M.app.runner.start(Object.assign({}, startOpts || {}, { placed: true })); }
+      var startFn = params && typeof params.start === 'function' ? params.start : null;
+      function begin() { if (startFn) startFn(); else M.app.runner.start({ placed: true }); }
       function zero() {
         if (gateRun) { gateRun.stop(); gateRun = null; }
         save({ v: 1, h: ans.h || null, k: ans.k || null, words: ans.words || null, band: BAND[ans.words] || 0, kana: false, gate: null, skipped: true, at: Date.now() }, 0);
@@ -107,11 +108,11 @@
     onBack: function () { M.app.go('home', null, { fromPop: true }); }
   };
 
-  // The first Start goes through placement (a resumed session never does).
-  var start = M.app.runner.start;
-  M.app.runner.start = function (o) {
-    if (!(o && (o.resume || o.placed)) && needs()) { M.app.go('placement', { opts: o || null }); return true; }
-    return start.apply(this, arguments);
+  // The first Start goes through placement (Home's Start calls M.app.onboard; a resumed session never does).
+  M.app.onboard = function (start) {
+    if (needs()) { M.app.go('placement', { start: start }); return true; }
+    start();
+    return false;
   };
 
   M.exPlacement = { needs: needs, questions: Q, band: BAND, _step: null };

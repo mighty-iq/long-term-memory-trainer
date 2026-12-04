@@ -71,29 +71,21 @@
     run(host, spec, function () { render(); host.restamp(); });
   }
 
-  // The tutorial ends with the first session: its results sheet carries the Chimera invite, once (REQUESTS: a
-  // results hook from the shell would replace this wrapper).
+  // The tutorial ends with the first session: its results sheet carries the Chimera invite, once (through the shell's
+  // M.app.results.extras hook, CONTRACTS-2 §6; V3 switched X's results wrapper to it).
   function firstEnd() {
-    var scr = M.app && M.app.screens && M.app.screens.results;
-    if (!scr || scr._exFirst) return;
-    var orig = scr.render;
-    scr.render = function (root, r) {
-      var out = orig.apply(this, arguments);
-      try {
-        if (r && r.head && r.answers > 0 && !M.exu.seen('first-end')) {
-          var h = M.ui.h, sheet = root.querySelector('.results'), back = root.querySelector('.res-back');
-          if (sheet) {
-            sheet.insertBefore(h('div.ex-first', { data: { first: 'end' } },
-              h('p', h('b', 'First session done. '), 'Machi plans when each item comes back, so return whenever it suits you.'),
-              M.app.chimera.invite('Questions, ideas or results to share? Join the Chimera community on Discord')), back || null);
-            M.exu.mark('first-end');
-            M.store.save('first-end');
-          }
-        }
-      } catch (e) { if (M.errors) M.errors.add('ex.first-end', e.message); }
-      return out;
-    };
-    scr._exFirst = true;
+    var R = M.app && M.app.results;
+    if (!R || !R.extras || R._exFirst) return;
+    R.extras.push(function (sheet, r) {
+      if (!(r && r.head && r.answers > 0) || M.exu.seen('first-end')) return;
+      var h = M.ui.h;
+      sheet.appendChild(h('div.ex-first', { data: { first: 'end' } },
+        h('p', h('b', 'First session done. '), 'Machi plans when each item comes back, so return whenever it suits you.'),
+        M.app.chimera.invite('Questions, ideas or results to share? Join the Chimera community on Discord')));
+      M.exu.mark('first-end');
+      M.store.save('first-end');
+    });
+    R._exFirst = true;
   }
   firstEnd();
 

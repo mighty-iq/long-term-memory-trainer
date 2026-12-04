@@ -2,9 +2,14 @@
 // Priorities per call of next(): forced warm start, unfinished new batch, early check, ACT-R re-presentations of items
 // learned or failed this session (projected recall < pThresh), FSRS-due facets (lowest R first), a new batch (only when
 // nothing is due and no re-presentation is waiting), close re-test of today's new items.
+// Options for the session plan (src/engine/plan.js): sid/nextId (one trial-id counter), holdClose + releaseClose()
+// (the close waits until the plan releases it), setBudget(ms), reopen() (a review-only tail), maxNew/intakeFactor/
+// intakeMinutes, relearn {ids:Set, gapDays} (Exam: successive relearning of a fixed set), has(key) (audio availability).
+// Log entries also carry nov (1 = a context never seen for this mature item, 0 = a seen one), conf and cueTap.
 (function (M) { 'use strict';
   const params = { warmEnd: 0.07, closeStart: 0.88, warmMax: 6, maxRep: 6, maxRepReview: 3, errGap: 4, errSpread: 5, checkMin: 4, checkSpread: 5,
-    minGap: 2, openMax: 3, extendMax: 6, extendN: 3, extendAcc: 0.8, extendAccLow: 0.6, extendEnd: 0.75, lateBatch: 0.12, relaxedP: 0.97, ctxDefaultRt: 3000, rtKeep: 60 };
+    minGap: 2, openMax: 3, extendMax: 6, extendN: 3, extendAcc: 0.8, extendAccLow: 0.6, extendEnd: 0.75, lateBatch: 0.12, relaxedP: 0.97, ctxDefaultRt: 3000, rtKeep: 60,
+    grammarEvery: 3, logMax: 2000 };
 
   function create(state, content, now, rng, opts) {
     opts = opts || {};
@@ -12,17 +17,20 @@
     state.items = state.items || {}; state.log = state.log || []; state.profile = state.profile || {};
     const settings = state.profile.settings || {};
     const minutes = opts.minutes || settings.minutes || 15, retention = opts.retention || settings.retention || 0.85, tz = opts.tz || 0;
-    const total = minutes * 60000, start = now, today = U.dayIndex(now, tz);
+    let total = minutes * 60000;
+    const start = now, today = U.dayIndex(now, tz);
     const ix = M.teach.index(content), items = state.items;
-    const sid = U.uid(rng.fork('sid'));
-    const env = { state, content, rng, metWords: [], metKana: [], lastSlot: null };
+    const sid = opts.sid || U.uid(rng.fork('sid'));
+    const env = { state, content, rng, metWords: [], metKana: [], lastSlot: null, has: opts.has || null };
+    const relearn = opts.relearn && opts.relearn.ids ? opts.relearn : null;
+    const isGrammar = (id) => id.indexOf('g:') === 0;
     const rts = {};
     for (const e of state.log.slice(-400)) if (e.correct && e.rtMs && e.fac) (rts[e.fac] = rts[e.fac] || []).push(e.rtMs);
     const alphas = { kana: [], word: [] };
     for (const key of Object.keys(items)) {
       const p = F.parse(key), r = items[key], it = ix.byId[p.itemId];
       if (!it) continue;
-      if (p.facet === 'mean') env.metWords.push(it);
+      if (p.facet === 'mean' && !isGrammar(p.itemId)) env.metWords.push(it);
       if (p.facet === 'kana') env.metKana.push(it);
       if (r.actr && r.actr.enc && r.actr.enc.length >= 3) alphas[p.facet === 'kana' ? 'kana' : 'word'].push(r.actr.alpha);
     }
@@ -34,11 +42,14 @@
     for (const key of Object.keys(items)) {
       const r = items[key], p = F.parse(key);
       if (r.park || !ix.byId[p.itemId]) continue;
+      if (relearn && !relearn.ids.has(p.itemId)) continue;
       const f = r.fsrs;
       if (!f) { due.push({ key, R: 0 }); continue; }
       if (U.dayIndex(f.last, tz) === today) continue;
       const R = FS.R((now - f.last) / DAY, f.S);
-      if (R < retention || f.reps === 1) due.push({ key, R });
+      // Exam: successive relearning — every item of the set comes back after a gap of ~10-30% of the time left (R2 1.3, Cepeda 2008)
+      const gapDue = relearn && (today - U.dayIndex(f.last, tz)) >= relearn.gapDays;
+      if (R < retention || f.reps === 1 || gapDue) due.push({ key, R });
     }
     due.sort((a, b) => a.R - b.R || (a.key < b.key ? -1 : 1));
     const due0 = due.length;
@@ -53,12 +64,16 @@
     const warm = due.filter((d) => !d.fresh && items[d.key].fsrs && items[d.key].fsrs.reps >= 2).sort((a, b) => b.R - a.R).slice(0, nWarm).map((d) => d.key);
 
     const intakeStats = M.intake.stats(state, retention);
-    let quota = M.intake.target(intakeStats, { minutes, maxNew: opts.maxNew });
+    let quota = M.intake.target(intakeStats, { minutes: opts.intakeMinutes || minutes, maxNew: opts.maxNew });
+    if (opts.intakeFactor != null) quota = Math.round(quota * opts.intakeFactor);
+    if (opts.maxNew != null) quota = Math.min(quota, opts.maxNew);
+    const noExtend = opts.maxNew != null;
 
     let n = 0, recent = [], open = {}, batch = [], checkQ = [], closeQ = null, sinceCheck = 0, lastKind = null, lastScript = null, lastSet = null, extended = 0, lastAt = now;
+    let holding = !!opts.holdClose, closing = false, tail = false, batches = 0, sinceGrammar = 0, lastPhase = 'warm';
     const active = new Map(), touched = new Set(), failed = new Set(), planned = new Set(), introduced = [], setCount = {};
     let checkTarget = params.checkMin + rng.int(params.checkSpread);
-    const sum = { n: 0, correct: 0, newN: 0, newKana: 0, newWords: 0, phase: {}, retest: { n: 0, correct: 0 }, due0, events: [], newKeys: [] };
+    const sum = { n: 0, correct: 0, newN: 0, newKana: 0, newWords: 0, newGrammar: 0, phase: {}, retest: { n: 0, correct: 0 }, due0, events: [], newKeys: [] };
 
     const strictBlocked = (key) => {
       const p = F.parse(key);
@@ -95,16 +110,24 @@
       if (t > 1 - params.lateBatch - 0.04) return null;
       // keep the session going while active time remains: a full extra batch at high accuracy, a smaller one when the player is struggling
       const acc = sum.n ? sum.correct / sum.n : 0;
-      if (newDoneRef.n >= quota && extended < params.extendMax && t < params.extendEnd && sum.n >= 8 && acc >= params.extendAccLow) { quota += acc >= params.extendAcc ? params.extendN : params.extendN - 1; extended++; }
+      if (!noExtend && newDoneRef.n >= quota && extended < params.extendMax && t < params.extendEnd && sum.n >= 8 && acc >= params.extendAccLow) { quota += acc >= params.extendAcc ? params.extendN : params.extendN - 1; extended++; }
       const left = quota - newDoneRef.n;
       if (left <= 0) return null;
       const size = Math.min(left, 3 + rng.int(2));
-      const kb = M.teach.nextKanaBatch(state, content, size, planned, lastScript === 'h' ? 'k' : 'h');
-      const wb = M.teach.nextWordBatch(state, content, size, { setCount, lastSet }, planned);
       let pick, kind;
-      if (lastKind === 'kana' && wb.length) { pick = wb; kind = 'word'; } else if (kb.length) { pick = kb; kind = 'kana'; } else if (wb.length) { pick = wb; kind = 'word'; }
+      // grammar: at most every third batch, once V1's teaching order opens a stage (CONTRACTS-2 §3)
+      if (sinceGrammar >= params.grammarEvery - 1 && typeof M.teach.nextGrammarBatch === 'function') {
+        const gb = M.teach.nextGrammarBatch(state, content, Math.min(size, 2), planned) || [];
+        if (gb.length) { pick = gb; kind = 'grammar'; }
+      }
+      if (!pick) {
+        const kb = M.teach.nextKanaBatch(state, content, size, planned, lastScript === 'h' ? 'k' : 'h');
+        const wb = M.teach.nextWordBatch(state, content, size, { setCount, lastSet }, planned);
+        if (lastKind === 'kana' && wb.length) { pick = wb; kind = 'word'; } else if (kb.length) { pick = kb; kind = 'kana'; } else if (wb.length) { pick = wb; kind = 'word'; }
+      }
       if (!pick) return null;
-      lastKind = kind;
+      batches++; sinceGrammar = kind === 'grammar' ? 0 : sinceGrammar + 1;
+      if (kind !== 'grammar') lastKind = kind;
       if (kind === 'kana') lastScript = pick[0].script;
       for (const it of pick) {
         planned.add(it.id);
@@ -124,8 +147,22 @@
       const t = (activeMs != null ? activeMs : nowMs - start) / total, nowSec = nowMs / 1000;
       if (t >= 1) return null;
       let k;
+      if (closing) {
+        // released by the plan: re-test today's new items (long within-session lag), then re-presentations of misses
+        if (!closeQ) buildClose();
+        if ((k = takeFrom(closeQ, strictBlocked) || takeFrom(closeQ, looseBlocked))) return { key: k, phase: 'close', retest: true, minDist: 1 };
+        const a = pickActr(nowSec, false) || pickActr(nowSec, true);
+        return a ? { key: a.key, phase: 'close' } : null;
+      }
+      if (tail) {
+        // review-only tail: time left after the plan's steps
+        const a = pickActr(nowSec, false); if (a) return { key: a.key, phase: 'review' };
+        const d = pickDue(strictBlocked) || pickDue(looseBlocked); if (d) return { key: d.key, phase: 'review' };
+        const r = pickActr(nowSec, true); return r ? { key: r.key, phase: 'review' } : null;
+      }
       if (t < params.warmEnd && (k = takeFrom(warm, strictBlocked, true))) return { key: k, phase: 'warm', easy: true };
       if (batch.length && t < params.closeStart) return { key: batch.shift(), phase: 'new', study: true };
+      if (t >= params.closeStart && holding) return null;
       if (t >= params.closeStart) {
         if (!closeQ) buildClose();
         if ((k = takeFrom(closeQ, strictBlocked))) return { key: k, phase: 'close', retest: true, minDist: 1 };
@@ -140,6 +177,7 @@
       if (r) return { key: r.key, phase: r.isNew ? 'new' : 'review' };
       const d2 = pickDue(looseBlocked);
       if (d2) return { key: d2.key, phase: 'review' };
+      if (holding) return null;
       if (!closeQ) buildClose();
       if ((k = takeFrom(closeQ, strictBlocked))) return { key: k, phase: 'close', retest: true, minDist: 1 };
       return null;
@@ -152,7 +190,8 @@
         if (!ix.byId[p.itemId]) continue;
         const built = M.trials.build(env, sp);
         const tr = built.trial;
-        tr.id = sid + '-' + (++n);
+        n++; tr.id = opts.nextId ? opts.nextId() : sid + '-' + n;
+        lastPhase = sp.phase;
         recent.push(sp.key); if (recent.length > 12) recent.shift();
         if (tr.answerIdx != null) env.lastSlot = tr.answerIdx;
         open[tr.id] = { trial: tr, used: built.used, skill: built.skill };
@@ -169,16 +208,16 @@
       if (!rec) {
         const kind = p.facet === 'kana' ? 'kana' : 'word';
         rec = items[key] = { fsrs: null, actr: A.newState(alphaPrior(kind)), ctx: [], ctxOk: [], succ: [], first: at, seen: at, upd: at, d: M.elo.prior(tr.item) };
-        if (p.facet === 'mean') env.metWords.push(tr.item);
+        if (p.facet === 'mean' && !isGrammar(p.itemId)) env.metWords.push(tr.item);
         if (p.facet === 'kana') env.metKana.push(tr.item);
       }
       rec.seen = at; rec.upd = at; lastAt = at;
-      let ev = null, grade = null;
+      let ev = null, grade = null, nov;
       if (study) {
         A.observe(rec.actr, tSec, true, null);
         active.set(key, { key, notBefore: n + params.minGap, reps: 0, isNew: true });
         introduced.push(key); sum.newN++; sum.newKeys.push(key);
-        if (p.facet === 'kana') sum.newKana++; else sum.newWords++;
+        if (p.facet === 'kana') sum.newKana++; else if (isGrammar(p.itemId)) sum.newGrammar++; else sum.newWords++;
         if (++sinceCheck >= 1 && !batch.length && (sinceCheck >= checkTarget || sinceCheck > params.checkMin)) {
           checkQ = rng.shuffle(introduced.slice(-sinceCheck)); sinceCheck = 0; checkTarget = params.checkMin + rng.int(params.checkSpread);
         }
@@ -192,7 +231,11 @@
         const f = rec.fsrs, dn = U.dayIndex(at, tz);
         if (!f || (f.reps === 1 && U.dayIndex(f.last, tz) === dn)) { if (failed.has(key) && G > 2) G = 2; rec.fsrs = FS.review(null, G, at); grade = G; }
         else if (U.dayIndex(f.last, tz) < dn) { rec.fsrs = FS.review(f, G, at); grade = G; }
-        rec.ctx.push(res.ctxId || tr.ctx.id); if (rec.ctx.length > 20) rec.ctx.shift();
+        const cid0 = res.ctxId || tr.ctx.id;
+        // context-transfer bookkeeping (O1 probe 4), on items past their first distinct contexts: 1 = a designed
+        // never-seen context (contexts.pick marks it), 0 = any other context
+        if (rec.ctx.length >= M.contexts.params.distinctFirst) nov = tr.ctx && tr.ctx.nov && rec.ctx.indexOf(cid0) < 0 ? 1 : 0;
+        rec.ctx.push(cid0); if (rec.ctx.length > 20) rec.ctx.shift();
         if (correct) {
           const last = rec.succ[rec.succ.length - 1], cid = res.ctxId || tr.ctx.id;
           const same = last && U.dayIndex(last[0], tz) === U.dayIndex(at, tz);
@@ -219,15 +262,24 @@
         if (tr.retest) { sum.retest.n++; if (correct) sum.retest.correct++; }
       }
       sum.phase[tr.phase] = (sum.phase[tr.phase] || 0) + 1;
-      state.log.push({ id: res.id, key, fac: p.facet, ex: tr.ex, phase: tr.phase, fmt: tr.fmt, dist: tr.dist || 0, correct: study ? true : !!res.correct, near: !!res.near, diag: res.diag || null, rtMs: res.rtMs == null ? null : res.rtMs, hint: !!res.hint, ctxId: res.ctxId || tr.ctx.id, at, g: grade });
-      if (state.log.length > 2000) state.log.splice(0, state.log.length - 2000);
+      const le = { id: res.id, key, fac: p.facet, ex: tr.ex, phase: tr.phase, fmt: tr.fmt, dist: tr.dist || 0, correct: study ? true : !!res.correct, near: !!res.near, diag: res.diag || null, rtMs: res.rtMs == null ? null : res.rtMs, hint: !!res.hint, ctxId: res.ctxId || tr.ctx.id, at, g: grade };
+      if (nov != null) le.nov = nov;
+      if (res.conf != null) le.conf = res.conf;
+      if (res.cueTap) le.cueTap = 1;
+      state.log.push(le);
+      if (state.log.length > params.logMax) state.log.splice(0, state.log.length - params.logMax);
       return { event: ev, grade };
     }
     function summary() {
-      return { id: sid, start, end: lastAt, activeMs: lastAt - start, n: sum.n, correct: sum.correct, newN: sum.newN, newKana: sum.newKana, newWords: sum.newWords,
+      return { id: sid, start, end: lastAt, activeMs: lastAt - start, n: sum.n, correct: sum.correct, newN: sum.newN, newKana: sum.newKana, newWords: sum.newWords, newGrammar: sum.newGrammar,
         phases: sum.phase, retest: sum.retest, due0: sum.due0, dueLeft: dueLeft(), quota, events: sum.events.slice(), newKeys: sum.newKeys.slice(), minutes };
     }
-    return { next, record, summary, id: sid, _debug: { active, due: () => due } };
+    // plan controls (src/engine/plan.js)
+    function releaseClose() { holding = false; closing = true; tail = false; }
+    function reopen() { holding = false; closing = false; tail = true; }
+    function setBudget(ms) { if (ms > 0) total = ms; }
+    return { next, record, summary, id: sid, releaseClose, reopen, setBudget, phase: () => lastPhase, budget: () => total,
+      _debug: { active, due: () => due } };
   }
   M.session = { params, create };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

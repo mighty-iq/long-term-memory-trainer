@@ -1,5 +1,6 @@
 // Session results (≤ 30 s): the headline is delayed retention ("From yesterday: 9 of 11 came back today") and new
-// organic items, never practice accuracy (PLAN §5). Also what the engine changed and why, and the counts.
+// organic items, never practice accuracy (PLAN §5). Also what the engine changed and why, one line per segment the plan
+// ran, the counts, and lines other owners add through M.app.results.extras.push(fn(sheet, r)) (CONTRACTS-2 §6).
 (function (M) { 'use strict';
   var DAY = 86400000;
   function dayOf(t) { return Math.floor((t - new Date(t).getTimezoneOffset() * 60000) / DAY); }
@@ -32,12 +33,16 @@
     if (!t0.organic && t1.organic) milestone = 'Your first organic memory';
     else if (t0.secured < 100 && t1.secured >= 100) milestone = '100 items secured';
     else if (t0.met < 50 && t1.met >= 50) milestone = '50 items met';
+    var segs = ((sum && sum.segs) || []).filter(function (x) { return x && (x.n > 0 || (x.lines && x.lines.length)); })
+      .map(function (x) { return { id: x.id, title: x.title || x.id, lines: (x.lines || []).slice(0, 3), n: x.n || 0, correct: x.correct || 0, role: x.role }; });
     return { head: head, sub: sub, organic: orgGain, organicTotal: t1.organic || 0, secured: secGain, newN: newN, answers: run.n || 0,
       activeMs: run.activeMs || 0, events: events.slice(-4), early: !!o.early, counted: !!o.counted, milestone: milestone,
+      segs: segs, mode: (sum && sum.mode) || run.mode || 'guided', run: { id: run.id, start: run.start, eng: (run.eng || []).slice() },
       exs: Object.keys(o.exCount || {}).filter(function (k) { return !(o.rated || {})[k]; }) };
   }
 
-  M.app.results = { compute: compute };
+  M.app.results = Object.assign(M.app.results || {}, { compute: compute });
+  M.app.results.extras = M.app.results.extras || [];
   M.app.screens.results = {
     render: function (root, r) {
       var h = M.ui.h;
@@ -58,6 +63,12 @@
         h('div', h('dt', 'Answers'), h('dd.num', String(r.answers))),
         h('div', h('dt', 'Active time'), h('dd.num', M.ui.fmtMs(r.activeMs))));
       sheet.appendChild(facts);
+      if (r.segs && r.segs.length) {
+        sheet.appendChild(h('h2.res-sub', 'Also in this session'));
+        sheet.appendChild(h('ul.res-segs', r.segs.map(function (x) {
+          return h('li', { data: { seg: x.id } }, h('b', x.title), x.lines.length ? h('span.muted', ' · ' + x.lines.join(' · ')) : null);
+        })));
+      }
       if (r.events.length) {
         sheet.appendChild(h('h2.res-sub', 'What changed'));
         sheet.appendChild(h('ul.res-events', r.events.map(function (e) { return h('li', e); })));
@@ -74,6 +85,9 @@
         row.appendChild(M.app.playtest.button());
         sheet.appendChild(row);
       }
+      M.app.results.extras.forEach(function (fn) {
+        try { fn(sheet, r); } catch (e) { if (M.errors) M.errors.add('results.extra', e.message); }
+      });
       var back = M.app.link('home', 'Back to the town', 'btn primary big res-back');
       sheet.appendChild(back);
       root.appendChild(sheet);
