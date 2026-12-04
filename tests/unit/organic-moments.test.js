@@ -37,7 +37,7 @@ test('replays on expanding gaps (1, 3, 7, 14, 28, 49 days), at most three a sess
   let seg = MO.createReplay(ctx(s, now, 'r1'));
   const ts = drive(seg, now, () => ({ out: { rate: 2 } }));
   assert.equal(ts.length, Math.min(3, rep.length));
-  ts.forEach((t) => { assert.equal(t.step, 'replay'); assert.ok(t.cue.when && t.cue.part); assert.ok(!('text' in t), 'the trial never carries the text'); });
+  ts.forEach((t) => { assert.equal(t.step, 'replay'); assert.ok(t.when.when && t.when.part && !('cue' in t)); assert.ok(!('text' in t), 'the trial never carries the text'); });
   const m = MO.list(s).find((x) => x.id === ts[0].mid);
   assert.equal(m.reps.length, 1); assert.ok(Math.abs(m.next - (m.reps[0][0] + 3 * DAY)) < 1000);
   // walk one moment through all its gaps

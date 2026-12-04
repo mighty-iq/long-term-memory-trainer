@@ -121,8 +121,8 @@
     if (ctx.fixed) return null;
     const state = ctx.state, now = ctx.now, tz = ctx.tz;
     const queue = [], pair = duePair(state, now);
-    if (pair) ctx.rng.fork('pair').shuffle(pair).forEach((m) => queue.push({ ex: 'moment', fmt: 'study', step: 'check', mid: m.id, cue: cue(m, now, tz), skipFeedback: true }));
-    dueReplays(state, now).slice(0, Math.max(0, params.perSession - queue.length)).forEach((m) => queue.push({ ex: 'moment', fmt: 'study', step: 'replay', mid: m.id, cue: cue(m, now, tz), skipFeedback: true }));
+    if (pair) ctx.rng.fork('pair').shuffle(pair).forEach((m) => queue.push({ ex: 'moment', fmt: 'study', step: 'check', mid: m.id, when: cue(m, now, tz), skipFeedback: true }));
+    dueReplays(state, now).slice(0, Math.max(0, params.perSession - queue.length)).forEach((m) => queue.push({ ex: 'moment', fmt: 'study', step: 'replay', mid: m.id, when: cue(m, now, tz), skipFeedback: true }));
     if (!queue.length) return null;
     const firstReplay = !list(state).some((m) => (m.reps || []).length);
     if (queue[0]) queue[0].first = firstReplay;
