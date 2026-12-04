@@ -303,7 +303,7 @@
       if (!s || s.tap || !it) return;
       s.tap = true;
       if (s.cue) it.late = (it.late || 0) + 1; else it.fa++;
-      it.upd = st.now;
+      it.upd = Math.max(it.upd || 0, st.now) + 1; // a change always moves upd forward (merges keep the newest)
     }
   });
 

@@ -98,6 +98,8 @@
         rec.end = performance.now(); rec.full = !!full;
         if (my !== token || ended) return;
         played = Math.max(played, i);
+        // a paused session (or a hidden page) stops the reading where it is; ▶ Play goes on from there
+        if (document.hidden || (el.closest && el.closest('.session.paused'))) { setPlaying(false); return; }
         setTimeout(function () { if (my === token && !ended && playing) go(i + 1); }, GAP_MS);
       };
       var has = o.host && o.host.audio && o.host.audio.has ? o.host.audio.has(l.audio) : !!(M.audio && M.audio.has && M.audio.has(l.audio));
@@ -195,8 +197,7 @@
     }
     box.addEventListener('click', onWord);
     box.addEventListener('keydown', onWord);
-    if (!o.radio) { /* text first, audio right after the screen appears */ }
-    else box.classList.add('sr-hide');
+    if (o.radio) box.classList.add('sr-hide');
     // start: the first line plays at once (the session's tap unlocked audio)
     setTimeout(function () { if (!ended) go(0); }, 300);
     if (o.radio) enBtn.addEventListener('click', function () { box.classList.toggle('sr-hide', !box.classList.contains('en-on')); });
