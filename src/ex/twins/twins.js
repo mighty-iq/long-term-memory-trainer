@@ -134,7 +134,7 @@
   function reproduce(t, env, done) {
     var h = M.ui.h, el = env.el;
     if (t.tw === 'pair') { M.ex.reproduce(t, el, { content: env.content, rng: env.rng, touch: M.exu.touch(), onDone: done }); return; }
-    var box = h('div.repro', h('p.repro-ask', 'That miss is already counted. ' + (t.answer === 'similar' ? 'Look at the two together, then continue.' : 'Look at it once more, then continue.')));
+    var box = h('div.repro', h('p.repro-ask', 'That miss is counted. ' + (t.answer === 'similar' ? 'Look at the two together, then continue.' : 'Look at it once more, then continue.')));
     var row = h('div.tw-cue', M.ui.stim((t.refLabel ? t.refLabel + '  ≈  ' : '') + t.label, { size: 'l' }));
     box.appendChild(row);
     var b = M.ui.button('Continue', function () { box.classList.add('done'); done(); }, { cls: 'primary big', data: { act: 'repro-go' } });

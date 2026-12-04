@@ -76,10 +76,10 @@
       h('p.ex-prac-tag.label', 'Stakes · how it works'),
       h('div.stk-text',
         h('p', 'Some reviews come in a block of 6 to 10 answers. After each answer you say how sure you are: 50, 70, 90 or 99%. The answer and its verdict come after.'),
-        h('p', 'Each answer earns a stake score from 0 to 1. Being sure and right scores close to 1; being sure and wrong scores close to 0; 50% is a safe middle. Saying what you really feel scores best on average.')),
+        h('p', 'Each answer earns a stake score from 0 to 1: sure and right is near 1, sure and wrong near 0. Saying what you really feel scores best.')),
       h('div.stk-side',
         h('table.stk-tbl', h('tbody', rowHead, rowR, rowW)),
-        h('p.stk-small', 'Machi also charts how often you were right when you said 50, 70, 90 or 99%. Knowing what you know is a skill, and the chart shows whether it grows.'),
+        h('p.stk-small', 'Machi charts how often you were right at each level, to see whether knowing what you know grows.'),
         go)));
     U.focusSoon(go);
   }
