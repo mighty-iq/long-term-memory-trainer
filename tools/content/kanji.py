@@ -57,8 +57,10 @@ def build(jd, kvg, words, log=None):
                     "words": [w["id"] for w in users[ch]], "twins": [],
                     "_deep": set(kvg.all_components(ch)), "_n": len(g["strokes"])})
     add_twins(out, kvg, log if log is not None else [])
+    from kvg import compact_strokes
     for k in out:
         del k["_deep"], k["_n"]
+        k["strokes"] = compact_strokes(k["strokes"])  # one decimal (≈ 20 % smaller; twins use the originals)
     return out
 
 

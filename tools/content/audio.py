@@ -15,7 +15,7 @@ from common import CACHE, BuildError, dumps, hira2kata, kata2hira, morae
 
 SR_OUT = 22050
 BITRATE = "32k"  # kana, words, probe words: CBR, as in half 1
-LOW_RATE, LOW_CUTOFF = "24k", 8000  # sentences of bands 2–6 and story lines of bands 2–6 (budget; CONTENT.md)
+LOW_RATE, LOW_CUTOFF = "24k", 8000  # grammar examples, sentences of bands 2–6, every story line (budget; CONTENT.md)
 HI_BANDS = (1,)  # words with an @hi clip (half-tone +3); later bands rely on M.audio.has (single file ≤ 30 MiB)
 VBR_Q, VBR_CUTOFF = 9, 8000  # tried for sentences: LAME VBR -V9, low-pass held at 8 kHz (off: see VBR_ON)
 VBR_ON = False
@@ -34,9 +34,10 @@ PROC_VBR = "v1:%s:vbr%d-%d:%s:%s:%s:%s" % (SR_OUT, VBR_Q, VBR_CUTOFF, TARGET_LUF
 
 
 def is_low(key, fam):
-    """Sentences of bands 2–6 and story lines of bands 2–6 use LOW_RATE (CONTRACTS-2 §8 allows a lower speech
-    bitrate there; the 8 kHz cutoff keeps the band where さ/し/す and ち/つ differ)."""
-    return (fam in ("b2", "b3", "b4", "b5", "b6") and key.startswith("s:")) or fam in ("st2", "st3", "st4", "st5", "st6")
+    """Grammar examples, sentences of bands 2–6 and the story lines of every band use LOW_RATE (CONTRACTS-2 §8
+    allows a lower speech bitrate for sentences and story lines; the 8 kHz cutoff keeps the band where さ/し/す and
+    ち/つ differ). Kana, words, probe words, Ear pairs and the 500 band-1 sentences keep 32 kbps."""
+    return (fam in ("gx", "b2", "b3", "b4", "b5", "b6") and key.startswith("s:")) or fam.startswith("st")
 
 
 def is_vbr(key):

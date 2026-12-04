@@ -83,6 +83,9 @@ def build(kvg):
         from kvg import unit_strokes
         it["strokes"] = unit_strokes(kvg, it["ch"])
     add_twins(items, by_unit)
+    from kvg import compact_strokes
+    for it in items:
+        it["strokes"] = compact_strokes(it["strokes"])  # one decimal, after the twins (CONTENT.md)
     return items
 
 

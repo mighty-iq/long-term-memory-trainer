@@ -100,7 +100,7 @@ test('audio: index points at packs that hold every key; manifest lists the conte
     const h = Buffer.from(got[k].slice(0, 8), 'base64');
     assert.equal(h[0], 0xff, 'frame sync for ' + k);
     assert.equal(h[1] & 0xfe, 0xf2, 'MPEG-2 Layer III for ' + k);
-    // 32 kbps everywhere, except sentences and story lines of bands 2–6: 24 kbps (MPEG-2 index 3)
+    // 32 kbps everywhere, except grammar examples, sentences of bands 2–6 and story lines: 24 kbps (MPEG-2 index 3)
     const lowOk = /^(s|sl):/.test(k);
     assert.ok((h[2] >> 4) === 4 || (lowOk && (h[2] >> 4) === 3), 'bitrate for ' + k);
     assert.equal((h[2] >> 2) & 3, 0, '22.05 kHz for ' + k);
