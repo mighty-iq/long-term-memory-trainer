@@ -29,3 +29,7 @@
 - 2026-12-03 23:15 — FSRS updates only on the first review of an item-facet per local day; same-day dynamics belong to the ACT-R controller (FSRS-6's same-day formula is unverified, R3).
 - 2026-12-04 00:05 — Audio stays at speed 0.9 (mean 7.8 morae/s; 106 of 500 sentences outside 5.5–8.5, mostly short ones); a slower variant or SPEED 0.8 is one change in tools/content/audio.py if the owner hears it as too fast. 32 kbps kept: 24 kbps lost most of the 4–8 kHz band that separates さ/し/しゃ (C's measurement).
 - 2026-12-04 00:05 — Licence-required attributions (KanjiVG, wordfreq, kanjium authors) stay in DATA-LICENSES.md and the Sources screen: CC BY-SA requires them; the owner is told, and those sources can be swapped if he objects.
+- 2026-12-04 01:17 — Kana foils: balanced lookalike pairs (answer + one twin, other kana each with one of their own twins, no cross links) and no two options sharing a sound; measured shortcut at chance for 2/4/6 options.
+- 2026-12-04 01:17 — Sessions keep going while active time remains: up to 6 intake extensions until 75% of the session, a full batch at ≥ 80% accuracy, a smaller one at ≥ 60%; sim retention unchanged (0.849), new items/day 11.5, session use 13.6 of 15 min.
+- 2026-12-04 01:17 — A missing response time never satisfies the organic speed criterion.
+- 2026-12-04 01:17 — Half 1 closed with the first playable test build; the rest follows PLAN §22 half 2 when the owner says finish.
