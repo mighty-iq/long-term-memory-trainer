@@ -1,5 +1,6 @@
 // "Organic" item state (O1 Q5): reachable directly, from varied contexts, without a hint, and fast.
-// rec.succ = [[at, gapDays, ctxId, rtMs, hint], ...] (one entry per day with a success, last 8).
+// rec.succ = [[at, gapDays, ctxId, rtMs, hint], ...]: one entry per day whose first attempt succeeded (last 6), gapDays = time
+// since the item-facet was last practised before that attempt; rec.miss = time of the latest miss (session.js).
 (function (M) { 'use strict';
   const defaults = { gapDays: 7, contexts: 3, hintFree: 3, rtFactor: 1.5, rtDefault: { tap: 2500, recall: 4000 }, minForMedian: 20 };
   // cfg also takes: type 'tap'|'recall', medianRt (running median of correct RTs on organic items of that type), nOrganic.
@@ -15,6 +16,8 @@
     const succ = (rec && rec.succ) || [];
     if (!succ.length) return { organic: false, why: ['no success yet'] };
     const last = succ[succ.length - 1];
+    // a miss newer than the latest success row (session.js sets rec.miss) means the item is not reachable right now
+    if (rec && typeof rec.miss === 'number' && rec.miss > last[0]) why.push('missed since its last success');
     if (!(last[1] >= cfg.gapDays)) why.push('last success after a gap of ' + (Math.round(last[1] * 10) / 10) + ' days (< ' + cfg.gapDays + ')');
     const ctxs = new Set(succ.map((s) => s[2]).concat((rec && rec.ctxOk) || []));
     if (ctxs.size < cfg.contexts) why.push('correct in ' + ctxs.size + ' contexts (< ' + cfg.contexts + ')');

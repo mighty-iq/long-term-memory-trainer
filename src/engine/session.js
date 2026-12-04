@@ -279,6 +279,7 @@
         if (p.facet === 'mean' && !isGrammar(p.itemId)) env.metWords.push(tr.item);
         if (p.facet === 'kana') env.metKana.push(tr.item);
       }
+      const prevSeen = rec.seen; // the last time this item-facet was practised (any trial or study), before this one
       rec.seen = at; rec.upd = at; lastAt = at;
       let ev = null, grade = null, nov, firstRelearn = null, xo = 0;
       if (study) {
@@ -301,6 +302,8 @@
         let G = FS.grade(res, { medianRt: medianRt(p.facet), conf: res.conf });
         if (tr.phase !== 'close' && G > 3) G = 3;
         const f = rec.fsrs, dn = U.dayIndex(at, tz);
+        // the first retrieval attempt of this item-facet today: the one FSRS grades, and the only one that may write the day's success row
+        const firstToday = !f || U.dayIndex(f.last, tz) < dn;
         if (!f || (f.reps === 1 && U.dayIndex(f.last, tz) === dn)) { if (failed.has(key) && G > 2) G = 2; rec.fsrs = FS.review(null, G, at); grade = G; }
         else if (U.dayIndex(f.last, tz) < dn) {
           if (f.reps === 1 && rec.first && rec.lh != null) firstRelearn = { fr: 1, gh: Math.round((at - rec.first) / 3600000), lh: rec.lh };
@@ -313,16 +316,24 @@
         // never-seen context (contexts.pick marks it), 0 = any other context
         if (rec.ctx.length >= M.contexts.params.distinctFirst) nov = tr.ctx && tr.ctx.nov && rec.ctx.indexOf(cid0) < 0 ? 1 : 0;
         rec.ctx.push(cid0); if (rec.ctx.length > params.ctxKeep) rec.ctx.shift();
+        if (!correct) rec.miss = at; // organic.check: no item is organic while its latest miss is newer than its latest success row
         if (correct) {
-          const last = rec.succ[rec.succ.length - 1], cid = cid0;
-          const same = last && U.dayIndex(last[0], tz) === U.dayIndex(at, tz);
-          const prevAt = same ? (rec.succ.length > 1 ? rec.succ[rec.succ.length - 2][0] : null) : (last ? last[0] : null);
-          // gaps are kept at the saved precision (1e-4 day, src/core/store-codec.js), so a save round trip never moves one across the organic threshold
-          const gap = same ? last[1] : prevAt != null ? Math.round(((at - prevAt) / DAY) * 1e4) / 1e4 : 0;
-          const entry = [at, gap, cid, res.rtMs == null ? null : res.rtMs, res.hint ? 1 : 0];
-          if (same) rec.succ[rec.succ.length - 1] = entry; else rec.succ.push(entry);
-          if (rec.succ.length > params.succKeep) rec.succ.shift();
-          if (rec.ctxOk.indexOf(cid) < 0) { rec.ctxOk.push(cid); if (rec.ctxOk.length > params.ctxOkKeep) rec.ctxOk.shift(); }
+          const cid = cid0;
+          let last = rec.succ[rec.succ.length - 1];
+          // Success rows (one per day): only the day's first attempt writes one, and nothing replaces it later that day, so a
+          // retry after a miss (answer shown) never counts as a recall. Its gap is the time since the item-facet was last
+          // practised (any trial or study), so a success the day after a miss bridges one day, not the time since the last
+          // success. Gaps keep the saved precision (1e-4 day, src/core/store-codec.js): a save round trip never moves one
+          // across the organic threshold.
+          if (firstToday && !failed.has(key) && !(last && U.dayIndex(last[0], tz) === dn)) {
+            const base = typeof prevSeen === 'number' && prevSeen < at ? prevSeen : last ? last[0] : null;
+            const gap = base != null && at > base ? Math.round(((at - base) / DAY) * 1e4) / 1e4 : 0;
+            rec.succ.push([at, gap, cid, res.rtMs == null ? null : res.rtMs, res.hint ? 1 : 0]);
+            if (rec.succ.length > params.succKeep) rec.succ.shift();
+            last = rec.succ[rec.succ.length - 1];
+          }
+          // a further context counts once today's first attempt has succeeded, and never after a miss in this session
+          if (last && U.dayIndex(last[0], tz) === dn && !failed.has(key) && rec.ctxOk.indexOf(cid) < 0) { rec.ctxOk.push(cid); if (rec.ctxOk.length > params.ctxOkKeep) rec.ctxOk.shift(); }
           if (res.rtMs) { (rts[p.facet] = rts[p.facet] || []).push(res.rtMs); if (rts[p.facet].length > params.rtKeep) rts[p.facet].shift(); }
           if (p.facet === 'form' && F.credit(items, p.itemId, at)) items[F.key(p.itemId, 'mean')].upd = at; // a changed record bumps its upd (merges, saves)
         }
