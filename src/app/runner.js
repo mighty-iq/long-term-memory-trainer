@@ -165,8 +165,12 @@
   function feedback(t, res, meta) {
     var verdict = res.correct ? 'right' : res.near ? 'near' : 'wrong';
     var show = meta.show || defaultShow(t);
-    var detail = DIAG[res.diag] || show.detail || (!res.correct && meta.given != null && meta.given !== '' ? 'Your answer: ' + meta.given : null);
-    var o = { verdict: verdict, answer: { text: show.answer != null ? show.answer : t.answer, sub: show.sub || null }, detail: detail };
+    // the diagnosis, the exercise's own detail and an extra line (Stakes, Ear) can all show
+    var diag = DIAG[res.diag] || null;
+    var detail = diag || show.detail || (!res.correct && meta.given != null && meta.given !== '' ? 'Your answer: ' + meta.given : null);
+    var more = [diag && show.detail ? show.detail : null, show.extra || null].filter(Boolean);
+    var o = { verdict: verdict, answer: { text: show.answer != null ? show.answer : t.answer, sub: show.sub || null }, detail: detail,
+      extra: more.length ? M.ui.h('div.fb-more', more.map(function (x) { return M.ui.h('p.fb-detail', M.ui.txt(x)); })) : null };
     R.phase = 'feedback';
     if (res.correct) {
       var right = t.answerIdx != null && stage() ? stage().querySelector('.trial .opt[data-i="' + t.answerIdx + '"]') : null;

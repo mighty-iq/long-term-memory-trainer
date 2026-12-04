@@ -23,6 +23,9 @@
     const w = id && ix.words[id];
     const sents = ((w && w.sents) || []).map((s) => ix[s]).filter(Boolean);
     const places = (content.places || []).map((p) => p.id), people = (content.people || []).map((p) => p.id);
+    // the higher voice exists for some clips only (band-1 words): without it a 'hi' context would sound like the plain
+    // one yet count as another context
+    const aix = content.audioIndex, voices = !aix || !w || aix[(w.audio || w.id) + '@hi'] ? VOICES : VOICES.filter((v) => !v.hi);
     // item records keep short context ids (M.util.shortId); compare in that form (older full ids are shortened here)
     const seen = (rec.ctx || []).map(M.util.shortId), last = seen[seen.length - 1];
     const anchorS = sents[0] || null;
@@ -31,15 +34,15 @@
     const gen = (d) => {
       const out = [];
       if (d === 0) out.push(anchor);
-      else if (d === 1) { for (const f of FONTS) for (const v of VOICES) out.push(spec(anchorS, f, v, aPlace, aWho)); }
+      else if (d === 1) { for (const f of FONTS) for (const v of voices) out.push(spec(anchorS, f, v, aPlace, aWho)); }
       else if (d === 2) {
         const pool = sents.length > 1 ? sents.slice(1) : [anchorS];
-        for (const s of pool) for (const f of FONTS) for (const v of VOICES) out.push(s ? spec(s, f, v, s.place, s.who) : spec(null, f, v, rng.pick(places), rng.pick(people)));
-        if (!sents.length) for (const p of places) out.push(spec(null, rng.pick(FONTS), rng.pick(VOICES), p, rng.pick(people)));
+        for (const s of pool) for (const f of FONTS) for (const v of voices) out.push(s ? spec(s, f, v, s.place, s.who) : spec(null, f, v, rng.pick(places), rng.pick(people)));
+        if (!sents.length) for (const p of places) out.push(spec(null, rng.pick(FONTS), rng.pick(voices), p, rng.pick(people)));
       } else {
         for (let i = 0; i < 12; i++) {
           const s = sents.length ? rng.pick(sents) : null;
-          out.push(spec(s, rng.pick(FONTS), rng.pick(VOICES), places.length ? rng.pick(places) : null, people.length ? rng.pick(people) : null));
+          out.push(spec(s, rng.pick(FONTS), rng.pick(voices), places.length ? rng.pick(places) : null, people.length ? rng.pick(people) : null));
         }
       }
       return out;

@@ -168,3 +168,12 @@ function fakeStorage(limit) {
   };
 }
 globalThis.fakeStorage = fakeStorage;
+test('profile blocks with their own upd merge by that upd, whichever state is newer (V1: twins, stakes, flow, ear)', () => {
+  const a = state('aaa', T0), b = state('bbb', T0 + 1);
+  a.updated = T0 + 50; b.updated = T0 + 10;
+  a.profile.ear = { level: 1, upd: T0 + 5 }; b.profile.ear = { level: 3, upd: T0 + 9 };
+  a.profile.flow = { mult: 1.2, upd: T0 + 8 }; b.profile.flow = { mult: 0.9, upd: T0 + 2 };
+  a.profile.ladder = { x: 1 }; b.profile.ladder = { x: 2 };
+  const m = S.merge(a, b);
+  assert.equal(m.profile.ear.level, 3); assert.equal(m.profile.flow.mult, 1.2); assert.deepEqual(m.profile.ladder, { x: 1 });
+});

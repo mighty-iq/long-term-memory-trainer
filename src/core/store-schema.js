@@ -183,6 +183,12 @@
     var other = newerState === a ? b : a, k;
     for (k in newerState) if (!(k in out)) out[k] = newerState[k];
     for (k in other) if (!(k in out)) out[k] = other[k];
+    // blocks that carry their own upd (profile.twins, stakes, flow, ear …): the newer block wins, whichever state is newer
+    for (k in out) {
+      if (k === 'settings' || k === 'elo') continue;
+      var x = a[k], y = b[k];
+      if (isObj(x) && isObj(y) && typeof x.upd === 'number' && typeof y.upd === 'number' && x.upd !== y.upd) out[k] = y.upd > x.upd ? y : x;
+    }
     return out;
   }
 
@@ -190,7 +196,7 @@
   var RULES = {
     schema: 'current schema (both sides are migrated first)', writer: 'higher version', rev: 'max + 1',
     created: 'min', updated: 'max', profile: 'newer profile.upd (settings: newer settingsUpd; id: older install)',
-    'profile.elo': 'per skill, the entry with more answers (n)', 'profile.*': 'other profile fields (ladder…): from the state with the newer updated',
+    'profile.elo': 'per skill, the entry with more answers (n)', 'profile.*': 'other profile fields (ladder…): from the state with the newer updated; a block with its own numeric upd on both sides: the newer upd',
     items: 'by key, newest upd wins (tie: more reps)', sessions: 'union by id (same id: more answers)',
     log: 'union by session id + trial id, last 2,000 by time', game: 'by key, newest upd wins',
     probes: 'by key, newest upd wins', flags: 'by key, max', runs: 'by id; an ended mark wins, else latest activity (tie: more answers); dropped once a session row has its id',
