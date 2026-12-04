@@ -4,7 +4,11 @@
     "src/engine/lures.js",
     "src/engine/probe-tasks.js",
     "src/engine/probes.js",
-    "src/engine/probe-seg.js"
+    "src/engine/probe-seg.js",
+    "src/engine/meters-log.js",
+    "src/engine/meters-stats.js",
+    "src/engine/meters.js",
+    "src/engine/pool.js"
   ],
   "ex": [
     "src/ex/probe/style.js",
@@ -14,5 +18,9 @@
     "src/ex/probe/probe.js",
     "src/ex/probe/blocks-a.js",
     "src/ex/probe/blocks-b.js"
+  ],
+  "shell": [
+    "src/app/meters.js",
+    "src/app/pool.js"
   ]
 }
