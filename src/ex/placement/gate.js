@@ -1,13 +1,19 @@
 // Placement kana gate: sound → kana, 60 seconds in all, no feedback per item. Original items drawn from
 // M.content.kana with a seeded generator: 12 hiragana, then 6 katakana when the player says they read some.
-// Each item has 4 options with up to 2 lookalikes; no two options share a sound (を/お, ぢ/じ, づ/ず are left out).
+// Each item has 4 options in two lookalike pairs; no two options share a sound (を, ぢ, づ, ヲ, ヂ, ヅ are left out).
 // Time runs only while the page is visible.
 (function (M) { 'use strict';
-  var P = { limitMs: 60000, nH: 12, nK: 6, passH: 10, passK: 5, nOpt: 4, maxTwins: 2 };
+  var P = { limitMs: 60000, nH: 12, nK: 6, passH: 10, passK: 5, nOpt: 4 };
 
+  // One kana per clip within a script (katakana reuse the hiragana clips; を, ぢ, づ and ヲ, ヂ, ヅ share theirs with
+  // お, じ, ず and オ, ジ, ズ): the first in teaching order keeps the sound.
   function pool(content, script) {
+    var seen = {};
     return (content.kana || []).filter(function (k) {
-      return k.script === script && k.audio === k.id && (k.kind === 'basic' || k.kind === 'dakuten' || k.kind === 'handakuten');
+      if (k.script !== script || !k.audio || !(k.kind === 'basic' || k.kind === 'dakuten' || k.kind === 'handakuten')) return false;
+      if (seen[k.audio]) return false;
+      seen[k.audio] = 1;
+      return true;
     });
   }
   // items(content, rng, withKata) → [{ kana, options:[ch], ids:[id], answerIdx, script }]
@@ -16,9 +22,22 @@
     [['h', P.nH], ['k', withKata ? P.nK : 0]].forEach(function (pair) {
       var list = pool(content, pair[0]);
       U.shuffle(rng, list).slice(0, pair[1]).forEach(function (k) {
+        // balanced lookalikes: the answer and one of its twins, another kana and one of its twins, so that every
+        // option has one lookalike in the set and "the one most like the others" is no cue
         var foils = [];
         var ok = function (c) { return c && c.id !== k.id && c.romaji !== k.romaji && foils.indexOf(c) < 0 && list.indexOf(c) >= 0; };
-        U.shuffle(rng, (k.twins || []).map(function (id) { return U.byId(content, id); })).forEach(function (c) { if (foils.length < P.maxTwins && ok(c)) foils.push(c); });
+        var twinOf = function (x) { return U.shuffle(rng, (x.twins || []).map(function (id) { return U.byId(content, id); })).filter(ok)[0] || null; };
+        var notTwin = function (c) { return (k.twins || []).indexOf(c.id) < 0 && (c.twins || []).indexOf(k.id) < 0; };
+        var tA = twinOf(k);
+        if (tA) foils.push(tA);
+        var rest = U.shuffle(rng, list);
+        for (var i = 0; i < rest.length && foils.length < P.nOpt - 1; i++) {
+          var b = rest[i];
+          if (!ok(b) || !notTwin(b) || (tA && ((tA.twins || []).indexOf(b.id) >= 0 || (b.twins || []).indexOf(tA.id) >= 0))) continue;
+          foils.push(b);
+          var tB = foils.length < P.nOpt - 1 ? twinOf(b) : null;
+          if (tB && notTwin(tB) && !(tA && ((tA.twins || []).indexOf(tB.id) >= 0 || (tB.twins || []).indexOf(tA.id) >= 0))) foils.push(tB);
+        }
         U.shuffle(rng, list).forEach(function (c) { if (foils.length < P.nOpt - 1 && ok(c)) foils.push(c); });
         var s = rng.int(foils.length + 1), opts = foils.slice(0, s).concat([k], foils.slice(s));
         out.push({ kana: k, options: opts.map(function (c) { return c.ch; }), ids: opts.map(function (c) { return c.id; }), answerIdx: s, script: pair[0] });

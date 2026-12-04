@@ -29,15 +29,17 @@
       if (spec) U.mark('lay:' + spec.key);
       U.mark('rule');
       el.classList.remove('is-prac');
+      el.classList.remove('ex-solo');
       M.ui.clear(el);
       onDone();
     }
     function end(res) {
       if (ended) return;
       ended = true;
-      Array.prototype.slice.call(el.children).forEach(function (c) {
-        if (c !== head && !c.classList.contains('ex-top')) el.removeChild(c);
-      });
+      if (head.parentNode !== el) el.insertBefore(head, el.firstChild);
+      Array.prototype.slice.call(el.children).forEach(function (c) { if (c !== head) el.removeChild(c); });
+      Array.prototype.slice.call(head.children).forEach(function (c) { if (!c.classList.contains('ex-prac-tag')) head.removeChild(c); });
+      el.classList.add('ex-solo');
       var box = h('div.ex-prac-end', { role: 'status' });
       if (spec) box.appendChild(h('p.ex-prac-verdict', res && res.correct ? '✓ That’s it.' : 'That one was not it: the answer was “' + spec.answer + '”. Now you know how it works.'));
       if (showRule) box.appendChild(h('p.ex-rule', RULE));
@@ -51,8 +53,12 @@
     head.appendChild(U.caption(spec.caption));
     cur = { key: spec.key, answerIdx: spec.answerIdx, answer: spec.answer, tiles: spec.tiles || null, typed: spec.typed || null };
     if (spec.answerIdx != null) api.lastSlot = spec.answerIdx;
-    try { spec.build(el, function (res) { end(res || {}); }); }
-    catch (e) { if (M.errors) M.errors.add('ex.practice', spec.key + ': ' + e.message); end({ correct: false }); }
+    try {
+      spec.build(el, function (res) { end(res || {}); });
+      // the practice label and caption go with the stimulus (left column on sideways phones)
+      var top = el.querySelector(':scope > .ex-top');
+      if (top && !ended) top.insertBefore(head, top.firstChild);
+    } catch (e) { if (M.errors) M.errors.add('ex.practice', spec.key + ': ' + e.message); end({ correct: false }); }
   }
 
   // wrap(host, key, makeSpec, render): render the real trial, after a practice round if this layout is new.

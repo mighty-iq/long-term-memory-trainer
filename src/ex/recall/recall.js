@@ -35,6 +35,7 @@
     if (R().isChoice(t)) {
       var ch = M.ui.choice({ options: t.options, label: 'Answer options',
         onPick: function (i, ev) { ch.lock(); fin({ correct: i === t.answerIdx, idx: i, given: t.options[i], ev: ev, ctl: ch }); } });
+      U.longOpts(ch.el, t.options);
       el.appendChild(ch.el);
       return ch;
     }
@@ -119,6 +120,7 @@
       host.el.appendChild(p.top);
       host.el.appendChild(U.ask(p.ask));
       controls(t, host.el, env, function (res) {
+        host.el.classList.add('ex-answered');
         p.unmask();
         if (res.correct && p.scene) { p.scene.fill(); p.scene.reveal(); }
         var show = null;
@@ -136,10 +138,11 @@
     var top = h('div.ex-top.rc-compact');
     if (s) top.appendChild(M.ui.scene({ ctx: t.ctx, content: env.content, sent: s, mark: it.id, furigana: 'show', en: true }).el);
     else top.appendChild(h('div.mt-word', U.word(it, { cls: 'mt-lemma' }), h('div.mt-gloss', (it.gloss || []).slice(0, 2).join('; '))));
-    if (it.audio) top.appendChild(h('div.ex-plays', U.playBtn('▶ Hear it', function () { M.audio.play(it.audio, {}); }, { data: { act: 'hear' } })));
+    if (it.audio) top.appendChild(U.playBtn('▶', function () { M.audio.play(it.audio, {}); }, { cls: 'ex-play-ic', aria: 'Hear it again', data: { act: 'hear' } }));
     el.appendChild(top);
     if (it.audio) M.audio.play(it.audio, {});
     M.ex.reproduce(t, el, { content: env.content, rng: env.rng, touch: U.touch(), onDone: done });
+    U.longOpts(el.querySelector('.repro .choice'), t.options);
   }
 
   M.exRecall = M.exRecall || {};

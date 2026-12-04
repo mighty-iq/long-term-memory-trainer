@@ -75,6 +75,25 @@
     /* end of the first session */
     '.ex-first { border: 1.5px solid var(--tide); border-radius: var(--r); padding: 12px; display: flex; flex-direction: column; gap: 6px; }',
     '.ex-first p { margin: 0; }',
+    /* after the answer the trial's own Check rows give way to the feedback panel (not inside a reproduce step) */
+    '.trial.ex-answered > .aopt-wrap .aopt-row, .trial.ex-answered > .tiles .tile-ctls, .trial.ex-answered > .rmj .rmj-row { display: none; }',
+    /* the end of a practice round stands alone (one column, also on sideways phones) */
+    '.trial.ex-solo { display: flex; flex-direction: column; }',
+    /* reproduce headers: the stimulus with a small play button beside it */
+    '.ex-top.rc-compact { position: relative; }',
+    '.rc-compact .sent { padding-right: 56px; }',
+    '.rc-compact .ex-play-ic { position: absolute; top: 6px; right: 6px; }',
+    '.btn.ex-play-ic { min-width: var(--tap); padding: 6px 10px; }',
+    '.ex-top.kn-repro { flex-direction: row; align-items: center; justify-content: center; gap: 14px; }',
+    /* short portrait screens (360×640 class): a lower backdrop, tighter rows */
+    '@media (orientation: portrait) and (max-height: 700px) {',
+    '  .trial { gap: 10px; }',
+    '  .trial .place { height: clamp(44px, 9vh, 80px); }',
+    '  .trial .choice.n6 .opt, .trial .aopts.n6 .aopt { min-height: 48px; padding-top: 6px; padding-bottom: 6px; }',
+    '  .trial .stim-xl .stim-main { font-size: clamp(56px, 17vw, 96px); }',
+    '  .trial .repro-note { min-height: 0; }',
+    '  .trial .repro { gap: 8px; }',
+    '}',
     /* sideways phones */
     '@media (orientation: landscape) and (max-height: 520px) {',
     '  .mt-lemma { font-size: 30px; }',
@@ -86,6 +105,40 @@
     '  .trial[data-ex="meet"] .scene .sent { font-size: 19px; line-height: 1.7; }',
     '  .trial[data-ex="meet"] .sent-en { padding-bottom: 6px; }',
     '  .plc { gap: 10px; }',
+    /* workaround (REQUESTS → S): the shell's one-row feedback for sideways phones is overridden by components.css;
+       here: verdict | answer | Next on one row, the detail under them */
+    '  .fbzone .fb { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 14px; row-gap: 0; align-items: center; padding-top: 6px; }',
+    '  .fbzone .fb-head { grid-column: 1; grid-row: 1; }',
+    '  .fbzone .fb-answer { grid-column: 2; grid-row: 1; font-size: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }',
+    '  .fbzone .fb-detail { grid-column: 1 / span 2; grid-row: 2; font-size: 14px; }',
+    '  .fbzone .fb-next { grid-column: 3; grid-row: 1 / span 2; margin: 0; }',
+    '  .fbzone { padding-top: 2px; }',
+    '  .trial { padding: 2px 0; }',
+    '  .ex-ask { font-size: 15px; }',
+    '  .trial .choice.n6.ex-long { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }',
+    '  .trial .choice.ex-long .opt { font-size: 16px; }',
+    '  .ex-ask { line-height: 1.25; }',
+    '  .fbzone .fb { padding-top: 4px; }',
+    '  .trial { row-gap: 8px; }',
+    '  .trial .tiles { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; row-gap: 6px; align-items: center; }',
+    '  .trial .tile-line { grid-column: 1; grid-row: 1; }',
+    '  .trial .tile-ctls { grid-column: 2; grid-row: 1; }',
+    '  .trial .tile-ctls .tile-ok { min-width: 88px; }',
+    '  .trial .tile-grid { grid-column: 1 / -1; grid-row: 2; }',
+    '  .trial .opt.ja { font-size: 19px; }',
+    '  .trial .choice { gap: 8px; }',
+    '  .aopt { min-height: var(--tap); }',
+    '  .aopts { gap: 8px; }',
+    '  .trial .tile-line { min-height: 36px; font-size: 22px; line-height: 1.5; }',
+    '  .trial .tile-grid { gap: 6px; }',
+    '  .trial .tiles { gap: 6px; }',
+    '  .trial .rmj-preview { min-height: 36px; font-size: 24px; line-height: 1.4; }',
+    '  .trial .rmj { gap: 6px; }',
+    '  .ex-prac-head { gap: 2px; }',
+    '  .ex-prac-tag { font-size: 12px; }',
+    '  .trial .repro { gap: 6px; }',
+    '  .trial .repro-ask { font-size: 15px; }',
+    '  .trial .repro-note { min-height: 0; }',
     '}'
   ].join('\n');
   function add() {

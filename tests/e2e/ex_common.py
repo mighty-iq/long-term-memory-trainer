@@ -96,7 +96,10 @@ async def press_enter_on(pf, what):
 async def act(pf, s, right=True, kb=False):
     """Do one step of whatever the session screen shows. Returns a short label of what was done."""
     if s.get("phase") == "feedback" and s.get("next"):
-        await pf.keyboard.press("Enter")
+        if kb:
+            await pf.keyboard.press("Enter")
+        else:
+            await pf.click('.fb .fb-next')
         return "next"
     if s.get("phase") == "repro" and s.get("repro"):
         return await reproduce(pf, s, kb)

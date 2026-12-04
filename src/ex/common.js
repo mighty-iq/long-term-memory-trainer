@@ -135,11 +135,18 @@
     var now = Date.now(), prev = st.game['meet:' + itemId] || {};
     st.game['meet:' + itemId] = Object.assign({}, prev, data, { at: prev.at || now, upd: now });
   }
+  // Option sets with long labels keep two columns on sideways phones (three narrow columns would wrap them).
+  function longOpts(grid, options) {
+    if (!grid || !options) return grid;
+    var long = options.some(function (o) { var t = String(typeof o === 'object' && o ? o.text : o); return M.ui.isJa(t) ? Array.from(t).length > 3 : t.length > 9; });
+    if (long) grid.classList.add('ex-long');
+    return grid;
+  }
   // Focus a control once the trial is on screen (skipped where the frame forbids it).
   function focusSoon(el) { setTimeout(function () { if (el && el.isConnected) M.ui.focus(el); }, 0); }
 
   M.exu = Object.assign(M.exu || {}, { DAY: DAY, FADE_DAYS: FADE_DAYS, touch: touch, crutch: crutch, firstDay: firstDay, runs: runs, word: word, hasKanji: hasKanji,
     furigana: furigana, readMode: readMode, voiceKey: voiceKey, play: play, playBtn: playBtn, caption: caption, ask: ask,
     byId: byId, sent: sent, kanji: kanji, metWords: metWords, metKana: metKana, shuffle: shuffle, slot: slot,
-    seen: seen, mark: mark, logMeet: logMeet, focusSoon: focusSoon, state: state });
+    seen: seen, mark: mark, logMeet: logMeet, focusSoon: focusSoon, state: state, longOpts: longOpts });
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

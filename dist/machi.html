@@ -5451,6 +5451,25 @@ html.pt [data-screen="results"] .results { padding-top: 50px; }
     /* end of the first session */
     '.ex-first { border: 1.5px solid var(--tide); border-radius: var(--r); padding: 12px; display: flex; flex-direction: column; gap: 6px; }',
     '.ex-first p { margin: 0; }',
+    /* after the answer the trial's own Check rows give way to the feedback panel (not inside a reproduce step) */
+    '.trial.ex-answered > .aopt-wrap .aopt-row, .trial.ex-answered > .tiles .tile-ctls, .trial.ex-answered > .rmj .rmj-row { display: none; }',
+    /* the end of a practice round stands alone (one column, also on sideways phones) */
+    '.trial.ex-solo { display: flex; flex-direction: column; }',
+    /* reproduce headers: the stimulus with a small play button beside it */
+    '.ex-top.rc-compact { position: relative; }',
+    '.rc-compact .sent { padding-right: 56px; }',
+    '.rc-compact .ex-play-ic { position: absolute; top: 6px; right: 6px; }',
+    '.btn.ex-play-ic { min-width: var(--tap); padding: 6px 10px; }',
+    '.ex-top.kn-repro { flex-direction: row; align-items: center; justify-content: center; gap: 14px; }',
+    /* short portrait screens (360×640 class): a lower backdrop, tighter rows */
+    '@media (orientation: portrait) and (max-height: 700px) {',
+    '  .trial { gap: 10px; }',
+    '  .trial .place { height: clamp(44px, 9vh, 80px); }',
+    '  .trial .choice.n6 .opt, .trial .aopts.n6 .aopt { min-height: 48px; padding-top: 6px; padding-bottom: 6px; }',
+    '  .trial .stim-xl .stim-main { font-size: clamp(56px, 17vw, 96px); }',
+    '  .trial .repro-note { min-height: 0; }',
+    '  .trial .repro { gap: 8px; }',
+    '}',
     /* sideways phones */
     '@media (orientation: landscape) and (max-height: 520px) {',
     '  .mt-lemma { font-size: 30px; }',
@@ -5462,6 +5481,40 @@ html.pt [data-screen="results"] .results { padding-top: 50px; }
     '  .trial[data-ex="meet"] .scene .sent { font-size: 19px; line-height: 1.7; }',
     '  .trial[data-ex="meet"] .sent-en { padding-bottom: 6px; }',
     '  .plc { gap: 10px; }',
+    /* workaround (REQUESTS → S): the shell's one-row feedback for sideways phones is overridden by components.css;
+       here: verdict | answer | Next on one row, the detail under them */
+    '  .fbzone .fb { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 14px; row-gap: 0; align-items: center; padding-top: 6px; }',
+    '  .fbzone .fb-head { grid-column: 1; grid-row: 1; }',
+    '  .fbzone .fb-answer { grid-column: 2; grid-row: 1; font-size: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }',
+    '  .fbzone .fb-detail { grid-column: 1 / span 2; grid-row: 2; font-size: 14px; }',
+    '  .fbzone .fb-next { grid-column: 3; grid-row: 1 / span 2; margin: 0; }',
+    '  .fbzone { padding-top: 2px; }',
+    '  .trial { padding: 2px 0; }',
+    '  .ex-ask { font-size: 15px; }',
+    '  .trial .choice.n6.ex-long { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }',
+    '  .trial .choice.ex-long .opt { font-size: 16px; }',
+    '  .ex-ask { line-height: 1.25; }',
+    '  .fbzone .fb { padding-top: 4px; }',
+    '  .trial { row-gap: 8px; }',
+    '  .trial .tiles { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; row-gap: 6px; align-items: center; }',
+    '  .trial .tile-line { grid-column: 1; grid-row: 1; }',
+    '  .trial .tile-ctls { grid-column: 2; grid-row: 1; }',
+    '  .trial .tile-ctls .tile-ok { min-width: 88px; }',
+    '  .trial .tile-grid { grid-column: 1 / -1; grid-row: 2; }',
+    '  .trial .opt.ja { font-size: 19px; }',
+    '  .trial .choice { gap: 8px; }',
+    '  .aopt { min-height: var(--tap); }',
+    '  .aopts { gap: 8px; }',
+    '  .trial .tile-line { min-height: 36px; font-size: 22px; line-height: 1.5; }',
+    '  .trial .tile-grid { gap: 6px; }',
+    '  .trial .tiles { gap: 6px; }',
+    '  .trial .rmj-preview { min-height: 36px; font-size: 24px; line-height: 1.4; }',
+    '  .trial .rmj { gap: 6px; }',
+    '  .ex-prac-head { gap: 2px; }',
+    '  .ex-prac-tag { font-size: 12px; }',
+    '  .trial .repro { gap: 6px; }',
+    '  .trial .repro-ask { font-size: 15px; }',
+    '  .trial .repro-note { min-height: 0; }',
     '}'
   ].join('\n');
   function add() {
@@ -5614,13 +5667,20 @@ html.pt [data-screen="results"] .results { padding-top: 50px; }
     var now = Date.now(), prev = st.game['meet:' + itemId] || {};
     st.game['meet:' + itemId] = Object.assign({}, prev, data, { at: prev.at || now, upd: now });
   }
+  // Option sets with long labels keep two columns on sideways phones (three narrow columns would wrap them).
+  function longOpts(grid, options) {
+    if (!grid || !options) return grid;
+    var long = options.some(function (o) { var t = String(typeof o === 'object' && o ? o.text : o); return M.ui.isJa(t) ? Array.from(t).length > 3 : t.length > 9; });
+    if (long) grid.classList.add('ex-long');
+    return grid;
+  }
   // Focus a control once the trial is on screen (skipped where the frame forbids it).
   function focusSoon(el) { setTimeout(function () { if (el && el.isConnected) M.ui.focus(el); }, 0); }
 
   M.exu = Object.assign(M.exu || {}, { DAY: DAY, FADE_DAYS: FADE_DAYS, touch: touch, crutch: crutch, firstDay: firstDay, runs: runs, word: word, hasKanji: hasKanji,
     furigana: furigana, readMode: readMode, voiceKey: voiceKey, play: play, playBtn: playBtn, caption: caption, ask: ask,
     byId: byId, sent: sent, kanji: kanji, metWords: metWords, metKana: metKana, shuffle: shuffle, slot: slot,
-    seen: seen, mark: mark, logMeet: logMeet, focusSoon: focusSoon, state: state });
+    seen: seen, mark: mark, logMeet: logMeet, focusSoon: focusSoon, state: state, longOpts: longOpts });
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));
 
 </script>
@@ -5656,15 +5716,17 @@ html.pt [data-screen="results"] .results { padding-top: 50px; }
       if (spec) U.mark('lay:' + spec.key);
       U.mark('rule');
       el.classList.remove('is-prac');
+      el.classList.remove('ex-solo');
       M.ui.clear(el);
       onDone();
     }
     function end(res) {
       if (ended) return;
       ended = true;
-      Array.prototype.slice.call(el.children).forEach(function (c) {
-        if (c !== head && !c.classList.contains('ex-top')) el.removeChild(c);
-      });
+      if (head.parentNode !== el) el.insertBefore(head, el.firstChild);
+      Array.prototype.slice.call(el.children).forEach(function (c) { if (c !== head) el.removeChild(c); });
+      Array.prototype.slice.call(head.children).forEach(function (c) { if (!c.classList.contains('ex-prac-tag')) head.removeChild(c); });
+      el.classList.add('ex-solo');
       var box = h('div.ex-prac-end', { role: 'status' });
       if (spec) box.appendChild(h('p.ex-prac-verdict', res && res.correct ? '✓ That’s it.' : 'That one was not it: the answer was “' + spec.answer + '”. Now you know how it works.'));
       if (showRule) box.appendChild(h('p.ex-rule', RULE));
@@ -5678,8 +5740,12 @@ html.pt [data-screen="results"] .results { padding-top: 50px; }
     head.appendChild(U.caption(spec.caption));
     cur = { key: spec.key, answerIdx: spec.answerIdx, answer: spec.answer, tiles: spec.tiles || null, typed: spec.typed || null };
     if (spec.answerIdx != null) api.lastSlot = spec.answerIdx;
-    try { spec.build(el, function (res) { end(res || {}); }); }
-    catch (e) { if (M.errors) M.errors.add('ex.practice', spec.key + ': ' + e.message); end({ correct: false }); }
+    try {
+      spec.build(el, function (res) { end(res || {}); });
+      // the practice label and caption go with the stimulus (left column on sideways phones)
+      var top = el.querySelector(':scope > .ex-top');
+      if (top && !ended) top.insertBefore(head, top.firstChild);
+    } catch (e) { if (M.errors) M.errors.add('ex.practice', spec.key + ': ' + e.message); end({ correct: false }); }
   }
 
   // wrap(host, key, makeSpec, render): render the real trial, after a practice round if this layout is new.
@@ -5862,6 +5928,7 @@ html.pt [data-screen="results"] .results { padding-top: 50px; }
       var ch = M.ui.choice({ options: t.options, label: hear ? 'Kana' : 'Sounds in romaji',
         onPick: function (i, ev) { ch.lock(); fin({ correct: i === t.answerIdx, idx: i, given: t.options[i], ev: ev, ctl: ch }); } });
       if (hear && mincho) ch.el.classList.add('mincho');
+      U.longOpts(ch.el, t.options);
       el.appendChild(ch.el);
       return;
     }
@@ -5947,6 +6014,7 @@ html.pt [data-screen="results"] .results { padding-top: 50px; }
       if (key === 'kana-sound') host.voidRt(); // listening to the options, not recall, fills that time
       var it = t.item;
       draw(t, host.el, env, function (res) {
+        host.el.classList.add('ex-answered');
         if (res.correct && res.ctl && res.ctl.mark && key === 'kana-sound') res.ctl.mark(res.idx, 'right');
         host.done({ correct: res.correct, near: res.near, diag: res.diag, given: res.given, ev: res.ev,
           show: { answer: it.ch, sub: env.crutch || key === 'kana-type' || key === 'kana-tiles' ? it.romaji : null } });
@@ -5959,8 +6027,8 @@ html.pt [data-screen="results"] .results { padding-top: 50px; }
   function reproduce(t, env, done) {
     var U = M.exu, h = M.ui.h, el = env.el, it = t.item, cr = U.crutch(), touch = U.touch();
     var play = function (k) { return M.audio.play(k, {}); };
-    var top = h('div.ex-top', M.ui.stim(it.ch, { size: 'l', sub: cr ? it.romaji : null }));
-    if (it.audio) top.appendChild(h('div.ex-plays', U.playBtn('▶ Hear it', function () { play(it.audio); })));
+    var top = h('div.ex-top.kn-repro', M.ui.stim(it.ch, { size: 'l', sub: cr ? it.romaji : null }));
+    if (it.audio) top.appendChild(U.playBtn('▶', function () { play(it.audio); }, { cls: 'ex-play-ic', aria: 'Hear it again' }));
     el.appendChild(top);
     if (it.audio) play(it.audio);
     var isChoice = /^choice/.test(t.fmt) && Array.isArray(t.options) && t.options.length > 1;
@@ -5969,7 +6037,7 @@ html.pt [data-screen="results"] .results { padding-top: 50px; }
     var box = h('div.repro'), note = h('p.repro-note', { role: 'status' });
     var finish = function () { box.classList.add('done'); done(); };
     if (isChoice) {
-      box.appendChild(h('p.repro-ask', 'Enter it once yourself: tap the marked sound, then Check.'));
+      box.appendChild(h('p.repro-ask', 'Tap the marked sound, then Check.'));
       var keys = (t.optionIds || []).map(function (id) { var k = U.byId(env.content, id); return k ? k.audio : null; });
       var sc = U.sounds({ keys: keys, marked: t.answerIdx, play: play, onPick: function (i) {
         if (i === t.answerIdx) { sc.lock(); finish(); } else note.textContent = 'Not that one: tap the marked sound.';
@@ -6322,6 +6390,7 @@ html.pt [data-screen="results"] .results { padding-top: 50px; }
     if (R().isChoice(t)) {
       var ch = M.ui.choice({ options: t.options, label: 'Answer options',
         onPick: function (i, ev) { ch.lock(); fin({ correct: i === t.answerIdx, idx: i, given: t.options[i], ev: ev, ctl: ch }); } });
+      U.longOpts(ch.el, t.options);
       el.appendChild(ch.el);
       return ch;
     }
@@ -6406,6 +6475,7 @@ html.pt [data-screen="results"] .results { padding-top: 50px; }
       host.el.appendChild(p.top);
       host.el.appendChild(U.ask(p.ask));
       controls(t, host.el, env, function (res) {
+        host.el.classList.add('ex-answered');
         p.unmask();
         if (res.correct && p.scene) { p.scene.fill(); p.scene.reveal(); }
         var show = null;
@@ -6423,10 +6493,11 @@ html.pt [data-screen="results"] .results { padding-top: 50px; }
     var top = h('div.ex-top.rc-compact');
     if (s) top.appendChild(M.ui.scene({ ctx: t.ctx, content: env.content, sent: s, mark: it.id, furigana: 'show', en: true }).el);
     else top.appendChild(h('div.mt-word', U.word(it, { cls: 'mt-lemma' }), h('div.mt-gloss', (it.gloss || []).slice(0, 2).join('; '))));
-    if (it.audio) top.appendChild(h('div.ex-plays', U.playBtn('▶ Hear it', function () { M.audio.play(it.audio, {}); }, { data: { act: 'hear' } })));
+    if (it.audio) top.appendChild(U.playBtn('▶', function () { M.audio.play(it.audio, {}); }, { cls: 'ex-play-ic', aria: 'Hear it again', data: { act: 'hear' } }));
     el.appendChild(top);
     if (it.audio) M.audio.play(it.audio, {});
     M.ex.reproduce(t, el, { content: env.content, rng: env.rng, touch: U.touch(), onDone: done });
+    U.longOpts(el.querySelector('.repro .choice'), t.options);
   }
 
   M.exRecall = M.exRecall || {};
@@ -6438,14 +6509,20 @@ html.pt [data-screen="results"] .results { padding-top: 50px; }
 <script>
 // Placement kana gate: sound → kana, 60 seconds in all, no feedback per item. Original items drawn from
 // M.content.kana with a seeded generator: 12 hiragana, then 6 katakana when the player says they read some.
-// Each item has 4 options with up to 2 lookalikes; no two options share a sound (を/お, ぢ/じ, づ/ず are left out).
+// Each item has 4 options in two lookalike pairs; no two options share a sound (を, ぢ, づ, ヲ, ヂ, ヅ are left out).
 // Time runs only while the page is visible.
 (function (M) { 'use strict';
-  var P = { limitMs: 60000, nH: 12, nK: 6, passH: 10, passK: 5, nOpt: 4, maxTwins: 2 };
+  var P = { limitMs: 60000, nH: 12, nK: 6, passH: 10, passK: 5, nOpt: 4 };
 
+  // One kana per clip within a script (katakana reuse the hiragana clips; を, ぢ, づ and ヲ, ヂ, ヅ share theirs with
+  // お, じ, ず and オ, ジ, ズ): the first in teaching order keeps the sound.
   function pool(content, script) {
+    var seen = {};
     return (content.kana || []).filter(function (k) {
-      return k.script === script && k.audio === k.id && (k.kind === 'basic' || k.kind === 'dakuten' || k.kind === 'handakuten');
+      if (k.script !== script || !k.audio || !(k.kind === 'basic' || k.kind === 'dakuten' || k.kind === 'handakuten')) return false;
+      if (seen[k.audio]) return false;
+      seen[k.audio] = 1;
+      return true;
     });
   }
   // items(content, rng, withKata) → [{ kana, options:[ch], ids:[id], answerIdx, script }]
@@ -6454,9 +6531,22 @@ html.pt [data-screen="results"] .results { padding-top: 50px; }
     [['h', P.nH], ['k', withKata ? P.nK : 0]].forEach(function (pair) {
       var list = pool(content, pair[0]);
       U.shuffle(rng, list).slice(0, pair[1]).forEach(function (k) {
+        // balanced lookalikes: the answer and one of its twins, another kana and one of its twins, so that every
+        // option has one lookalike in the set and "the one most like the others" is no cue
         var foils = [];
         var ok = function (c) { return c && c.id !== k.id && c.romaji !== k.romaji && foils.indexOf(c) < 0 && list.indexOf(c) >= 0; };
-        U.shuffle(rng, (k.twins || []).map(function (id) { return U.byId(content, id); })).forEach(function (c) { if (foils.length < P.maxTwins && ok(c)) foils.push(c); });
+        var twinOf = function (x) { return U.shuffle(rng, (x.twins || []).map(function (id) { return U.byId(content, id); })).filter(ok)[0] || null; };
+        var notTwin = function (c) { return (k.twins || []).indexOf(c.id) < 0 && (c.twins || []).indexOf(k.id) < 0; };
+        var tA = twinOf(k);
+        if (tA) foils.push(tA);
+        var rest = U.shuffle(rng, list);
+        for (var i = 0; i < rest.length && foils.length < P.nOpt - 1; i++) {
+          var b = rest[i];
+          if (!ok(b) || !notTwin(b) || (tA && ((tA.twins || []).indexOf(b.id) >= 0 || (b.twins || []).indexOf(tA.id) >= 0))) continue;
+          foils.push(b);
+          var tB = foils.length < P.nOpt - 1 ? twinOf(b) : null;
+          if (tB && notTwin(tB) && !(tA && ((tA.twins || []).indexOf(tB.id) >= 0 || (tB.twins || []).indexOf(tA.id) >= 0))) foils.push(tB);
+        }
         U.shuffle(rng, list).forEach(function (c) { if (foils.length < P.nOpt - 1 && ok(c)) foils.push(c); });
         var s = rng.int(foils.length + 1), opts = foils.slice(0, s).concat([k], foils.slice(s));
         out.push({ kana: k, options: opts.map(function (c) { return c.ch; }), ids: opts.map(function (c) { return c.id; }), answerIdx: s, script: pair[0] });

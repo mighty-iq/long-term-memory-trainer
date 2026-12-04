@@ -87,6 +87,7 @@
       var ch = M.ui.choice({ options: t.options, label: hear ? 'Kana' : 'Sounds in romaji',
         onPick: function (i, ev) { ch.lock(); fin({ correct: i === t.answerIdx, idx: i, given: t.options[i], ev: ev, ctl: ch }); } });
       if (hear && mincho) ch.el.classList.add('mincho');
+      U.longOpts(ch.el, t.options);
       el.appendChild(ch.el);
       return;
     }
@@ -172,6 +173,7 @@
       if (key === 'kana-sound') host.voidRt(); // listening to the options, not recall, fills that time
       var it = t.item;
       draw(t, host.el, env, function (res) {
+        host.el.classList.add('ex-answered');
         if (res.correct && res.ctl && res.ctl.mark && key === 'kana-sound') res.ctl.mark(res.idx, 'right');
         host.done({ correct: res.correct, near: res.near, diag: res.diag, given: res.given, ev: res.ev,
           show: { answer: it.ch, sub: env.crutch || key === 'kana-type' || key === 'kana-tiles' ? it.romaji : null } });
@@ -184,8 +186,8 @@
   function reproduce(t, env, done) {
     var U = M.exu, h = M.ui.h, el = env.el, it = t.item, cr = U.crutch(), touch = U.touch();
     var play = function (k) { return M.audio.play(k, {}); };
-    var top = h('div.ex-top', M.ui.stim(it.ch, { size: 'l', sub: cr ? it.romaji : null }));
-    if (it.audio) top.appendChild(h('div.ex-plays', U.playBtn('▶ Hear it', function () { play(it.audio); })));
+    var top = h('div.ex-top.kn-repro', M.ui.stim(it.ch, { size: 'l', sub: cr ? it.romaji : null }));
+    if (it.audio) top.appendChild(U.playBtn('▶', function () { play(it.audio); }, { cls: 'ex-play-ic', aria: 'Hear it again' }));
     el.appendChild(top);
     if (it.audio) play(it.audio);
     var isChoice = /^choice/.test(t.fmt) && Array.isArray(t.options) && t.options.length > 1;
@@ -194,7 +196,7 @@
     var box = h('div.repro'), note = h('p.repro-note', { role: 'status' });
     var finish = function () { box.classList.add('done'); done(); };
     if (isChoice) {
-      box.appendChild(h('p.repro-ask', 'Enter it once yourself: tap the marked sound, then Check.'));
+      box.appendChild(h('p.repro-ask', 'Tap the marked sound, then Check.'));
       var keys = (t.optionIds || []).map(function (id) { var k = U.byId(env.content, id); return k ? k.audio : null; });
       var sc = U.sounds({ keys: keys, marked: t.answerIdx, play: play, onPick: function (i) {
         if (i === t.answerIdx) { sc.lock(); finish(); } else note.textContent = 'Not that one: tap the marked sound.';
