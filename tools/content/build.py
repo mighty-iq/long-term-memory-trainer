@@ -157,7 +157,10 @@ def main():
     for tmp, full in staged:
         os.replace(tmp, full)
     emit.write_report(data, audio, files)
-    print("wrote %d files; report in %s" % (len(files), rel(os.path.join(CACHE, "report.md"))))
+    import review
+    review.write(data)
+    print("wrote %d files; report in %s; review sheet in %s" % (len(files), rel(os.path.join(CACHE, "report.md")),
+                                                               rel(os.path.join(CACHE, "review.tsv"))))
 
 
 def today():

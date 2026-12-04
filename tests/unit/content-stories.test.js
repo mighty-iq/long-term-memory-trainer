@@ -107,3 +107,22 @@ test('details: at least six per story, known types, three foils of the same kind
   }
   assert.ok(types.size >= 24, 'detail types across the bank: ' + types.size);
 });
+
+test('details: option length gives the answer away no more than chance (longest and shortest about a quarter each)', () => {
+  // speaker questions redraw their options at run time; every other detail shows its answer and its three foils
+  const share = (vals) => { const m = Math.max(...vals), n = vals.filter((v) => v === m).length; return vals[0] === m ? 1 / n : 0; };
+  let L = 0, S = 0, n = 0;
+  const by = {};
+  for (const s of C.stories) for (const d of s.details) {
+    if (d.type === 'speaker') continue;
+    const len = [d.answer].concat(d.foils).map((x) => [...x].length);
+    const l = share(len), sh = share(len.map((x) => -x));
+    L += l; S += sh; n++;
+    const b = by[d.type] || (by[d.type] = { n: 0, l: 0, s: 0 });
+    b.n++; b.l += l; b.s += sh;
+  }
+  assert.ok(L / n <= 0.32 && S / n <= 0.32, 'answer longest ' + (L / n).toFixed(3) + ', shortest ' + (S / n).toFixed(3));
+  for (const [t, b] of Object.entries(by)) {
+    if (b.n >= 5) assert.ok(b.l / b.n <= 0.45 && b.s / b.n <= 0.45, t + ': longest ' + (b.l / b.n).toFixed(2) + ', shortest ' + (b.s / b.n).toFixed(2));
+  }
+});

@@ -17,7 +17,8 @@ LICENCES = [
         "licence": "CC BY-SA 3.0 (adaptations under CC BY-SA 4.0)",
         "url": "https://kanjivg.tagaini.net",
         "attribution": "Stroke order and component data from KanjiVG, copyright Ulrich Apel, CC BY-SA 3.0. Modified: "
-                       "stroke paths extracted; two-character kana units scaled into one box.",
+                       "stroke paths extracted and their coordinates rounded to one decimal; two-character kana units "
+                       "scaled into one box. Kanji lookalikes were checked against the shapes of these paths.",
     },
     {
         "name": "wordfreq",
@@ -58,11 +59,13 @@ LICENCES = [
                        "rendered with this voice and then trimmed, loudness-matched and encoded as MP3.",
     },
     {
-        "name": "Machi sentences, word list and scenes",
+        "name": "Machi sentences, stories, word list and scenes",
         "licence": "CC BY-SA 4.0",
         "url": "https://creativecommons.org/licenses/by-sa/4.0/",
-        "attribution": "Example sentences, translations, word selection and order, glosses, places, characters and "
-                       "pseudowords were written for Machi by the Chimera community and are shared under CC BY-SA 4.0.",
+        "attribution": "Example sentences, stories and their questions, translations, word selection and order, "
+                       "glosses, grammar points, minimal pairs, signs, held-out probe words, places, characters and "
+                       "pseudowords were written or chosen for Machi by the Chimera community and are shared under "
+                       "CC BY-SA 4.0.",
     },
 ]
 
