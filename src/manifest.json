@@ -73,7 +73,19 @@
     "src/app/settings.js",
     "src/app/sources.js"
   ],
-  "ex": [],
+  "ex": [
+    "src/ex/style.js",
+    "src/ex/common.js",
+    "src/ex/tutor.js",
+    "src/ex/kana/sounds.js",
+    "src/ex/kana/kana.js",
+    "src/ex/meet/selflink.js",
+    "src/ex/meet/meet.js",
+    "src/ex/recall/prompt.js",
+    "src/ex/recall/recall.js",
+    "src/ex/placement/gate.js",
+    "src/ex/placement/placement.js"
+  ],
   "boot": [
     "src/app/boot.js"
   ]

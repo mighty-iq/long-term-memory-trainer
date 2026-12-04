@@ -5374,6 +5374,1278 @@ html.pt [data-screen="results"] .results { padding-top: 50px; }
 
 </script>
 <script>
+// Styles for the exercises and the placement screen, added as one <style> element when the script loads (the
+// manifest's css list belongs to the shell; this keeps the exercises' styles inside src/ex). Survey-sheet look:
+// ink lines, tide cyan for information, vermilion for actions. Nothing here animates.
+(function (M) { 'use strict';
+  var CSS = [
+    /* captions, play buttons, practice rounds */
+    '.ex-cap { margin: 0; font-size: 15px; line-height: 1.4; color: var(--ink-2); border-left: 3px solid var(--tide); padding: 2px 0 2px 10px; }',
+    '.ex-plays { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }',
+    '.btn.ex-play { border-color: var(--rule); color: var(--ink-2); font-weight: 600; }',
+    '.trial.is-prac { border-top: 1.5px dashed var(--tide); }',
+    '.ex-prac-head { display: flex; flex-direction: column; gap: 4px; }',
+    '.ex-prac-tag { margin: 0; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; color: var(--tide-ink); }',
+    '.ex-prac-end { display: flex; flex-direction: column; gap: 10px; }',
+    '.ex-prac-end p { margin: 0; }',
+    '.ex-prac-verdict { font-weight: 600; }',
+    '.ex-rule { border: 1.5px solid var(--ink); border-radius: var(--r); padding: 10px 12px; font-size: 15px; line-height: 1.45; }',
+    '.ex-prac-next { color: var(--ink-2); }',
+    '.choice.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }',
+    '.ex-ask b { color: var(--ink); font-weight: 600; }',
+    /* kana */
+    '.kn-sub-note { font-size: 15px; color: var(--ink-3); }',
+    '.kn-hear { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 4px 0; }',
+    '.btn.kn-hearbtn { min-width: 132px; min-height: 72px; font-size: 20px; border-radius: 16px; }',
+    '.aopts { display: grid; gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }',
+    '@media (min-width: 700px), (orientation: landscape) and (max-height: 520px) { .aopts.n6 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }',
+    '.aopt { position: relative; min-height: 56px; border: 1.5px solid var(--ink); border-radius: var(--r); background: var(--paper); color: var(--ink); font-size: 18px; font-weight: 600; cursor: pointer; touch-action: manipulation; display: flex; align-items: center; justify-content: center; gap: 8px; }',
+    '.aopt .aopt-ic { font-size: 15px; color: var(--ink-3); }',
+    '.aopt.is-picked { background: var(--ink); color: var(--paper); }',
+    '.aopt.is-picked .aopt-ic { color: var(--paper); }',
+    '.aopt.is-right { border-color: var(--tide-ink); box-shadow: inset 0 0 0 2px var(--tide-ink); }',
+    '.aopt.is-wrong { border-color: var(--verm); box-shadow: inset 0 0 0 2px var(--verm); }',
+    '.aopt[aria-disabled="true"] { cursor: default; }',
+    '@media (hover: hover) and (pointer: fine) { .aopt:hover:not(.is-picked):not([aria-disabled="true"]) { background: var(--paper-2); } }',
+    '.aopt-row { display: flex; gap: 10px; }',
+    '.aopt-row .btn { flex: 1; }',
+    /* first meeting */
+    '.mt-word { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }',
+    '.mt-lemma { font-size: clamp(32px, 9vw, 46px); font-weight: 600; line-height: 1.25; }',
+    '.mt-lemma ruby rt { font-size: 0.4em; }',
+    '.mt-gloss { font-size: 19px; font-weight: 600; }',
+    '.mt-parts { font-size: 15px; color: var(--ink-2); display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: center; }',
+    '.mt-part b { font-weight: 600; color: var(--ink); margin-right: 4px; }',
+    '.mt-guessline { margin: 0; text-align: center; font-size: 15px; color: var(--ink-2); }',
+    '.mt-say { margin: 0; text-align: center; font-size: 17px; }',
+    '.mt-say [lang="ja"] { font-size: 22px; font-weight: 600; }',
+    '.mt-self-q { margin: 0; text-align: center; font-size: 19px; font-weight: 600; line-height: 1.3; }',
+    '.mt-small { display: flex; justify-content: center; align-items: baseline; gap: 10px; font-size: 18px; }',
+    '.mt-small .mt-small-en { font-size: 15px; color: var(--ink-2); }',
+    '.trial[data-ex="meet"] .scene .sent { font-size: clamp(19px, 5.2vw, 26px); line-height: 1.85; }',
+    '.mt-act { display: flex; flex-direction: column; gap: 8px; }',
+    '.kn-letters [lang="ja"], .kn-letters .tile { font-family: var(--font); }',
+    '.rc-compact .scene-bg { display: none; }',
+    '.trial .scene-cap .who { margin-left: auto; }',
+    /* recall */
+    '.rc-alone { display: flex; flex-direction: column; gap: 8px; }',
+    '.rc-alone .scene .scene-bg { border-bottom: 0; }',
+    '.rc-alone .stim-main ruby rt { font-size: 0.4em; }',
+    '.rc-cue { margin: 0; text-align: center; font-size: clamp(24px, 7vw, 34px); font-weight: 600; line-height: 1.2; }',
+    '.rc-listen { display: flex; flex-direction: column; align-items: center; gap: 8px; }',
+    '.rc-listen .scene { width: 100%; }',
+    /* placement */
+    '.plc { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; padding-top: 4px; }',
+    '.plc-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: var(--tap); }',
+    '.plc-prog { margin: 0; }',
+    '.plc h1 { font-size: 24px; }',
+    '.plc-q { margin: 0; font-size: 20px; font-weight: 600; line-height: 1.3; }',
+    '.plc-q [lang="ja"] { font-weight: 400; color: var(--ink-2); }',
+    '.plc p { margin: 0; }',
+    '.plc-res { display: flex; flex-direction: column; gap: 12px; }',
+    '.plc-score { font-size: 40px; font-weight: 600; line-height: 1; }',
+    '.gate-bar { height: 4px; background: var(--rule); position: relative; }',
+    '.gate-fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--ink); width: calc(var(--p, 0) * 100%); }',
+    '.gate-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }',
+    '.plc .choice .opt.ja { font-size: 30px; }',
+    /* end of the first session */
+    '.ex-first { border: 1.5px solid var(--tide); border-radius: var(--r); padding: 12px; display: flex; flex-direction: column; gap: 6px; }',
+    '.ex-first p { margin: 0; }',
+    /* sideways phones */
+    '@media (orientation: landscape) and (max-height: 520px) {',
+    '  .mt-lemma { font-size: 30px; }',
+    '  .mt-gloss { font-size: 17px; }',
+    '  .btn.kn-hearbtn { min-height: 56px; }',
+    '  .rc-cue { font-size: 24px; }',
+    '  .ex-rule { font-size: 14px; padding: 8px 10px; }',
+    '  .ex-cap { font-size: 14px; }',
+    '  .trial[data-ex="meet"] .scene .sent { font-size: 19px; line-height: 1.7; }',
+    '  .trial[data-ex="meet"] .sent-en { padding-bottom: 6px; }',
+    '  .plc { gap: 10px; }',
+    '}'
+  ].join('\n');
+  function add() {
+    if (typeof document === 'undefined' || document.getElementById('ex-style')) return;
+    var s = document.createElement('style');
+    s.id = 'ex-style';
+    s.textContent = CSS;
+    (document.head || document.documentElement).appendChild(s);
+  }
+  add();
+  M.exStyle = { css: CSS, add: add };
+})(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));
+
+</script>
+<script>
+// Shared helpers for the exercises (kana, meet, recall, placement): device and romaji-help checks, Japanese words
+// with readings, the furigana policy, audio in the context's voice, captions and play buttons, content lookups,
+// tutorial flags, and the per-word record of First-meeting answers (state.game['meet:<itemId>']).
+(function (M) { 'use strict';
+  var DAY = 86400000, FADE_DAYS = 7;
+  var KANA_RE = /[ぁ-ゖァ-ヺー]/;
+
+  function state() { return (M.store && M.store.state) || { items: {}, sessions: [], runs: {}, flags: {}, game: {}, profile: { settings: {} } }; }
+  function settings() { var p = state().profile; return (p && p.settings) || {}; }
+  function touch() { try { return matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } }
+
+  // The player's first day of practice: the earliest session, running session or item record (now if none).
+  function firstDay(now) {
+    var st = state(), t = now, k;
+    (st.sessions || []).forEach(function (s) { if (s && typeof s.start === 'number' && s.start < t) t = s.start; });
+    var runs = st.runs || {};
+    for (k in runs) { var r = runs[k]; if (r && typeof r.start === 'number' && r.start < t) t = r.start; }
+    var items = st.items || {};
+    for (k in items) { var f = items[k] && items[k].first; if (typeof f === 'number' && f < t) t = f; }
+    return t;
+  }
+  // Romaji help (Settings): 'on' always, 'off' never, 'fade' during the player's first 7 days of practice.
+  function crutch(now) {
+    now = now || Date.now();
+    var m = settings().romaji || 'fade';
+    if (m === 'on') return true;
+    if (m === 'off') return false;
+    return now - firstDay(now) < FADE_DAYS * DAY;
+  }
+
+  // Lemma split into runs for ruby: kana shared at both ends stay plain (食べる → 食[た]べる, お茶 → お茶[ちゃ]).
+  function runs(lemma, kana) {
+    lemma = String(lemma || ''); kana = String(kana || '');
+    if (!lemma || lemma === kana || !kana) return [{ t: lemma || kana }];
+    var L = Array.from(lemma), K = Array.from(kana), a = 0, b = 0;
+    while (a < L.length - 1 && a < K.length - 1 && L[a] === K[a] && KANA_RE.test(L[a])) a++;
+    while (b < L.length - a - 1 && b < K.length - a - 1 && L[L.length - 1 - b] === K[K.length - 1 - b] && KANA_RE.test(L[L.length - 1 - b])) b++;
+    var out = [];
+    if (a) out.push({ t: L.slice(0, a).join('') });
+    out.push({ t: L.slice(a, L.length - b).join(''), r: K.slice(a, K.length - b).join('') });
+    if (b) out.push({ t: L.slice(L.length - b).join('') });
+    return out;
+  }
+  // A word as Japanese text, with its reading as ruby over the kanji (furigana 'show' | 'hide').
+  function word(item, o) {
+    o = o || {};
+    var h = M.ui.h, el = h('span' + (o.cls ? '.' + o.cls : ''), { lang: 'ja' });
+    runs(item.lemma || item.kana, item.kana).forEach(function (p) {
+      if (p.r && o.furigana !== 'hide') el.appendChild(h('ruby', p.t, h('rp', '('), h('rt', p.r), h('rp', ')')));
+      else el.appendChild(document.createTextNode(p.t));
+    });
+    return el;
+  }
+  function hasKanji(item) { return !!item && !!item.lemma && item.lemma !== item.kana && /[一-鿿々]/.test(item.lemma); }
+
+  // Furigana for a sentence part: always on while a word's reading is untaught, on tap while it is being learned,
+  // hidden once secured (PLAN §4, O2). The target of a reading trial is always hidden.
+  function readMode(wordId) {
+    if (!wordId) return 'show';
+    var rec = (state().items || {})[wordId + '#read'];
+    if (!rec) return 'show';
+    var tz = new Date().getTimezoneOffset();
+    var sec = M.storeSchema && M.storeSchema.isSecured ? M.storeSchema.isSecured(rec, tz) : false;
+    return sec ? 'hide' : 'tap';
+  }
+  function furigana(t) {
+    return function (part) {
+      if (t && t.facet === 'read' && part.w && part.w === t.itemId) return 'hide';
+      return readMode(part.w);
+    };
+  }
+
+  // Audio in the context's voice: the '@hi' variant where one was rendered (words), and the speaking rate.
+  function voiceKey(base, voice) { return base ? base + (voice && voice.hi ? '@hi' : '') : null; }
+  function play(host, base, voice) {
+    var key = voiceKey(base, voice);
+    if (!key || !host || !host.audio) return Promise.resolve(false);
+    return host.audio.play(key, { rate: voice && voice.rate > 0 ? voice.rate : 1 });
+  }
+  // A small play button that never counts as an answer (data-rt-ignore).
+  function playBtn(label, fn, o) {
+    o = o || {};
+    var b = M.ui.button(label, function (ev) { fn(ev); }, { cls: 'small ex-play' + (o.cls ? ' ' + o.cls : ''), aria: o.aria || null, data: o.data || null });
+    b.setAttribute('data-rt-ignore', '1');
+    return b;
+  }
+  function caption(text) { return M.ui.h('p.ex-cap', { role: 'note' }, text); }
+  function ask(text) { return M.ui.h('p.ex-ask', text); }
+
+  // Content lookups (indexed once per content object).
+  var cache = new WeakMap();
+  function ix(content) {
+    var c = cache.get(content);
+    if (!c) {
+      c = { byId: {}, sent: {}, kanji: {}, kanaByCh: {} };
+      (content.words || []).forEach(function (w) { c.byId[w.id] = w; });
+      (content.kana || []).forEach(function (k) { c.byId[k.id] = k; c.kanaByCh[k.script + k.ch] = k; });
+      (content.sents || []).forEach(function (s) { c.sent[s.id] = s; });
+      (content.kanji || []).forEach(function (k) { c.kanji[k.ch] = k; });
+      cache.set(content, c);
+    }
+    return c;
+  }
+  function byId(content, id) { return ix(content).byId[id] || null; }
+  function sent(content, id) { return id ? ix(content).sent[id] || null : null; }
+  function kanji(content, ch) { return ix(content).kanji[ch] || null; }
+  function has(key) { return !!(state().items || {})[key]; }
+  function metWords(content, except) {
+    return (content.words || []).filter(function (w) { return w.id !== except && has(w.id + '#mean'); });
+  }
+  function metKana(content, script, except) {
+    return (content.kana || []).filter(function (k) { return k.script === script && k.id !== except && k.audio && has(k.id + '#kana'); });
+  }
+  function shuffle(rng, arr) {
+    var a = arr.slice(), r = rng && rng.int ? function (n) { return rng.int(n); } : function (n) { return Math.floor(Math.random() * n); };
+    for (var i = a.length - 1; i > 0; i--) { var j = r(i + 1), t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+  // A slot for a practice answer that differs from the slots in `avoid` (when there is room).
+  function slot(rng, n, avoid) {
+    var free = []; for (var i = 0; i < n; i++) if ((avoid || []).indexOf(i) < 0) free.push(i);
+    if (!free.length) for (var j = 0; j < n; j++) free.push(j);
+    return free[rng && rng.int ? rng.int(free.length) : Math.floor(Math.random() * free.length)];
+  }
+
+  // Tutorial flags (stored with the next save, never in the middle of a trial).
+  function seen(name) { return !!(M.store && M.store.hasFlag && M.store.hasFlag('ex:' + name)); }
+  function mark(name) { if (M.store && M.store.flag && !seen(name)) M.store.flag('ex:' + name, true); }
+
+  // First meeting answers, one record per word (merged across tabs by key, newest upd wins).
+  function logMeet(itemId, data) {
+    var st = M.store && M.store.state;
+    if (!st) return;
+    st.game = st.game || {};
+    var now = Date.now(), prev = st.game['meet:' + itemId] || {};
+    st.game['meet:' + itemId] = Object.assign({}, prev, data, { at: prev.at || now, upd: now });
+  }
+  // Focus a control once the trial is on screen (skipped where the frame forbids it).
+  function focusSoon(el) { setTimeout(function () { if (el && el.isConnected) M.ui.focus(el); }, 0); }
+
+  M.exu = Object.assign(M.exu || {}, { DAY: DAY, FADE_DAYS: FADE_DAYS, touch: touch, crutch: crutch, firstDay: firstDay, runs: runs, word: word, hasKanji: hasKanji,
+    furigana: furigana, readMode: readMode, voiceKey: voiceKey, play: play, playBtn: playBtn, caption: caption, ask: ask,
+    byId: byId, sent: sent, kanji: kanji, metWords: metWords, metKana: metKana, shuffle: shuffle, slot: slot,
+    seen: seen, mark: mark, logMeet: logMeet, focusSoon: focusSoon, state: state });
+})(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));
+
+</script>
+<script>
+// Inline tutorial (two-minute start). The first time an answer layout appears, the trial opens with a practice
+// round on another item: a one-line caption names what to do and the answer, the practice answer sits in a
+// different slot from the real one (and from the last practice), and nothing is recorded. The very first practice
+// ends with the scoring rule. Then the real trial renders and its onset is stamped again (host.restamp()), so the
+// practice never touches the counted response time.
+(function (M) { 'use strict';
+  // The scoring rule, as the engine grades (M.fsrs.grade): wrong → again; hint, near miss or very slow → hard; right → good.
+  var RULE = 'From here on, answers count. Right: the item waits longer before it comes back. ' +
+    'A hint, a near miss or a long pause: it comes back sooner. A miss: you enter the answer once and meet it again soon.';
+  var cur = null;
+  var api = { RULE: RULE, lastSlot: null };
+
+  function needs(key) { return !!key && !M.exu.seen('lay:' + key); }
+
+  // run(host, spec, onDone). spec: { key, caption, answerIdx, answer, build(el, finish) } or null (no practice item:
+  // only the scoring rule is shown, if it has not been). build renders .ex-top and the controls into el and calls
+  // finish({ correct, rightIdx }) once.
+  function run(host, spec, onDone) {
+    var h = M.ui.h, el = host.el, U = M.exu;
+    var showRule = !U.seen('rule');
+    if (!spec && !showRule) { onDone(); return; }
+    M.ui.clear(el);
+    el.classList.add('is-prac');
+    var head = h('div.ex-prac-head', h('p.ex-prac-tag.label', spec ? 'Practice · this one does not count' : 'Before the first answer that counts'));
+    el.appendChild(head);
+    var ended = false;
+    function cont() {
+      cur = null;
+      if (spec) U.mark('lay:' + spec.key);
+      U.mark('rule');
+      el.classList.remove('is-prac');
+      M.ui.clear(el);
+      onDone();
+    }
+    function end(res) {
+      if (ended) return;
+      ended = true;
+      Array.prototype.slice.call(el.children).forEach(function (c) {
+        if (c !== head && !c.classList.contains('ex-top')) el.removeChild(c);
+      });
+      var box = h('div.ex-prac-end', { role: 'status' });
+      if (spec) box.appendChild(h('p.ex-prac-verdict', res && res.correct ? '✓ That’s it.' : 'That one was not it: the answer was “' + spec.answer + '”. Now you know how it works.'));
+      if (showRule) box.appendChild(h('p.ex-rule', RULE));
+      else box.appendChild(h('p.ex-prac-next', 'Next: one that counts.'));
+      var go = M.ui.button(showRule ? 'Got it' : 'Continue', cont, { cls: 'primary big', data: { prac: 'continue' } });
+      box.appendChild(go);
+      el.appendChild(box);
+      U.focusSoon(go);
+    }
+    if (!spec) { end(null); return; }
+    head.appendChild(U.caption(spec.caption));
+    cur = { key: spec.key, answerIdx: spec.answerIdx, answer: spec.answer, tiles: spec.tiles || null, typed: spec.typed || null };
+    if (spec.answerIdx != null) api.lastSlot = spec.answerIdx;
+    try { spec.build(el, function (res) { end(res || {}); }); }
+    catch (e) { if (M.errors) M.errors.add('ex.practice', spec.key + ': ' + e.message); end({ correct: false }); }
+  }
+
+  // wrap(host, key, makeSpec, render): render the real trial, after a practice round if this layout is new.
+  function wrap(host, key, makeSpec, render) {
+    if (!needs(key) && M.exu.seen('rule')) { render(); return; }
+    var spec = null;
+    if (needs(key)) { try { spec = makeSpec(); } catch (e) { if (M.errors) M.errors.add('ex.practice', key + ': ' + e.message); spec = null; } }
+    if (!spec && !needs(key) && M.exu.seen('rule')) { render(); return; }
+    if (!spec && needs(key)) M.exu.mark('lay:' + key);
+    run(host, spec, function () { render(); host.restamp(); });
+  }
+
+  // The tutorial ends with the first session: its results sheet carries the Chimera invite, once (REQUESTS: a
+  // results hook from the shell would replace this wrapper).
+  function firstEnd() {
+    var scr = M.app && M.app.screens && M.app.screens.results;
+    if (!scr || scr._exFirst) return;
+    var orig = scr.render;
+    scr.render = function (root, r) {
+      var out = orig.apply(this, arguments);
+      try {
+        if (r && r.head && r.answers > 0 && !M.exu.seen('first-end')) {
+          var h = M.ui.h, sheet = root.querySelector('.results'), back = root.querySelector('.res-back');
+          if (sheet) {
+            sheet.insertBefore(h('div.ex-first', { data: { first: 'end' } },
+              h('p', h('b', 'First session done. '), 'Machi plans when each item comes back, so return whenever it suits you.'),
+              M.app.chimera.invite('Questions, ideas or results to share? Join the Chimera community on Discord')), back || null);
+            M.exu.mark('first-end');
+            M.store.save('first-end');
+          }
+        }
+      } catch (e) { if (M.errors) M.errors.add('ex.first-end', e.message); }
+      return out;
+    };
+    scr._exFirst = true;
+  }
+  firstEnd();
+
+  api.needs = needs; api.run = run; api.wrap = wrap;
+  api.current = function () { return cur; };
+  M.exTutor = api;
+})(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));
+
+</script>
+<script>
+// Sound options: 2, 4 or 6 buttons that each play a sound. A tap (or number key) plays it and selects it; Check
+// answers with the selection. Used when the romaji help is off: kana shown → pick its sound by ear.
+(function (M) { 'use strict';
+  // sounds({ keys:[audio key per option], play(key), onPick(index, ev), label, marked }) → { el, buttons, lock, mark, pick }
+  function sounds(o) {
+    var h = M.ui.h, n = o.keys.length, sel = -1, locked = false;
+    var grid = h('div.aopts.n' + n, { role: 'radiogroup', 'aria-label': o.label || 'Sounds: tap to hear, then Check' });
+    var btns = o.keys.map(function (k, i) {
+      var b = h('button.aopt', { type: 'button', role: 'radio', 'aria-checked': 'false', 'aria-label': 'Sound ' + (i + 1), data: { i: i } },
+        h('span.aopt-ic', { 'aria-hidden': 'true' }, '▶'), h('span.aopt-n', String(i + 1)));
+      b.addEventListener('click', function () { pick(i); });
+      grid.appendChild(b);
+      return b;
+    });
+    if (o.marked != null && btns[o.marked]) btns[o.marked].classList.add('is-right');
+    var check = M.ui.button('Check', function (ev) { if (!locked && sel >= 0) o.onPick(sel, ev); }, { cls: 'primary big aopt-check', data: { act: 'check' } });
+    check.disabled = true;
+    var el = h('div.aopt-wrap', grid, h('div.aopt-row', check));
+    function pick(i) {
+      if (locked) return;
+      sel = i;
+      btns.forEach(function (b, j) { b.classList.toggle('is-picked', j === i); b.setAttribute('aria-checked', j === i ? 'true' : 'false'); });
+      check.disabled = false;
+      o.play(o.keys[i]);
+    }
+    var wasConnected = false;
+    function onKey(ev) {
+      if (!el.isConnected) { if (wasConnected) document.removeEventListener('keydown', onKey); return; }
+      wasConnected = true;
+      if (locked || M.ui.typing() || ev.altKey || ev.ctrlKey || ev.metaKey) return;
+      if (M.ui.dialog && M.ui.dialog.count()) return;
+      var k = parseInt(ev.key, 10);
+      if (k >= 1 && k <= n) { ev.preventDefault(); pick(k - 1); M.ui.focus(check); }
+    }
+    document.addEventListener('keydown', onKey);
+    return {
+      el: el, buttons: btns, check: check, picked: function () { return sel; }, pick: pick,
+      lock: function () { locked = true; check.disabled = true; btns.forEach(function (b) { b.setAttribute('aria-disabled', 'true'); }); },
+      mark: function (i, how) { if (btns[i]) btns[i].classList.add('is-' + how); },
+      destroy: function () { document.removeEventListener('keydown', onKey); }
+    };
+  }
+  M.exu = M.exu || {};
+  M.exu.sounds = sounds;
+})(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));
+
+</script>
+<script>
+// Kana: first meeting and practice trials (CONTRACTS §5).
+//   study: the kana large, its sound, romaji under it while the romaji help allows, "Said it" after saying it aloud.
+//   choice, dir 'see': the kana (font from the context) → its sound: romaji labels while the romaji help is on, sound
+//     buttons after that. choice, dir 'hear': the sound plays (voice from the context) → the kana, twins among them.
+//   type: the kana → its romaji, typed on keyboards, built from letter tiles on phones.
+// The first trial of each answer layout opens with a practice round (M.exTutor). No two options share a sound.
+(function (M) { 'use strict';
+  var LETTERS = 'aiueoknstmhryw';
+
+  function sameSound(a, b) { return !!a && !!b && (a.id === b.id || (!!a.audio && a.audio === b.audio) || a.romaji === b.romaji); }
+
+  // Replace any foil that sounds like the answer or another option (を/お, ぢ/じ and づ/ず share clips).
+  function soundSafe(t, content, rng) {
+    var U = M.exu, ids = t.optionIds;
+    if (!Array.isArray(ids) || !Array.isArray(t.options) || t.answerIdx == null || !t.item) return;
+    var taken = [t.item];
+    for (var i = 0; i < ids.length; i++) {
+      if (i === t.answerIdx) continue;
+      var k = U.byId(content, ids[i]);
+      if (k && !taken.some(function (x) { return sameSound(x, k); })) { taken.push(k); continue; }
+      var pool = U.shuffle(rng, (content.kana || []).filter(function (c) {
+        return c.script === t.item.script && c.audio && c.kind !== 'small' && ids.indexOf(c.id) < 0 && !taken.some(function (x) { return sameSound(x, c); });
+      }));
+      pool.sort(function (a, b) { return (a.kind === t.item.kind ? 0 : 1) - (b.kind === t.item.kind ? 0 : 1); });
+      if (!pool.length) continue;
+      ids[i] = pool[0].id;
+      t.options[i] = t.dir === 'hear' ? pool[0].ch : pool[0].romaji;
+      taken.push(pool[0]);
+    }
+  }
+
+  function layout(t) {
+    if (t.fmt === 'study') return null;
+    if (t.fmt === 'type' || t.fmt === 'tiles' || t.fmt === 'audio') return M.exu.touch() ? 'kana-tiles' : 'kana-type';
+    if (t.dir === 'hear' || (t.prompt && t.prompt.show === 'audio')) return 'kana-hear';
+    return M.exu.crutch() ? 'kana-romaji' : 'kana-sound';
+  }
+
+  // Letter tiles for a romaji answer: its letters plus letters from its twins' readings (most similar twin first),
+  // then common letters.
+  function letterTiles(it, content, rng) {
+    var U = M.exu, ans = Array.from(String(it.romaji || '').toLowerCase()), extra = [];
+    var need = ans.length >= 3 ? 3 : 2;
+    (it.twins || []).forEach(function (id) {
+      var tw = U.byId(content, id);
+      Array.from(String((tw && tw.romaji) || '')).forEach(function (c) { if (/[a-z]/.test(c) && ans.indexOf(c) < 0 && extra.indexOf(c) < 0) extra.push(c); });
+    });
+    extra = extra.slice(0, need); // twins come most similar first: が offers k, ぱ offers h
+    U.shuffle(rng, LETTERS.split('')).forEach(function (c) { if (extra.length < need && ans.indexOf(c) < 0 && extra.indexOf(c) < 0) extra.push(c); });
+    return U.shuffle(rng, ans.concat(extra));
+  }
+
+  // Typed romaji: the item's own romaji label, or any spelling our converter maps to the kana (si, tu, …).
+  function checkTyped(v, t) {
+    var raw = String(v == null ? '' : v).trim().toLowerCase().replace(/\s+/g, '');
+    if (!raw) return { ok: false, near: false, diag: null };
+    if (raw === String(t.item.romaji || '').toLowerCase()) return { ok: true, near: false, diag: null };
+    try { if (M.match && M.match.check) return M.match.check(raw, (t.check && t.check.target) || t.item.ch, 'kana', t.check && t.check.opts); } catch (e) { /* fall through */ }
+    return { ok: false, near: false, diag: null };
+  }
+
+  // draw(t, el, env, done): env { content, rng, crutch, touch, play(key, voice), marked, tiles, autoplay }.
+  function draw(t, el, env, done) {
+    var U = M.exu, h = M.ui.h, it = t.item, voice = (t.ctx && t.ctx.voice) || null;
+    var mincho = !!(t.ctx && t.ctx.font === 'mincho');
+    var hear = t.dir === 'hear' || !!(t.prompt && t.prompt.show === 'audio');
+    var top = h('div.ex-top'), finished = false;
+    el.appendChild(top);
+    function fin(res) { if (!finished) { finished = true; done(res); } }
+    if (hear) {
+      var big = M.ui.button('▶ Play', function () { env.play(it.audio, voice); }, { cls: 'kn-hearbtn', aria: 'Play the sound again', data: { act: 'play' } });
+      big.setAttribute('data-rt-ignore', '1');
+      top.appendChild(h('div.kn-hear', big));
+      if (env.autoplay !== false) env.play(it.audio, voice);
+    } else top.appendChild(M.ui.stim(it.ch, { size: 'xl', mincho: mincho }));
+    var isChoice = /^choice/.test(t.fmt) && Array.isArray(t.options) && t.options.length > 1;
+    if (isChoice && !hear && !env.crutch) {
+      el.appendChild(U.ask('Which sound is it? Tap to hear, then Check.'));
+      var keys = (t.optionIds || []).map(function (id) { var k = U.byId(env.content, id); return k ? k.audio : null; });
+      var sc = U.sounds({ keys: keys, marked: env.marked, play: function (k) { env.play(k, voice); },
+        onPick: function (i, ev) { sc.lock(); fin({ correct: i === t.answerIdx, idx: i, given: 'sound ' + (i + 1), ev: ev, ctl: sc }); } });
+      el.appendChild(sc.el);
+      return;
+    }
+    if (isChoice) {
+      el.appendChild(U.ask(hear ? 'Which kana did you hear?' : 'Which sound is it?'));
+      var ch = M.ui.choice({ options: t.options, label: hear ? 'Kana' : 'Sounds in romaji',
+        onPick: function (i, ev) { ch.lock(); fin({ correct: i === t.answerIdx, idx: i, given: t.options[i], ev: ev, ctl: ch }); } });
+      if (hear && mincho) ch.el.classList.add('mincho');
+      el.appendChild(ch.el);
+      return;
+    }
+    if (env.touch) {
+      el.appendChild(U.ask('How is it read? Tap the letters, then Check.'));
+      var tl = M.ui.tiles({ answer: it.romaji, tiles: env.tiles || letterTiles(it, env.content, env.rng), label: 'Letter tiles',
+        onSubmit: function (v, ev) { tl.lock(); var r = checkTyped(v, t); fin({ correct: r.ok, near: r.near, diag: r.diag, given: v, ev: ev, ctl: tl }); } });
+      tl.el.classList.add('kn-letters');
+      el.appendChild(tl.el);
+      return;
+    }
+    el.appendChild(U.ask('How is it read? Type it in romaji.'));
+    var rm = M.ui.romaji({ mode: 'text', placeholder: env.example ? 'type the sound, e.g. ' + env.example : 'type the sound in romaji', label: 'Type the sound in romaji',
+      onSubmit: function (v, raw, ev) { rm.lock(); var r = checkTyped(raw, t); fin({ correct: r.ok, near: r.near, diag: r.diag, given: raw, ev: ev, ctl: rm }); } });
+    el.appendChild(rm.el);
+    U.focusSoon(rm.input);
+  }
+
+  function study(t, host) {
+    var U = M.exu, h = M.ui.h, it = t.item, el = host.el;
+    var silent = it.kind === 'small' || !it.audio, cr = U.crutch();
+    var sub = silent ? String(it.romaji || '').replace(/[()]/g, '') : (cr ? it.romaji : null);
+    var top = h('div.ex-top', M.ui.stim(it.ch, { size: 'xl', sub: sub }));
+    el.appendChild(top);
+    var first = !U.seen('kana-study');
+    if (first) el.appendChild(U.caption('A new kana. Listen, say it aloud, then tap “Said it”.'));
+    else el.appendChild(U.ask(silent ? 'A new mark. It has no sound of its own.' : 'New kana: listen, say it aloud.'));
+    if (!silent) el.appendChild(h('div.ex-plays', U.playBtn('▶ Hear it again', function () { U.play(host, it.audio, null); }, { data: { act: 'replay' } })));
+    var btn = M.ui.button('Said it', function (ev) { U.mark('kana-study'); host.done({ correct: true, ev: ev }); }, { cls: 'primary big', data: { act: 'said' } });
+    el.appendChild(btn);
+    if (!silent) U.play(host, it.audio, null);
+    U.focusSoon(btn);
+  }
+
+  function practice(t, env, key) {
+    var U = M.exu, it = t.item, content = env.content, rng = env.rng.fork ? env.rng.fork('prac') : env.rng;
+    var same = (content.kana || []).filter(function (k) { return k.script === it.script && k.audio && k.kind !== 'small' && !sameSound(k, it); });
+    var met = same.filter(function (k) { return !!U.state().items[k.id + '#kana']; });
+    var basic = same.filter(function (k) { return k.kind === 'basic'; });
+    var pk = U.shuffle(rng, met.length ? met : basic.length ? basic : same)[0];
+    if (!pk) return null;
+    var t2 = { facet: 'kana', fmt: t.fmt, dir: t.dir, prompt: t.prompt, item: pk, itemId: pk.id, ctx: { font: 'gothic', voice: { rate: 1, hi: false } }, check: { kind: 'kana', target: pk.ch } };
+    var spec = { key: key, answer: pk.romaji, answerIdx: null };
+    if (/^choice/.test(t.fmt) && Array.isArray(t.options) && t.options.length > 1) {
+      // foils: kana the player has met first, then basic kana of the same script, then any
+      var n = t.options.length, picked = [];
+      U.shuffle(rng, met).concat(U.shuffle(rng, basic), U.shuffle(rng, same)).forEach(function (k) {
+        if (picked.length < n - 1 && !sameSound(k, pk) && !picked.some(function (x) { return sameSound(x, k); })) picked.push(k);
+      });
+      var s = U.slot(rng, n, [t.answerIdx, M.exTutor.lastSlot]);
+      var all = picked.slice(0, s).concat([pk], picked.slice(s));
+      t2.optionIds = all.map(function (k) { return k.id; });
+      t2.options = all.map(function (k) { return t.dir === 'hear' ? k.ch : k.romaji; });
+      t2.answerIdx = all.indexOf(pk); t2.answer = t2.options[t2.answerIdx];
+      spec.answerIdx = t2.answerIdx; spec.answer = t2.answer;
+    } else t2.answer = pk.romaji;
+    if (key === 'kana-tiles') spec.tiles = letterTiles(pk, content, rng);
+    if (key === 'kana-type') spec.typed = pk.romaji;
+    var q = '“' + pk.romaji + '”';
+    spec.caption = {
+      'kana-romaji': 'Practice: ' + pk.ch + ' is read ' + q + '. Tap ' + q + '.',
+      'kana-sound': 'Practice: the marked button is the sound of ' + pk.ch + '. Tap it to hear it, then Check.',
+      'kana-hear': 'Practice: the sound you hear is ' + pk.ch + ' (▶ Play repeats it). Tap ' + pk.ch + '.',
+      'kana-type': 'Practice: ' + pk.ch + ' is read ' + q + '. Type ' + pk.romaji + ', then press Enter.',
+      'kana-tiles': 'Practice: ' + pk.ch + ' is read ' + q + '. Tap the letters ' + Array.from(pk.romaji).join(' ') + ', then Check.'
+    }[key] || 'Practice: ' + pk.ch + ' is read ' + q + '.';
+    spec.build = function (el, finish) {
+      draw(t2, el, Object.assign({}, env, { marked: key === 'kana-sound' ? t2.answerIdx : null, tiles: spec.tiles || null, example: pk.romaji }), function (res) {
+        if (res.ctl && res.ctl.mark && res.idx != null) { if (!res.correct) res.ctl.mark(res.idx, 'wrong'); res.ctl.mark(t2.answerIdx, 'right'); }
+        finish({ correct: res.correct });
+      });
+    };
+    return spec;
+  }
+
+  function render(t, host) {
+    var U = M.exu;
+    if (t.fmt === 'study') { study(t, host); return; }
+    soundSafe(t, host.content, host.rng);
+    var env = { content: host.content, rng: host.rng, crutch: U.crutch(), touch: U.touch(), play: function (k, v) { return U.play(host, k, v); } };
+    var key = layout(t);
+    M.exTutor.wrap(host, key, function () { return practice(t, env, key); }, function () {
+      if (key === 'kana-sound') host.voidRt(); // listening to the options, not recall, fills that time
+      var it = t.item;
+      draw(t, host.el, env, function (res) {
+        if (res.correct && res.ctl && res.ctl.mark && key === 'kana-sound') res.ctl.mark(res.idx, 'right');
+        host.done({ correct: res.correct, near: res.near, diag: res.diag, given: res.given, ev: res.ev,
+          show: { answer: it.ch, sub: env.crutch || key === 'kana-type' || key === 'kana-tiles' ? it.romaji : null } });
+        if (it.audio) U.play(host, it.audio, null); // the right sound, once more
+      });
+    });
+  }
+
+  // After an error: the kana and its sound again, then the answer entered once.
+  function reproduce(t, env, done) {
+    var U = M.exu, h = M.ui.h, el = env.el, it = t.item, cr = U.crutch(), touch = U.touch();
+    var play = function (k) { return M.audio.play(k, {}); };
+    var top = h('div.ex-top', M.ui.stim(it.ch, { size: 'l', sub: cr ? it.romaji : null }));
+    if (it.audio) top.appendChild(h('div.ex-plays', U.playBtn('▶ Hear it', function () { play(it.audio); })));
+    el.appendChild(top);
+    if (it.audio) play(it.audio);
+    var isChoice = /^choice/.test(t.fmt) && Array.isArray(t.options) && t.options.length > 1;
+    var hear = t.dir === 'hear' || !!(t.prompt && t.prompt.show === 'audio');
+    if (isChoice && (hear || cr)) { M.ex.reproduce(t, el, { content: env.content, rng: env.rng, touch: touch, onDone: done }); return; }
+    var box = h('div.repro'), note = h('p.repro-note', { role: 'status' });
+    var finish = function () { box.classList.add('done'); done(); };
+    if (isChoice) {
+      box.appendChild(h('p.repro-ask', 'Enter it once yourself: tap the marked sound, then Check.'));
+      var keys = (t.optionIds || []).map(function (id) { var k = U.byId(env.content, id); return k ? k.audio : null; });
+      var sc = U.sounds({ keys: keys, marked: t.answerIdx, play: play, onPick: function (i) {
+        if (i === t.answerIdx) { sc.lock(); finish(); } else note.textContent = 'Not that one: tap the marked sound.';
+      } });
+      box.appendChild(sc.el);
+    } else {
+      box.appendChild(h('p.repro-ask', 'Enter it once yourself: “' + it.romaji + '”.'));
+      var w;
+      var submit = function (v) {
+        if (checkTyped(v, t).ok) { w.lock(); finish(); }
+        else { note.textContent = 'Not quite: enter “' + it.romaji + '”.'; if (w.clear) w.clear(); }
+      };
+      if (touch) { w = M.ui.tiles({ answer: it.romaji, tiles: letterTiles(it, env.content, env.rng), label: 'Letter tiles', onSubmit: function (v) { submit(v); } }); w.el.classList.add('kn-letters'); }
+      else { w = M.ui.romaji({ mode: 'text', placeholder: it.romaji, label: 'Type the sound in romaji', onSubmit: function (v, raw) { submit(raw); } }); U.focusSoon(w.input); }
+      box.appendChild(w.el);
+    }
+    box.appendChild(note);
+    el.appendChild(box);
+  }
+
+  M.ex.register('kana', { title: 'Kana', tag: 'automatic reading: kana ↔ sound', render: render, reproduce: reproduce });
+  M.exKana = { layout: layout, checkTyped: checkTyped, letterTiles: letterTiles, soundSafe: soundSafe, sameSound: sameSound };
+})(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));
+
+</script>
+<script>
+// "True for you?": the one-tap self-link that ends a First meeting (self-reference at encoding, O1 A37). A small
+// template set, chosen by the word's part of speech and semantic set so the question fits the word. The answer
+// itself is never judged; it is kept per word (state.game['meet:<itemId>']) for the self-reference comparison.
+(function (M) { 'use strict';
+  var WHEN = ['Today', 'This week', 'Longer ago', 'Never'];
+  var YN = ['Yes', 'No'];
+  var T = {
+    see: { q: 'When did you last see one?', a: WHEN },
+    do: { q: 'When did you last do this?', a: WHEN },
+    around: { q: 'Is something around you like this right now?', a: YN },
+    at: { q: 'When were you last at one?', a: WHEN },
+    use: { q: 'When did you last use one?', a: WHEN },
+    have: { q: 'When did you last have some?', a: WHEN },
+    ride: { q: 'When did you last ride one?', a: WHEN },
+    hear: { q: 'When did you last see or hear one?', a: WHEN },
+    near: { q: 'Is there one near you right now?', a: YN },
+    say: { q: 'When did you last say this, in any language?', a: WHEN },
+    word: { q: 'Did this come up in your day today, in any language?', a: ['Yes', 'No', 'Not sure'] },
+    feel: { q: 'Is this true for you right now?', a: ['Yes', 'A little', 'No'] },
+    someone: { q: 'Does someone you know come to mind?', a: ['Yes', 'Not really'] },
+    something: { q: 'Does something in your life come to mind?', a: ['Yes', 'Not really'] },
+    picture: { q: 'Picture it in your own life. Got a picture?', a: ['Yes', 'Not really'] },
+    body: { q: 'Point to yours, or touch it.', a: ['Done'] },
+    way: { q: 'Point that way.', a: ['Done'] },
+    count: { q: 'Count to it on your fingers or in your head.', a: ['Done'] },
+    weather: { q: 'Is it like this where you are right now?', a: YN },
+    season: { q: 'Is it this season where you are now?', a: YN },
+    been: { q: 'Have you been there?', a: ['Yes', 'Not yet'] },
+    spot: { q: 'Look around: is something in that spot right now?', a: YN },
+    day: { q: 'Is this true of your day today?', a: YN }
+  };
+  // 'pos/set' first, then the part of speech; anything else gets 'word'.
+  var BY = {
+    'noun/place': 'at', 'noun/country': 'been', 'noun/object': 'use', 'noun/money': 'use', 'noun/food': 'have', 'noun/drink': 'have',
+    'noun/animal': 'see', 'noun/nature': 'see', 'noun/body': 'body', 'noun/direction': 'way', 'noun/people': 'someone', 'noun/family': 'someone',
+    'noun/media': 'hear', 'noun/sound': 'hear', 'noun/transport': 'ride', 'noun/home': 'near', 'noun/position': 'spot', 'noun/weather': 'weather',
+    'noun/season': 'season', 'noun/time': 'picture', 'noun/colour': 'around', 'noun/study': 'do', 'noun/work': 'do', 'noun/communication': 'do',
+    'noun/request': 'say', 'noun/language': 'word', 'noun/identity': 'word', 'noun/amount': 'word', 'noun/degree': 'word', 'noun/order': 'word',
+    'noun/question': 'word', 'noun/time-adv': 'word',
+    'verb/existence': 'word',
+    'i-adj/feeling': 'feel', 'na-adj/feeling': 'feel', 'na-adj/liking': 'something', 'na-adj/skill': 'something', 'na-adj/truth': 'word',
+    'i-adj/weather': 'weather', 'i-adj/speed': 'day', 'i-adj/taste': 'something',
+    'adv/frequency': 'something',
+    noun: 'see', verb: 'do', 'i-adj': 'around', 'na-adj': 'around', interj: 'say', expr: 'say', num: 'count', adv: 'word', pron: 'word', adn: 'word', counter: 'word'
+  };
+  function pick(word) {
+    var id = BY[(word.pos || '') + '/' + (word.set || '')] || BY[word.pos] || 'word';
+    var t = T[id] || T.word;
+    return { id: id, q: t.q, a: t.a.slice() };
+  }
+  M.exSelf = { pick: pick, templates: T, by: BY };
+})(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));
+
+</script>
+<script>
+// First meeting: the anchor episode for a new word (PLAN §3, O1 Q2). One study trial in four steps:
+//   (a) guess first: the word (reading as furigana) and 3–4 meanings, or, when its kanji have parts the player
+//       knows, which meaning fits those parts. Nothing reveals the answer before the guess.
+//   (b) reveal in the scene card: place, person, the anchor sentence with furigana and the word marked, the English
+//       line; the word's audio, then the sentence's. It waits for the player; nothing decorative moves.
+//   (c) say it aloud: one tap when done.
+//   (d) "true for you?": one tap from a template that fits the word; logged with the guess (M.exu.logMeet).
+// The engine schedules the early checks (Recall); this only renders. The first meeting carries one-line captions.
+(function (M) { 'use strict';
+  var norm = function (s) { return String(s || '').toLowerCase().replace(/\([^)]*\)/g, '').replace(/[^a-z]/g, ''); };
+
+  // Kanji parts the player already knows: components that are kanji of a word they have met.
+  function knownParts(it, content) {
+    var U = M.exu, out = [], items = U.state().items || {};
+    (it.kanji || []).forEach(function (ch) {
+      var k = U.kanji(content, ch);
+      ((k && k.comps) || []).forEach(function (c) {
+        var ck = U.kanji(content, c);
+        if (!ck || c === ch || !(ck.meanings || []).length || out.some(function (x) { return x.ch === c; })) return;
+        if ((ck.words || []).some(function (wid) { return wid !== it.id && items[wid + '#mean']; })) out.push({ ch: c, en: ck.meanings[0] });
+      });
+    });
+    return out;
+  }
+
+  // Meanings to guess among: the word's own and foils from other words (same part of speech first, never its set
+  // or twins, no overlapping glosses); 3 options while the player has met fewer than 10 words, then 4.
+  function guessOptions(it, content, rng) {
+    var U = M.exu, n = U.metWords(content, it.id).length < 10 ? 3 : 4, seen = {};
+    var gl = (it.gloss || []).map(norm);
+    gl.forEach(function (g) { seen[g] = 1; });
+    var pool = (content.words || []).filter(function (w) {
+      return w.id !== it.id && w.set !== it.set && (it.twins || []).indexOf(w.id) < 0 && (w.gloss || []).length && !(w.gloss || []).some(function (g) { return seen[norm(g)]; });
+    });
+    var order = U.shuffle(rng, pool.filter(function (w) { return w.pos === it.pos; })).concat(U.shuffle(rng, pool.filter(function (w) { return w.pos !== it.pos; })));
+    var foils = [], sets = {};
+    // one foil per semantic set, so no two foils pair up against the answer (near / far)
+    order.forEach(function (w) { var g = norm(w.gloss[0]); if (foils.length < n - 1 && !seen[g] && !sets[w.set]) { seen[g] = 1; sets[w.set] = 1; foils.push(w); } });
+    order.forEach(function (w) { var g = norm(w.gloss[0]); if (foils.length < n - 1 && !seen[g]) { seen[g] = 1; foils.push(w); } });
+    var s = rng.int(foils.length + 1);
+    var all = foils.slice(0, s).concat([it], foils.slice(s));
+    return { options: all.map(function (w) { return w.gloss[0]; }), answerIdx: s };
+  }
+
+  function render(t, host) {
+    var U = M.exu, it = t.item || {};
+    if (!it.kana || !(it.gloss || []).length) { host.done({ correct: true }); return; }
+    var first = !U.seen('meet-example');
+    var rng = host.rng && host.rng.fork ? host.rng.fork('meet') : host.rng;
+    guess(t, host, first, rng);
+  }
+
+  // (a) Guess first.
+  function guess(t, host, first, rng) {
+    var U = M.exu, h = M.ui.h, el = host.el, it = t.item, content = host.content;
+    var parts = U.hasKanji(it) ? knownParts(it, content) : [];
+    var g = guessOptions(it, content, rng);
+    M.ui.clear(el);
+    if (first) el.appendChild(U.caption('A new word. Guess its meaning first: nobody expects you to know it, and a guess helps it stick.'));
+    var top = h('div.ex-top', h('div.mt-word', U.word(it, { cls: 'mt-lemma' })));
+    if (parts.length) top.appendChild(h('p.mt-parts', h('span.label', 'Parts you know:'), parts.map(function (p) { return h('span.mt-part', h('b', { lang: 'ja' }, p.ch), p.en); })));
+    top.appendChild(h('div.ex-plays', U.playBtn('▶ Hear it', function () { U.play(host, it.audio, null); }, { data: { act: 'hear' } })));
+    el.appendChild(top);
+    el.appendChild(U.ask(parts.length ? 'Which meaning fits the parts? Guess.' : 'Guess: what might it mean?'));
+    var ch = M.ui.choice({ options: g.options, label: 'Possible meanings', onPick: function (i) {
+      ch.lock(); ch.destroy();
+      reveal(t, host, first, { idx: i, correct: i === g.answerIdx, text: g.options[i], parts: parts.length ? 1 : 0, n: g.options.length });
+    } });
+    el.appendChild(ch.el);
+    M.exMeet._cur = { step: 'guess', answerIdx: g.answerIdx, options: g.options };
+  }
+
+  // (b) + (c) Reveal in the scene, then say it aloud.
+  function reveal(t, host, first, gs) {
+    var U = M.exu, h = M.ui.h, el = host.el, it = t.item, ctx = t.ctx || {}, content = host.content;
+    var s = U.sent(content, ctx.sent), voice = ctx.voice || null;
+    M.ui.clear(el);
+    if (first) el.appendChild(U.caption('Here it is in a scene. Listen, read along, then say it aloud.'));
+    var top = h('div.ex-top', h('div.mt-word', U.word(it, { cls: 'mt-lemma' }), h('div.mt-gloss', (it.gloss || []).slice(0, 2).join('; '))));
+    if (s) top.appendChild(M.ui.scene({ ctx: ctx, content: content, sent: s, mark: it.id, furigana: 'show', en: true }).el);
+    el.appendChild(top);
+    var seq = 0;
+    function playBoth() {
+      var my = ++seq;
+      U.play(host, it.audio, voice).then(function () {
+        if (my !== seq || host.isDone() || !s) return;
+        setTimeout(function () { if (my === seq && !host.isDone()) U.play(host, s.audio, voice); }, 250);
+      });
+    }
+    var plays = h('div.ex-plays',
+      U.playBtn('▶ Word', function () { seq++; U.play(host, it.audio, voice); }, { data: { act: 'word' } }),
+      s ? U.playBtn('▶ Sentence', function () { seq++; U.play(host, s.audio, voice); }, { data: { act: 'sentence' } }) : null);
+    var said = M.ui.button(h('span', 'I said it'), function () { seq++; selfLink(t, host, first, gs); }, { cls: 'primary big mt-say-btn', data: { act: 'said' } });
+    el.appendChild(h('div.mt-act',
+      h('p.mt-guessline', gs.correct ? '✓ Your guess was right.' : 'You guessed “' + gs.text + '”.'),
+      h('p.mt-say', 'Say it aloud: ', M.ui.ja(it.kana)),
+      plays, said));
+    playBoth();
+    U.focusSoon(said);
+    M.exMeet._cur = { step: 'reveal' };
+  }
+
+  // (d) True for you? One tap, logged; then the trial is done.
+  function selfLink(t, host, first, gs) {
+    var U = M.exu, h = M.ui.h, el = host.el, it = t.item;
+    var tpl = M.exSelf.pick(it);
+    M.ui.clear(el);
+    if (first) el.appendChild(U.caption('Last, one tap: does it touch your life? Linking a word to yourself helps it stay.'));
+    el.appendChild(h('div.ex-top', h('div.mt-small', U.word(it, { cls: 'mt-small-ja' }), h('span.mt-small-en', (it.gloss || [])[0] || ''))));
+    el.appendChild(h('p.mt-self-q', tpl.q));
+    var done = false;
+    function finish(i, ev) {
+      if (done) return;
+      done = true;
+      U.logMeet(it.id, { g: gs.correct ? 1 : 0, gi: gs.idx, gn: gs.n, p: gs.parts, q: tpl.id, a: i });
+      U.mark('meet-example');
+      M.exMeet._cur = null;
+      host.done({ correct: true, ev: ev, given: tpl.a[i] });
+    }
+    if (tpl.a.length === 1) {
+      var b = M.ui.button(tpl.a[0], function (ev) { finish(0, ev); }, { cls: 'primary big', data: { act: 'self' } });
+      el.appendChild(b);
+      U.focusSoon(b);
+    } else {
+      var ch = M.ui.choice({ options: tpl.a, label: 'True for you?', onPick: function (i, ev) { ch.lock(); ch.mark(i, 'picked'); ch.destroy(); finish(i, ev); } });
+      el.appendChild(ch.el);
+    }
+    M.exMeet._cur = { step: 'self', n: tpl.a.length };
+  }
+
+  M.exMeet = { knownParts: knownParts, guessOptions: guessOptions, _cur: null };
+  M.ex.register('meet', { title: 'First meeting', tag: 'deep incidental encoding + context binding', render: render });
+})(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));
+
+</script>
+<script>
+// Recall prompts by facet, with Scene shift (PLAN §3): the trial's context decides the carrier. The word alone or
+// inside its context sentence (target marked, or blanked for production; other words plain), Gothic or Mincho, the
+// place backdrop and the person when the context has them, and the voice ('@hi' variant, rate) whenever audio plays.
+//   mean: Japanese → meaning · form: meaning → Japanese · listen: audio → meaning (or what you hear) · read: kanji → reading
+(function (M) { 'use strict';
+  // The word as one large stimulus, its reading per the furigana mode ('show' | 'tap' | 'hide').
+  function wordStim(it, mode, mincho, onReading) {
+    var U = M.exu, h = M.ui.h;
+    var w = U.word(it, { cls: 'stim-main', furigana: mode === 'hide' ? 'hide' : 'show' });
+    if (mode === 'tap') Array.prototype.forEach.call(w.querySelectorAll('ruby'), function (r) {
+      r.classList.add('rt-tap'); r.setAttribute('role', 'button'); r.setAttribute('tabindex', '0'); r.setAttribute('aria-label', 'Show reading');
+      r.setAttribute('data-rt-ignore', '1');
+      var show = function (ev) {
+        if (ev.type === 'keydown' && ev.key !== 'Enter' && ev.key !== ' ') return;
+        ev.preventDefault();
+        if (!r.classList.contains('rt-on')) { r.classList.add('rt-on'); if (onReading) onReading(); }
+      };
+      r.addEventListener('click', show); r.addEventListener('keydown', show);
+    });
+    return h('div.stim.stim-l' + (mincho ? '.mincho' : ''), w);
+  }
+  function backdrop(ctx, content) {
+    if (!ctx || !(ctx.place || ctx.who)) return null;
+    return M.ui.scene({ ctx: ctx, content: content, noSentence: true }).el;
+  }
+  // The scene's place label would give the answer away when the target word names that place (駅 at the station):
+  // hidden until the answer, except in reading trials (the label shows no reading).
+  function placeIsTarget(ctx, content, it) {
+    var pl = (content.places || []).filter(function (p) { return p.id === ctx.place; })[0];
+    if (!pl || !it) return false;
+    var en = M.match && M.match.normEn ? M.match.normEn : function (x) { return String(x).toLowerCase(); };
+    return pl.jp === it.lemma || pl.kana === it.kana || (it.gloss || []).some(function (g) { return en(g) === en(pl.en); });
+  }
+  function mask(els, t, content) {
+    var hidden = [];
+    if (t.facet === 'read' || !placeIsTarget(t.ctx || {}, content, t.item)) return hidden;
+    els.forEach(function (el) {
+      var lab = el && el.querySelector && el.querySelector('.scene-place');
+      if (lab) { lab.classList.add('hidden'); hidden.push(lab); }
+    });
+    return hidden;
+  }
+  function typedKind(t) { return t.check && t.check.kind === 'meaning' ? 'meaning' : 'kana'; }
+  function isChoice(t) { return /^choice/.test(t.fmt) && Array.isArray(t.options) && t.options.length > 1; }
+
+  // prompt(t, env) → { top, ask, scene }. env: { content, play(key, voice), hint(), autoplay }
+  function prompt(t, env) {
+    var U = M.exu, h = M.ui.h, it = t.item, ctx = t.ctx || {}, content = env.content;
+    var s = U.sent(content, ctx.sent), mincho = ctx.font === 'mincho', voice = ctx.voice || null;
+    var top = h('div.ex-top'), sc = null, ask;
+    var gloss = (it.gloss || [])[0] || '';
+    if (t.facet === 'listen') {
+      var b = M.ui.button('▶ Play', function () { env.play(it.audio, voice); }, { cls: 'kn-hearbtn', aria: 'Play the word again', data: { act: 'play' } });
+      b.setAttribute('data-rt-ignore', '1');
+      var box = h('div.rc-listen', b), bd = backdrop(ctx, content);
+      if (bd) box.appendChild(bd);
+      top.appendChild(box);
+      ask = isChoice(t) || typedKind(t) === 'meaning' ? 'What does the word you hear mean?' : 'Type what you hear, in romaji.';
+      if (env.autoplay !== false) env.play(it.audio, voice);
+    } else if (t.facet === 'form') {
+      if (s) {
+        sc = M.ui.scene({ ctx: ctx, content: content, sent: s, blank: it.id, furigana: U.furigana(t), en: true, onReading: env.hint });
+        top.appendChild(sc.el);
+        ask = [isChoice(t) ? 'Which word fits the gap? ' : 'Fill the gap: ', h('b', '“' + gloss + '”')];
+      } else {
+        var bd2 = backdrop(ctx, content);
+        if (bd2) top.appendChild(bd2);
+        top.appendChild(h('p.rc-cue', gloss));
+        ask = isChoice(t) ? 'Which is the Japanese?' : 'Say it in Japanese.';
+      }
+    } else {
+      var fmode = t.facet === 'read' ? 'hide' : U.readMode(it.id);
+      if (s) {
+        sc = M.ui.scene({ ctx: ctx, content: content, sent: s, mark: it.id, furigana: U.furigana(t), en: false, onReading: env.hint });
+        top.appendChild(sc.el);
+      } else {
+        var alone = h('div.rc-alone'), bd3 = backdrop(ctx, content);
+        if (bd3) alone.appendChild(bd3);
+        alone.appendChild(wordStim(it, fmode, mincho, env.hint));
+        top.appendChild(alone);
+      }
+      if (t.facet === 'read') ask = s ? 'How is the marked word read?' : 'How is it read?';
+      else ask = s ? 'What does the marked word mean?' : 'What does it mean?';
+    }
+    var masked = mask([top], t, content);
+    return { top: top, ask: ask, scene: sc, sent: s, unmask: function () { masked.forEach(function (l) { l.classList.remove('hidden'); }); } };
+  }
+
+  M.exRecall = M.exRecall || {};
+  M.exRecall.prompt = prompt;
+  M.exRecall.wordStim = wordStim;
+  M.exRecall.isChoice = isChoice;
+  M.exRecall.typedKind = typedKind;
+  M.exRecall.placeIsTarget = placeIsTarget;
+})(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));
+
+</script>
+<script>
+// Recall: every review trial by format (choice2/4/6, tiles, type, audio) and facet (mean, form, listen, read), with
+// the prompt from recall/prompt.js (Scene shift). Typed answers go through the shell's romaji input and are checked by
+// M.match.check, whose diagnosis feeds the feedback ("Long vowel: …"). Readings tapped in the sentence count as a
+// hint. The first trial of each answer layout opens with a practice round (M.exTutor); after an error, the sentence
+// comes back with the word marked and its English line, then the answer is entered once.
+(function (M) { 'use strict';
+  var R = function () { return M.exRecall; };
+
+  function layout(t) {
+    var kind = R().isChoice(t) ? 'choice' : t.fmt === 'tiles' ? 'tiles' : 'type';
+    return 'rc-' + (t.facet || 'mean') + '-' + kind;
+  }
+  function check(v, t) {
+    try { if (t.check && M.match && M.match.check) return M.match.check(v, t.check.target, t.check.kind, t.check.opts); } catch (e) { /* fall back */ }
+    return { ok: String(v).trim().toLowerCase() === String(t.answer).trim().toLowerCase(), near: false, diag: null };
+  }
+  // Engine workaround (REQUESTS): reading trials must offer readings, not meanings.
+  function fixRead(t, content, rng) {
+    if (t.facet !== 'read' || !R().isChoice(t) || t.answer === t.item.kana) return;
+    var U = M.exu, it = t.item, n = t.options.length, slot = t.answerIdx != null ? t.answerIdx : 0;
+    var pool = U.metWords(content, it.id).concat(content.words || []).filter(function (w) { return w.id !== it.id && w.kana && w.kana !== it.kana; });
+    var foils = [], seen = {};
+    seen[it.kana] = 1;
+    U.shuffle(rng, pool).forEach(function (w) { if (foils.length < n - 1 && !seen[w.kana]) { seen[w.kana] = 1; foils.push(w); } });
+    var all = foils.slice(0, slot).concat([it], foils.slice(slot));
+    t.options = all.map(function (w) { return w.kana; });
+    t.optionIds = all.map(function (w) { return w.id; });
+    t.answer = it.kana; t.answerIdx = all.indexOf(it);
+  }
+
+  // controls(t, el, env, done): the answer controls for the trial's format.
+  function controls(t, el, env, done) {
+    var U = M.exu, it = t.item, finished = false;
+    function fin(res) { if (!finished) { finished = true; done(res); } }
+    if (R().isChoice(t)) {
+      var ch = M.ui.choice({ options: t.options, label: 'Answer options',
+        onPick: function (i, ev) { ch.lock(); fin({ correct: i === t.answerIdx, idx: i, given: t.options[i], ev: ev, ctl: ch }); } });
+      el.appendChild(ch.el);
+      return ch;
+    }
+    if (t.fmt === 'tiles') {
+      var tl = M.ui.tiles({ answer: t.answer, tiles: env.tiles || t.tiles, content: env.content, rng: env.rng,
+        onSubmit: function (v, ev) { tl.lock(); var r = check(v, t); fin({ correct: !!r.ok, near: !!r.near, diag: r.diag, given: v, ev: ev, ctl: tl }); } });
+      el.appendChild(tl.el);
+      return tl;
+    }
+    var meaning = R().typedKind(t) === 'meaning';
+    var kata = !meaning && /[ァ-ヺ]/.test(String(it.kana || t.answer || ''));
+    var rm = M.ui.romaji({ mode: meaning ? 'text' : 'kana', katakana: kata,
+      placeholder: meaning ? 'type the meaning in English' : env.example ? 'type romaji, e.g. ' + env.example : 'type the reading in romaji',
+      onSubmit: function (v, raw, ev) { rm.lock(); var r = check(meaning ? v : raw, t); fin({ correct: !!r.ok, near: !!r.near, diag: r.diag, given: v, ev: ev, ctl: rm }); } });
+    el.appendChild(rm.el);
+    U.focusSoon(rm.input);
+    return rm;
+  }
+
+  // Practice round on another word (named answer, different slot); nothing is recorded.
+  function practice(t, env, key) {
+    var U = M.exu, it = t.item, content = env.content, rng = env.rng.fork ? env.rng.fork('prac') : env.rng;
+    var clash = function (w) { return w.id === it.id || w.kana === it.kana || (w.gloss || []).some(function (g) { return (it.gloss || []).indexOf(g) >= 0; }); };
+    var met = U.metWords(content, it.id).filter(function (w) { return !clash(w) && (w.gloss || []).length; });
+    var all = (content.words || []).filter(function (w) { return !clash(w) && w.kana && (w.gloss || []).length; });
+    var pw = U.shuffle(rng, met.length ? met : all.slice(0, 40))[0];
+    if (!pw) return null;
+    var fac = t.facet, meaningAns = fac === 'mean' || (fac === 'listen' && (R().isChoice(t) || R().typedKind(t) === 'meaning'));
+    var t2 = { facet: fac, fmt: t.fmt, item: pw, itemId: pw.id, prompt: t.prompt, ctx: { font: 'gothic', voice: { rate: 1, hi: false } } };
+    t2.check = meaningAns ? { kind: 'meaning', target: { gloss: pw.gloss, syn: pw.syn || [] } } : { kind: 'kana', target: { kana: pw.kana, lemma: pw.lemma } };
+    var ans = meaningAns ? pw.gloss[0] : pw.kana;
+    var spec = { key: key, answer: ans, answerIdx: null };
+    if (R().isChoice(t)) {
+      var n = t.options.length, foils = [], seen = {};
+      seen[ans] = 1;
+      U.shuffle(rng, all).forEach(function (w) { var x = meaningAns ? w.gloss[0] : w.kana; if (foils.length < n - 1 && w.id !== pw.id && !seen[x]) { seen[x] = 1; foils.push(x); } });
+      var s = U.slot(rng, n, [t.answerIdx, M.exTutor.lastSlot]);
+      t2.options = foils.slice(0, s).concat([ans], foils.slice(s));
+      t2.answerIdx = s; t2.answer = ans;
+      spec.answerIdx = s;
+    } else if (t.fmt === 'tiles') {
+      var us = M.ui.kanaUnits(pw.kana, content), extra = [];
+      U.shuffle(rng, (content.kana || []).filter(function (k) { return k.script === 'h' && k.kind === 'basic' && us.indexOf(k.ch) < 0; })).forEach(function (k) { if (extra.length < 2) extra.push(k.ch); });
+      t2.tiles = U.shuffle(rng, us.concat(extra)); t2.answer = pw.kana;
+      spec.tiles = t2.tiles;
+    } else { t2.answer = ans; spec.typed = meaningAns ? ans : pw.romaji; }
+    var jp = pw.lemma && pw.lemma !== pw.kana ? pw.lemma + ' (' + pw.kana + ')' : pw.kana, en = '“' + pw.gloss[0] + '”';
+    var enter = U.touch() ? 'then Check' : 'then press Enter';
+    spec.caption = {
+      'rc-mean-choice': 'Practice: ' + jp + ' means ' + en + '. Tap ' + en + '.',
+      'rc-mean-type': 'Practice: ' + jp + ' means ' + en + '. Type ' + pw.gloss[0] + ', ' + enter + '.',
+      'rc-form-choice': 'Practice: ' + en + ' is ' + pw.kana + '. Tap ' + pw.kana + '.',
+      'rc-form-tiles': 'Practice: ' + en + ' is ' + pw.kana + '. Tap its kana in order, then Check.',
+      'rc-form-type': 'Practice: ' + en + ' is ' + pw.kana + '. Type ' + pw.romaji + ' (the kana appear as you type), ' + enter + '.',
+      'rc-listen-choice': 'Practice: you hear ' + pw.kana + ', which means ' + en + '. Tap ' + en + '.',
+      'rc-listen-type': meaningAns ? 'Practice: you hear ' + pw.kana + ', which means ' + en + '. Type ' + pw.gloss[0] + ', ' + enter + '.' : 'Practice: you hear ' + pw.kana + '. Type ' + pw.romaji + ', ' + enter + '.',
+      'rc-read-choice': 'Practice: ' + (pw.lemma || pw.kana) + ' is read ' + pw.kana + '. Tap ' + pw.kana + '.',
+      'rc-read-tiles': 'Practice: ' + (pw.lemma || pw.kana) + ' is read ' + pw.kana + '. Tap its kana in order, then Check.',
+      'rc-read-type': 'Practice: ' + (pw.lemma || pw.kana) + ' is read ' + pw.kana + '. Type ' + pw.romaji + ', ' + enter + '.'
+    }[key] || 'Practice: the answer is “' + ans + '”.';
+    spec.build = function (el, finish) {
+      var envP = Object.assign({}, env, { tiles: t2.tiles || null, example: pw.romaji, hint: function () {} });
+      var p = R().prompt(t2, envP);
+      el.appendChild(p.top);
+      el.appendChild(U.ask(p.ask));
+      controls(t2, el, envP, function (res) {
+        if (res.ctl && res.ctl.mark && res.idx != null) { if (!res.correct) res.ctl.mark(res.idx, 'wrong'); res.ctl.mark(t2.answerIdx, 'right'); }
+        finish({ correct: res.correct });
+      });
+    };
+    return spec;
+  }
+
+  function render(t, host) {
+    var U = M.exu, it = t.item || {};
+    fixRead(t, host.content, host.rng);
+    // no example in the placeholder of a real trial: it would be this item's own answer
+    var env = { content: host.content, rng: host.rng, play: function (k, v) { return U.play(host, k, v); }, hint: function () { host.hint(); } };
+    var key = layout(t);
+    M.exTutor.wrap(host, key, function () { return practice(t, env, key); }, function () {
+      var p = R().prompt(t, env);
+      host.el.appendChild(p.top);
+      host.el.appendChild(U.ask(p.ask));
+      controls(t, host.el, env, function (res) {
+        p.unmask();
+        if (res.correct && p.scene) { p.scene.fill(); p.scene.reveal(); }
+        var show = null;
+        if (t.facet === 'listen' && R().typedKind(t) === 'kana' && !R().isChoice(t)) show = { answer: it.kana, sub: ((it.lemma !== it.kana ? it.lemma + ' · ' : '') + (it.gloss || []).slice(0, 2).join('; ')) || null };
+        host.done({ correct: res.correct, near: res.near, diag: res.diag, given: res.given, ev: res.ev, show: show });
+        if (t.facet !== 'listen' && it.audio) U.play(host, it.audio, t.ctx && t.ctx.voice); // the word, in this context's voice
+      });
+    });
+  }
+
+  // After an error: the sentence again with the word marked and its English line (no backdrop), the word's sound,
+  // then the shell's default "enter it once" step.
+  function reproduce(t, env, done) {
+    var U = M.exu, h = M.ui.h, el = env.el, it = t.item, s = U.sent(env.content, t.ctx && t.ctx.sent);
+    var top = h('div.ex-top.rc-compact');
+    if (s) top.appendChild(M.ui.scene({ ctx: t.ctx, content: env.content, sent: s, mark: it.id, furigana: 'show', en: true }).el);
+    else top.appendChild(h('div.mt-word', U.word(it, { cls: 'mt-lemma' }), h('div.mt-gloss', (it.gloss || []).slice(0, 2).join('; '))));
+    if (it.audio) top.appendChild(h('div.ex-plays', U.playBtn('▶ Hear it', function () { M.audio.play(it.audio, {}); }, { data: { act: 'hear' } })));
+    el.appendChild(top);
+    if (it.audio) M.audio.play(it.audio, {});
+    M.ex.reproduce(t, el, { content: env.content, rng: env.rng, touch: U.touch(), onDone: done });
+  }
+
+  M.exRecall = M.exRecall || {};
+  M.exRecall.layout = layout; M.exRecall.check = check; M.exRecall.fixRead = fixRead; M.exRecall.controls = controls;
+  M.ex.register('recall', { title: 'Recall', tag: 'decontextualised retrieval (Scene shift)', render: render, reproduce: reproduce });
+})(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));
+
+</script>
+<script>
+// Placement kana gate: sound → kana, 60 seconds in all, no feedback per item. Original items drawn from
+// M.content.kana with a seeded generator: 12 hiragana, then 6 katakana when the player says they read some.
+// Each item has 4 options with up to 2 lookalikes; no two options share a sound (を/お, ぢ/じ, づ/ず are left out).
+// Time runs only while the page is visible.
+(function (M) { 'use strict';
+  var P = { limitMs: 60000, nH: 12, nK: 6, passH: 10, passK: 5, nOpt: 4, maxTwins: 2 };
+
+  function pool(content, script) {
+    return (content.kana || []).filter(function (k) {
+      return k.script === script && k.audio === k.id && (k.kind === 'basic' || k.kind === 'dakuten' || k.kind === 'handakuten');
+    });
+  }
+  // items(content, rng, withKata) → [{ kana, options:[ch], ids:[id], answerIdx, script }]
+  function items(content, rng, withKata) {
+    var U = M.exu, out = [];
+    [['h', P.nH], ['k', withKata ? P.nK : 0]].forEach(function (pair) {
+      var list = pool(content, pair[0]);
+      U.shuffle(rng, list).slice(0, pair[1]).forEach(function (k) {
+        var foils = [];
+        var ok = function (c) { return c && c.id !== k.id && c.romaji !== k.romaji && foils.indexOf(c) < 0 && list.indexOf(c) >= 0; };
+        U.shuffle(rng, (k.twins || []).map(function (id) { return U.byId(content, id); })).forEach(function (c) { if (foils.length < P.maxTwins && ok(c)) foils.push(c); });
+        U.shuffle(rng, list).forEach(function (c) { if (foils.length < P.nOpt - 1 && ok(c)) foils.push(c); });
+        var s = rng.int(foils.length + 1), opts = foils.slice(0, s).concat([k], foils.slice(s));
+        out.push({ kana: k, options: opts.map(function (c) { return c.ch; }), ids: opts.map(function (c) { return c.id; }), answerIdx: s, script: pair[0] });
+      });
+    });
+    return out;
+  }
+
+  var cur = null;
+  // run(el, { content, rng, withKata }, onEnd(result)): result { h:{n,ok}, k:{n,ok}|null, ms, done }
+  function run(el, o, onEnd) {
+    var U = M.exu, h = M.ui.h, list = items(o.content, o.rng, o.withKata);
+    var ok = { h: 0, k: 0 }, i = 0, ended = false, acc = 0, seg = performance.now(), hidden = document.hidden;
+    if (hidden) seg = null;
+    function now() { return acc + (seg != null ? performance.now() - seg : 0); }
+    function onVis() {
+      if (document.hidden && seg != null) { acc += performance.now() - seg; seg = null; }
+      else if (!document.hidden && seg == null) seg = performance.now();
+    }
+    document.addEventListener('visibilitychange', onVis);
+    var fill = h('span.gate-fill'), count = h('span.label.num');
+    var stage = h('div.gate-stage.trial');
+    M.ui.clear(el);
+    el.appendChild(h('div.gate-top', h('p.label', 'Tap the kana you hear'), count));
+    el.appendChild(h('div.gate-bar', { role: 'progressbar', 'aria-label': 'Time', 'aria-valuemin': '0', 'aria-valuemax': '60' }, fill));
+    el.appendChild(stage);
+    var choice = null;
+    function show() {
+      var it = list[i];
+      M.ui.clear(stage);
+      if (choice) { choice.destroy(); choice = null; }
+      count.textContent = (i + 1) + ' of ' + list.length;
+      var again = M.ui.button('▶ Play again', function () { M.audio.play(it.kana.audio, {}); }, { cls: 'kn-hearbtn', data: { act: 'play' } });
+      stage.appendChild(h('div.ex-top', h('div.kn-hear', again)));
+      choice = M.ui.choice({ options: it.options, label: 'Kana', onPick: function (j) {
+        if (ended) return;
+        choice.lock();
+        if (j === it.answerIdx) ok[it.script]++;
+        i++;
+        if (i >= list.length) end(); else show();
+      } });
+      stage.appendChild(choice.el);
+      cur = { answerIdx: it.answerIdx, i: i, n: list.length };
+      M.audio.play(it.kana.audio, {});
+    }
+    var timer = setInterval(function () {
+      var t = now();
+      fill.style.setProperty('--p', String(Math.min(1, t / P.limitMs)));
+      if (t >= P.limitMs) end();
+    }, 250);
+    function end() {
+      if (ended) return;
+      ended = true; cur = null;
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVis);
+      if (choice) choice.destroy();
+      var nk = list.filter(function (x) { return x.script === 'k'; }).length;
+      onEnd({ h: { n: P.nH, ok: ok.h }, k: nk ? { n: nk, ok: ok.k } : null, ms: Math.round(Math.min(P.limitMs, now())), done: i >= list.length });
+    }
+    show();
+    return { end: end, stop: function () { if (!ended) { ended = true; cur = null; clearInterval(timer); document.removeEventListener('visibilitychange', onVis); if (choice) choice.destroy(); } } };
+  }
+
+  M.exGate = { params: P, items: items, run: run, current: function () { return cur; } };
+})(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));
+
+</script>
+<script>
+// Placement-lite (PLAN §6): an onboarding screen before the first session. Three taps of self-report (hiragana,
+// katakana, words known), then — only if hiragana is claimed — the 60-second kana gate (placement/gate.js). Sets
+// profile.stage (0 = learn hiragana first, 1 = reads hiragana) and profile.placement (claims, gate scores, kana known
+// or not, a word-band prior). Total beginners reach their first kana in three taps; "Start from zero" skips it all.
+// Hook: the first Start (no items, no sessions, no placement yet) opens this screen instead of the session.
+(function (M) { 'use strict';
+  var Q = [
+    { id: 'h', q: 'Can you read hiragana?', ja: 'あ い う え お', a: [['no', 'No'], ['some', 'Some'], ['yes', 'Yes']] },
+    { id: 'k', q: 'Can you read katakana?', ja: 'ア イ ウ エ オ', a: [['no', 'No'], ['some', 'Some'], ['yes', 'Yes']] },
+    { id: 'words', q: 'About how many Japanese words do you know?', ja: null, a: [['0', 'None yet'], ['lt100', 'Under 100'], ['100-500', '100–500'], ['500+', 'More']] }
+  ];
+  var BAND = { '0': 0, lt100: 1, '100-500': 2, '500+': 3 };
+  var gateRun = null;
+
+  function needs() {
+    var st = M.store && M.store.state;
+    if (!st || M.store.hasFlag('placement')) return false;
+    if (Object.keys(st.items || {}).length || (st.sessions || []).length) return false;
+    var pl = st.profile && st.profile.placement;
+    return !(pl && Object.keys(pl).length);
+  }
+
+  function save(pl, stage) {
+    M.store.setProfile({ stage: stage, placement: pl });
+    M.store.flag('placement');
+  }
+
+  M.app.screens.placement = {
+    render: function (root, params) {
+      var h = M.ui.h, U = M.exu, ans = {};
+      var page = h('div.plc');
+      root.appendChild(page);
+      var startOpts = params && params.opts || null;
+      function begin() { M.app.runner.start(Object.assign({}, startOpts || {}, { placed: true })); }
+      function zero() {
+        if (gateRun) { gateRun.stop(); gateRun = null; }
+        save({ v: 1, h: ans.h || null, k: ans.k || null, words: ans.words || null, band: BAND[ans.words] || 0, kana: false, gate: null, skipped: true, at: Date.now() }, 0);
+        begin();
+      }
+      function top(label, skip) {
+        return h('div.plc-top', h('p.plc-prog.label', label), skip ? M.ui.button('Start from zero', zero, { cls: 'quiet small', data: { act: 'zero' } }) : null);
+      }
+      function ask(i) {
+        var q = Q[i];
+        M.ui.clear(page);
+        page.appendChild(top((i + 1) + ' of 3', true));
+        if (i === 0) page.appendChild(h('h1', 'Before your first session'));
+        page.appendChild(h('p.plc-q', q.q, q.ja ? h('span', ' ', M.ui.ja(q.ja)) : null));
+        var ch = M.ui.choice({ options: q.a.map(function (x) { return x[1]; }), label: q.q, onPick: function (j) {
+          ch.lock(); ch.mark(j, 'picked'); ch.destroy();
+          ans[q.id] = q.a[j][0];
+          setTimeout(function () { if (i < Q.length - 1) ask(i + 1); else afterClaims(); }, 0);
+        } });
+        page.appendChild(ch.el);
+        if (i === 0) page.appendChild(h('p.label', 'Three taps set where you start. Machi keeps adjusting as you play.'));
+        M.exPlacement._step = 'q' + i;
+      }
+      function afterClaims() {
+        if (ans.h === 'no') {
+          save({ v: 1, h: 'no', k: ans.k, words: ans.words, band: BAND[ans.words] || 0, kana: false, gate: null, at: Date.now() }, 0);
+          begin();
+          return;
+        }
+        var withKata = ans.k === 'some' || ans.k === 'yes';
+        M.ui.clear(page);
+        page.appendChild(top('Quick check', false));
+        page.appendChild(h('h1', 'A 60-second kana check'));
+        page.appendChild(h('p', 'You will hear ' + (withKata ? '12 hiragana, then 6 katakana' : '12 hiragana') + '. Tap the kana you hear. Answers are not shown during the check.'));
+        var go = M.ui.button('Start the check', function () { gate(withKata); }, { cls: 'primary big', data: { act: 'gate' } });
+        page.appendChild(go);
+        page.appendChild(M.ui.button('Skip: start from zero', zero, { cls: 'quiet', data: { act: 'zero' } }));
+        U.focusSoon(go);
+        M.exPlacement._step = 'gate-intro';
+      }
+      function gate(withKata) {
+        M.ui.clear(page);
+        var box = h('div.gate');
+        page.appendChild(box);
+        var seed = ((M.store.state.profile && M.store.state.profile.id) || 'p') + ':placement';
+        var rng = M.rng && M.rng.make ? M.rng.make(seed) : null;
+        M.exPlacement._step = 'gate';
+        gateRun = M.exGate.run(box, { content: M.content, rng: rng, withKata: withKata }, function (r) { gateRun = null; result(r); });
+      }
+      function result(r) {
+        var P = M.exGate.params, hOk = r.h.ok >= P.passH, kOk = !!r.k && r.k.ok >= P.passK;
+        var pl = { v: 1, h: ans.h, k: ans.k, words: ans.words, band: BAND[ans.words] || 0, kana: hOk && kOk, gate: { h: r.h, k: r.k, ms: r.ms, done: r.done }, at: Date.now() };
+        save(pl, hOk ? 1 : 0);
+        M.ui.clear(page);
+        page.appendChild(top('Your start', false));
+        var res = h('div.plc-res', { role: 'status' });
+        res.appendChild(h('p.label', 'Hiragana'));
+        res.appendChild(h('p.plc-score.num', r.h.ok + ' of ' + r.h.n));
+        res.appendChild(h('p.muted', 'in ' + Math.round(r.ms / 1000) + ' s' + (r.k ? ' · katakana ' + r.k.ok + ' of ' + r.k.n : '')));
+        var msg = !hOk ? 'Machi starts with hiragana. The ones you already know will move fast.'
+          : kOk ? 'You read both scripts: Machi skips the kana lessons and starts with words.'
+          : 'You read hiragana: Machi skips those lessons and starts with words' + (r.k ? ', and teaches katakana as you go.' : ' and katakana.');
+        res.appendChild(h('p', msg));
+        page.appendChild(res);
+        var go = M.ui.button('Start session', begin, { cls: 'primary big', data: { act: 'start' } });
+        page.appendChild(go);
+        U.focusSoon(go);
+        M.exPlacement._step = 'result';
+      }
+      ask(0);
+      return function () { if (gateRun) { gateRun.stop(); gateRun = null; } };
+    },
+    onBack: function () { M.app.go('home', null, { fromPop: true }); }
+  };
+
+  // The first Start goes through placement (a resumed session never does).
+  var start = M.app.runner.start;
+  M.app.runner.start = function (o) {
+    if (!(o && (o.resume || o.placed)) && needs()) { M.app.go('placement', { opts: o || null }); return true; }
+    return start.apply(this, arguments);
+  };
+
+  M.exPlacement = { needs: needs, questions: Q, band: BAND, _step: null };
+})(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));
+
+</script>
+<script>
 // Boot: version stamp, theme, storage check and load, audio unlock on the first tap, the router, recovery of an
 // interrupted session (once), Home, the Chimera pop-up, and the one-time in-app-browser notice.
 (function (M) { 'use strict';
