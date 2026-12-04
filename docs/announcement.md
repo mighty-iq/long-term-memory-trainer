@@ -19,8 +19,8 @@ Home is a survey plan of your memory town. Buildings grow with stability and tak
 Each exercise is tagged with the transfer mechanism it bets on. Machi checks the bets with memory checks at near, mid and far distance, baselines, and meters that read up, flat or down with honest intervals. Pool your export with ours and we test them together.
 
 **Play:** https://mighty-iq.github.io/long-term-memory-trainer/
-**Offline, one file with every word, story and sound:** https://github.com/mighty-iq/long-term-memory-trainer/raw/main/dist/machi.html
-**Guide (PDF, with the research and references):** https://mighty-iq.github.io/long-term-memory-trainer/guide/machi-guide.pdf
+**Offline (one file, sound included):** https://github.com/mighty-iq/long-term-memory-trainer/raw/main/dist/machi.html
+**Guide (PDF, with the research):** https://mighty-iq.github.io/long-term-memory-trainer/guide/machi-guide.pdf
 
 Free, open source (MIT code, CC BY-SA content), and everything stays on your device.
 
