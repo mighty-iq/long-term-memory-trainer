@@ -88,7 +88,7 @@ test('scene questions: the most common anchor person / place and the slot stay n
   pl.forEach((q) => { freq[q.type][q.answer] = (freq[q.type][q.answer] || 0) + 1; });
   for (const type of ['scene-person', 'scene-place']) {
     const items = pl.filter((q) => q.type === type).map((q, i) => SP.build(q, C, M.rng.make('sq' + i), now, freq));
-    assert.ok(items.length >= 600);
+    assert.ok(items.length >= (type === 'scene-person' ? 600 : 300), type + ' ' + items.length);
     const most = score(items, (o, q, it) => argmax(it.optionIds, (x) => freq[type][x] || 0));
     assert.ok(most <= chance + 0.06, type + ' most common ' + most.toFixed(3));
     for (const k in POS) { const v = score(items, POS[k]); assert.ok(Math.abs(v - chance) < 0.04, type + ' ' + k + ' ' + v.toFixed(3)); }
@@ -106,6 +106,60 @@ test('memory responder: a question once answered never counts as first-ask again
   const r = SP.firstAsk(s);
   assert.equal(r.n, pl.length, 'only the first answers are first-ask');
   assert.equal(r.repeat.n, pl.length);
+});
+
+// Review I12: the place of a word's first scene must not be guessable from the word. Independent predictors, written
+// here without the sparks code and fitted on the content's anchor scenes with the word itself left out, pick among the
+// options the app builds for every scene-place question a player who met all 1,500 words could get; each stays within
+// chance + 0.10. Naive Bayes on gloss words + part of speech (+ semantic set), the set's place prior, the overall place
+// frequency, and nearest neighbours on shared gloss words.
+test('scene-place: independent place predictors stay within chance + 0.10 (review I12)', () => {
+  const sent = {}; C.sents.forEach((x) => { sent[x.id] = x; });
+  const anchor = {}; C.words.forEach((w) => { const x = sent[(w.sents || [])[0]]; if (x && x.place) anchor[w.id] = x.place; });
+  const STOPW = new Set(['the', 'and', 'for', 'with', 'one', 'not', 'are', 'was', 'that', 'this']);
+  const toks = (w) => Array.from(new Set(((w.gloss || []).join(' ').toLowerCase().match(/[a-z]{3,}/g) || []).filter((t) => !STOPW.has(t))));
+  function nb(useSet) {
+    const pc = {}, fc = {}, feats = {};
+    C.words.forEach((w) => { const p = anchor[w.id]; if (!p) return; const f = toks(w).map((t) => 'g:' + t).concat(['p:' + w.pos]).concat(useSet ? ['s:' + w.set] : []); feats[w.id] = f; pc[p] = (pc[p] || 0) + 1; f.forEach((x) => { fc[x] = fc[x] || {}; fc[x][p] = (fc[x][p] || 0) + 1; }); });
+    return (w, p) => { const own = anchor[w.id] === p ? 1 : 0, n = (pc[p] || 0) - own; let v = Math.log(n + 1); for (const x of feats[w.id]) v += Math.log((((fc[x] || {})[p] || 0) - own + 1) / (n + 2)); return v; };
+  }
+  const setc = {}, gc = {};
+  C.words.forEach((w) => { const p = anchor[w.id]; if (!p) return; setc[w.set] = setc[w.set] || {}; setc[w.set][p] = (setc[w.set][p] || 0) + 1; gc[p] = (gc[p] || 0) + 1; });
+  const tk = {}; C.words.forEach((w) => { tk[w.id] = toks(w); });
+  const predictors = {
+    'NB gloss+pos': nb(false), 'NB gloss+pos+set': nb(true),
+    'set prior': (w, p) => ((setc[w.set] || {})[p] || 0) - (anchor[w.id] === p ? 1 : 0),
+    'place frequency': (w, p) => (gc[p] || 0) - (anchor[w.id] === p ? 1 : 0),
+    'kNN gloss (k=5)': (w, p) => { const mine = new Set(tk[w.id]); return C.words.filter((x) => x.id !== w.id && anchor[x.id]).map((x) => [x, tk[x.id].filter((t) => mine.has(t)).length + (x.set === w.set ? 0.5 : 0)]).sort((a, b) => b[1] - a[1] || (a[0].id < b[0].id ? -1 : 1)).slice(0, 5).filter((x) => anchor[x[0].id] === p).length; }
+  };
+  const now = T0 + 30 * DAY, st = know(blank(), C.words.length, T0, { stage: 5, meet: true });
+  const qs = SP.pool(st, C, now).filter((q) => q.type === 'scene-place');
+  const built = qs.map((q, i) => SP.build(q, C, M.rng.make('i12-' + i), now, {}));
+  assert.ok(qs.length >= 0.35 * Object.keys(anchor).length, 'scene-place questions stay plentiful: ' + qs.length);
+  const rows = [];
+  for (const name in predictors) {
+    const f = predictors[name];
+    let hit = 0;
+    qs.forEach((q, i) => { const t = built[i], v = t.optionIds.map((p) => f(q.word, p)), m = Math.max.apply(null, v), tied = v.filter((x) => x === m).length; if (v[t.answerIdx] === m) hit += 1 / tied; });
+    const acc = hit / qs.length;
+    rows.push(name + ' ' + acc.toFixed(3));
+    assert.ok(acc <= chance + 0.1, name + ' ' + acc.toFixed(3));
+  }
+  console.log('  [shortcuts] scene-place (' + qs.length + ' questions from ' + Object.keys(anchor).length + ' words): ' + rows.join(', '));
+});
+
+test('scene-place: for every option set the answer is equally likely under the engine\'s own place model', () => {
+  const now = T0 + 30 * DAY, st = know(blank(), 400, T0, { stage: 5, meet: true });
+  const qs = SP.pool(st, C, now).filter((q) => q.type === 'scene-place').slice(0, 60);
+  const tri = (a) => { const o = []; for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) for (let k = j + 1; k < a.length; k++) o.push([a[i], a[j], a[k]]); return o; };
+  for (const q of qs) {
+    const d = SP.placeDist(C, q.word.id), places = Object.keys(d), opts = SP.placeOptions(C, q.word.id, q.answer, q.qid);
+    assert.ok(opts && opts[0] === q.answer && new Set(opts).size === 4);
+    const e3 = (ex) => tri(places.filter((p) => p !== ex)).reduce((s, t) => s + d[t[0]] * d[t[1]] * d[t[2]], 0), max = Math.max.apply(null, places.map(e3));
+    // P(answer = o and these options) = P(o) × e3(¬o)/max × prod(others)/e3(¬o): the same for each o
+    const v = opts.map((o) => d[o] * (e3(o) / max) * opts.filter((x) => x !== o).reduce((s, x) => s * d[x], 1) / e3(o));
+    v.forEach((x) => assert.ok(v[0] > 0 && Math.abs(x - v[0]) <= 1e-9 * v[0], 'equal joint probabilities ' + v));
+  }
 });
 
 // Held-out responder (written after the others passed): for scene-place, guess the place where the word shows up most in

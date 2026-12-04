@@ -19,7 +19,8 @@
   const params = {
     countW: [0.35, 0.4, 0.25], sparse: 0.6, repeatGapDays: 7, perStory: 2, sameTypeMax: 1,
     burstPer: 5, burstRepeat: 1, burstTypes: 3, burstMinTrials: 30, burstMinDays: 2, burstMaxDays: 14, burstEvery: 21,
-    firstBurstSessions: 6, firstBurstDays: 7, burstMinPool: 12, rowsKeep: 240, opts: 4, lapseMax: 4
+    firstBurstSessions: 6, firstBurstDays: 7, burstMinPool: 12, rowsKeep: 240, opts: 4, lapseMax: 4,
+    placeShrink: 8   // weight of all anchor scenes against a word's semantic set in its place distribution
   };
   const g = (state) => (state.game = state.game || {});
   const rec = (state, k) => (state && state.game && state.game[k]) || null;
@@ -87,9 +88,73 @@
       const s = ix.sents[(w.sents || [])[0]];
       if (!s) continue;
       if (s.who && ix.people[s.who]) out.push({ qid: 'sc:p:' + wid, type: 'scene-person', src: 'scene', enc: m.at, word: w, sent: s, answer: s.who });
-      if (s.place && ix.places[s.place]) out.push({ qid: 'sc:l:' + wid, type: 'scene-place', src: 'scene', enc: m.at, word: w, sent: s, answer: s.place });
+      if (s.place && ix.places[s.place] && placeOptions(content, wid, s.place, 'sc:l:' + wid)) out.push({ qid: 'sc:l:' + wid, type: 'scene-place', src: 'scene', enc: m.at, word: w, sent: s, answer: s.place });
     }
     return out;
+  }
+
+  // ---- scene-place options: no option more likely than another from the word alone ----
+  // A word's first scene is partly predictable from its meaning (item review I12: naive Bayes on the gloss, part of
+  // speech and semantic set picked it 0.36–0.48 of the time among frequency-weighted foils; chance 0.25). So each word gets
+  // a place distribution P from the content (the places of the other anchor scenes in its semantic set, shrunk towards the
+  // places of all anchor scenes; the word itself left out). The question is asked with probability e3(P without the
+  // answer) / max over places of e3(P without that place) (e3 = sum of products of three probabilities), and then its three
+  // foils are drawn with probability proportional to the product of their P. For any option set O shown, P(answer = o, O)
+  // = prod(P over O) / max — the same for every o in O — so knowing which places suit a word does not single out the
+  // answer, while the foils stay places that suit the word. Decided once per question from its id.
+  const pmCache = new WeakMap();
+  function placeModel(content) {
+    let m = pmCache.get(content);
+    if (m) return m;
+    const ix = index(content), places = (content.places || []).map((p) => p.id).sort(), own = {}, glob = {}, bySet = {};
+    let n = 0;
+    for (const w of content.words || []) {
+      const s = ix.sents[(w.sents || [])[0]];
+      if (!s || !s.place || places.indexOf(s.place) < 0) continue;
+      own[w.id] = { p: s.place, set: w.set };
+      glob[s.place] = (glob[s.place] || 0) + 1; n++;
+      const b = (bySet[w.set] = bySet[w.set] || { n: 0, c: {} }); b.n++; b.c[s.place] = (b.c[s.place] || 0) + 1;
+    }
+    m = { places, own, glob, n, bySet, beta: params.placeShrink, dist: new Map() };
+    pmCache.set(content, m);
+    return m;
+  }
+  // P(place) for one word, from its semantic set shrunk towards all anchor scenes (Laplace on top), the word left out.
+  function placeDist(content, wid) {
+    const m = placeModel(content);
+    if (m.dist.has(wid)) return m.dist.get(wid);
+    const o = m.own[wid];
+    if (!o) return null;
+    const P = m.places.length, b = m.bySet[o.set] || { n: 0, c: {} }, out = {};
+    let tot = 0;
+    for (const p of m.places) {
+      const g = ((m.glob[p] || 0) - (p === o.p ? 1 : 0) + 1) / (m.n - 1 + P);
+      const v = ((b.c[p] || 0) - (p === o.p ? 1 : 0) + m.beta * g) / (b.n - 1 + m.beta);
+      out[p] = v; tot += v;
+    }
+    for (const p of m.places) out[p] /= tot;
+    m.dist.set(wid, out);
+    return out;
+  }
+  // The four options of a scene-place question (answer first), or null when the question is not asked.
+  function triples(list) { const out = []; for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) for (let k = j + 1; k < list.length; k++) out.push([list[i], list[j], list[k]]); return out; }
+  function placeOptions(content, wid, answer, qid) {
+    const d = placeDist(content, wid), m = placeModel(content);
+    if (!d || !(d[answer] > 0) || m.places.length < params.opts || params.opts !== 4) return null;
+    if (!m.e3) m.e3 = new Map();
+    let e = m.e3.get(wid);
+    if (!e) {
+      e = {};
+      for (const o of m.places) { let v = 0; for (const t of triples(m.places.filter((p) => p !== o))) v += d[t[0]] * d[t[1]] * d[t[2]]; e[o] = v; }
+      e.max = Math.max.apply(null, m.places.map((o) => e[o]));
+      m.e3.set(wid, e);
+    }
+    const rng = M.rng.make(qid + '|place-options');
+    if (rng.next() >= e[answer] / e.max) return null;
+    const ts = triples(m.places.filter((p) => p !== answer)), w = ts.map((t) => d[t[0]] * d[t[1]] * d[t[2]]);
+    let x = rng.next() * w.reduce((a, b) => a + b, 0), i = 0;
+    for (; i < ts.length - 1; i++) { x -= w[i]; if (x < 0) break; }
+    return [answer].concat(ts[i]);
   }
 
   // ---- building a question ----
@@ -151,7 +216,8 @@
     }
     const person = q.type === 'scene-person';
     const all = person ? (content.people || []).map((p) => p.id) : (content.places || []).map((p) => p.id);
-    const ids = rng.shuffle([q.answer].concat(weightedFoils(q.answer, all, freq[q.type] || {}, params.opts - 1, rng)));
+    const win = person ? null : placeOptions(content, q.word.id, q.answer, q.qid);
+    const ids = rng.shuffle(win || [q.answer].concat(weightedFoils(q.answer, all, freq[q.type] || {}, params.opts - 1, rng)));
     const name = (id) => (person ? (ix.people[id] || {}).en : (ix.places[id] || {}).en) || id;
     const opts = ids.map(name);
     return { ex: 'spark', fmt: 'choice' + opts.length, qid: q.qid, type: q.type, src: 'scene', word: q.word.id, enc: q.enc,
@@ -337,5 +403,5 @@
   });
 
   M.sparks = { OPEN0, SCENE, params, allTypes, openTypes, reservedTypes, activeBurst, bursts, noteTypeAsked, pool, build, select, firstAskable,
-    maybeOpenBurst, closeIfDone, noteAnswer, firstAsk, weightedFoils, speakerFreq, storyOptions, ago, createSegment, eligible, fixedQuestions };
+    maybeOpenBurst, closeIfDone, noteAnswer, firstAsk, weightedFoils, speakerFreq, storyOptions, placeModel, placeDist, placeOptions, ago, createSegment, eligible, fixedQuestions };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));
