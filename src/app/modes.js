@@ -44,7 +44,7 @@
       box.appendChild(h('p', h('b', 'Exam in ' + status.left + (status.left === 1 ? ' day' : ' days')), ' · ' + status.total + ' items · ' + status.met + ' learned · ' + status.secured + ' relearned on three later days'));
     } else if (status && status.over) {
       box.appendChild(h('p', 'Your exam date has passed. Guided mode runs until you set a new one.'));
-    } else box.appendChild(h('p.label', 'Pick the date and what to prepare. Every item then comes back in at least three more sessions before the date.'));
+    } else box.appendChild(h('p.label', 'Pick the date and what to prepare. Until then only that set is reviewed; each item comes back after about a fifth of the days left.'));
     var met = {}; Object.keys(st.items || {}).forEach(function (k) { met[k.slice(0, k.lastIndexOf('#'))] = 1; });
     var nMet = Object.keys(met).length;
     var date = h('input.exam-date', { type: 'date', 'aria-label': 'Exam date', min: isoOf(today() + 2) });

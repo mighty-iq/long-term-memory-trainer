@@ -41,6 +41,7 @@
   function reveal(t, host) {
     var h = M.ui.h, U = M.exu, el = host.el, it = t.item || {}, kana = t.facet === 'kana';
     var n = bump('reveal'), B = (M.drift && M.drift.params.block) || 5;
+    if (t.setN) { n = t.setN; B = t.setOf || B; }
     var top = h('div.ex-top.dr-card');
     if (n <= B) top.appendChild(h('p.label.dr-prog', { data: { prog: n + '/' + B } }, 'Calm recall ' + n + ' of ' + B));
     if (!U.seen('drift-first')) top.appendChild(U.caption('Drift: calm recall. Think of it, reveal when you are ready, then say how it came. Nothing is timed.'));

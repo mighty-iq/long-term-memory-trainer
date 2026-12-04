@@ -103,7 +103,7 @@
     render: function (root) {
       var h = M.ui.h, m = compute(), page = h('div.page.meters');
       page.appendChild(h('header.page-head', M.app.link('home', '← Town', 'btn quiet small back'), h('h1', 'Meters')));
-      page.appendChild(h('p.mt-intro', 'Each meter compares your latest sessions or checks with your own baseline, with a 90% interval from your own day-to-day spread. It reads up, flat or down, or says how long until it will be clear. The meters measure; they promise nothing, and the checks use material you never train.'));
+      page.appendChild(h('p.mt-intro', 'Each meter compares your latest sessions or checks with your own baseline, with an interval from your own day-to-day spread (93% for meters that move every session, 98% for check rounds). It reads up or down only when two sessions agree, and mid and far read up only after near does; until then it says which way it points. The meters measure; they promise nothing, and the checks use material you never train.'));
       if (!m) { page.appendChild(h('p', 'The meters could not be computed this time.')); root.appendChild(page); return null; }
       ['near', 'mid', 'far'].forEach(function (d) { page.appendChild(distCard(m, d)); });
       var o = m.organic;

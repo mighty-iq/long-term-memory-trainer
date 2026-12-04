@@ -102,7 +102,12 @@
     return c;
   }
   function byId(content, id) { return ix(content).byId[id] || null; }
-  function sent(content, id) { return id ? ix(content).sent[id] || null : null; }
+  function sent(content, id) {
+    if (!id) return null;
+    var s = ix(content).sent[id];
+    if (!s && String(id).indexOf('sl:') === 0 && M.contexts && M.contexts.sentence) s = M.contexts.sentence(content, id);
+    return s || null;
+  }
   function kanji(content, ch) { return ix(content).kanji[ch] || null; }
   function has(key) { return !!(state().items || {})[key]; }
   function metWords(content, except) {
