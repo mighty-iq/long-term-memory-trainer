@@ -34,7 +34,6 @@
     var events = ((sum && sum.events) || []).filter(function (e) { return e && e.reason; }).map(function (e) { return (SK[e.skill] || e.skill || 'Practice') + ': ' + e.reason; });
     var milestone = null;
     if (!t0.organic && t1.organic) milestone = 'Your first organic memory';
-    else if (t0.secured < 100 && t1.secured >= 100) milestone = '100 items secured';
     else if (t0.met < 50 && t1.met >= 50) milestone = '50 items met';
     var segs = ((sum && sum.segs) || []).filter(function (x) { return x && (x.n > 0 || (x.lines && x.lines.length)); })
       .map(function (x) { return { id: x.id, title: x.title || x.id, lines: (x.lines || []).slice(0, 3), n: x.n || 0, correct: x.correct || 0, role: x.role }; });
@@ -42,6 +41,7 @@
       activeMs: run.activeMs || 0, events: events.slice(-4), early: !!o.early, counted: !!o.counted, milestone: milestone,
       segs: segs, mode: (sum && sum.mode) || run.mode || 'guided', run: { id: run.id, start: run.start, eng: (run.eng || []).slice() },
       plateau: (o.plateau || []).map(function (f) { return M.plateau ? M.plateau.text(f) : null; }).filter(Boolean),
+      milestones: (o.milestones || []).slice(0, 4),
       exs: Object.keys(o.exCount || {}).filter(function (k) { return !(o.rated || {})[k]; }) };
   }
 
@@ -78,7 +78,14 @@
         sheet.appendChild(h('ul.res-events', r.events.concat(r.plateau || []).map(function (e) { return h('li', e); })));
         if (r.plateau && r.plateau.length) sheet.appendChild(M.app.chimera.invite('Curious what others changed at this point? Talk it over with the Chimera community on Discord'));
       }
-      if (r.milestone) sheet.appendChild(h('div.res-mile', h('p', h('b', r.milestone + '.')), M.app.chimera.invite('Share it with the Chimera community on Discord')));
+      // milestones (first 100 secured, first building rooted, first deep recall, personal bests, new districts): the big
+      // ones carry the Chimera invite, once per sheet
+      var miles = (r.milestone ? [{ text: r.milestone + '.', invite: true }] : []).concat(r.milestones || []);
+      if (miles.length) {
+        var box = h('div.res-mile', miles.map(function (m) { return h('p', { data: { mile: m.id || 'organic' } }, h('b', m.text)); }));
+        if (miles.some(function (m) { return m.invite; })) box.appendChild(M.app.chimera.invite('Share it with the Chimera community on Discord'));
+        sheet.appendChild(box);
+      }
       if (M.app.playtest.on()) {
         M.app.playtest.saveDb();
         var row = h('div.pt-res', h('p.label', 'Playtest'));

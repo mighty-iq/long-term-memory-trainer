@@ -261,8 +261,20 @@
       try { plateau = M.plateau.afterSession(M.store.state, { sid: run.eng[run.eng.length - 1], activeMs: run.activeMs, n: run.n }, Date.now(), new Date().getTimezoneOffset(), M.content); }
       catch (e) { M.errors.add('plateau', e.message); }
     }
+    // readouts that never reset and milestones (once each), from this session's own answers
+    var mile = [], tNow = Date.now();
+    if (row && M.readouts && run.mode !== 'cup') {
+      try {
+        var ro = M.readouts.afterSession(M.store.state, run.eng[run.eng.length - 1], tNow);
+        var after = M.town && M.content.words ? M.town.build(M.store.state, M.content, tNow, {}) : null;
+        var surveyed = after ? after.districts.filter(function (d) { return d.surveyed; }) : [];
+        var tot = M.store.totals(tNow);
+        mile = M.readouts.milestones(M.store.state, { now: tNow, secured: tot.secured, rooted: after ? after.totals.rooted : 0, districtRooted: !!(after && after.districts.some(function (d) { return d.rooted; })),
+          deep: M.store.state.game.readouts.deep, bests: ro.bests, surveyed: surveyed });
+      } catch (e) { M.errors.add('readouts', e.message); }
+    }
     M.store.save('finish'); M.store.mirrorClear();
-    var results = M.app.results.compute(run, sum, totals0, M.store.totals(Date.now()), { early: early, counted: !!row, rated: R.rated, exCount: R.exCount, plateau: plateau });
+    var results = M.app.results.compute(run, sum, totals0, M.store.totals(tNow), { early: early, counted: !!row, rated: R.rated, exCount: R.exCount, plateau: plateau, milestones: mile });
     R = null;
     M.app.go('results', results);
   }

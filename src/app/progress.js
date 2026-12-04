@@ -52,7 +52,7 @@
     if (running.length) {
       var days = Math.max.apply(null, running.map(function (id) { return all[id].daysLeft || 0; }));
       el.appendChild(h('p', h('b', 'Your experiments are running. '),
-        (running.indexOf('sp') >= 0 ? 'Some new words are practised three times in a row and then rest for a week; others come back on the usual schedule. ' : '') +
+        (running.indexOf('sp') >= 0 ? 'Some new words are practised three times in one go and then rest for a week; others come back on the usual schedule. ' : '') +
         (running.indexOf('sc') >= 0 ? 'Half of your new words keep one scene, half get changing scenes. ' : '') +
         (days > 0 ? 'First result in about ' + days + (days === 1 ? ' day.' : ' days.') : 'First results come a week after the words are learned.')));
     }

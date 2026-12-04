@@ -66,6 +66,8 @@
 .town { display: block; width: 100%; height: auto; }
 .t-grid path { stroke: var(--grid); stroke-width: 1; }
 .t-lab text, .t-north text, .t-scale text, .t-note { font: 600 9px var(--font); fill: var(--ink-3); }
+/* phones: Start right under the title, then the town */
+@media (max-width: 899px) { .home { grid-template-areas: "head" "act" "plan" "block" "foot"; } }
 .t-contour path { fill: none; stroke: var(--sepia); stroke-width: 1; }
 .t-tide { fill: var(--tide-wash); stroke: var(--tide); stroke-width: 1.2; }
 .t-road-edge { fill: none; stroke: var(--ink-3); stroke-width: 7; stroke-linecap: butt; opacity: 0.55; }
@@ -185,3 +187,36 @@
 .free-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--rule); }
 .free-t { display: flex; flex-direction: column; gap: 2px; }
 .free-card .btn { flex: none; }
+
+/* The town (survey plan): districts, buildings with floors, foundation marks, ready marks */
+.district { cursor: pointer; outline: none; }
+.district:focus-visible .d-block { stroke: var(--tide); stroke-width: 2; }
+.d-block { fill: var(--paper); stroke: var(--ink-3); stroke-width: 0.8; }
+.d-planned .d-block { stroke-dasharray: 3 2; fill: none; }
+.d-contour { fill: none; stroke: var(--sepia); stroke-width: 0.7; opacity: 0.75; }
+.d-contour-2 { opacity: 0.45; }
+.d-rooted .d-block { stroke: var(--verm); stroke-width: 1.4; }
+.d-name { font: 600 8.6px var(--font); fill: var(--ink-2); }
+.d-planned .d-name { fill: var(--ink-3); }
+.b-plan { fill: none; stroke: var(--ink-3); stroke-width: 0.5; stroke-dasharray: 1.2 1; }
+.b-face { fill: var(--ink-2); }
+.b-face.b-part { fill: var(--ink-3); }
+.b-roof { fill: var(--paper); stroke: var(--ink); stroke-width: 0.6; }
+.b-found { stroke: var(--verm); stroke-width: 1.4; }
+.b-ready { fill: var(--tide); stroke: var(--paper); stroke-width: 0.5; }
+@media (hover: hover) { .district:hover .d-block { fill: var(--paper-2); } }
+.k-plan { border: 1px dashed var(--ink-3); background: transparent; }
+.k-bld { width: 8px; height: 12px; background: var(--ink-2); border-top: 3px solid var(--paper); box-shadow: 0 0 0 1px var(--ink); }
+.k-ready { width: 8px; height: 8px; border-radius: 50%; background: var(--tide); }
+.plan-cap { margin: 0; }
+.kk { white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; margin-right: 8px; }
+.ro-all { margin-top: 8px; }
+.ro-all summary { cursor: pointer; min-height: var(--tap); display: flex; align-items: center; color: var(--ink-2); font-size: 14px; }
+.ro-list { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.ro-list div { display: flex; flex-direction: column; padding: 6px 0; border-top: 1px solid var(--rule); }
+.ro-list dt { font-size: 13px; color: var(--ink-3); }
+.ro-list dd { margin: 0; font-size: 14px; }
+.ro-list dd b { font-size: 18px; margin-right: 4px; }
+.ds-jp { margin: 0; font-size: 22px; color: var(--verm-ink); }
+.ds-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 50vh; overflow: auto; }
+.ds-list li { padding: 6px 0; border-top: 1px solid var(--rule); font-size: 14px; }

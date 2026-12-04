@@ -39,8 +39,8 @@ async def main():
             await page.evaluate(PLANT, {"ready": True, "away": 10})
             wb = await page.locator('.hpanel[data-panel="welcome-back"]').text_content()
             c.ok("Welcome back" in wb and "should still come back" in wb, f"{vp}: welcome back says what should still be there ({wb[:80]})")
-            due = await page.locator('.ro[data-k="due"] .ro-num').text_content()
-            c.ok(due.strip() == "·", f"{vp}: no due pile after a break ({due})")
+            cap = await page.locator('.plan-cap').text_content() if await page.locator('.plan-cap').count() else ""
+            c.ok("ready for a deep recall" not in cap and await page.locator('.ro[data-k="due"]').count() == 0, f"{vp}: no due pile after a break ({cap})")
             c.ok(await page.locator('[data-act="xp-sp"]').count() == 1 and await page.locator('[data-act="xp-sc"]').count() == 1, f"{vp}: both results ready")
             await shot(page, f"progress-home-{vp}.png")
             await page.click('[data-act="xp-sp"]')

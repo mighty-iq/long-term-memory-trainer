@@ -37,7 +37,7 @@ async def main():
                 await page.click('#welcome-go')
                 c.ok(await page.locator('.dlg').count() == 0, f"{tag}: one tap closes the welcome")
                 # Home
-                for k in ("met", "secured", "organic", "due"):
+                for k in ("met", "secured", "organic", "deep"):
                     c.ok(await page.locator(f'.ro[data-k="{k}"] .ro-num').count() == 1, f"{tag}: readout {k}")
                 c.ok(await page.locator('#start').count() == 1, f"{tag}: Start button")
                 box = await page.locator('#start').bounding_box()
