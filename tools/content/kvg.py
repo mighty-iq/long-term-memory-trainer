@@ -44,7 +44,8 @@ class KanjiVG:
                 break
         if strokes_g is None:
             raise BuildError("KanjiVG file for %s has no stroke group" % ch)
-        paths = [p.get("d") for p in strokes_g.iter() if _local(p.tag) == "path"]
+        # a path that starts with a relative "m" starts at that point (SVG spec), so it is written "M" here
+        paths = [re.sub(r"^\s*m", "M", p.get("d")) for p in strokes_g.iter() if _local(p.tag) == "path"]
         tree = self._tree(strokes_g)
         out = {"strokes": paths, "tree": tree}
         self.cache[ch] = out
