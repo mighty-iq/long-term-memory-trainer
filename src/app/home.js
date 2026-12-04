@@ -16,7 +16,7 @@
   }
   // Start from Home: through the onboarding hook (placement) when one is registered.
   function startFromHome() {
-    var go = function () { M.app.runner.start(); };
+    var go = M.store.settings().mode === 'free' ? function () { M.app.go('free'); } : function () { M.app.runner.start(); };
     if (typeof M.app.onboard === 'function') { try { M.app.onboard(go); return; } catch (e) { if (M.errors) M.errors.add('onboard', e.message); } }
     go();
   }
@@ -56,17 +56,20 @@
           h('div.row', M.ui.button('Continue session', function () { M.app.runner.start({ resume: intr }); }, { cls: 'primary big' }),
             M.ui.button('End it', function () { M.app.runner.endInterrupted(); M.app.go('home', null, { replace: true }); }, { cls: 'quiet' }))));
       } else {
-        var startBtn = M.ui.button(h('span', 'Start session'), startFromHome, { cls: 'primary big start' });
-        startBtn.appendChild(h('span.start-min', set.minutes + ' min'));
+        var mode = M.modes ? M.modes.info(set.mode) : { id: 'guided', name: 'Guided' };
+        var startBtn = M.ui.button(h('span', mode.id === 'free' ? 'Choose what to play' : 'Start session'), startFromHome, { cls: 'primary big start' });
+        startBtn.appendChild(h('span.start-min', (mode.id !== 'guided' ? mode.name + ' · ' : '') + set.minutes + ' min'));
         startBtn.id = 'start';
         act.appendChild(startBtn);
+        var ex = M.store.state.game && M.store.state.game.exam;
+        if (mode.id === 'exam' && !(ex && Array.isArray(ex.ids))) act.appendChild(h('p.label.note', 'Exam mode needs a date: ', M.app.link('settings', 'set it in Settings'), '. Until then sessions run as Guided.'));
         if (!M.app.runner.ready()) act.appendChild(h('p.label.note', 'Content not built yet: this build has no Japanese content to practise.'));
         else if (!t.met) act.appendChild(h('p.label.note', 'New here? Start: the first items are taught as you go, no test first.'));
       }
       var pn = renderPanels({ state: M.store.state, totals: t, now: Date.now(), tz: new Date().getTimezoneOffset(), settings: set });
       if (pn) act.appendChild(pn);
       var foot = h('footer.home-foot',
-        h('nav.links', { 'aria-label': 'More' }, M.app.link('settings', 'Settings'), M.app.link('sources', 'Sources'), M.app.chimera.link('Chimera Discord')),
+        h('nav.links', { 'aria-label': 'More' }, M.app.link('free', 'Free play'), M.app.link('settings', 'Settings'), M.app.link('sources', 'Sources'), M.app.chimera.link('Chimera Discord')),
         M.app.playtest.on() ? h('div.row', M.app.playtest.button()) : null,
         h('p.label.ver', 'Machi ' + ((window.MACHI_BUILD && window.MACHI_BUILD.version) || '') + (window.MACHI_BUILD && window.MACHI_BUILD.test ? ' · test build' : '') +
           (M.store.mode === 'memory' ? ' · not saved' : '')));

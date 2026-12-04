@@ -7,7 +7,7 @@
     minutes: function (v) { return [5, 10, 15, 20].indexOf(v) >= 0; },
     retention: function (v) { return typeof v === 'number' && v >= 0.7 && v <= 0.97; },
     split: function (v) { return typeof v === 'string' && v.length < 20; },
-    mode: function (v) { return typeof v === 'string' && v.length < 20; },
+    mode: function (v) { return ['guided', 'calm', 'stories', 'exam', 'free'].indexOf(v) >= 0; },
     theme: function (v) { return v === 'auto' || v === 'light' || v === 'dark'; },
     romaji: function (v) { return v === 'fade' || v === 'on' || v === 'off'; },
     playtest: function (v) { return typeof v === 'boolean'; },

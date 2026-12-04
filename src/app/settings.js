@@ -1,5 +1,6 @@
-// Settings: session length, retention target, theme, romaji crutch, playtest switch, backup export/import,
-// and reset with a two-step in-app confirmation. Also M.app.exportBackup (used by the "not saved" banner).
+// Settings: how to train (modes, with the Exam set-up), session length, retention target with projected minutes per
+// day, theme, romaji crutch, playtest switch, backup export/import (and the Moments switch once Moments exist), and
+// reset with a two-step in-app confirmation. Also M.app.exportBackup (used by the "not saved" banner).
 (function (M) { 'use strict';
   function seg(name, label, opts, value, onPick) {
     var h = M.ui.h, group = h('div.seg', { role: 'radiogroup', 'aria-label': label, data: { name: name } });
@@ -52,10 +53,14 @@
       var put = function (k) { return function (v) { var p = {}; p[k] = v; M.store.setSettings(p); if (k === 'theme') M.app.applyTheme(v); }; };
       var page = h('div.page.settings');
       page.appendChild(h('header.page-head', M.app.link('home', '← Town', 'btn quiet small back'), h('h1', 'Settings')));
+      var examSlot = h('div.exam-slot');
+      var showExam = function (mode) { M.ui.clear(examSlot); if (mode === 'exam') examSlot.appendChild(M.app.modesUI.examPanel()); };
+      page.appendChild(field('How to train', 'One record, five ways to use it. You can switch at any time.', h('div', M.app.modesUI.modeField(showExam), examSlot)));
+      showExam(s.mode);
       page.appendChild(field('Session length', 'Short sessions on most days beat one long one.',
         seg('minutes', 'Session length', [{ v: 5, l: '5 min' }, { v: 10, l: '10 min' }, { v: 15, l: '15 min' }, { v: 20, l: '20 min' }], s.minutes, put('minutes'))));
-      page.appendChild(field('How much to keep', 'The share of items you should still recall when each review comes due. Higher keeps more and asks for more reviews.',
-        seg('retention', 'Retention target', [{ v: 0.8, l: 'Light 80%' }, { v: 0.85, l: 'Default 85%' }, { v: 0.9, l: 'Thorough 90%' }, { v: 0.95, l: 'Exam 95%' }], s.retention, put('retention'))));
+      page.appendChild(field('How much to keep', 'The share of items you should still recall when each review comes due. Higher keeps more and asks for more reviews: the minutes are the reviews your own items will need a day over the next month, at your pace.',
+        seg('retention', 'Retention target', M.app.modesUI.retentionOptions(), s.retention, put('retention'))));
       page.appendChild(field('Look', null, seg('theme', 'Theme', [{ v: 'auto', l: 'Auto' }, { v: 'light', l: 'Day sheet' }, { v: 'dark', l: 'Night survey' }], s.theme, put('theme'))));
       page.appendChild(field('Romaji help', 'Romaji under new kana during your first week, then it fades. You can keep it or switch it off.',
         seg('romaji', 'Romaji help', [{ v: 'fade', l: 'Fade out' }, { v: 'on', l: 'Always' }, { v: 'off', l: 'Never' }], s.romaji, put('romaji'))));
@@ -82,6 +87,11 @@
           M.ui.button('Import backup', function () { file.click(); }, { cls: 'small', data: { act: 'import' } })),
         file, msg,
         h('details.paste', h('summary', 'Paste a backup instead'), paste, M.ui.button('Import pasted text', function () { importText(paste.value, msg); }, { cls: 'small' })));
+      if (M.moments) {
+        var mo = h('input#moments-switch', { type: 'checkbox', checked: !!s.momentsInBackup });
+        mo.addEventListener('change', function () { M.store.setSettings({ momentsInBackup: mo.checked }); });
+        backup.appendChild(h('label.switch', mo, h('span', 'Include my Moments notes in backups (they never go into shared exports)')));
+      }
       page.appendChild(backup);
 
       var danger = h('div.field.danger', h('h3', 'Reset'));

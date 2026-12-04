@@ -165,3 +165,23 @@
 .src { padding: 12px 0; border-top: 1px solid var(--rule); }
 .src-name { font-weight: 600; }
 .src-att { margin: 4px 0 0; font-size: 14px; color: var(--ink-2); overflow-wrap: anywhere; }
+
+/* Modes in Settings, the Exam set-up, Free play */
+.modes { display: flex; flex-direction: column; gap: 8px; }
+.mode-card { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; min-height: var(--tap); padding: 10px 12px; border: 1.5px solid var(--ink); border-radius: var(--r); background: var(--paper); color: var(--ink); font: inherit; cursor: pointer; }
+.mode-card .mode-name { font-weight: 600; font-size: 16px; }
+.mode-card .mode-when { font-size: 14px; color: var(--ink-2); }
+.mode-card .mode-cost { font-size: 13px; color: var(--ink-3); }
+.mode-card.is-picked { box-shadow: inset 5px 0 0 var(--verm); border-color: var(--ink); }
+.mode-card.is-picked .mode-name::after { content: " \2713"; color: var(--verm-ink); }
+@media (hover: hover) { .mode-card:hover:not(.is-picked) { background: var(--paper-2); } }
+.exam-box { margin-top: 8px; border: 1.5px dashed var(--ink-3); border-radius: var(--r); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.exam-box p { margin: 0; }
+.exam-l { display: flex; align-items: center; gap: 10px; }
+.exam-date { min-height: var(--tap); padding: 6px 10px; border: 1.5px solid var(--ink); border-radius: 10px; background: var(--paper); color: var(--ink); font: inherit; }
+.ret-o { display: flex; flex-direction: column; align-items: center; line-height: 1.2; }
+.ret-min { font-size: 12px; font-weight: 400; opacity: 0.85; }
+.free-list { list-style: none; padding: 0; margin: 8px 0; display: flex; flex-direction: column; }
+.free-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--rule); }
+.free-t { display: flex; flex-direction: column; gap: 2px; }
+.free-card .btn { flex: none; }
