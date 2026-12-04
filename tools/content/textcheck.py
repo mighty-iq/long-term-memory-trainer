@@ -102,6 +102,8 @@ class TextChecker:
                 clause_start = i == 0 or text[i - 1] in "。、！？「"
                 if first[3] in ("助詞", "助動詞", "補助記号") and not (w["pos"] == "conj" and clause_start):
                     continue  # (UniDic splits a sentence-initial でも or だから into particles)
+                if w["pos"] == "conj" and not clause_start:
+                    continue  # a conjunction opens a clause (静かなところで is ところ + で, not ところで)
                 if c[3] in ("nai", "nakatta", "nakute", "nakereba") and w["lemma"] == "ある" and \
                         text[max(0, i - 2):i] in ("じゃ", "では"):
                     continue  # じゃない is the copula's negative, not ある's

@@ -167,7 +167,7 @@ AUX_OK = {"助動詞", "助詞"}
 LEMMA_ALIAS = {"いい": {"良い"}, "つまらない": {"詰まる"}}  # UniDic's lemma for よく/よかった; つまら+ない
 # written forms with two readings where the analyser and the speech front end take the other one (開く: ひらく);
 # JMdict lists the reading we teach, and sentences using them are rendered from kana (textcheck's rescue)
-HOMOGRAPH = {"開く": "あく", "降る": "ふる"}  # 降ります also reads おります (降りる)
+HOMOGRAPH = {"開く": "あく", "降る": "ふる", "通う": "かよう"}  # 降ります: おります (降りる); 通って: とおって (通る)
 
 
 def check_form(an, tts, w, forms_ok, fid, surface, reading, notes):
