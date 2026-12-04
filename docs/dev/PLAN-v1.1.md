@@ -9,3 +9,7 @@ Items deferred during the v1 build, each with the reason and where it was decide
 - **IME answer mode** for intermediate players with a Japanese keyboard (R4 4.1).
 - **Second language pack** on the same engine.
 - **FSRS-7** once its formulas are published in text (R3 flag F1).
+- Sound cues for the focal-cue exercise (only kanji-part and voicing-mark cues exist).
+- English micro-stories with a few Japanese words inserted for players under 150 words (O2 bet; no content yet).
+- A "keep this word" button for words first met in a story (adds it to the player's items).
+- Sentence-level Ear pairs (same carrier, one contrast) for the word-vs-sentence dimension.

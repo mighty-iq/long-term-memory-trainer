@@ -43,7 +43,7 @@ async def main():
         ctx, page, errors = await open_page(b, vp="narrow")
         await ready(page)
         await install(page)
-        await page.evaluate("() => { delete M.plan.segments.twins; const now = Date.now(); M.store.state.sessions.push({ id: 's0', start: now - 86400000, end: now - 86400000 + 600000, activeMs: 600000, n: 40, correct: 30, newN: 5 }); M.store.save('t'); M.app.go('home'); }")
+        await page.evaluate("() => { delete M.plan.segments.twins; delete M.plan.segments.story; const now = Date.now(); M.store.state.sessions.push({ id: 's0', start: now - 86400000, end: now - 86400000 + 600000, activeMs: 600000, n: 40, correct: 30, newN: 5 }); M.store.save('t'); M.app.go('home'); }")
         c.ok(await page.locator('[data-act="cup-play"]').count() == 1, "Home offers the Cup after the first session")
         await shot(page, "cup-home.png")
         await page.click('[data-act="cup-play"]')
