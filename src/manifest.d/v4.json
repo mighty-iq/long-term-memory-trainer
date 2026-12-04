@@ -1,0 +1,8 @@
+{
+  "engine": [
+    "src/engine/glyphs.js",
+    "src/engine/lures.js",
+    "src/engine/probe-tasks.js",
+    "src/engine/probes.js"
+  ]
+}
