@@ -30,7 +30,8 @@
     "src/engine/teach.js",
     "src/engine/options.js",
     "src/engine/trials.js",
-    "src/engine/session.js"
+    "src/engine/session.js",
+    "src/engine/plan.js"
   ],
   "content": [
     "src/content/meta.js",
@@ -88,5 +89,6 @@
   ],
   "boot": [
     "src/app/boot.js"
-  ]
+  ],
+  "audioLazy": []
 }

@@ -393,7 +393,7 @@ html.pt [data-screen="results"] .results { padding-top: 50px; }
 </head>
 <body>
 <div id="app" aria-live="off"><noscript>Machi needs JavaScript.</noscript></div>
-<script>window.MACHI_BUILD = {"name":"Machi","version":"0.1.0","test":false};</script>
+<script>window.MACHI_BUILD = {"name":"Machi","version":"0.1.0","test":false,"single":true,"audioLazy":{}};</script>
 <script>
 // Audio pack sink. Generated packs (src/audio/pack-XX.js) call M.audioPack({ key: base64 mp3, ... }).
 // Listed first in the manifest's core group so it exists before any pack loads. M.audio (src/ui/audio.js) decodes.
@@ -2283,6 +2283,25 @@ html.pt [data-screen="results"] .results { padding-top: 50px; }
     return { next, record, summary, id: sid, _debug: { active, due: () => due } };
   }
   M.session = { params, create };
+})(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));
+
+</script>
+<script>
+// Session plan (CONTRACTS-2 §2). Registries for segments and inline contributions; V3 adds create() around the core composer.
+// Loads right after session.js and before every owner's fragment files, so segments can register at load time.
+(function (M) { 'use strict';
+  const segments = {}, inlines = {};
+  function register(id, def) {
+    if (!id || !def || typeof def.create !== 'function') throw new Error('M.plan.register needs an id and create(ctx, budgetMs)');
+    segments[id] = Object.assign({ id, role: 'module', modes: {}, minMs: 60000, maxMs: 300000, grace: 0, eligible: () => 1 }, def);
+    return segments[id];
+  }
+  function inline(id, def) {
+    if (!id || !def) throw new Error('M.plan.inline needs an id and a definition');
+    inlines[id] = Object.assign({ id, modes: {} }, def);
+    return inlines[id];
+  }
+  M.plan = Object.assign(M.plan || {}, { register, inline, segments, inlines });
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));
 
 </script>

@@ -8,19 +8,35 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = new Set(process.argv.slice(2));
 const test = args.has('--test');
 const man = JSON.parse(fs.readFileSync(path.join(root, 'src/manifest.json'), 'utf8'));
+// owners' fragments (src/manifest.d/<owner>.json): each group's files are appended after the base list, fragments in name order
+const fragDir = path.join(root, 'src/manifest.d');
+const frags = fs.existsSync(fragDir) ? fs.readdirSync(fragDir).filter((f) => f.endsWith('.json')).sort() : [];
+for (const f of frags) {
+  const fr = JSON.parse(fs.readFileSync(path.join(fragDir, f), 'utf8'));
+  for (const [g, list] of Object.entries(fr)) if (Array.isArray(list)) man[g] = (man[g] || []).concat(list);
+}
 const groups = ['core', 'engine', 'content', 'audio', 'shell', 'ex', 'boot'];
-const js = groups.flatMap((g) => man[g] || []);
+const lazy = man.audioLazy || [];
+const seen = new Set();
+for (const f of [...(man.css || []), ...groups.flatMap((g) => man[g] || []), ...lazy]) {
+  if (seen.has(f)) { console.error('listed twice in the manifest: ' + f); process.exit(1); }
+  seen.add(f);
+  if (!fs.existsSync(path.join(root, f))) { console.error('missing file in manifest: ' + f); process.exit(1); }
+}
+// linked build (Pages): lazy audio packs load on demand through M.audio.ensure; the single file inlines every pack
+const jsLinked = groups.flatMap((g) => man[g] || []);
+const jsSingle = groups.flatMap((g) => (g === 'audio' ? (man.audio || []).concat(lazy) : man[g] || []));
 const css = man.css || [];
-for (const f of [...css, ...js]) if (!fs.existsSync(path.join(root, f))) { console.error('missing file in manifest: ' + f); process.exit(1); }
+const lazyMap = Object.fromEntries(lazy.map((f) => [path.basename(f, '.js'), f]));
 const tpl = fs.readFileSync(path.join(root, 'src/app.html'), 'utf8');
-const build = JSON.stringify({ name: man.name, version: man.version, test });
-const fill = (styles, scripts) => tpl.replace('{{TITLE}}', man.name + (test ? ' (test build)' : ''))
-  .replace('{{BUILD}}', build).replace('{{STYLES}}', () => styles).replace('{{SCRIPTS}}', () => scripts);
+const buildOf = (single) => JSON.stringify({ name: man.name, version: man.version, test, single, audioLazy: single ? {} : lazyMap });
+const fill = (styles, scripts, single) => tpl.replace('{{TITLE}}', man.name + (test ? ' (test build)' : ''))
+  .replace('{{BUILD}}', buildOf(single)).replace('{{STYLES}}', () => styles).replace('{{SCRIPTS}}', () => scripts);
 const linked = fill(css.map((f) => `<link rel="stylesheet" href="${f}">`).join('\n'),
-  js.map((f) => `<script src="${f}"></script>`).join('\n'));
+  jsLinked.map((f) => `<script src="${f}"></script>`).join('\n'), false);
 const safe = (s, f) => { if (/<\/script/i.test(s)) { console.error('contains </script: ' + f); process.exit(1); } return s; };
 const inlined = fill(css.map((f) => `<style>\n${fs.readFileSync(path.join(root, f), 'utf8')}\n</style>`).join('\n'),
-  js.map((f) => `<script>\n${safe(fs.readFileSync(path.join(root, f), 'utf8'), f)}\n</script>`).join('\n'));
+  jsSingle.map((f) => `<script>\n${safe(fs.readFileSync(path.join(root, f), 'utf8'), f)}\n</script>`).join('\n'), true);
 const outs = test ? [["dist/machi-test.html", inlined]] : [["index.html", linked], ["dist/machi.html", inlined]];
 let stale = false;
 for (const [rel, text] of outs) {
