@@ -317,7 +317,8 @@
           const last = rec.succ[rec.succ.length - 1], cid = cid0;
           const same = last && U.dayIndex(last[0], tz) === U.dayIndex(at, tz);
           const prevAt = same ? (rec.succ.length > 1 ? rec.succ[rec.succ.length - 2][0] : null) : (last ? last[0] : null);
-          const gap = same ? last[1] : prevAt != null ? (at - prevAt) / DAY : 0;
+          // gaps are kept at the saved precision (1e-4 day, src/core/store-codec.js), so a save round trip never moves one across the organic threshold
+          const gap = same ? last[1] : prevAt != null ? Math.round(((at - prevAt) / DAY) * 1e4) / 1e4 : 0;
           const entry = [at, gap, cid, res.rtMs == null ? null : res.rtMs, res.hint ? 1 : 0];
           if (same) rec.succ[rec.succ.length - 1] = entry; else rec.succ.push(entry);
           if (rec.succ.length > params.succKeep) rec.succ.shift();
