@@ -100,7 +100,9 @@ node tests/unit/run.mjs content                                # schema and cros
   peaks ≤ −1 dBFS before encoding (2 clips needed ≤ 0.3 dB of limiting), decoded peaks below full scale, all
   1,123 decoded by Chromium's decodeAudioData (18.4 min in all):
   kana 123 clips 177 KiB (0.30 s each), words 250 + 250 `@hi` (half tone +3) 1.08 MiB (0.50 s each), sentences
-  500 2.97 MiB (1.49 s each). Speed 0.9 throughout.
+  500 2.97 MiB (1.49 s each). Speed 0.9 throughout. Bitrate: 32 kbps is the lowest that keeps the 4–8 kHz band
+  where さ/し/す/しゃ and ち/つ differ: measured on decoded clips, 24 kbps kept only 17–49% of that band's energy
+  (LAME low-passes it), 32 kbps kept 94–102%; 24 kbps would have saved about 25% of the audio size.
 - **Files**: content JS 0.55 MiB (kanji 182 KiB, sents 158 KiB, kana 122 KiB, words 68 KiB, audio index 23 KiB,
   meta 3.5 KiB, pseudo 2.4 KiB, world 1.6 KiB); audio packs 5.64 MiB in 7 files (pack-01: kana, 0.23 MiB;
   packs 02–07 ≤ 0.95 MiB each: words in teaching order with their sentences). The single offline file
