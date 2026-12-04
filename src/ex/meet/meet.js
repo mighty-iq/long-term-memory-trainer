@@ -44,6 +44,7 @@
 
   function render(t, host) {
     var U = M.exu, it = t.item || {};
+    if (t.kind === 'grammar' && M.exGrammar) { M.exGrammar.meet(t, host); return; }
     if (!it.kana || !(it.gloss || []).length) { host.done({ correct: true }); return; }
     var first = !U.seen('meet-example');
     var rng = host.rng && host.rng.fork ? host.rng.fork('meet') : host.rng;

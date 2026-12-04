@@ -110,5 +110,24 @@
     for (const c of env.rng.shuffle(src)) { if (out.length >= us.length + extra) break; if (out.indexOf(c) < 0) out.push(c); }
     return { tiles: env.rng.shuffle(out), units: us };
   }
-  M.options = { choices, avoidSlot, tiles };
+  // Grammar choices. mean: the point's name -> its English function; form: the function -> its written form (the name).
+  // Foils come from other points, the same kind first and points the player has met before the rest; never the same written
+  // form (g:18 と / g:24 と), never the same first word in English ("is, am, are" / "is not …"), and one foil per distinct function.
+  const gfirst = (g) => String(g.en || '').toLowerCase().replace(/[^a-z' ]/g, ' ').trim().split(/\s+/)[0];
+  const gform = (g) => M.teach.literal(g) || g.name;
+  function grammarChoices(env, g, facet, k) {
+    const all = (env.content.grammar || []).filter((x) => x.id !== g.id), met = (x) => !!env.state.items[x.id + '#mean'];
+    const rank = (x) => -((x.kind === g.kind ? 0 : 1) + (met(x) ? 0 : 2) + (Math.abs((x.stage || 1) - (g.stage || 1)) > 1 ? 1 : 0)); // higher is preferred
+    const order = stableSortBy(env.rng, all, rank), foils = [], seenF = {}, seenW = {};
+    seenF[gform(g)] = 1; seenW[gfirst(g)] = 1;
+    const label = (x) => (facet === 'form' ? x.name : x.en);
+    for (const x of order) {
+      if (foils.length >= k - 1) break;
+      if (seenF[gform(x)] || seenW[gfirst(x)]) continue;
+      seenF[gform(x)] = 1; seenW[gfirst(x)] = 1; foils.push(x);
+    }
+    const s = env.rng.int(foils.length + 1), all2 = foils.slice(0, s).concat([g], foils.slice(s));
+    return { options: all2.map(label), optionIds: all2.map((x) => x.id), answer: label(g), answerIdx: s };
+  }
+  M.options = { choices, avoidSlot, tiles, grammarChoices };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

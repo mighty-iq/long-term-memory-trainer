@@ -8,8 +8,9 @@
   function index(content) {
     let ix = cache.get(content);
     if (!ix) {
-      ix = { byCh: {}, byId: {}, kana: content.kana || [], words: content.words || [], hira: [], kata: [] };
+      ix = { byCh: {}, byId: {}, kana: content.kana || [], words: content.words || [], grammar: content.grammar || [], hira: [], kata: [] };
       for (const w of ix.words) ix.byId[w.id] = w;
+      for (const g of ix.grammar) ix.byId[g.id] = g;
       for (const k of ix.kana) { ix.byId[k.id] = k; ix.byCh[k.script + k.ch] = k; (k.script === 'h' ? ix.hira : ix.kata).push(k); }
       cache.set(content, ix);
     }
@@ -86,5 +87,32 @@
     }
     return out;
   }
-  M.teach = { params, index, units, isMet, kanaWanted, hiraganaProgress, canIntroduceWord, nextKanaBatch, nextWordBatch };
+  // Grammar points open by rank once enough words are known for their stage, never more than `young` points still new at once.
+  // Literal points (は, ます …) also wait for the kana they are written with. size <= 2: a batch teaches one or two points.
+  const gparams = { words: { 1: 6, 2: 25, 3: 60, 4: 110, 5: 170 }, young: 3, youngS: 2 };
+  const literal = (g) => String(g.name || '').replace(/[〜~]/g, '').split(/[\s/（(]/)[0].replace(/[^぀-ヿ一-鿿]/g, '');
+  function nextGrammarBatch(state, content, size, exclude) {
+    const ix = index(content), items = state.items || {};
+    let words = 0, young = 0;
+    for (const k of Object.keys(items)) {
+      const p = F().parse(k);
+      if (p.facet !== 'mean') continue;
+      if (p.itemId.indexOf('g:') === 0) { const r = items[k]; if (!r.fsrs || r.fsrs.S < gparams.youngS) young++; }
+      else if (p.itemId.indexOf('w:') === 0) words++;
+    }
+    if (young >= gparams.young) return [];
+    const out = [];
+    for (const g of ix.grammar) {
+      if (out.length >= Math.min(size || 2, 2)) break;
+      if (hasRec(state, g.id, 'mean') || (exclude && exclude.has(g.id))) continue;
+      if (words < (gparams.words[g.stage] || 999)) break; // later ranks need at least as many words
+      const lit = literal(g), kana = lit.replace(/[^぀-ヿー]/g, '');
+      if (kana && !units(kana, content).every((k) => isMet(state, k))) continue;
+      if (!(g.examples || []).length) continue;
+      if (young + out.length >= gparams.young) break;
+      out.push(g);
+    }
+    return out;
+  }
+  M.teach = { gparams, literal, nextGrammarBatch, params, index, units, isMet, kanaWanted, hiraganaProgress, canIntroduceWord, nextKanaBatch, nextWordBatch };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

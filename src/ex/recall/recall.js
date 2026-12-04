@@ -96,6 +96,7 @@
   }
 
   function render(t, host) {
+    if (t.kind === 'grammar' && M.exGrammar) { M.exGrammar.recall(t, host); return; }
     var gate = function (fn) { if (t.stake && M.exStakes) M.exStakes.gate(t, host, fn); else fn(); };
     gate(function () { renderTrial(t, host); });
   }

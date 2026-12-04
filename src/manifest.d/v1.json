@@ -10,6 +10,7 @@
     "src/ex/twins/intro.js",
     "src/ex/stakes/stakes.js",
     "src/ex/flow/flow.js",
-    "src/ex/ear/ear.js"
+    "src/ex/ear/ear.js",
+    "src/ex/grammar/grammar.js"
   ]
 }
