@@ -9,10 +9,10 @@ L - | 九時に、最初の花火が空に上がりました。 | At nine, the f
 L - | 二人は夢中で花火を見ました。 | They watched the fireworks, completely absorbed.
 L yuki | 来年も一緒に来ましょうね。 | Let's come again next year, OK?
 D time | 1 | =八月 | When did they go to the fireworks? | one night in August | one evening in July; on New Year's Eve; one night in spring
-D place | 2 | =砂浜 | Where were all the people? | on the beach | at the station; on a bridge; in the car park
+D place | 2 | =砂浜 | Where were all the people? | on the beach | at the station; on the old bridge; in the car park
 D position | 3 | =横 | Where did Ken suggest sitting? | next to a tree | on some steps; in the car; by a shop
-D time | 4 | =九 | When did the first firework go up? | at nine | at eight; at seven; at ten
-D action | 5 | =夢中 | How did they watch the fireworks? | completely absorbed | half asleep; from far away; while eating
+D time | 4 | =九 | When did the first firework go up? | at nine | at eight; at seven; at half past ten
+D action | 5 | =夢中 | How did they watch the fireworks? | completely absorbed | half asleep on the sand; from far away; while eating ice cream
 D speaker | 6 | @yuki | Who said "Let's come again next year"? | Yuki | Ken; Mika; a stranger
 P 2 | Where will they sit? | next to a tree | on the sand by the water; they'll go home
 
@@ -24,12 +24,12 @@ L ken | ユキ、これは贈り物です。手作りです。 | Yuki, this is a
 L - | 箱の中に、小さい木の鳥がありました。 | Inside the box was a small wooden bird.
 L yuki | ケンは上手ですね。大切にします。 | You're so good with your hands. I'll treasure it.
 L - | 二人は窓の横の席でケーキを食べました。 | They ate cake at a table by the window.
-D place | 2 | =カフェ | Where was Ken waiting? | at a café in front of the station | at the ticket gate; at Yuki's flat; in the park
-D word | 3 | ~手作り | Which word did Ken use about the present? | 手作り | お土産; 冗談; 宿題
-D object | 4 | =鳥 | What was in the box? | a small bird | a ring; a watch; a letter
+D place | 2 | =カフェ | Where was Ken waiting? | at a café in front of the station | at the ticket gate inside the station; at Yuki's flat; in the park by the river
+D word | 3 | ~手作り | Which word did Ken use about the present? | 手作り | パーティー; お土産; 冗談
+D object | 4 | =鳥 | What was in the box? | a small bird | a silver ring; a watch; a long letter
 D description | 4 | =木 | What was it made of? | wood | glass; paper; metal
 D speaker | 5 | @yuki | Who said "I'll treasure it"? | Yuki | Ken; the waiter; Mika
-D position | 6 | =窓 | Where did they sit? | at a table by the window | at the counter; outside; near the door
+D position | 6 | =窓 | Where did they sit? | at a table by the window | at the counter near the kitchen; outside on the terrace; near the door
 D food | 6 | =ケーキ | What did they eat? | cake | sandwiches; ice cream; noodles
 P 2 | What will Ken give Yuki? | a present he made himself | a cake from the shop; nothing
 
@@ -42,11 +42,11 @@ L - | 押し入れの中から、古い写真が出ました。 | Some old photo
 L mika | この人は誰ですか。 | Who's this?
 L - | 母は笑って、「若いときの父です」と言いました。 | Her mother laughed and said, "That's your father when he was young."
 D time | 1 | =年末 | When did the family do the housework? | at the end of the year | in spring; on a Sunday in summer; on New Year's Day
-D person | 2 | =父 | Who cleaned the tatami? | Mika's father | Mika; her mother; her brother
-D object | 2 | =畳 | What did her father clean? | the tatami | the windows; the kitchen; the car
+D person | 2 | =父 | Who cleaned the tatami? | Mika's father | Mika's mother; Mika's grandfather; her brother
+D object | 2 | =畳 | What did her father clean? | the tatami | the windows; the kitchen; the family car
 D action | 3 | =整理 | What did her mother do? | sorted out the closet | cooked lunch; went shopping; washed the curtains
-D object | 4 | =写真 | What turned up in the closet? | old photos | an old letter; a doll; some money
-D person | 6 | =父 | Who was in the photo? | Mika's father when he was young | her grandfather; her mother; a neighbour
+D object | 4 | =写真 | What turned up in the closet? | old photos | an old letter; a broken doll; some old coins
+D person | 6 | =父 | Who was in the photo? | Mika's father when he was young | her mother when she was young; her grandfather when he was young; her grandmother as a girl
 D order | 2>3,4,6 | - | Which of these happened first? | her father cleaned the tatami | her mother sorted the closet; old photos turned up; her mother laughed
 P 5 | Who is in the photo? | Mika's father when he was young | Mika as a baby; a famous actor
 
@@ -59,10 +59,10 @@ L mika | 大丈夫ですか。とても心配です。 | Will he be all right? I
 L - | 三時に、医者が来ました。 | At three, the doctor came.
 L - | 医者は「手術は成功しました」と言いました。 | The doctor said, "The operation was a success."
 L - | 今、祖父はまた元気に畑で働いています。 | Now her grandfather is working in his fields again, full of energy.
-D body | 1 | =心臓 | What was the operation on? | his heart | his leg; his eyes; his back
+D body | 1 | =心臓 | What was the operation on? | his heart | his stomach; his eyes; his back
 D companion | 2 | =母 | Who waited with Mika? | her mother | her father; her brother; Aya
 D time | 2 | =朝 | Since when did they wait? | since the morning | since the night before; since noon; since nine at night
-D feeling | 4 | =心配 | How did Mika feel? | very worried | bored; angry; sleepy
+D feeling | 4 | =心配 | How did Mika feel? | very worried | a little bored; angry with the doctor; too sleepy to wait
 D time | 5 | =三 | When did the doctor come? | at three | at one; at five; at noon
 D place | 7 | =畑 | Where is her grandfather working now? | in his fields | at a shop; at the hospital; in an office
 P 5 | What will the doctor say? | the operation was a success | he needs a second operation; they must wait until tomorrow
@@ -75,12 +75,12 @@ L aya | この水に、塩を少し加えてください。 | Add a little salt 
 L - | すると、水が青くなりました。 | Then the water turned blue.
 L riku | 本当ですか。どうしてですか。 | Really? Why?
 L aya | それは秘密です。来週、発表しますから。 | That's a secret. I'm presenting it next week.
-D place | 1 | =大学 | Where is Aya doing the experiment? | at university | at home; at a hospital; in a café
-D person | 2 | @riku | Who helped today? | Riku | Jun; Aya's teacher; Mika
-D object | 3 | =塩 | What did Aya ask him to add? | a little salt | sugar; oil; vinegar
+D place | 1 | =大学 | Where is Aya doing the experiment? | at university | at home in her kitchen; at a hospital; in a café near campus
+D person | 2 | @riku | Who helped today? | Riku | Jun and Ken; Aya's teacher; Mika
+D object | 3 | =塩 | What did Aya ask him to add? | a little salt | a spoonful of sugar; a drop of oil; some vinegar
 D colour | 4 | =青い | What colour did the water turn? | blue | red; green; yellow
 D word | 6 | ~秘密 | Which word did Aya use? | 秘密 | 特別; 大切; 有名
-D time | 6 | =来週 | When is Aya presenting? | next week | tomorrow; next month; at the end of the year
+D time | 6 | =来週 | When is Aya presenting? | next week | tomorrow morning; next month; at the end of the year
 P 3 | What will happen to the water? | it will turn blue | it will boil; nothing at all
 
 == 03-13 | station | jun riku | 特急 往復 城
@@ -93,10 +93,10 @@ L riku | 城の上から町が全部見えますね。 | You can see the whole t
 L - | 帰る前に、二人は駅の前で丼を食べました。 | Before heading home, they ate rice bowls in front of the station.
 D day | 1 | =土曜日 | On which day did they set off? | Saturday | Sunday; Friday; Monday
 D transport | 1 | =特急 | How did they travel? | by limited express | by bus; by car; by local train
-D object | 2 | =往復 | What tickets did Jun ask for? | two return tickets | two one-way tickets; one return ticket; two express tickets
+D object | 2 | =往復 | What tickets did Jun ask for? | two return tickets | two one-way tickets; one return ticket; one express ticket
 D description | 3 | =満員 | What was the train like? | packed | empty; late; very cold
-D position | 4 | =中心 | Where was the castle? | in the centre of the town | on a mountain; by the sea; next to the station
-D food | 6 | =丼 | What did they eat before going home? | rice bowls | noodles; sushi; sandwiches
+D position | 4 | =中心 | Where was the castle? | in the centre of the town | on a mountain outside the town; by the sea; next to the station
+D food | 6 | =丼 | What did they eat before going home? | rice bowls | noodles with tempura; sushi rolls; sandwiches
 P 4 | What will they see from the castle? | the whole town | the sea; only trees
 
 == 04-11 | street | nao emi | 展覧会 作品 列
@@ -108,11 +108,11 @@ L emi | この作品が一番好きです。海の絵です。 | I like this wor
 L nao | 海の色がきれいですね。 | The colour of the sea is beautiful.
 L - | 帰る前に、エミはその絵のカードを買いました。 | Before leaving, Emi bought a card of that painting.
 D day | 1 | =日曜日 | When did they go? | on Sunday | on Saturday; on a Friday evening; on a holiday Monday
-D position | 2 | =列 | What was in front of the entrance? | a long queue | a big poster; a fountain; a café
-D duration | 3 | =以上 | How long did they wait? | more than thirty minutes | about ten minutes; exactly an hour; they didn't wait
+D position | 2 | =列 | What was in front of the entrance? | a long queue | a big poster; a big fountain; a café with tables outside
+D duration | 3 | =以上 | How long did they wait? | more than thirty minutes | about ten minutes; a little over an hour; they didn't have to wait at all
 D object | 4 | =絵 | What was Emi's favourite work? | a painting of the sea | a painting of a mountain; a photo of a castle; a statue
 D speaker | 5 | @nao | Who praised the colour of the sea? | Nao | Emi; a guide; a child
-D object | 6 | =カード | What did Emi buy? | a card of that painting | a book; a poster; a pen
+D object | 6 | =カード | What did Emi buy? | a card of that painting | a book about the painter; a poster of the museum; a pen
 P 3 | How long will they wait? | more than thirty minutes | five minutes; they'll give up
 
 == 04-12 | street | nao emi | 歌舞伎 舞台 俳優
@@ -125,10 +125,10 @@ L - | 最後に、みんなが拍手しました。 | At the end, everyone appla
 L emi | また来ましょう。今度は祖母と一緒に来たいです。 | Let's come again. Next time I want to bring my grandmother.
 D place | 1 | =東京 | Where did they see kabuki? | in Tokyo | in Kyoto; in Osaka; at a school hall
 D time | 2 | =四 | When did the performance begin? | at four | at two; at six; at seven
-D description | 3 | =派手 | What were the actors' kimono like? | very showy | plain; old; dark
-D feeling | 4 | =面白い | What did Nao think of it? | hard, but interesting | boring; too long; scary
+D description | 3 | =派手 | What were the actors' kimono like? | very showy | plain and simple; very old; dark blue
+D feeling | 4 | =面白い | What did Nao think of it? | hard, but interesting | easy, but quite boring; too long and too loud; scary
 D action | 5 | =拍手 | What did everyone do at the end? | applauded | stood up and left; sang; cried
-D person | 6 | =祖母 | Who does Emi want to bring next time? | her grandmother | her sister; Ken; her boss
+D person | 6 | =祖母 | Who does Emi want to bring next time? | her grandmother | her grandfather; her little sister; her boss
 P 3 | What will Nao think of it? | hard, but interesting | easy and boring; far too loud
 
 == 05-08 | office | taku mari | 責任 上司 報告
@@ -139,7 +139,7 @@ L taku | どうしましょう。これは私の責任です。 | What shall I d
 L mari | まず、上司に報告しましょう。 | First, let's report it to our boss.
 L - | 上司は笑って、「来週、もう一度会議をします」と言いました。 | The boss laughed and said, "We'll hold the meeting again next week."
 L - | タクはやっと安心しました。 | Taku was finally relieved.
-D object | 1 | =会議 | What did Taku get wrong? | the date of an important meeting | the price of a product; a customer's name; the time of a train
+D object | 1 | =会議 | What did Taku get wrong? | the date of an important meeting | the price of a product; a customer's name; the time of the last train home
 D day | 2 | =月曜日 | When was the meeting? | on Monday | on Tuesday; on Wednesday; on Friday
 D day | 2 | =火曜日 | When did Taku come? | on Tuesday | on Monday; on Thursday; on Saturday
 D word | 3 | ~責任 | Which word did Taku use? | 責任 | 予定; 約束; 冗談
@@ -156,7 +156,7 @@ L - | この仕事は二人の担当でした。 | This work was the two of them
 L mari | 今夜は中華にしましょう。 | Let's have Chinese food tonight.
 L - | 二人は駅の横の店で麺と丼を食べました。 | They ate noodles and rice bowls at a restaurant next to the station.
 L taku | マリ、いつもありがとう。来年も頑張りましょう。 | Mari, thanks as always. Let's keep it up next year too.
-D description | 1 | =契約 | What did the company do today? | signed a big contract | lost a customer; moved office; hired new staff
+D description | 1 | =契約 | What did the company do today? | signed a big contract | lost an important customer; moved office; hired new staff
 D description | 2 | =製品 | What is the other company known for? | its famous products | its cheap prices; its old building; its president
 D person | 3 | =担当 | Whose job was this work? | Taku and Mari's | the boss's; Mari's alone; a new colleague's
 D speaker | 4 | @mari | Who suggested Chinese food? | Mari | Taku; the boss; a waiter

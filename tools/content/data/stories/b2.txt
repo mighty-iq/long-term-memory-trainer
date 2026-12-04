@@ -13,7 +13,7 @@ L ken | 花もきれいですね。 | The flowers are pretty too.
 D person | 1 | @ken | Whose birthday was it? | Ken's | Yuki's; Mika's; Aya's
 D place | 2 | =パン屋 | Where did Yuki buy the cake? | at a bakery | at a supermarket; at a convenience store; at a department store
 D colour | 3 | =黄色い | What colour were the flowers? | yellow | red; white; blue
-D word | 5 | ~大好き | Which word did Ken use about cake? | 大好き | 嫌い; 上手; 下手
+D word | 5 | ~大好き | Which word did Ken use about cake? | 大好き | 好き; 大丈夫; 嫌い
 D description | 6 | =甘い | What was the cake like? | very sweet | very spicy; a bit salty; quite plain
 D speaker | 7 | @ken | Who said the flowers were pretty? | Ken | Yuki; the florist; Mika
 D order | 2>3,5,6 | - | Which of these happened first? | Yuki bought a cake | Yuki chose flowers; Ken said thank you; they ate the cake
@@ -28,11 +28,11 @@ L - | 二人は空港のカフェで待ちました。 | The two of them waited 
 L - | 四時に、姉が出口から出ました。 | At four, his sister came out through the exit.
 L - | 姉のかばんはとても重かったです。 | His sister's bag was very heavy.
 L ken | かばんは私が持ちます。 | I'll carry the bag.
-D person | 1 | =姉 | Who was coming? | Ken's older sister | Ken's mother; Yuki's brother; a friend of Yuki's
+D person | 1 | =姉 | Who was coming? | Ken's older sister | Ken's younger brother; Yuki's older brother; a friend of Yuki's
 D transport | 2 | =バス | How did they get to the airport? | by bus | by train; by car; on foot
 D duration | 3 | =分 | How late was she? | thirty minutes | ten minutes; an hour; five minutes
-D place | 4 | =カフェ | Where did they wait? | at the airport café | by the exit; on the bus; at the station
-D time | 5 | =四 | What time did she come out? | at four | at two; at three; at five
+D place | 4 | =カフェ | Where did they wait? | at the airport café | at the taxi stand; on the airport bus; by the exit doors
+D time | 5 | =四 | What time did she come out? | at four | at two thirty; at three; at five
 D description | 6 | =重い | What was her bag like? | very heavy | very light; very small; very old
 D speaker | 7 | @ken | Who offered to carry the bag? | Ken | Yuki; his sister; a shop assistant
 P 6 | What will Ken do? | carry the bag | buy a new bag; call a taxi
@@ -50,8 +50,8 @@ D season | 1 | =冬 | What season was it? | winter | spring; summer; autumn
 D view | 2 | =雪 | What was at the top of the mountain? | snow | a café; a big tree; a river
 D body | 3 | =手 | What was cold, Yuki said? | her hands | her feet; her ears; her face
 D drink | 4 | =お茶 | What did Ken give her? | warm tea | cold water; coffee; milk
-D word | 5 | ~ゆっくり | Which word did Ken use? | ゆっくり | いつも; もう; とても
-D time | 6 | =夜 | When did they see the stars? | at night | in the morning; at noon; in the early evening
+D word | 5 | ~ゆっくり | Which word did Ken use? | ゆっくり | ちょっと; まっすぐ; いつも
+D time | 6 | =夜 | When did they see the stars? | at night | in the morning; just after noon; in the early evening
 D speaker | 7 | @yuki | Who said the stars were beautiful? | Yuki | Ken; a child; a man on the mountain
 P 5 | What will Yuki do? | drink the tea | give the tea back; go home
 
@@ -64,10 +64,10 @@ L - | 弟はテレビを見ていました。 | Her little brother was watching 
 L mika | 昼ご飯は何がいいですか。 | What shall we have for lunch?
 L - | 弟は「ラーメン！」と言いました。 | Her brother said, "Ramen!"
 L - | 父がからいラーメンを作りました。 | Her father made spicy ramen.
-D weather | 1 | =雨 | What was the weather like? | rainy | sunny; snowy; windy
+D weather | 1 | =雨 | What was the weather like? | rainy | sunny; snowy; warm
 D day | 1 | =日曜日 | Which day was it? | Sunday | Saturday; Monday; Friday
 D action | 3 | =洗濯 | What did her mother do? | the laundry | the cooking; the shopping; the cleaning
-D person | 4 | =弟 | Who was watching TV? | her little brother | her father; her mother; Mika
+D person | 4 | =弟 | Who was watching TV? | her little brother | her father and mother; her grandmother; Mika
 D food | 6 | =ラーメン | What did her brother want for lunch? | ramen | sushi; bread; cake
 D description | 7 | =からい | What was the ramen like? | spicy | sweet; cold; plain
 D speaker | 5 | @mika | Who asked about lunch? | Mika | her father; her mother; her brother
@@ -82,13 +82,13 @@ L mika | この黄色い帽子はいくらですか。 | How much is this yellow
 L - | 店員は「二千円です」と言いました。 | The shop assistant said, "Two thousand yen."
 L - | ミカは黄色い帽子を買いました。 | Mika bought the yellow hat.
 L - | 赤ちゃんはとてもかわいかったです。 | The baby looked very cute in it.
-D person | 1 | =姉 | Who has a baby? | Mika's older sister | Mika's mother; Mika's friend Aya; Mika's younger sister
+D person | 1 | =姉 | Who has a baby? | Mika's older sister | Mika's younger sister; Mika's aunt; the shop assistant
 D place | 2 | =デパート | Where did Mika look for a hat? | at a department store | at a supermarket; at a convenience store; at a bookshop
 D description | 3 | =小さい | What were the hats like? | little | big; old; heavy
-D colour | 6 | =黄色い | What colour was the hat she bought? | yellow | white; red; brown
-D price | 5 | =千 | How much was it? | 2,000 yen | 1,000 yen; 3,000 yen; 200 yen
+D colour | 6 | =黄色い | What colour was the hat she bought? | yellow | orange; white; purple
+D price | 5 | =千 | How much was it? | 2,000 yen | 1,000 yen; 3,000 yen; 20,000 yen
 D person | 5 | =店員 | Who said the price? | the shop assistant | Mika; her sister; another customer
-D word | 7 | ~かわいい | Which word describes the baby? | かわいい | 美しい; 優しい; 明るい
+D word | 7 | ~かわいい | Which word describes the baby? | かわいい | おいしい; 美しい; 優しい
 P 4 | Which hat will Mika buy? | the yellow one | a white one; none of them
 
 == 03-04 | library | riku aya | 鍵 困る 探す
@@ -100,13 +100,13 @@ L - | 二人は机の下や椅子の上を見ました。 | They looked under th
 L riku | ありました！机の下です。 | Found it! It's under the desk.
 L aya | ありがとう、リク！ | Thank you, Riku!
 L - | アヤは図書館のドアを閉めました。 | Aya closed the library door.
-D time | 1 | =八 | What time does the library close? | at eight | at seven; at nine; at six
-D object | 2 | =鍵 | What had Aya lost? | the key | her phone; her glasses; a book
-D word | 2 | ~困る | Which word did Aya use? | 困る | 疲れる; 泣く; 笑う
+D time | 1 | =八 | What time does the library close? | at eight | at seven; at nine; at half past eight
+D object | 2 | =鍵 | What had Aya lost? | the key | her phone; her glasses; a library book
+D word | 2 | ~困る | Which word did Aya use? | 困る | 寝る; 疲れる; 泣く
 D speaker | 3 | @riku | Who suggested looking together? | Riku | Aya; the teacher; Jun
-D position | 5 | =下 | Where was the key? | under a desk | on a chair; in Aya's bag; by the door
-D action | 7 | =閉める | What did Aya do at the end? | closed the library door | opened a window; went to sleep; called Riku
-D order | 2>4,5,7 | - | Which of these happened first? | Aya noticed the key was gone | they searched the room; Riku found the key; Aya closed the door
+D position | 5 | =下 | Where was the key? | under a desk | on the shelf by the window; in Aya's bag; behind the door
+D action | 7 | =閉める | What did Aya do at the end? | closed the library door | turned off all the lights; went to sleep; called Riku
+D order | 2>4,5,7 | - | Which of these happened first? | Aya noticed the key was gone | they searched the library; Riku found the missing key; Aya closed the library door
 P 4 | Where will Riku find the key? | under a desk | in Aya's bag; outside the door
 
 == 03-05 | home | riku jun | 島 住む 泳ぐ
@@ -134,12 +134,12 @@ L - | 二人は山に登りました。 | The two of them climbed the mountain.
 L emi | 足が痛いです。少し休みませんか。 | My feet hurt. Shall we rest a little?
 L - | 二人は川で休みました。 | They rested by a river.
 L nao | 水が冷たくて、きれいですね。 | The water's cold and clear.
-D time | 1 | =七 | What time did Emi wait? | at seven | at six; at eight; at nine
-D place | 1 | =ホテル | Where did Emi wait? | in front of the hotel | at the station; at the café; by the river
-D duration | 2 | =分 | How late was Nao? | ten minutes | five minutes; thirty minutes; an hour
+D time | 1 | =七 | What time did Emi wait? | at seven | at half past seven; at eight; at nine
+D place | 1 | =ホテル | Where did Emi wait? | in front of the hotel | at the station; at the café next to the hotel; by the river
+D duration | 2 | =分 | How late was Nao? | ten minutes | five minutes; thirty minutes; about an hour
 D body | 5 | =足 | What hurt, Emi said? | her feet | her head; her teeth; her ears
 D place | 6 | =川 | Where did they rest? | by a river | at a café; by a pond; in a forest
-D description | 7 | =冷たい | What was the water like? | cold and clear | warm and clear; cold and dirty; hot
+D description | 7 | =冷たい | What was the water like? | cold and clear | warm and clear; cold and dirty; hot and cloudy
 D speaker | 3 | @nao | Who said sorry? | Nao | Emi; someone at the hotel; a child
 P 5 | What will they do next? | rest by a river | go back to the hotel; run to the top
 
@@ -154,9 +154,9 @@ L - | 男の人は「本当にありがとうございます」と言いまし�
 D object | 1 | =財布 | What did Emi find? | a wallet | a key; a phone; an umbrella
 D colour | 2 | =茶色 | What colour was it? | brown | black; red; yellow
 D destination | 3 | =交番 | Where did she take it? | to the police box | to the station; to a bank; to the post office
-D time | 4 | =夕方 | When did the man come? | in the early evening | in the morning; at noon; late at night
+D time | 4 | =夕方 | When did the man come? | in the early evening | in the late morning; at noon; late at night
 D person | 4 | =男 | Who came for the wallet? | a young man | an old woman; a child; a teacher
-D word | 6 | ~ありがとう | What did the man say? | ありがとう | こんにちは; さようなら; おはよう
+D word | 2 | ~古い | Which word did the story use about the wallet? | 古い | 新しい; 小さい; 大きい
 P 4 | Whose wallet is it? | the young man's | Emi's; Nao's
 
 == 05-01 | park | taku mari | コンビニ 弁当 暖かい
@@ -168,10 +168,10 @@ L mari | 私は果物とパンです。 | Fruit and bread for me.
 L - | 会社の前の公園で食べました。 | They ate in the park in front of the office.
 L mari | 今日は暖かいですね。 | It's warm today, isn't it?
 L taku | はい。毎日、ここで食べませんか。 | Yes. Shall we eat here every day?
-D companion | 1 | @mari | Who works with Taku? | Mari | Yuki; Mika; Emi
+D companion | 1 | @mari | Who works with Taku? | Mari | Yuki; Mika; Aya
 D day | 2 | =月曜日 | Which day was it? | Monday | Tuesday; Friday; Sunday
-D place | 2 | =コンビニ | Where did they buy lunch? | at a convenience store | at a supermarket; at a bakery; at a restaurant
-D food | 3 | =弁当 | What did Taku choose? | a boxed lunch | ramen; sushi; bread
+D place | 2 | =コンビニ | Where did they buy lunch? | at a convenience store | at a big supermarket; at a bakery nearby; at a small restaurant
+D food | 3 | =弁当 | What did Taku choose? | a boxed lunch | a bowl of ramen; two rice balls; bread
 D food | 4 | =果物 | What did Mari choose? | fruit and bread | a boxed lunch and tea; cake and coffee; ramen
 D place | 5 | =公園 | Where did they eat? | in the park | in the office; at the station; in the shop
 D weather | 6 | =暖かい | What was the weather like? | warm | cold; rainy; windy

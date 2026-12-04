@@ -13,10 +13,10 @@ L yuki | このパン、おいしいですね。 | This bread is good, isn't it?
 L ken | はい、とてもおいしいです。 | Yes, it's really good.
 D speaker | 3 | @ken | Who said "Yuki, I'm sorry!"? | Ken | Yuki; Mika; Riku
 D place | 2 | #cafe | Where did Yuki wait for Ken? | at a café | at the station; in the park; at the library
-D time | 1 | =朝 | When did Yuki go out? | in the morning | at night; in the afternoon; in the evening
+D time | 1 | =朝 | When did Yuki go out? | in the morning | late in the night; in the afternoon; in the evening
 D drink | 6 | =コーヒー | What did they drink? | coffee | tea; water; milk
 D food | 5 | =パン | What else did Ken have? | bread | meat; fish; vegetables
-D word | 7 | ~おいしい | Which word did Yuki use about the bread? | おいしい | 高い; 安い; 新しい
+D word | 4 | ~おはよう | Which greeting did Yuki use? | おはよう | こんにちは; こんばんは; さようなら
 D order | 2>5,6,7 | - | Which of these happened first? | Yuki waited for Ken | Ken ordered bread; they drank coffee; Yuki praised the bread
 P 4 | Will Ken have something to eat as well? | yes, some bread | no, only coffee; yes, some fish
 
@@ -36,7 +36,7 @@ D object | 3 | =傘 | What did Ken forget? | his umbrella | his bag; his phone; 
 D position | 6 | =家 | Where was Ken's umbrella? | at home | at school; at the office; at the café
 D description | 7 | =大きい | What was Yuki's umbrella like? | big | small; new; old
 D speaker | 5 | @yuki | Who asked where the umbrella was? | Yuki | Ken; Aya; Mika
-D action | 8 | =歩く | What did they do at the end? | walked together | took a bus; took a taxi; ran home
+D action | 8 | =歩く | What did they do at the end? | walked together | took a bus; took a taxi; ran home alone
 P 6 | What will Yuki do? | share her umbrella | buy him an umbrella; go home alone
 
 == 01-03 | park | yuki ken | 犬 白い 走る
@@ -52,7 +52,7 @@ L - | 犬は公園を走りました。 | The dog ran around the park.
 D animal | 2 | =犬 | What animal was in the park? | a dog | a cat; a bird; a rabbit
 D colour | 2 | =白い | What colour was the dog? | white | black; brown; grey
 D day | 1 | =週末 | When did they go to the park? | at the weekend | yesterday evening; this morning; on a school day
-D person | 4 | =女 | Who was next to the dog? | a woman | a man; a child; a teacher
+D person | 4 | =女 | Who was next to the dog? | a woman | an old man; a child; a teacher
 D name | 6 | @yuki | What was the dog's name? | Yuki | Ken; Mika; Taro
 D speaker | 7 | @yuki | Who said "My name is Yuki too!"? | Yuki | Ken; the woman; Aya
 D position | 4 | =隣 | Where was the woman standing? | next to the dog | behind the dog; in front of the dog; under a tree
@@ -74,7 +74,7 @@ D transport | 5 | =電車 | How did they travel? | by train | by bus; by car; by
 D destination | 1 | =海 | Where were they going? | to the sea | to the mountains; to the park; to a hotel
 D colour | 7 | =青い | What colour did Ken say the sea was? | blue | grey; green; white
 D speaker | 3 | @ken | Who asked about the price of the ticket? | Ken | Yuki; the driver; Mika
-D object | 6 | =窓 | What does Ken look through? | the window | the door; a map; his camera
+D object | 6 | =窓 | What does Ken look through? | the window | the open door; a telescope; his camera
 D place | 2 | #station | Where did they meet? | at the station | at the café; at Yuki's house; by the sea
 P 5 | What will Ken see from the window? | the sea | a mountain; a big park
 
@@ -89,12 +89,12 @@ L - | 家族で魚を食べました。 | The family ate the fish together.
 L mika | おいしいですか。 | Is it good?
 L - | 父は「とてもおいしいです」と言いました。 | Her father said, "It's very good."
 D trait | 1 | =料理 | What is Mika's mother good at? | cooking | singing; drawing; running
-D food | 2 | =魚 | What kind of dish did her mother make? | a fish dish | a meat dish; a vegetable dish; a rice dish
+D food | 2 | =魚 | What kind of dish did her mother make? | a fish dish | a meat stew; a vegetable soup; a rice dish
 D day | 2 | =昨日 | When did this happen? | yesterday | today; last weekend; tomorrow
-D time | 5 | =七 | What time did her father come home? | at seven | at six; at eight; at ten
-D person | 5 | =父 | Who came home in the evening? | her father | her friend; her teacher; her brother
+D time | 5 | =七 | What time did her father come home? | at seven | at six; at eight; at half past six
+D person | 5 | =父 | Who came home in the evening? | her father | her mother; her grandmother; her grandfather
 D speaker | 3 | @mika | Who said "I'll cook too!"? | Mika | her mother; Yuki; Aya
-D word | 8 | ~おいしい | Which word did her father use about the food? | おいしい | 楽しい; 面白い; 新しい
+D word | 8 | ~とても | Which word did her father add to say the food was good? | とても | いつも; ちょっと; たくさん
 P 7 | What will her father say? | that it's very good | that it's too salty; that he isn't hungry
 
 == 02-02 | shop | mika aya | かばん 赤い 買う
@@ -109,10 +109,10 @@ L - | ミカは赤いかばんを買いました。 | Mika bought the red bag.
 L aya | いい色ですね！ | What a nice colour!
 D companion | 1 | @aya | Who went to the shop with Mika? | Aya | Yuki; Emi; her mother
 D colour | 7 | =赤い | What colour was the bag Mika bought? | red | blue; black; white
-D price | 5 | =三 | How much was the red bag? | 3,000 yen | 5,000 yen; 300 yen; 1,000 yen
-D number | 5 | =五 | How much was the blue bag? | 5,000 yen | 3,000 yen; 500 yen; 8,000 yen
+D price | 5 | =三 | How much was the red bag? | 3,000 yen | 5,000 yen; 13,000 yen; 1,000 yen
+D number | 5 | =五 | How much was the blue bag? | 5,000 yen | 3,000 yen; 15,000 yen; 8,000 yen
 D speaker | 6 | @mika | Who said the blue bag was expensive? | Mika | Aya; the shop assistant; Yuki
-D word | 8 | ~いい | Which word did Aya use about the colour? | いい | 悪い; 高い; 大きい
+D word | 8 | ~いい | Which word did Aya use about the colour? | いい | おいしい; 悪い; 高い
 D order | 3>6,7,8 | - | Which of these happened first? | they saw two bags | Mika called a bag expensive; Mika bought a bag; Aya praised the colour
 P 6 | Which bag will Mika buy? | the red one | the blue one; neither of them
 
@@ -128,8 +128,8 @@ L - | 子供は「ありがとう」と言いました。 | The child said, "Tha
 L - | いい夜でした。 | It was a lovely evening.
 D position | 2 | =前 | Where is the restaurant? | in front of the station | behind the station; next to the bank; across from the park
 D food | 3 | =肉 | What did her father eat? | meat | fish; vegetables; bread
-D person | 5 | =子供 | Who sang a song? | a child at the next table | Mika's father; a waiter; Mika
-D action | 5 | =歌う | What did the child do? | sang a song | drew a picture; read a book; ran around
+D person | 5 | =子供 | Who sang a song? | a child at the next table | a waiter at the next table; Mika's father; an old man by the window
+D action | 5 | =歌う | What did the child do? | sang a song | drew a picture; read a book; ran around the tables
 D speaker | 6 | @mika | Who said "I like that song too!"? | Mika | her mother; her father; the child
 D word | 7 | ~ありがとう | What did the child say? | ありがとう | おはよう; こんにちは; さようなら
 D day | 1 | =週末 | When did they go to the restaurant? | at the weekend | yesterday; this morning; on a weekday
@@ -145,7 +145,7 @@ L - | リクは本を見ました。とても古い本でした。 | Riku looked
 L riku | この本を読みます。 | I'll read this one.
 L - | リクは三時間、本を読みました。 | Riku read for three hours.
 L aya | リク、もう六時ですよ！ | Riku, it's already six o'clock!
-D place | 1 | #library | Where was Riku? | in the school library | in a bookshop; at the station; in his room
+D place | 1 | #library | Where was Riku? | in the school library | in a bookshop near the station; at the station; in his room at home
 D object | 2 | =地図 | What kind of book was Riku looking for? | a book of maps | a cookbook; a picture book; an English book
 D direction | 4 | =右 | Where were the books? | over there on the right | over there on the left; behind the desk; by the door
 D description | 5 | =古い | What was the book like? | very old | very new; very small; very expensive
@@ -165,12 +165,12 @@ L riku | 分かりました。ありがとうございます。 | I see. Thank y
 L - | リクはその言葉をすぐ忘れました。 | Riku forgot the word right away.
 L aya | リク、電話は便利ですよ！ | Riku, a phone is benri — handy!
 D speaker | 4 | @riku | Who asked about the meaning of a word? | Riku | Aya; Ken; Mika
-D word | 4 | ~便利 | Which word did Riku ask about? | 便利 | 簡単; 大切; 有名
+D word | 4 | ~便利 | Which word did Riku ask about? | 便利 | 元気; 簡単; 有名
 D language | 5 | =英語 | How did the teacher explain it? | in English | in Japanese; with a drawing; with a gesture
-D trait | 2 | =上手 | What is the teacher good at too? | English | music; cooking; sport
-D action | 7 | =忘れる | What did Riku do with the word? | forgot it right away | wrote it down; sang it; taught it to Aya
+D trait | 2 | =上手 | What is the teacher good at too? | English | the piano; cooking; all sports
+D action | 7 | =忘れる | What did Riku do with the word? | forgot it right away | wrote it down twice; sang it; taught it to Aya
 D object | 8 | =電話 | What did Aya give as an example? | a phone | a map; a car; a bicycle
-D order | 3>4,7,8 | - | Which of these happened first? | the teacher taught new words | Riku asked a question; Riku forgot the word; Aya gave an example
+D order | 3>4,7,8 | - | Which of these happened first? | the teacher taught new words | Riku asked the teacher a question; Riku forgot the new word; Aya gave an example sentence
 P 7 | What will Aya do? | help Riku remember | laugh at Riku; ask the teacher
 
 == 03-03 | home | riku jun | 手紙 送る 書く
@@ -188,7 +188,7 @@ D object | 3 | =手紙 | What did Riku write? | a letter | a song; a story; a li
 D word | 4 | ~元気 | Which word did Riku use to ask how Jun was? | 元気 | 大丈夫; 静か; 有名
 D frequency | 5 | =毎日 | How often does Riku study Japanese? | every day | every weekend; now and then; every morning
 D object | 6 | =写真 | What did he send with the letter? | a photo | a map; some money; a book
-D view | 7 | =木 | What was in the photo? | a tree in front of the school | his family; a dog; the sea
+D view | 7 | =木 | What was in the photo? | a tree in front of the school | his family in front of their house; a dog in the park; the sea at sunset
 D description | 8 | =遠い | What is said about Jun's country? | it's very far away | it's very small; it's very cold; it's very big
 P 5 | What will Riku send with the letter? | a photo | some money; a book
 
@@ -204,7 +204,7 @@ L - | エミは左に行きました。 | Emi went to the left.
 L nao | 右ですよ、右！ | Right! It's to the right!
 D destination | 2 | =病院 | Where did Emi want to go? | the hospital | the bank; the station; the library
 D direction | 3 | =右 | Which way did Nao say to go? | right | left; straight on; back
-D position | 4 | =銀行 | What is the hospital next to? | the bank | the station; a café; the school
+D position | 4 | =銀行 | What is the hospital next to? | the bank | the station; a small café; the school
 D description | 6 | =近い | Is the hospital far? | no, it's very close | yes, it's very far; it's quite far; nobody knows
 D direction | 7 | =左 | Which way did Emi actually go? | left | right; straight on; back where she came from
 D speaker | 5 | @emi | Who asked "Is it far?" | Emi | Nao; a child; Taku
@@ -224,7 +224,7 @@ D place | 1 | =ホテル | Where is Emi staying? | at a hotel | at a friend's ho
 D description | 2 | =小さい | What is her room like? | small | big; old; dark
 D view | 3 | =山 | What can she see from the window? | mountains | the sea; a park; the station
 D means | 4 | =電話 | How does Emi get in touch with Nao? | by phone | by letter; she goes to his house; she sends a photo
-D plan | 6 | =山 | What did Nao suggest for tomorrow? | going to the mountains together | going to the sea; eating at a restaurant; visiting the library
-D position | 7 | =前 | Where will Emi wait? | in front of the hotel | at the station; at the café; in the park
-D action | 8 | =寝る | What does Emi do that night? | goes to sleep right away | reads a book; watches TV; goes out
+D plan | 6 | =山 | What did Nao suggest for tomorrow? | going to the mountains together | going to the sea together; eating at a new restaurant together; visiting the library
+D position | 7 | =前 | Where will Emi wait? | in front of the hotel | at the station; at the café next to the hotel; in the park
+D action | 8 | =寝る | What does Emi do that night? | goes to sleep right away | reads a book in bed; watches TV until late; goes out for dinner with Nao
 P 6 | What will Emi answer? | yes | no; maybe next week
