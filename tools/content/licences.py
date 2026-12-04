@@ -10,7 +10,7 @@ LICENCES = [
                        "the Electronic Dictionary Research and Development Group, and are used in conformance with the "
                        "Group's licence. Project pages: https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project "
                        "and https://www.edrdg.org/wiki/index.php/KANJIDIC_Project. Used here: readings and English glosses "
-                       "(shortened), kanji meanings and readings. JMdict data version: jamdict-data 1.5, compiled 2021-04-17.",
+                       "(shortened), kanji meanings and readings. JMdict data version: {jmdict}.",
     },
     {
         "name": "KanjiVG",
@@ -65,3 +65,12 @@ LICENCES = [
                        "pseudowords were written for Machi by the Chimera community and are shared under CC BY-SA 4.0.",
     },
 ]
+
+
+def licences(jmdict_label):
+    out = []
+    for rec in LICENCES:
+        rec = dict(rec)
+        rec["attribution"] = rec["attribution"].replace("{jmdict}", jmdict_label)
+        out.append(rec)
+    return out

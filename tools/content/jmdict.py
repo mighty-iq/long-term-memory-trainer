@@ -3,6 +3,7 @@
 Only these fields are used: JMdict written forms, readings, priority tags, part of speech, misc tags (uk) and
 English glosses; KANJIDIC2 literal, stroke count, grade, frequency, on/kun readings and English meanings.
 Third-party index codes (SKIP etc.) are never read (R4 1.3)."""
+import os
 import sqlite3
 
 from common import kata2hira, site_file
@@ -10,9 +11,16 @@ from common import kata2hira, site_file
 COMMON_TAGS = {"news1", "ichi1", "spec1", "spec2", "gai1"}
 
 
+DEFAULT_LABEL = "jamdict-data 1.5 (compiled 2021-04-17)"
+
+
 class JMdict:
+    """MACHI_JMDICT_DB points at a freshly imported database (EDRDG refresh, docs/dev/CONTENT.md);
+    MACHI_JMDICT_LABEL then names its version for the Sources screen."""
+
     def __init__(self):
-        self.path = site_file("jamdict_data", "jamdict.db")
+        self.path = os.environ.get("MACHI_JMDICT_DB") or site_file("jamdict_data", "jamdict.db")
+        self.label = os.environ.get("MACHI_JMDICT_LABEL") or DEFAULT_LABEL
         self.db = sqlite3.connect("file:" + self.path + "?mode=ro", uri=True)
         self.c = self.db.cursor()
 
