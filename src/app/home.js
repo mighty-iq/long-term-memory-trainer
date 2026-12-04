@@ -91,7 +91,7 @@
         h('p.plan-key.label',
           h('span.kk', h('span.k.k-plan', { 'aria-hidden': 'true' }), ' planned'),
           h('span.kk', h('span.k.k-bld', { 'aria-hidden': 'true' }), ' met: more floors, steadier memory'),
-          h('span.kk', h('span.k.k-org', { 'aria-hidden': 'true' }), ' took root: a building whose words mostly come back by themselves'),
+          h('span.kk', h('span.k.k-org', { 'aria-hidden': 'true' }), ' took root: most of its words come back by themselves'),
           h('span.kk', h('span.k.k-ready', { 'aria-hidden': 'true' }), ' ready for a deep recall'),
           h('span.kk', h('span.k.k-tide', { 'aria-hidden': 'true' }), ' tide line: forgetting')));
       if (model && model.totals.met) {

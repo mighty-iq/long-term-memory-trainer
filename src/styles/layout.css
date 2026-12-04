@@ -210,7 +210,7 @@
 .k-bld { width: 8px; height: 12px; background: var(--ink-2); border-top: 3px solid var(--paper); box-shadow: 0 0 0 1px var(--ink); }
 .k-ready { width: 8px; height: 8px; border-radius: 50%; background: var(--tide); }
 .plan-cap { margin: 0; }
-.kk { white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; margin-right: 8px; }
+.kk { max-width: 100%; display: inline-flex; align-items: center; gap: 4px; margin-right: 8px; }
 .ro-all { margin-top: 8px; }
 .ro-all summary { cursor: pointer; min-height: var(--tap); display: flex; align-items: center; color: var(--ink-2); font-size: 14px; }
 .ro-list { margin: 0; display: flex; flex-direction: column; gap: 6px; }
