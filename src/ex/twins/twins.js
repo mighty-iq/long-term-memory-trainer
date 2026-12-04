@@ -83,7 +83,7 @@
     top.appendChild(M.ui.stim(t.label, { size: size }));
     if (t.pos && t.of) top.appendChild(h('p.tw-pos', t.pos + ' of ' + t.of));
     el.appendChild(top);
-    el.appendChild(M.exu.ask('Did you see this exact one earlier (Old), one that is easily mixed up with it (Similar), or neither (New)?'));
+    el.appendChild(M.exu.ask('Seen before (Old), easily confused with one seen (Similar), or neither (New)?'));
     var ch = M.ui.choice({ options: M.twins.OSN, label: 'Old, similar or new', onPick: function (i, ev) {
       if (fin) return; fin = true; clearTimeout(timer); if (clk) clk.stop(); ch.lock();
       done({ correct: M.twins.OSN[i].toLowerCase() === t.answer, idx: i, given: M.twins.OSN[i], ev: ev, ctl: ch });
@@ -112,7 +112,7 @@
     var now = Date.now(), changed = lastKind.tw && lastKind.tw !== t.tw && now - lastKind.at < 180000;
     lastKind = { tw: t.tw, at: now };
     if (!changed) return;
-    var msg = t.tw === 'pair' ? 'New kind of question: a cue and two answers. Pick the one that fits.' : 'New kind of question: was it shown before (Old), easily mixed up with one shown (Similar), or not shown (New)?';
+    var msg = t.tw === 'pair' ? 'New question type: pick the answer that fits the cue.' : 'New question type: Old, Similar or New.';
     host.el.insertBefore(M.ui.h('p.label.tw-switch', { role: 'note', data: { note: 'switch' } }, msg), host.el.firstChild);
   }
   function render(t, host) {
@@ -134,7 +134,7 @@
   function reproduce(t, env, done) {
     var h = M.ui.h, el = env.el;
     if (t.tw === 'pair') { M.ex.reproduce(t, el, { content: env.content, rng: env.rng, touch: M.exu.touch(), onDone: done }); return; }
-    var box = h('div.repro', h('p.repro-ask', 'That miss is counted. ' + (t.answer === 'similar' ? 'Look at the two together, then continue.' : 'Look at it once more, then continue.')));
+    var box = h('div.repro', h('p.repro-ask', 'Counted as a miss. ' + (t.answer === 'similar' ? 'Look at the two together, then continue.' : 'Look at it once more, then continue.')));
     var row = h('div.tw-cue', M.ui.stim((t.refLabel ? t.refLabel + '  ≈  ' : '') + t.label, { size: 'l' }));
     box.appendChild(row);
     var b = M.ui.button('Continue', function () { box.classList.add('done'); done(); }, { cls: 'primary big', data: { act: 'repro-go' } });

@@ -41,7 +41,7 @@
     }
     var A = sel.a[0], A2 = sel.a[1], B = sel.b[0], B2 = sel.b[1], F = sel.fresh;
     var demos = [
-      { label: 'How Twins works · 1 of 4: a pair', cap: 'Some things are easy to mix up, like ' + A.ch + ' and ' + A2.ch + '. People often confuse such pairs, so Twins trains you to tell them apart. Here the cue is the sound “' + A.romaji + '”: look closely at the two answers. The one that matches is ' + A.ch + ', not ' + A2.ch + '.',
+      { label: 'How Twins works · 1 of 4: a pair', cap: A.ch + ' and ' + A2.ch + ' are easy to mix up, so Twins trains you to tell such pairs apart. The cue is the sound “' + A.romaji + '”: look closely. The answer is ' + A.ch + ', not ' + A2.ch + '.',
         body: function () { return [h('div.tw-cue', h('p.tw-kind', 'Sound'), M.ui.stim(A.romaji, { size: 'xl' })), demoChoice([A2.ch, A.ch], 1)]; } },
       { label: 'How Twins works · 2 of 4: old', cap: 'In this kind of round, items pass one at a time. ' + A.ch + ' came up a few items ago and here it is again, exactly the same: tap Old.',
         body: function () { return [h('div.tw-cue', M.ui.stim(A.ch, { size: 'xl' }), h('p.tw-kind', 'earlier: ' + A.ch + ' … now: ' + A.ch)), demoChoice(['Old', 'Similar', 'New'], 0)]; } },
@@ -62,7 +62,7 @@
     var P = [
       { kind: 'pair', t: { tw: 'pair', kind: 'kana', cue: { type: 'romaji', text: B2.romaji }, options: slot ? [B.ch, B2.ch] : [B2.ch, B.ch], answerIdx: slot ? 1 : 0, answer: B2.ch, item: B2, twinItem: B }, why: 'The sound “' + B2.romaji + '” is ' + B2.ch + '.' },
       { kind: 'osn', t: { tw: 'osn', kind: 'kana', label: B.ch, answer: 'new', lag: 0, item: B, refLabel: null }, why: B.ch + ' has not appeared yet: New.' },
-      { kind: 'osn', t: { tw: 'osn', kind: 'kana', label: B2.ch, answer: 'similar', lag: 0, item: B2, refLabel: B.ch }, why: B2.ch + ' is the one people often mix up with ' + B.ch + ', which was just shown: Similar.' },
+      { kind: 'osn', t: { tw: 'osn', kind: 'kana', label: B2.ch, answer: 'similar', lag: 0, item: B2, refLabel: B.ch }, why: B2.ch + ' is easily mixed up with ' + B.ch + ', just shown: Similar.' },
       { kind: 'osn', t: { tw: 'osn', kind: 'kana', label: B.ch, answer: 'old', lag: 1, item: B, refLabel: B.ch }, why: B.ch + ' is the very one from two trials ago: Old.' }
     ];
     function practice(i) {
@@ -87,7 +87,7 @@
     function rule() {
       var head = frame('Before your first scored answer', 'Mixed-up pairs are what Twins trains, so the answers sit close together on purpose.');
       var box = h('div.ex-prac-end');
-      box.appendChild(h('p.ex-rule', 'From here on your answers count. When you get most of them right, the pairs get harder to tell apart and the wait before a pair comes back gets longer; after misses, Machi eases off. It tells you each change and why. Pairs also appear inside your reviews.'));
+      box.appendChild(h('p.ex-rule', 'From here on answers count. Get most right and the pairs get harder to tell apart; after misses, Machi eases off, and it tells you each change and why. Pairs also appear inside your reviews.'));
       box.appendChild(nextBtn('Start', function () { U.mark('twins-intro'); el.classList.remove('is-prac'); el.removeAttribute('data-prac-ans'); onDone(); }));
       el.appendChild(box);
     }
