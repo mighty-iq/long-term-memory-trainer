@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Build: index.html (links src/ files, for GitHub Pages and local dev) and dist/machi.html (one self-contained file).
-// Usage: node tools/build.mjs [--test] [--check]
+// Usage: node tools/build.mjs [--test] [--check]   (dist/machi.html is git-ignored until release; --check covers index.html)
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -42,7 +42,8 @@ let stale = false;
 for (const [rel, text] of outs) {
   const p = path.join(root, rel);
   if (args.has('--check')) {
-    if (test) continue;
+    // dist/ is not tracked on the build branch (it is built at release), so --check verifies index.html only
+    if (test || rel.startsWith('dist/')) continue;
     if (!fs.existsSync(p) || fs.readFileSync(p, 'utf8') !== text) { console.error('stale: ' + rel); stale = true; }
   } else {
     fs.mkdirSync(path.dirname(p), { recursive: true });
