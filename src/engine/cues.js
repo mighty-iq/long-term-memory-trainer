@@ -196,15 +196,19 @@
     g(state)['cueW:' + rec.week] = rec;
     return rec;
   }
-  // A cue → word retrieval: the everyday cue, four of the player's words (the linked one, the other planted ones, a control).
-  function linkTrial(rec, i, content, rng) {
-    const byId = {}, life = {};
+  // A cue → word retrieval: the everyday cue and four of the player's words. Foils first from words that fit the same cue
+  // (so the link itself has to be recalled, not inferred from the meaning), then the other planted words, then controls.
+  function linkTrial(rec, i, content, rng, state) {
+    const byId = {}, life = {}, lx = lemmaIx(content);
     for (const w of content.words || []) byId[w.id] = w;
     for (const c of LIFE) life[c.id] = c;
     const cue = rec.cues[i], w = byId[cue.w];
     if (!w || !life[cue.c]) return null;
-    const pool = rec.cues.map((x) => x.w).filter((id) => id !== cue.w).concat(rec.ctrl || []).filter((id, k, a) => byId[id] && a.indexOf(id) === k);
-    const ids = rng.shuffle([cue.w].concat(rng.shuffle(pool).slice(0, 3)));
+    const known = (id) => !state || !!(state.items || {})[id + '#mean'];
+    const fit = life[cue.c].words.map((l) => lx[l]).filter((x) => x && x.id !== cue.w && known(x.id)).map((x) => x.id);
+    const rest = rec.cues.map((x) => x.w).filter((id) => id !== cue.w).concat(rec.ctrl || []);
+    const pool = rng.shuffle(fit).concat(rng.shuffle(rest)).filter((id, k, a) => byId[id] && a.indexOf(id) === k && id !== cue.w);
+    const ids = rng.shuffle([cue.w].concat(pool.slice(0, 3)));
     return { ex: 'cue', fmt: 'choice' + ids.length, step: 'link', life: cue.c, lifeEn: life[cue.c].en, when: life[cue.c].when, sentence: cue.s, week: rec.week, idx: i,
       options: ids.map((id) => byId[id].lemma), optionIds: ids, answerIdx: ids.indexOf(cue.w), answer: w.lemma, word: cue.w };
   }
@@ -247,7 +251,7 @@
         return { ex: 'cue', fmt: 'study', step: 'plant', kind: st.plantF.kind, feat: st.plantF.feat, en: st.plantF.en, examples: st.plantF.examples, skipFeedback: true };
       }
       if (st.links.length && info.n >= st.links[0].at && info.phase !== 'warm') {
-        const l = st.links.shift(), t = linkTrial(st.wk, l.i, st.content, st.rng.fork('link' + l.i));
+        const l = st.links.shift(), t = linkTrial(st.wk, l.i, st.content, st.rng.fork('link' + l.i), st.state);
         if (t) return t;
       }
       return null;

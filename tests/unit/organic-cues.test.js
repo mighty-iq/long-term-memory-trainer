@@ -141,6 +141,11 @@ test('weekly planting: three cues with known words, matched controls, at most 2 
     total += links.length;
   }
   assert.ok(total >= 6 && total <= 12, 'retrievals in the week ' + total);
+  // foils come first from words that fit the same everyday cue, so the link must be recalled, not inferred
+  const s2 = sessions(know(blank(), 250, T0), 4, T0), rec2 = CU.plant(s2, C, now, 0, [{ c: 'rain', w: byLemma['傘'].id }, { c: 'fridge', w: byLemma['水'].id }, { c: 'train', w: byLemma['電車'].id }]);
+  const lt = CU.linkTrial(rec2, 0, C, M.rng.make('lk'), s2);
+  assert.equal(lt.answer, '傘');
+  assert.ok(lt.optionIds.indexOf(byLemma['雨'].id) >= 0 && lt.optionIds.indexOf(byLemma['天気'].id) >= 0, 'rain and weather are among the options: ' + lt.options);
   rec.cues.forEach((c) => assert.ok(c.n <= 4));
 });
 
