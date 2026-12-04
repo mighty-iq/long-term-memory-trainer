@@ -5,7 +5,7 @@ Run: tools/with-browser.sh python3 tests/e2e/shell_twotab.py"""
 import asyncio, sys, pathlib, socket, subprocess, time
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from lib import async_playwright, ROOT, VIEWPORTS, save_json
-from shell_common import install, answer, shot, Checks
+from shell_common import next_after, install, answer, shot, Checks
 
 def free_port():
     s = socket.socket(); s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]; s.close(); return port
@@ -21,9 +21,7 @@ async def answers(page, n):
     for _ in range(n):
         await page.wait_for_function("() => { const R = M.app.runner._R(); return R && R.phase === 'trial' && document.querySelector('.trial'); }", timeout=8000)
         t = await answer(page, True)
-        if t["fmt"] != "study":
-            await page.wait_for_selector('.fb .fb-next', timeout=5000)
-            await page.click('.fb .fb-next')
+        await next_after(page, t)
 
 async def main():
     c = Checks("shell_twotab")

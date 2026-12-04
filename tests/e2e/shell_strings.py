@@ -6,8 +6,9 @@ python3 tests/e2e/shell_strings.py"""
 import json, re, sys, pathlib
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 ROOTS = ("src/app/", "src/ui/", "src/engine/", "src/core/", "src/ex/")
-BAD = [r"\bstreaks?\b", r"in a row", r"\bdon'?t break\b|\bdo not break\b", r"\bfreezes?\b", r"\bhearts?\b", r"\blives left\b|\bextra lives?\b",
-       r"\bcoins?\b", r"\bgems?\b", r"\bleagues?\b", r"\bleaderboards?\b"]
+# the game elements as they appear in such apps (plural hearts and coins: a gloss may say "heart" for 心)
+BAD = [r"\bstreaks?\b", r"in a row", r"\bdon'?t break\b|\bdo not break\b", r"\bfreezes?\b", r"\bhearts\b", r"\blives left\b|\bextra lives?\b",
+       r"\bcoins\b", r"\bgems\b", r"\bleagues?\b", r"\bleaderboards?\b"]
 
 def strip(src):
     out, i, n, q = [], 0, len(src), None

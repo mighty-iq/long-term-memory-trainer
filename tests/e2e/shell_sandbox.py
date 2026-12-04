@@ -4,7 +4,7 @@ Run: tools/with-browser.sh python3 tests/e2e/shell_sandbox.py"""
 import asyncio, sys, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from lib import async_playwright, open_page, save_json
-from shell_common import install, trial, answer, no_hscroll, fits, shot, Checks
+from shell_common import next_after, install, trial, answer, no_hscroll, fits, shot, Checks
 
 async def run_session(pf, c, tag, n=6):
     await install(pf)
@@ -15,9 +15,7 @@ async def run_session(pf, c, tag, n=6):
         await pf.wait_for_function("() => { const R = M.app.runner._R(); return R && R.phase === 'trial' && document.querySelector('.trial'); }", timeout=8000)
         t = await answer(pf, True)
         done += 1
-        if t["fmt"] != "study":
-            await pf.wait_for_selector('.fb .fb-next', timeout=5000)
-            await pf.click('.fb .fb-next')
+        await next_after(pf, t)
         if done >= n:
             break
     c.ok(await pf.evaluate("M.app.runner._R().run.n") == n, f"{tag}: session runs from memory ({n} answers)")

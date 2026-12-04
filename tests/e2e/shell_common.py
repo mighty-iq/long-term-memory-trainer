@@ -88,7 +88,9 @@ async def install(page_or_frame, content=True, demo=True, use_fixture_always=Fal
     if demo:
         await page_or_frame.add_script_tag(content=DEMO.read_text(encoding="utf-8"))
         # the shell's own tests drive the demo exercise in place of the real ones and skip onboarding
-        await page_or_frame.evaluate("""() => { const d = M.ex.get('demo'); ['kana','meet','recall'].forEach(id => M.ex.register(id, d.def));
+        # every exercise the core or a segment may emit (kana, meet, recall, Twins inline …) becomes the demo, except the
+        # Weekly Cup's own two, which shell_cup drives
+        await page_or_frame.evaluate("""() => { const d = M.ex.get('demo'); M.ex.ids().filter(id => ['demo', 'cup-study', 'cup-test'].indexOf(id) < 0).forEach(id => M.ex.register(id, d.def));
             if (!M.store.hasFlag('placement')) M.store.flag('placement', true); }""")
 
 async def trial(pf):
@@ -133,6 +135,15 @@ async def reproduce(pf, t):
         want = t["romaji"] if t["facet"] in ("form", "read") else t["answer"]
         await pf.fill('.repro .rmj-input', want)
         await pf.press('.repro .rmj-input', "Enter")
+
+async def next_after(pf, t):
+    """After an answer: the reproduce step, or Next (a right answer may auto-advance first under load)."""
+    if t["fmt"] == "study":
+        return
+    try:
+        await pf.click('.fb .fb-next', timeout=2500)
+    except Exception:
+        pass
 
 async def no_hscroll(pf):
     return await pf.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth + 1")
