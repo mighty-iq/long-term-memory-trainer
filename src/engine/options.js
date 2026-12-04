@@ -15,18 +15,45 @@
   function stableSortBy(rng, arr, score) {
     return rng.shuffle(arr).map((x, i) => [x, i]).sort((a, b) => score(b[0]) - score(a[0]) || a[1] - b[1]).map((p) => p[0]);
   }
+  // Kana foils with balanced lookalikes: the answer and one of its twins, then other kana each paired with one of
+  // their own twins, so every option has the same number of lookalikes in the set ("pick the kana that resembles
+  // the most others" stays at chance). No two options share a sound (romaji or recording); kana without a sound of
+  // their own (kind 'small') are never options.
+  function kanaFoils(env, t, need) {
+    const rng = env.rng, all = (env.content.kana || []).filter((c) => c.kind !== 'small');
+    const byId = {}; all.forEach((c) => { byId[c.id] = c; });
+    const sound = (c) => c.audio || c.romaji;
+    const isTwin = (a, b) => (a.twins || []).indexOf(b.id) >= 0 || (b.twins || []).indexOf(a.id) >= 0;
+    const chosen = [];
+    const fits = (c, partner) => c && c.script === t.script && c.id !== t.id && sound(c) !== sound(t) && c.romaji !== t.romaji &&
+      chosen.every((x) => x.id !== c.id && sound(x) !== sound(c) && (x === partner || !isTwin(x, c))) && (partner === t || !isTwin(t, c));
+    const metIds = {}; (env.metKana || []).forEach((c) => { metIds[c.id] = 1; });
+    const order = (list) => { const m = list.filter((c) => metIds[c.id]), r = list.filter((c) => !metIds[c.id]); return rng.shuffle(m).concat(rng.shuffle(r)); };
+    const twinOf = (c) => order((c.twins || []).map((id) => byId[id]).filter(Boolean)).find((x) => fits(x, c));
+    const tw = twinOf(t);
+    if (tw && chosen.length < need) chosen.push(tw);
+    const pairs = !!tw;
+    for (const c of order(all)) {
+      if (chosen.length >= need) break;
+      if (!fits(c, null) || isTwin(t, c)) continue;
+      if (!pairs) { if (chosen.every((x) => !isTwin(x, c))) chosen.push(c); continue; }
+      if (need - chosen.length < 2) continue;
+      chosen.push(c);
+      const ct = twinOf(c);
+      if (ct) chosen.push(ct); else chosen.pop();
+    }
+    if (chosen.length < need) { // not enough balanced material (early on): fill with any distinct-sounding kana of the script
+      for (const c of order(all)) { if (chosen.length >= need) break; if (fits(c, c)) chosen.push(c); }
+    }
+    return chosen.slice(0, need);
+  }
   function choices(env, t, facet, k, o) {
     o = o || {};
     const rng = env.rng, need = Math.max(1, k - 1);
     let ans, ids, texts, foils;
     if (facet === 'kana') {
       const see = o.dir !== 'hear';
-      const same = (c) => c.script === t.script && c.id !== t.id && c.romaji !== t.romaji;
-      let pool = env.metKana.filter(same);
-      const twins = pool.filter((c) => (t.twins || []).indexOf(c.id) >= 0);
-      pool = twins.concat(stableSortBy(rng, pool.filter((c) => twins.indexOf(c) < 0), () => 0));
-      foils = pool.slice(0, need);
-      if (foils.length < need) foils = foils.concat(fromContent(env, env.content.kana, same, need - foils.length, foils));
+      foils = kanaFoils(env, t, need);
       ans = see ? t.romaji : t.ch;
       texts = foils.map((c) => (see ? c.romaji : c.ch));
     } else if (facet === 'form') {

@@ -4,7 +4,7 @@
 // nothing is due and no re-presentation is waiting), close re-test of today's new items.
 (function (M) { 'use strict';
   const params = { warmEnd: 0.07, closeStart: 0.88, warmMax: 6, maxRep: 6, maxRepReview: 3, errGap: 4, errSpread: 5, checkMin: 4, checkSpread: 5,
-    minGap: 2, openMax: 3, extendMax: 2, extendN: 3, extendAcc: 0.8, lateBatch: 0.12, relaxedP: 0.97, ctxDefaultRt: 3000, rtKeep: 60 };
+    minGap: 2, openMax: 3, extendMax: 6, extendN: 3, extendAcc: 0.8, extendAccLow: 0.6, extendEnd: 0.75, lateBatch: 0.12, relaxedP: 0.97, ctxDefaultRt: 3000, rtKeep: 60 };
 
   function create(state, content, now, rng, opts) {
     opts = opts || {};
@@ -93,7 +93,9 @@
     }
     function startBatch(t) {
       if (t > 1 - params.lateBatch - 0.04) return null;
-      if (newDoneRef.n >= quota && extended < params.extendMax && t < 0.6 && sum.n >= 8 && sum.correct / sum.n >= params.extendAcc) { quota += params.extendN; extended++; }
+      // keep the session going while active time remains: a full extra batch at high accuracy, a smaller one when the player is struggling
+      const acc = sum.n ? sum.correct / sum.n : 0;
+      if (newDoneRef.n >= quota && extended < params.extendMax && t < params.extendEnd && sum.n >= 8 && acc >= params.extendAccLow) { quota += acc >= params.extendAcc ? params.extendN : params.extendN - 1; extended++; }
       const left = quota - newDoneRef.n;
       if (left <= 0) return null;
       const size = Math.min(left, 3 + rng.int(2));

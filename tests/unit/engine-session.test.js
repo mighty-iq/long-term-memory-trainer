@@ -148,7 +148,7 @@ test('kana foils include the twins that have been met', () => {
 });
 test('summary reports counts and ladder changes', () => {
   const r = play(fresh({ stage: 1, placement: { kana: true } }), 0, 170, { minutes: 15 });
-  assert.ok(r.sum.n > 30, 'n ' + r.sum.n); assert.ok(r.sum.newN >= 5 && r.sum.newN <= 16, 'newN ' + r.sum.newN);
+  assert.ok(r.sum.n > 30, 'n ' + r.sum.n); assert.ok(r.sum.newN >= 5 && r.sum.newN <= 30, 'newN (quota + up to 6 extensions) ' + r.sum.newN);
   assert.ok(r.sum.correct <= r.sum.n && r.sum.id && Array.isArray(r.sum.events) && r.sum.activeMs > 0);
 });
 test('early check: a check of recent new items after every 4-8 new items', () => {

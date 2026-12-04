@@ -1407,7 +1407,7 @@ html.pt [data-screen="results"] .results { padding-top: 50px; }
     const lastN = succ.slice(-cfg.hintFree);
     if (lastN.length < cfg.hintFree || lastN.some((s) => s[4])) why.push('last ' + cfg.hintFree + ' successes not all hint-free');
     const lim = threshold(cfg), lastTwo = succ.slice(-2);
-    if (lastTwo.length < 2 || lastTwo.some((s) => !(s[3] <= lim))) why.push('last 2 correct RTs not under ' + Math.round(lim) + ' ms');
+    if (lastTwo.length < 2 || lastTwo.some((s) => !(s[3] != null && s[3] <= lim))) why.push('last 2 correct RTs not under ' + Math.round(lim) + ' ms');
     return { organic: why.length === 0, why };
   }
   // Running median RT over organic items (for the fluency threshold); items: save items map, keys: optional filter.
@@ -1912,18 +1912,45 @@ html.pt [data-screen="results"] .results { padding-top: 50px; }
   function stableSortBy(rng, arr, score) {
     return rng.shuffle(arr).map((x, i) => [x, i]).sort((a, b) => score(b[0]) - score(a[0]) || a[1] - b[1]).map((p) => p[0]);
   }
+  // Kana foils with balanced lookalikes: the answer and one of its twins, then other kana each paired with one of
+  // their own twins, so every option has the same number of lookalikes in the set ("pick the kana that resembles
+  // the most others" stays at chance). No two options share a sound (romaji or recording); kana without a sound of
+  // their own (kind 'small') are never options.
+  function kanaFoils(env, t, need) {
+    const rng = env.rng, all = (env.content.kana || []).filter((c) => c.kind !== 'small');
+    const byId = {}; all.forEach((c) => { byId[c.id] = c; });
+    const sound = (c) => c.audio || c.romaji;
+    const isTwin = (a, b) => (a.twins || []).indexOf(b.id) >= 0 || (b.twins || []).indexOf(a.id) >= 0;
+    const chosen = [];
+    const fits = (c, partner) => c && c.script === t.script && c.id !== t.id && sound(c) !== sound(t) && c.romaji !== t.romaji &&
+      chosen.every((x) => x.id !== c.id && sound(x) !== sound(c) && (x === partner || !isTwin(x, c))) && (partner === t || !isTwin(t, c));
+    const metIds = {}; (env.metKana || []).forEach((c) => { metIds[c.id] = 1; });
+    const order = (list) => { const m = list.filter((c) => metIds[c.id]), r = list.filter((c) => !metIds[c.id]); return rng.shuffle(m).concat(rng.shuffle(r)); };
+    const twinOf = (c) => order((c.twins || []).map((id) => byId[id]).filter(Boolean)).find((x) => fits(x, c));
+    const tw = twinOf(t);
+    if (tw && chosen.length < need) chosen.push(tw);
+    const pairs = !!tw;
+    for (const c of order(all)) {
+      if (chosen.length >= need) break;
+      if (!fits(c, null) || isTwin(t, c)) continue;
+      if (!pairs) { if (chosen.every((x) => !isTwin(x, c))) chosen.push(c); continue; }
+      if (need - chosen.length < 2) continue;
+      chosen.push(c);
+      const ct = twinOf(c);
+      if (ct) chosen.push(ct); else chosen.pop();
+    }
+    if (chosen.length < need) { // not enough balanced material (early on): fill with any distinct-sounding kana of the script
+      for (const c of order(all)) { if (chosen.length >= need) break; if (fits(c, c)) chosen.push(c); }
+    }
+    return chosen.slice(0, need);
+  }
   function choices(env, t, facet, k, o) {
     o = o || {};
     const rng = env.rng, need = Math.max(1, k - 1);
     let ans, ids, texts, foils;
     if (facet === 'kana') {
       const see = o.dir !== 'hear';
-      const same = (c) => c.script === t.script && c.id !== t.id && c.romaji !== t.romaji;
-      let pool = env.metKana.filter(same);
-      const twins = pool.filter((c) => (t.twins || []).indexOf(c.id) >= 0);
-      pool = twins.concat(stableSortBy(rng, pool.filter((c) => twins.indexOf(c) < 0), () => 0));
-      foils = pool.slice(0, need);
-      if (foils.length < need) foils = foils.concat(fromContent(env, env.content.kana, same, need - foils.length, foils));
+      foils = kanaFoils(env, t, need);
       ans = see ? t.romaji : t.ch;
       texts = foils.map((c) => (see ? c.romaji : c.ch));
     } else if (facet === 'form') {
@@ -2030,7 +2057,7 @@ html.pt [data-screen="results"] .results { padding-top: 50px; }
 // nothing is due and no re-presentation is waiting), close re-test of today's new items.
 (function (M) { 'use strict';
   const params = { warmEnd: 0.07, closeStart: 0.88, warmMax: 6, maxRep: 6, maxRepReview: 3, errGap: 4, errSpread: 5, checkMin: 4, checkSpread: 5,
-    minGap: 2, openMax: 3, extendMax: 2, extendN: 3, extendAcc: 0.8, lateBatch: 0.12, relaxedP: 0.97, ctxDefaultRt: 3000, rtKeep: 60 };
+    minGap: 2, openMax: 3, extendMax: 6, extendN: 3, extendAcc: 0.8, extendAccLow: 0.6, extendEnd: 0.75, lateBatch: 0.12, relaxedP: 0.97, ctxDefaultRt: 3000, rtKeep: 60 };
 
   function create(state, content, now, rng, opts) {
     opts = opts || {};
@@ -2119,7 +2146,9 @@ html.pt [data-screen="results"] .results { padding-top: 50px; }
     }
     function startBatch(t) {
       if (t > 1 - params.lateBatch - 0.04) return null;
-      if (newDoneRef.n >= quota && extended < params.extendMax && t < 0.6 && sum.n >= 8 && sum.correct / sum.n >= params.extendAcc) { quota += params.extendN; extended++; }
+      // keep the session going while active time remains: a full extra batch at high accuracy, a smaller one when the player is struggling
+      const acc = sum.n ? sum.correct / sum.n : 0;
+      if (newDoneRef.n >= quota && extended < params.extendMax && t < params.extendEnd && sum.n >= 8 && acc >= params.extendAccLow) { quota += acc >= params.extendAcc ? params.extendN : params.extendN - 1; extended++; }
       const left = quota - newDoneRef.n;
       if (left <= 0) return null;
       const size = Math.min(left, 3 + rng.int(2));

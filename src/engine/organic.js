@@ -21,7 +21,7 @@
     const lastN = succ.slice(-cfg.hintFree);
     if (lastN.length < cfg.hintFree || lastN.some((s) => s[4])) why.push('last ' + cfg.hintFree + ' successes not all hint-free');
     const lim = threshold(cfg), lastTwo = succ.slice(-2);
-    if (lastTwo.length < 2 || lastTwo.some((s) => !(s[3] <= lim))) why.push('last 2 correct RTs not under ' + Math.round(lim) + ' ms');
+    if (lastTwo.length < 2 || lastTwo.some((s) => !(s[3] != null && s[3] <= lim))) why.push('last 2 correct RTs not under ' + Math.round(lim) + ' ms');
     return { organic: why.length === 0, why };
   }
   // Running median RT over organic items (for the fluency threshold); items: save items map, keys: optional filter.

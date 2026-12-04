@@ -87,6 +87,9 @@ async def install(page_or_frame, content=True, demo=True, use_fixture_always=Fal
             if (!window.M.content || !window.M.content.words || !window.M.content.words.length || %s) window.M.content = f; }""" % ("true" if use_fixture_always else "false"), fx)
     if demo:
         await page_or_frame.add_script_tag(content=DEMO.read_text(encoding="utf-8"))
+        # the shell's own tests drive the demo exercise in place of the real ones and skip onboarding
+        await page_or_frame.evaluate("""() => { const d = M.ex.get('demo'); ['kana','meet','recall'].forEach(id => M.ex.register(id, d.def));
+            if (!M.store.hasFlag('placement')) M.store.flag('placement', true); }""")
 
 async def trial(pf):
     return await pf.evaluate("""() => { const R = M.app.runner._R(); if (!R || !R.trial) return null;
