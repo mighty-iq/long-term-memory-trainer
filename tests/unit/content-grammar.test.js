@@ -1,5 +1,5 @@
 // Grammar points (CONTRACTS-2 §8): schema, stages, examples, and the g tags on sentence parts.
-for (const f of ['meta', 'words', 'sents', 'grammar']) load('src/content/' + f + '.js');
+for (const f of ['meta', 'words', 'sents', 'grammar', 'stories']) load('src/content/' + f + '.js');
 const C = globalThis.M.content;
 const byId = new Map(C.grammar.map((g) => [g.id, g]));
 const sentById = new Map(C.sents.map((s) => [s.id, s]));

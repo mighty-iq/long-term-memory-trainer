@@ -14,7 +14,13 @@ import numpy as np
 from common import CACHE, BuildError, dumps, hira2kata, kata2hira, morae
 
 SR_OUT = 22050
-BITRATE = "32k"
+BITRATE = "32k"  # kana, words, probe words: CBR, as in half 1
+VBR_Q, VBR_CUTOFF = 9, 8000  # tried for sentences: LAME VBR -V9, low-pass held at 8 kHz (off: see VBR_ON)
+VBR_ON = False
+# Measured (docs/dev/CONTENT.md): on untrimmed test clips VBR -V9 looked 18 % smaller than CBR 32 kbps, but on our
+# trimmed clips it averaged 35 kbps (+4 %), so every clip stays CBR 32 kbps. Plain 24 kbps CBR low-passes the
+# 4–8 kHz band away (energy ratio 0.09–0.49); forcing its cutoff to 8 kHz keeps the energy (0.80–0.90) but leaves
+# spectral holes (log-spectral distance in that band 35 dB vs 22 dB at 32 kbps).
 TARGET_LUFS = -20.0
 CEILING_DB = -1.0
 TOL_LU = 2.0
@@ -22,6 +28,12 @@ SPEED = 0.9
 HI_TONE = 3.0
 PAD_START, PAD_END, FADE = 0.05, 0.08, 0.005
 PROC = "v1:%s:%s:%s:%s:%s:%s" % (SR_OUT, BITRATE, TARGET_LUFS, CEILING_DB, PAD_START, PAD_END)
+PROC_VBR = "v1:%s:vbr%d-%d:%s:%s:%s:%s" % (SR_OUT, VBR_Q, VBR_CUTOFF, TARGET_LUFS, CEILING_DB, PAD_START, PAD_END)
+
+
+def is_vbr(key):
+    """Sentences, story lines and Ear clips (CONTRACTS-2 §8 lets them use a lower speech bitrate)."""
+    return VBR_ON and (key.startswith(("s:", "sl:", "ea:")) or key.endswith("@slow"))
 PACK_LIMIT = 1_000_000  # bytes of JS per pack (≈ 1 MB)
 AUDIO_CACHE = os.path.join(CACHE, "audio")
 
@@ -72,9 +84,10 @@ def ffmpeg(args, data):
     return p.stdout
 
 
-def encode(x, sr):
+def encode(x, sr, vbr=False):
+    rate = ["-q:a", str(VBR_Q), "-cutoff", str(VBR_CUTOFF)] if vbr else ["-b:a", BITRATE]
     return ffmpeg(["-f", "f32le", "-ar", str(sr), "-ac", "1", "-i", "pipe:0", "-ar", str(SR_OUT), "-ac", "1",
-                   "-c:a", "libmp3lame", "-b:a", BITRATE, "-map_metadata", "-1", "-id3v2_version", "0",
+                   "-c:a", "libmp3lame"] + rate + ["-map_metadata", "-1", "-id3v2_version", "0",
                    "-f", "mp3", "pipe:1"], x.astype(np.float32).tobytes())
 
 
@@ -86,7 +99,9 @@ def decode(mp3):
 # ---------------------------------------------------------------- one clip
 def render_clip(tts, meter, njd, speed, half_tone, label):
     labels = tts.pj.make_label(njd)
-    key = hashlib.sha256((PROC + "\x00" + str(speed) + "\x00" + str(half_tone) + "\x00" + "\n".join(labels)).encode()).hexdigest()
+    vbr = is_vbr(label)
+    key = hashlib.sha256(((PROC_VBR if vbr else PROC) + "\x00" + str(speed) + "\x00" + str(half_tone) + "\x00" +
+                          "\n".join(labels)).encode()).hexdigest()
     mp3p = os.path.join(AUDIO_CACHE, key + ".mp3")
     metap = os.path.join(AUDIO_CACHE, key + ".json")
     if os.path.exists(mp3p) and os.path.exists(metap):
@@ -101,7 +116,7 @@ def render_clip(tts, meter, njd, speed, half_tone, label):
     x, gr = limit(x, sr, 10 ** (CEILING_DB / 20))
     L1 = loudness(x, sr, meter)
     peak = 20 * np.log10(np.abs(x).max())
-    mp3 = encode(x, sr)
+    mp3 = encode(x, sr, vbr)
     y = decode(mp3)
     meta = {"label": label, "dur": round(len(x) / sr, 3), "speech": round(speech_dur, 3), "lufs": round(L1, 2),
             "peak": round(float(peak), 2), "peak_dec": round(float(20 * np.log10(np.abs(y).max() + 1e-12)), 2),

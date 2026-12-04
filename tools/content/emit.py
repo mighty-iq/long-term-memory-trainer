@@ -28,7 +28,8 @@ def files(data, audio, stamp):
     out = {}
     counts = {"kana": len(data["kana"]), "words": len(words), "kanji": len(data["kanji"]), "sents": len(sents),
               "places": len(data["places"]), "people": len(data["people"]), "pseudo": len(data["pseudo"]),
-              "forms": len(data["forms"]), "grammar": len(data["grammar"]), "ear": len(data["ear"]), "signs": len(data["signs"]), "probeWords": len(data["probe"])}
+              "forms": len(data["forms"]), "grammar": len(data["grammar"]), "ear": len(data["ear"]), "signs": len(data["signs"]), "probeWords": len(data["probe"]),
+              "stories": len(data["stories"]), "storyLines": sum(len(s["lines"]) for s in data["stories"])}
     meta = {"version": stamp.get("version", "0.1.0"), "built": stamp.get("built"), "counts": counts,
             "licences": licences(data["jd"].label), "jmdict": data["jd"].label}
     out["src/content/meta.js"] = js_module(HEAD, [("content.meta", meta)])
@@ -43,6 +44,7 @@ def files(data, audio, stamp):
     out["src/content/ear.js"] = js_module(HEAD, [("content.ear", deep_public(data["ear"]))])
     out["src/content/signs.js"] = js_module(HEAD, [("content.signs", data["signs"])])
     out["src/content/probe.js"] = js_module(HEAD, [("content.probeWords", [public(p) for p in data["probe"]])])
+    out["src/content/stories.js"] = js_module(HEAD, [("content.stories", deep_public(data["stories"]))])
     content_files = [p for p in CONTENT_ORDER if p in out] + ["src/content/audio-index.js"]
     out["src/manifest.json"] = manifest(content_files, audio)
     if audio:

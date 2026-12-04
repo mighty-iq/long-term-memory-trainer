@@ -61,7 +61,13 @@ def build_all(args, stamp):
     sents, errors = sb.build(report["flags"])
     if errors:
         raise BuildError("sentence errors (%d):\n  " % len(errors) + "\n  ".join(errors))
-    sents_mod.grammar_examples(G.points, sents, [])
+    import stories as stories_mod
+    stories = stories_mod.Stories(words, ck, places, people).build(report["log"])
+    for st in stories:
+        for ln in st["lines"]:
+            if ln["_note"]:
+                report["flags"].setdefault("tts", []).append("%s: %s" % (ln["id"], ln["_note"]))
+    sents_mod.grammar_examples(G.points, sents, [l for st in stories for l in st["lines"]])
     report["log"] += ck.log
     ear = build_ear(jd, an, words, acc, tts, report["log"])
     import signs as signs_mod
@@ -69,14 +75,16 @@ def build_all(args, stamp):
     import probe as probe_mod
     probe = probe_mod.build(jd, ranks, wf, words, acc, report["log"])
     texts = ["".join(p["t"] for p in s["parts"]) for s in sents] + [x["jp"] for x in signs] + \
-        [m["jp"] for e in ear for m in (e["a"], e["b"])] + [w["lemma"] for w in words]
+        [m["jp"] for e in ear for m in (e["a"], e["b"])] + [w["lemma"] for w in words] + \
+        ["".join(p["t"] for p in l["parts"]) for st in stories for l in st["lines"]] + [st["title"]["jp"] for st in stories]
     probe_mod.build_check(probe, texts)
     kana_items = kana_mod.build(K)
     kanji_items = kanji_mod.build(jd, K, words, report["log"])
     pseudo = pseudo_mod.build(jd, wf, words, kana_items)
     return {"jd": jd, "tts": tts, "words": words, "sents": sents, "kana": kana_items, "kanji": kanji_items,
             "places": places, "people": people, "pseudo": pseudo, "report": report, "acc": acc, "forms": forms,
-            "grammar": G.points, "ear": ear, "signs": signs, "probe": probe}
+            "grammar": G.points, "ear": ear, "signs": signs, "probe": probe, "stories": stories,
+            "voices": stories_mod.voices()}
 
 
 def build_ear(jd, an, words, acc, tts, log):
