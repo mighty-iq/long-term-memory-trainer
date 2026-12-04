@@ -13,7 +13,8 @@
   }
   const ctxId = (sent, font, v, place, who) => [sent || '-', font[0], vtag(v), place || '-', who || '-'].join('|');
   function spec(sent, font, v, place, who) {
-    return { id: ctxId(sent && sent.id, font, v, place, who), sent: sent ? sent.id : undefined, font, voice: { rate: v.rate, hi: v.hi }, place: place || null, who: who || null };
+    const id = ctxId(sent && sent.id, font, v, place, who);
+    return { id, sid: M.util.shortId(id), sent: sent ? sent.id : undefined, font, voice: { rate: v.rate, hi: v.hi }, place: place || null, who: who || null };
   }
   function pick(rec, content, rng, distance, itemId) {
     rec = rec || {};
@@ -22,7 +23,8 @@
     const w = id && ix.words[id];
     const sents = ((w && w.sents) || []).map((s) => ix[s]).filter(Boolean);
     const places = (content.places || []).map((p) => p.id), people = (content.people || []).map((p) => p.id);
-    const seen = rec.ctx || [], last = seen[seen.length - 1];
+    // item records keep short context ids (M.util.shortId); compare in that form (older full ids are shortened here)
+    const seen = (rec.ctx || []).map(M.util.shortId), last = seen[seen.length - 1];
     const anchorS = sents[0] || null;
     const aPlace = anchorS ? anchorS.place : (places.length ? places[0] : null), aWho = anchorS ? anchorS.who : (people.length ? people[0] : null);
     const anchor = spec(anchorS, FONTS[0], VOICES[0], aPlace, aWho);
@@ -46,11 +48,11 @@
     if (!seen.length) d = 0;
     else if (seen.length < params.distinctFirst && d === 0) d = 1;
     else if (seen.length >= params.distinctFirst && rng.next() < params.neverSeenShare) { d = 3; needUnseen = true; }
-    const ok = (c) => c.id !== last && (seen.length >= params.distinctFirst || seen.indexOf(c.id) < 0) && (!needUnseen || seen.indexOf(c.id) < 0);
+    const ok = (c) => c.sid !== last && (seen.length >= params.distinctFirst || seen.indexOf(c.sid) < 0) && (!needUnseen || seen.indexOf(c.sid) < 0);
     const tryOrder = [d, d + 1, d - 1, d + 2, d - 2, 3, 2, 1, 0].filter((x, i, a) => x >= 0 && x <= 3 && a.indexOf(x) === i);
     // nov: a designed never-seen context (~10% of later reviews) — the context-transfer index compares these with the rest
     for (const x of tryOrder) { const c = gen(x).filter(ok); if (c.length) { const out = rng.pick(c); if (needUnseen) out.nov = true; return out; } }
-    const c = gen(1).concat(gen(2)).filter((q) => q.id !== last);
+    const c = gen(1).concat(gen(2)).filter((q) => q.sid !== last);
     return c.length ? rng.pick(c) : anchor;
   }
   M.contexts = { params, pick, index, FONTS, VOICES };

@@ -18,7 +18,8 @@ async def boot(page, first=True):
         await page.click('.light-x')
 
 async def stored(page):
-    return await page.evaluate("() => JSON.parse(localStorage.getItem('machi:v1') || 'null')")
+    # the stored state joined from its parts (stored format 2: head + packed parts)
+    return await page.evaluate("() => M.store.readFrom(localStorage)")
 
 async def play(page, c, n_target, tag, wrong_every=4, seen=None, reload_at=None, pause_at=None):
     seen = seen if seen is not None else set()

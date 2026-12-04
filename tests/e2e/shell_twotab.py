@@ -54,7 +54,7 @@ async def main():
             c.ok(await B.evaluate("M.app.current()") == "home" and int(await B.inner_text('.ro[data-k=\"met\"] .ro-num')) > 0, "B's Home redraws with the merged counts")
             # both train at the same time
             await B.click('#start'); await answers(B, 5); await answers(A, 5)
-            stored = await A.evaluate("JSON.parse(localStorage.getItem('machi:v1'))")
+            stored = await A.evaluate("M.store.readFrom(localStorage)")
             keysA = set(await A.evaluate("Object.keys(M.store.state.items)"))
             keysB = set(await B.evaluate("Object.keys(M.store.state.items)"))
             c.ok(set(stored["items"]) >= (keysA | keysB) - set(), f"storage holds the union of both tabs ({len(stored['items'])} vs {len(keysA | keysB)})")
@@ -63,7 +63,7 @@ async def main():
             rev1 = stored["rev"]
             await A.click('.pause-btn'); await A.click('#pause-end'); await A.wait_for_selector('.results')
             await B.click('.pause-btn'); await B.click('#pause-end'); await B.wait_for_selector('.results')
-            stored = await B.evaluate("JSON.parse(localStorage.getItem('machi:v1'))")
+            stored = await B.evaluate("M.store.readFrom(localStorage)")
             c.ok(stored["rev"] > rev1, f"revision counter rises ({rev1} → {stored['rev']})")
             c.ok(len(stored["sessions"]) == 2 and not stored.get("runs"), f"two session rows, no runs left ({len(stored['sessions'])})")
             ids = [e["id"] for e in stored["log"]]

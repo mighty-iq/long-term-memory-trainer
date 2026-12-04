@@ -1,3 +1,4 @@
 {
+  "core": ["src/core/store-codec.js"],
   "shell": ["src/ui/captions.js"]
 }

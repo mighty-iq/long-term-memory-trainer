@@ -1,5 +1,7 @@
 // Save state runtime: migration, damaged data and imports, newer-writer guard, two tabs, quota, blocked storage,
 // the sessionStorage mirror and interrupted-run recovery.
+load('src/core/util.js');
+load('src/core/store-codec.js');
 load('src/core/store-schema.js');
 load('src/core/store.js');
 const S = M.store;
@@ -74,7 +76,7 @@ test('import merges a backup (records newer by upd win) and saves; export round-
   assert.equal(r.ok, true); assert.equal(r.added, 1); assert.equal(r.saved, true);
   assert.deepEqual(Object.keys(B.state.items).sort(), ['k1', 'k2', 'k3']);
   assert.equal(B.state.items.k2.tag, 'b');
-  assert.ok(JSON.parse(fs2.getItem(S.KEY)).items.k1);
+  assert.ok(S.readFrom(fs2).items.k1);
 });
 
 test('damaged stored data: a copy is kept, the app starts fresh and says so', () => {
@@ -122,7 +124,7 @@ test('two tabs: writes merge by key and rev rises; no update is lost even when a
   clock = T0 + 2; B.state.items.b1 = rec(clock); B.save('x');
   // A misses B's event and writes again: the read-merge-write in save() must keep B's record.
   clock = T0 + 3; A.state.items.a2 = rec(clock); A.save('x');
-  const final = JSON.parse(fs.getItem(S.KEY));
+  const final = S.readFrom(fs);
   assert.deepEqual(Object.keys(final.items).sort(), ['a1', 'a2', 'b1']);
   assert.equal(final.rev, 3);
   // Same rev written by two tabs (simultaneous writes): the writer-tab stamp still tells them apart.
@@ -131,7 +133,7 @@ test('two tabs: writes merge by key and rev rises; no update is lost even when a
   C._rt.seen = D._rt.seen = S.peek(fs.getItem(S.KEY));
   C.save('x');
   D.save('x'); // D saw a different (rev, by) than its last read → merges C first
-  const fin = JSON.parse(fs.getItem(S.KEY));
+  const fin = S.readFrom(fs);
   assert.ok(fin.items.c1 && fin.items.d1);
 });
 
@@ -157,12 +159,17 @@ test('reset in another tab: this tab stops writing until reloaded', () => {
 });
 
 test('quota: early compaction, then a lasting not-saved state when a write still fails', () => {
-  const fs = fakeStorage(60000);
+  // varied entries (stored parts are packed, so repetitive data would hardly use any room)
+  let x = 7; const r = () => (x = (x * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const entry = (i) => ({ id: 's' + Math.floor(i / 97) + '-' + i, at: T0 + i * 3000 + Math.floor(r() * 2000), key: 'w:' + Math.floor(r() * 9999) + '#mean', fac: 'mean', ex: 'recall', phase: 'review', fmt: ['choice4', 'tiles', 'type'][Math.floor(r() * 3)], correct: r() < 0.8, near: false, hint: false, rtMs: 800 + Math.floor(r() * 6000), ctxId: Math.floor(r() * 1679616).toString(36) });
+  const probe = []; for (let i = 0; i < 1500; i++) probe.push(entry(i));
+  const packed = M.storeCodec.groupLog(probe).order.reduce((n, p) => n + M.storeCodec.wrap(JSON.stringify(M.storeCodec.encLog(M.storeCodec.groupLog(probe).by[p], p))).length, 0);
+  const fs = fakeStorage(Math.round(packed * 0.6));
   const A = inst(fs, 'aaa');
-  for (let i = 0; i < 1500; i++) A.logAnswer({ sid: 's', id: 't' + i, at: T0 + i, key: 'k', correct: true, rtMs: 1234 });
+  probe.forEach((e) => A.logAnswer(e));
   assert.equal(A.save('x'), true, 'compaction made room');
   assert.ok(A.state.log.length <= 300);
-  for (let i = 0; i < 400; i++) A.state.items['w:' + i + '#mean'] = rec(T0);
+  for (let i = 0; i < 1500; i++) { const q = rec(T0 + i); q.ctx = [String(r())]; A.state.items['w:' + i + '#mean'] = q; }
   assert.equal(A.save('x'), false);
   assert.equal(A.mode, 'memory'); assert.equal(A.reason, 'quota');
   assert.equal(A.save('x'), false, 'stays not-saved');
@@ -213,7 +220,7 @@ test('a finished session never comes back from a stale copy of its run in anothe
   B.runPut({ id: 'rb', start: T0, last: T0 + 20, n: 0 }); B.save('x'); // B writes with its stale copy in memory
   A.runPut({ id: 'rz', start: T0, last: T0, n: 0 }); A.finalizeRun('rz'); A.save('x');
   B.state.runs.rz = { id: 'rz', start: T0, last: T0 + 99, n: 0 }; B.save('x'); // a stale live copy of a run that ended with no answer
-  const fin = JSON.parse(fs.getItem(S.KEY));
+  const fin = S.readFrom(fs);
   assert.equal(fin.runs.ra, undefined, 'finished run stays finished');
   assert.equal(fin.sessions.length, 1);
   assert.ok(fin.runs.rz.ended, 'the tombstone wins over a later live copy');
@@ -226,5 +233,5 @@ test('settings: only valid values are stored, with their own timestamp', () => {
   assert.equal(A.setSettings({ minutes: 20, theme: 'nope', retention: 0.9 }), true);
   assert.equal(A.settings().minutes, 20); assert.equal(A.settings().theme, 'auto'); assert.equal(A.settings().retention, 0.9);
   assert.equal(A.state.profile.settingsUpd, T0 + 500);
-  assert.equal(JSON.parse(fs.getItem(S.KEY)).profile.settings.minutes, 20);
+  assert.equal(S.readFrom(fs).profile.settings.minutes, 20);
 });

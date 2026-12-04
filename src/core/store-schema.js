@@ -1,7 +1,7 @@
 // Save-state schema, migrations, merge rules and derived totals (pure: no storage, no DOM; loads in Node).
 // The runtime that reads and writes storage is src/core/store.js. Shapes: docs/dev/CONTRACTS.md §4.
 (function (M) { 'use strict';
-  var SCHEMA = 1, LOG_MAX = 2000, SESS_MAX = 1000, ENC_MAX = 40, SUCC_MAX = 8, DAY = 86400000;
+  var SCHEMA = 2, LOG_MAX = 2000, SESS_MAX = 1000, ENC_MAX = 40, SUCC_MAX = 6, DAY = 86400000;
   var DEFAULT_SETTINGS = { minutes: 15, retention: 0.85, split: 'grows', mode: 'guided', theme: 'auto', romaji: 'fade', playtest: false, captions: false, momentsInBackup: false };
   var OK_SETTINGS = {
     minutes: function (v) { return [5, 10, 15, 20].indexOf(v) >= 0; },
@@ -78,8 +78,33 @@
       if (isObj(s.settings) && !isObj(s.profile)) out.profile = { settings: s.settings };
       delete out.settings; out.schema = 1;
       return out;
+    },
+    // 1 -> 2: the stored format splits into parts (src/core/store-codec.js); item records keep short context ids
+    1: function (s) {
+      var out = Object.assign({}, s), short = shortId;
+      if (isObj(s.items)) {
+        out.items = {};
+        for (var k in s.items) {
+          var r = s.items[k];
+          if (isObj(r)) {
+            r = Object.assign({}, r);
+            if (Array.isArray(r.ctx)) r.ctx = r.ctx.map(short);
+            if (Array.isArray(r.ctxOk)) { var seen = {}; r.ctxOk = r.ctxOk.map(short).filter(function (x) { if (seen[x]) return false; seen[x] = 1; return true; }); }
+            if (Array.isArray(r.succ)) r.succ = r.succ.map(function (e) { return Array.isArray(e) ? e.map(function (x, i) { return i === 2 ? short(x) : x; }) : e; });
+          }
+          out.items[k] = r;
+        }
+      }
+      out.schema = 2;
+      return out;
     }
   };
+  function shortId(id) {
+    if (M.util && M.util.shortId) return M.util.shortId(id);
+    if (typeof id !== 'string' || id.indexOf('|') < 0) return id;
+    var h = 0x811c9dc5; for (var i = 0; i < id.length; i++) { h ^= id.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+    return ((h >>> 0) % 1679616).toString(36);
+  }
 
   // Returns { state, from, newer, dropped }. Throws 'damaged' when the input is not a save.
   function migrate(raw, now) {

@@ -9,7 +9,7 @@
 (function (M) { 'use strict';
   const params = { warmEnd: 0.07, closeStart: 0.88, warmMax: 6, maxRep: 6, maxRepReview: 3, errGap: 4, errSpread: 5, checkMin: 4, checkSpread: 5,
     minGap: 2, openMax: 3, extendMax: 6, extendN: 3, extendAcc: 0.8, extendAccLow: 0.6, extendEnd: 0.75, lateBatch: 0.12, relaxedP: 0.97, ctxDefaultRt: 3000, rtKeep: 60,
-    grammarEvery: 3, logMax: 2000 };
+    grammarEvery: 3, logMax: 2000, ctxKeep: 12, ctxOkKeep: 8, succKeep: 6 };
 
   function create(state, content, now, rng, opts) {
     opts = opts || {};
@@ -231,22 +231,23 @@
         const f = rec.fsrs, dn = U.dayIndex(at, tz);
         if (!f || (f.reps === 1 && U.dayIndex(f.last, tz) === dn)) { if (failed.has(key) && G > 2) G = 2; rec.fsrs = FS.review(null, G, at); grade = G; }
         else if (U.dayIndex(f.last, tz) < dn) { rec.fsrs = FS.review(f, G, at); grade = G; }
-        const cid0 = res.ctxId || tr.ctx.id;
+        // records keep short context ids (U.shortId); the log keeps the full one
+        const cid0 = U.shortId(res.ctxId || tr.ctx.id);
         // context-transfer bookkeeping (O1 probe 4), on items past their first distinct contexts: 1 = a designed
         // never-seen context (contexts.pick marks it), 0 = any other context
         if (rec.ctx.length >= M.contexts.params.distinctFirst) nov = tr.ctx && tr.ctx.nov && rec.ctx.indexOf(cid0) < 0 ? 1 : 0;
-        rec.ctx.push(cid0); if (rec.ctx.length > 20) rec.ctx.shift();
+        rec.ctx.push(cid0); if (rec.ctx.length > params.ctxKeep) rec.ctx.shift();
         if (correct) {
-          const last = rec.succ[rec.succ.length - 1], cid = res.ctxId || tr.ctx.id;
+          const last = rec.succ[rec.succ.length - 1], cid = cid0;
           const same = last && U.dayIndex(last[0], tz) === U.dayIndex(at, tz);
           const prevAt = same ? (rec.succ.length > 1 ? rec.succ[rec.succ.length - 2][0] : null) : (last ? last[0] : null);
           const gap = same ? last[1] : prevAt != null ? (at - prevAt) / DAY : 0;
           const entry = [at, gap, cid, res.rtMs == null ? null : res.rtMs, res.hint ? 1 : 0];
           if (same) rec.succ[rec.succ.length - 1] = entry; else rec.succ.push(entry);
-          if (rec.succ.length > 8) rec.succ.shift();
-          if (rec.ctxOk.indexOf(cid) < 0) { rec.ctxOk.push(cid); if (rec.ctxOk.length > 12) rec.ctxOk.shift(); }
+          if (rec.succ.length > params.succKeep) rec.succ.shift();
+          if (rec.ctxOk.indexOf(cid) < 0) { rec.ctxOk.push(cid); if (rec.ctxOk.length > params.ctxOkKeep) rec.ctxOk.shift(); }
           if (res.rtMs) { (rts[p.facet] = rts[p.facet] || []).push(res.rtMs); if (rts[p.facet].length > params.rtKeep) rts[p.facet].shift(); }
-          if (p.facet === 'form') F.credit(items, p.itemId, at);
+          if (p.facet === 'form' && F.credit(items, p.itemId, at)) items[F.key(p.itemId, 'mean')].upd = at; // a changed record bumps its upd (merges, saves)
         }
         let ent = active.get(key);
         if (!correct && !ent) { ent = { key, notBefore: 0, reps: 0, isNew: !!(tr.isNew || introduced.indexOf(key) >= 0) }; active.set(key, ent); }
@@ -262,7 +263,7 @@
         if (tr.retest) { sum.retest.n++; if (correct) sum.retest.correct++; }
       }
       sum.phase[tr.phase] = (sum.phase[tr.phase] || 0) + 1;
-      const le = { id: res.id, key, fac: p.facet, ex: tr.ex, phase: tr.phase, fmt: tr.fmt, dist: tr.dist || 0, correct: study ? true : !!res.correct, near: !!res.near, diag: res.diag || null, rtMs: res.rtMs == null ? null : res.rtMs, hint: !!res.hint, ctxId: res.ctxId || tr.ctx.id, at, g: grade };
+      const le = { id: res.id, key, fac: p.facet, ex: tr.ex, phase: tr.phase, fmt: tr.fmt, dist: tr.dist || 0, correct: study ? true : !!res.correct, near: !!res.near, diag: res.diag || null, rtMs: res.rtMs == null ? null : res.rtMs, hint: !!res.hint, ctxId: U.shortId(res.ctxId || tr.ctx.id), at, g: grade };
       if (nov != null) le.nov = nov;
       if (res.conf != null) le.conf = res.conf;
       if (res.cueTap) le.cueTap = 1;

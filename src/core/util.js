@@ -33,5 +33,9 @@
     const b = a.slice().sort((x, y) => x - y), p = (b.length - 1) * q, lo = Math.floor(p), hi = Math.ceil(p);
     return b[lo] + (b[hi] - b[lo]) * (p - lo);
   }
-  M.util = { DAY, clamp, mean, median, sd, hash, uid, dayIndex, sigmoid, quantile };
+  // Short context id: a Scene-shift context id ('<sent>|<font>|<voice>|<place>|<who>') as a 4-character base-36 hash, the
+  // form item records and the log keep; ids without '|' are already short and pass through. Two contexts of one item
+  // share a short id with probability ~1e-4 (≤ 26 ids per record), which at worst merges two contexts in a count.
+  const shortId = (id) => (typeof id === 'string' && id.indexOf('|') >= 0 ? (hash(id) % 1679616).toString(36) : id);
+  M.util = { DAY, clamp, mean, median, sd, hash, uid, dayIndex, sigmoid, quantile, shortId };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));
