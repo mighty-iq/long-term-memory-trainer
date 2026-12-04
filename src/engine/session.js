@@ -13,7 +13,8 @@
 // since learning) and lh. opts.bridgeFirst puts last evening's words first; opts.welcome (after a break) starts with a
 // longer warm-up of likely-kept items, then catches up by priority (most established first) and adds no pile of new ones.
 // N1's fixed-lag first retrieval (V4): a new word comes back once, flcMs after its first meeting, before ACT-R schedules
-// it; the same delay in every session makes that first retrieval a comparable measure of learning (log flc = delay in s).
+// it; the same delay in every session makes that first retrieval a comparable measure of learning (log flc = delay in s;
+// flcMs 0 turns it off).
 (function (M) { 'use strict';
   const params = { warmEnd: 0.07, flcMs: 30000, closeStart: 0.88, warmMax: 6, maxRep: 6, maxRepReview: 3, errGap: 4, errSpread: 5, checkMin: 4, checkSpread: 5,
     minGap: 2, openMax: 4, openOrder: ['listen', 'read', 'form'], extendMax: 6, extendN: 3, extendAcc: 0.8, extendAccLow: 0.6, extendEnd: 0.75, lateBatch: 0.12, relaxedP: 0.97, ctxDefaultRt: 3000, rtKeep: 60,
@@ -153,7 +154,9 @@
       if (t > 1 - params.lateBatch - 0.04) return null;
       // keep the session going while active time remains: a full extra batch at high accuracy, a smaller one when the player is struggling
       const acc = sum.n ? sum.correct / sum.n : 0;
-      if (!noExtend && newDoneRef.n >= quota && extended < params.extendMax && t < params.extendEnd && sum.n >= 8 && acc >= params.extendAccLow) { quota += acc >= params.extendAcc ? params.extendN : params.extendN - 1; extended++; }
+      // (never while a word waits for its fixed-lag first retrieval: the wait is not a sign that the player needs more words)
+      const waiting = Array.from(active.values()).some((e) => e.fix);
+      if (!noExtend && !waiting && newDoneRef.n >= quota && extended < params.extendMax && t < params.extendEnd && sum.n >= 8 && acc >= params.extendAccLow) { quota += acc >= params.extendAcc ? params.extendN : params.extendN - 1; extended++; }
       const left = quota - newDoneRef.n;
       if (left <= 0) return null;
       const size = Math.min(left, 3 + rng.int(2));
@@ -229,6 +232,10 @@
       if (r) return { key: r.key, phase: r.isNew ? 'new' : 'review' };
       const d2 = pickDue(looseBlocked);
       if (d2) return d2.reanchor ? { key: d2.key, phase: 'new', study: true, reanchor: true } : { key: d2.key, phase: 'review', xpTest: d2.test };
+      // nothing else to do: a word still waiting for its fixed-lag first retrieval comes now (its real delay is logged),
+      // so a session never ends early while words wait
+      const fw = pickFixed(Infinity, strictBlocked) || pickFixed(Infinity, looseBlocked);
+      if (fw) return { key: fw.key, phase: 'new', flc: Math.max(1, Math.round((nowMs - fw.fix + params.flcMs) / 1000)) };
       if (holding) return null;
       if (!closeQ) buildClose();
       if ((k = takeFrom(closeQ, strictBlocked))) return { key: k, phase: 'close', retest: true, minDist: 1 };
@@ -278,7 +285,7 @@
         if (rec.lh == null) rec.lh = hourOf(at);
         if (rec.reanchor) delete rec.reanchor;
         if (XP && p.facet === 'mean' && !rec.xp) { const xp = XP.assign(state, p.itemId, at, tz); if (xp) rec.xp = xp; }
-        active.set(key, { key, notBefore: n + params.minGap, reps: 0, isNew: true, fix: p.facet === 'mean' && !isGrammar(p.itemId) ? at + params.flcMs : 0, mass: XP && p.facet === 'mean' ? XP.massReps(rec, state) : 0 });
+        active.set(key, { key, notBefore: n + params.minGap, reps: 0, isNew: true, fix: params.flcMs > 0 && p.facet === 'mean' && !isGrammar(p.itemId) ? at + params.flcMs : 0, mass: XP && p.facet === 'mean' ? XP.massReps(rec, state) : 0 });
         introduced.push(key); sum.newN++; sum.newKeys.push(key);
         if (p.facet === 'kana') sum.newKana++; else if (isGrammar(p.itemId)) sum.newGrammar++; else sum.newWords++;
         if (++sinceCheck >= 1 && !batch.length && (sinceCheck >= checkTarget || sinceCheck > params.checkMin)) {
