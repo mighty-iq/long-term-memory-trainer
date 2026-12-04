@@ -121,10 +121,10 @@ def _verb(lemma, kana, vc):
     return out
 
 
-def _iadj(lemma, kana):
+def _iadj(lemma, kana, yoi=False):
     if not lemma.endswith("い"):
         raise BuildError("i-adjective must end in い: " + lemma)
-    if kana.endswith("いい") and lemma.endswith("いい"):  # いい and compounds (かっこいい): stem よ
+    if yoi and kana.endswith("いい") and lemma.endswith("いい"):  # JMdict's yoi/ii class: いい, かっこいい → stem よ
         s, r = lemma[:-2] + "よ", kana[:-2] + "よ"
     else:
         s, r = lemma[:-1], kana[:-1]
@@ -153,7 +153,7 @@ def word_forms(w, jm_pos, extra=False):
             omit |= {"tai", "mashou", "takunai", "takatta"}
         return {f: allf[f] for f in keep if f in allf and f not in omit}
     if w["pos"] == "i-adj":
-        allf = _iadj(w["lemma"], w["kana"])
+        allf = _iadj(w["lemma"], w["kana"], any("yoi/ii" in p for p in jm_pos))
         keep = IADJ_FORMS + (IADJ_EXTRA if extra else [])
         return {f: allf[f] for f in keep if f not in OMIT.get(w["lemma"], ())}
     if w["pos"] == "na-adj":
@@ -165,6 +165,9 @@ def word_forms(w, jm_pos, extra=False):
 # ---------------------------------------------------------------- checks
 AUX_OK = {"助動詞", "助詞"}
 LEMMA_ALIAS = {"いい": {"良い"}}  # UniDic's lemma for よく/よかった
+# written forms with two readings where the analyser and the speech front end take the other one (開く: ひらく);
+# JMdict lists the reading we teach, and sentences using them are rendered from kana (textcheck's rescue)
+HOMOGRAPH = {"開く": "あく"}
 
 
 def check_form(an, tts, w, forms_ok, fid, surface, reading, notes):
@@ -193,7 +196,10 @@ def check_form(an, tts, w, forms_ok, fid, surface, reading, notes):
     rd = "".join(kata2hira(t.feature.kana or "") for t in toks)
     got = tts.reading(tts.frontend(surface))
     want = kata2hira(reading)
-    if rd != want:
+    if rd != want and HOMOGRAPH.get(w["lemma"]) == kata2hira(w["kana"]):
+        notes.append("forms: %s is a homograph (analyser %s, front end %s); JMdict's %s is taught" % (
+            surface, rd, got, want))
+    elif rd != want:
         if got == want:
             notes.append("forms: UniDic reads %s as %s (homograph); the speech front end reads %s" % (surface, rd, got))
         else:

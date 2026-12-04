@@ -67,7 +67,7 @@ test('words: ids in order, fields, accents only with agreement, twins, audio, tw
       assert.ok(w.accent.agree === 2 || w.accent.agree === 3, w.id + ' accent needs two sources');
       assert.ok(Number.isInteger(w.accent.n) && w.accent.n >= 0, w.id);
     }
-    assert.deepEqual(w.kanji, [...w.lemma].filter(isKanji), w.id + ' kanji');
+    assert.deepEqual(w.kanji, [...w.lemma].filter((c) => isKanji(c) && c !== '々'), w.id + ' kanji');
     for (const k of w.kanji) assert.ok(kanjiByCh.has(k), 'kanji entry for ' + k);
     if (w.uk) assert.ok(!w.lemma.split('').some(isKanji), w.id + ' uk words are shown in kana');
     assert.ok(w.twins.length <= 3);

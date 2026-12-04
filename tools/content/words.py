@@ -116,7 +116,7 @@ def build(jd, ranks, wf_surface, accents, log):
         words.append({
             "id": wid, "lemma": row["lemma"], "kana": row["kana"], "romaji": romaji_of(row["kana"], pos),
             "gloss": gloss, "pos": pos, "rank": rank, "band": i // BAND + 1, "accent": None,
-            "kanji": [c for c in row["lemma"] if is_kanji(c)], "uk": uk, "set": row["set"], "loan": loan,
+            "kanji": [c for c in row["lemma"] if is_kanji(c) and c != "々"], "uk": uk, "set": row["set"], "loan": loan,
             "twins": [], "audio": wid, "sents": [],
             "_jm": e["id"], "_jm_gloss": jm_gloss, "_forms": forms,
         })

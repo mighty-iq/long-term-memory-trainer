@@ -15,6 +15,8 @@ from common import CACHE, BuildError, dumps, hira2kata, kata2hira, morae
 
 SR_OUT = 22050
 BITRATE = "32k"  # kana, words, probe words: CBR, as in half 1
+LOW_RATE, LOW_CUTOFF = "24k", 8000  # sentences of bands 2–6 and story lines of bands 2–6 (budget; CONTENT.md)
+HI_BANDS = (1,)  # words with an @hi clip (half-tone +3); later bands rely on M.audio.has (single file ≤ 30 MiB)
 VBR_Q, VBR_CUTOFF = 9, 8000  # tried for sentences: LAME VBR -V9, low-pass held at 8 kHz (off: see VBR_ON)
 VBR_ON = False
 # Measured (docs/dev/CONTENT.md): on untrimmed test clips VBR -V9 looked 18 % smaller than CBR 32 kbps, but on our
@@ -29,6 +31,12 @@ HI_TONE = 3.0
 PAD_START, PAD_END, FADE = 0.05, 0.08, 0.005
 PROC = "v1:%s:%s:%s:%s:%s:%s" % (SR_OUT, BITRATE, TARGET_LUFS, CEILING_DB, PAD_START, PAD_END)
 PROC_VBR = "v1:%s:vbr%d-%d:%s:%s:%s:%s" % (SR_OUT, VBR_Q, VBR_CUTOFF, TARGET_LUFS, CEILING_DB, PAD_START, PAD_END)
+
+
+def is_low(key, fam):
+    """Sentences of bands 2–6 and story lines of bands 2–6 use LOW_RATE (CONTRACTS-2 §8 allows a lower speech
+    bitrate there; the 8 kHz cutoff keeps the band where さ/し/す and ち/つ differ)."""
+    return (fam in ("b2", "b3", "b4", "b5", "b6") and key.startswith("s:")) or fam in ("st2", "st3", "st4", "st5", "st6")
 
 
 def is_vbr(key):
@@ -84,8 +92,9 @@ def ffmpeg(args, data):
     return p.stdout
 
 
-def encode(x, sr, vbr=False):
-    rate = ["-q:a", str(VBR_Q), "-cutoff", str(VBR_CUTOFF)] if vbr else ["-b:a", BITRATE]
+def encode(x, sr, vbr=False, low=False):
+    rate = ["-q:a", str(VBR_Q), "-cutoff", str(VBR_CUTOFF)] if vbr else \
+        (["-b:a", LOW_RATE, "-cutoff", str(LOW_CUTOFF)] if low else ["-b:a", BITRATE])
     return ffmpeg(["-f", "f32le", "-ar", str(sr), "-ac", "1", "-i", "pipe:0", "-ar", str(SR_OUT), "-ac", "1",
                    "-c:a", "libmp3lame"] + rate + ["-map_metadata", "-1", "-id3v2_version", "0",
                    "-f", "mp3", "pipe:1"], x.astype(np.float32).tobytes())
@@ -97,10 +106,11 @@ def decode(mp3):
 
 
 # ---------------------------------------------------------------- one clip
-def render_clip(tts, meter, njd, speed, half_tone, label):
+def render_clip(tts, meter, njd, speed, half_tone, label, low=False):
     labels = tts.pj.make_label(njd)
     vbr = is_vbr(label)
-    key = hashlib.sha256(((PROC_VBR if vbr else PROC) + "\x00" + str(speed) + "\x00" + str(half_tone) + "\x00" +
+    proc = PROC_VBR if vbr else (PROC.replace(BITRATE, "%s-c%d" % (LOW_RATE, LOW_CUTOFF)) if low else PROC)
+    key = hashlib.sha256((proc + "\x00" + str(speed) + "\x00" + str(half_tone) + "\x00" +
                           "\n".join(labels)).encode()).hexdigest()
     mp3p = os.path.join(AUDIO_CACHE, key + ".mp3")
     metap = os.path.join(AUDIO_CACHE, key + ".json")
@@ -116,7 +126,7 @@ def render_clip(tts, meter, njd, speed, half_tone, label):
     x, gr = limit(x, sr, 10 ** (CEILING_DB / 20))
     L1 = loudness(x, sr, meter)
     peak = 20 * np.log10(np.abs(x).max())
-    mp3 = encode(x, sr, vbr)
+    mp3 = encode(x, sr, vbr, low)
     y = decode(mp3)
     meta = {"label": label, "dur": round(len(x) / sr, 3), "speech": round(speech_dur, 3), "lufs": round(L1, 2),
             "peak": round(float(peak), 2), "peak_dec": round(float(20 * np.log10(np.abs(y).max() + 1e-12)), 2),
@@ -167,8 +177,7 @@ def plan(data):
     for e in data.get("ear", []):
         for m in (e["a"], e["b"]):
             acc = m.get("_acc")
-            if not m.get("w"):
-                add(m["audio"], m["_tts"], kata2hira(m["kana"]), SPEED, 0.0, acc, e["id"], "ear")
+            add(m["audio"], m["_tts"], kata2hira(m["kana"]), SPEED, 0.0, acc, e["id"], "ear")
             add(m["audio"] + "@slow", m["_tts"], kata2hira(m["kana"]), SLOW, 0.0, acc, e["id"], "ear")
     for pw in data.get("probe", []):
         add(pw["audio"], pw["_tts"], kata2hira(pw["kana"]), SPEED, 0.0, pw.get("_acc"), pw["id"], "probe")
@@ -180,6 +189,8 @@ def plan(data):
                 if w["band"] == band:
                     acc = w["accent"]["n"] if w["accent"] else None
                     for suffix, ht in (("", 0.0), ("@hi", HI_TONE)):
+                        if suffix and band not in HI_BANDS:
+                            continue
                         add(w["audio"] + suffix, w["lemma"], kata2hira(w["kana"]), SPEED, ht, acc, w["id"], "b%d" % band)
                     for sid in w["sents"]:
                         s = sent_by[sid]
@@ -222,7 +233,8 @@ def build(data, check=False):
     problems = []
     for key, text, want, speed, ht, acc, group, fam in clips:
         njd = frontend_checked(tts, text, want, acc, log, key)
-        mp3, meta = render_clip(tts, meter, njd, speed, ht, key)
+        low = is_low(key, fam)
+        mp3, meta = render_clip(tts, meter, njd, speed, ht, key, low)
         if meta["peak"] > CEILING_DB + 0.01 or meta["peak_dec"] >= 0.0:
             problems.append("%s clips (peak %.2f dBFS, decoded %.2f dBFS)" % (key, meta["peak"], meta["peak_dec"]))
         if abs(meta["lufs"] - TARGET_LUFS) > TOL_LU:

@@ -62,7 +62,8 @@ test('places and people', () => {
   for (const p of C.people) {
     assert.ok(/^[ァ-ヺー]+$/.test(p.jp), p.id + ' name in katakana');
     assert.ok(Number.isInteger(p.hue) && p.hue >= 0 && p.hue < 360);
-    assert.ok(!C.words.some((w) => hira(w.kana) === hira(p.jp)), p.id + ' name is not a taught word');
+    // a name may sound like a word written in kanji (ユキ / 雪) but is never written like a taught word
+    assert.ok(!C.words.some((w) => w.lemma === p.jp || (w.lemma === w.kana && hira(w.kana) === hira(p.jp))), p.id + ' name is not a taught word');
   }
 });
 

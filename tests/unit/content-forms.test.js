@@ -7,7 +7,9 @@ const SETS = {
   'na-adj': ['da', 'desu', 'janai', 'datta', 'na', 'de'],
 };
 // forms left out on purpose (docs/dev/CONTENT.md): non-volitional verbs take no たい/ましょう; ある/いる no ている; 本当 no な/で
-const OMIT = { 'ある': ['tai', 'mashou', 'teiru'], 'いる': ['teiru'], '分かる': ['tai', 'mashou'], '本当': ['na', 'de'] };
+const OMIT = { 'ある': ['teiru'], 'いる': ['teiru'], '本当': ['na', 'de'] };
+const NONVOL = ['ある', '分かる', 'できる', '見える', '聞こえる', '要る', '似合う', '違う', '足りる', '困る'];
+for (const l of NONVOL) OMIT[l] = (OMIT[l] || []).concat(['tai', 'mashou']);
 const hira = (s) => s.replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
 const byLemma = (l) => C.words.find((w) => w.lemma === l);
 

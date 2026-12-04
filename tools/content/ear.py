@@ -2,7 +2,7 @@
 
 Checks per pair: both members are real words (a JMdict headword, or a regular form of a JMdict verb such as
 来て, 買った); the kana differ exactly by the pair's contrast (vowel length, っ, ん; pitch pairs share their kana);
-members in the word list link to it (w) and reuse its clip. Pitch pairs are kept only when (1) two of the three
+members in the word list link to it (w); every member has its own clip (ea:NN:a/b, rendered like a word clip). Pitch pairs are kept only when (1) two of the three
 accent sources agree on each member's accent, (2) the two accents give different pitch patterns on the word alone
 (odaka and heiban sound the same without a particle), and (3) the rendered clips rise and fall where the
 patterns say, measured on the decoded audio (F0 by autocorrelation; see pair_ok)."""
@@ -115,9 +115,8 @@ class Ear:
         w = self.by.get((jp, kata2hira(kana)))
         m = {"jp": jp, "kana": kana, "en": en}
         es = self.jd.find(jp, kana)
-        if w:
+        if w:  # linked, but the pair keeps its own clips (the Ear pack never changes as the word list grows)
             m["w"] = w["id"]
-            m["audio"] = w["audio"]
             m["_acc"] = w["accent"]["n"] if w["accent"] else None
             m["_band"] = w["band"]
         elif es:

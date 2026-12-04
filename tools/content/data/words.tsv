@@ -272,3 +272,264 @@
 送る	おくる	action	1402730		to send
 歌	うた	media	1193180		song
 歌う	うたう	media	1588120		to sing
+# ---- band 2 (words 251–500): everyday life widens — family, time, home, food, town, daily verbs, qualities ----
+## T. Family and people
+彼	かれ	people			he; him
+彼女	かのじょ	people			she; her; girlfriend
+みんな	みんな	people			everyone
+自分	じぶん	people			oneself
+兄	あに	family			(my) older brother
+姉	あね	family			(my) older sister
+弟	おとうと	family			younger brother
+妹	いもうと	family			younger sister
+兄弟	きょうだい	family			brothers and sisters
+両親	りょうしん	family			parents
+夫	おっと	family			husband
+妻	つま	family			wife
+息子	むすこ	family			son
+娘	むすめ	family			daughter
+赤ちゃん	あかちゃん	family			baby
+大人	おとな	age			adult
+子	こ	age			child; kid
+男の子	おとこのこ	age			boy
+女の子	おんなのこ	age			girl
+医者	いしゃ	job			doctor
+店員	てんいん	job			shop assistant
+会社員	かいしゃいん	job			office worker
+客	きゃく	job			customer; guest
+一人	ひとり	amount			one person; alone
+二人	ふたり	amount			two people
+## U. Days, weeks and years
+とき	とき	time-adv			time; when
+今年	ことし	time			this year
+去年	きょねん	time			last year
+来年	らいねん	time			next year
+今週	こんしゅう	time			this week
+先週	せんしゅう	time			last week
+来週	らいしゅう	time			next week
+今月	こんげつ	time			this month
+先月	せんげつ	time			last month
+来月	らいげつ	time			next month
+毎朝	まいあさ	frequency			every morning
+毎晩	まいばん	frequency			every evening
+毎週	まいしゅう	frequency			every week
+昼	ひる	time			noon; daytime
+晩	ばん	time			evening
+夕方	ゆうがた	time			early evening
+午前	ごぜん	time			morning (a.m.)
+午後	ごご	time			afternoon (p.m.)
+半	はん	time			half (past)
+分	ふん	counter			minute(s)
+休み	やすみ	time			day off; holiday; break
+誕生日	たんじょうび	time			birthday
+月曜日	げつようび	weekday			Monday
+火曜日	かようび	weekday			Tuesday
+水曜日	すいようび	weekday			Wednesday
+木曜日	もくようび	weekday			Thursday
+金曜日	きんようび	weekday			Friday
+土曜日	どようび	weekday			Saturday
+日曜日	にちようび	weekday			Sunday
+日	ひ	time			day
+月	つき	nature			moon; month
+## V. Around the house
+台所	だいどころ	home			kitchen
+お風呂	おふろ	home			bath
+庭	にわ	home			garden
+壁	かべ	home			wall
+ベッド	ベッド	furniture			bed
+机	つくえ	furniture			desk
+テーブル	テーブル	furniture			table
+冷蔵庫	れいぞうこ	furniture			fridge
+鍵	かぎ	object			key
+電気	でんき	object			electricity; light
+箱	はこ	object			box
+袋	ふくろ	object			bag (plastic, paper)
+紙	かみ	object			paper
+鉛筆	えんぴつ	stationery			pencil
+ペン	ペン	stationery			pen
+ノート	ノート	stationery			notebook
+辞書	じしょ	stationery			dictionary
+新聞	しんぶん	media			newspaper
+雑誌	ざっし	media			magazine
+カメラ	カメラ	device			camera
+パソコン	パソコン	device			computer
+携帯	けいたい	device			mobile phone
+眼鏡	めがね	clothes			glasses
+財布	さいふ	object			wallet
+靴	くつ	clothes			shoes
+帽子	ぼうし	clothes			hat
+シャツ	シャツ	clothes			shirt
+ズボン	ズボン	clothes			trousers
+スカート	スカート	clothes			skirt
+上着	うわぎ	clothes			jacket
+## W. Food and drink
+朝ご飯	あさごはん	meal			breakfast
+昼ご飯	ひるごはん	meal			lunch
+晩ご飯	ばんごはん	meal			dinner
+卵	たまご	food			egg
+牛乳	ぎゅうにゅう	drink			milk
+ジュース	ジュース	drink			juice
+お酒	おさけ	drink			alcohol; sake
+果物	くだもの	food			fruit
+りんご	りんご	food			apple
+みかん	みかん	food			mandarin orange
+米	こめ	food			rice (uncooked)
+砂糖	さとう	food			sugar
+塩	しお	food			salt
+弁当	べんとう	meal			boxed lunch
+食べ物	たべもの	food			food
+飲み物	のみもの	drink			drink
+牛肉	ぎゅうにく	food			beef
+豚肉	ぶたにく	food			pork
+鶏肉	とりにく	food			chicken (meat)
+ラーメン	ラーメン	meal			ramen
+寿司	すし	meal			sushi
+ケーキ	ケーキ	food			cake
+甘い	あまい	taste			sweet
+からい	からい	taste			spicy; hot
+熱い	あつい	taste			hot (to the touch)
+冷たい	つめたい	taste			cold (to the touch)
+温かい	あたたかい	taste			warm (food, drink)
+皿	さら	object			plate
+箸	はし	object			chopsticks
+コップ	コップ	object			glass; cup
+## X. In town
+郵便局	ゆうびんきょく	place			post office
+交番	こうばん	place			police box
+本屋	ほんや	shop			bookshop
+花屋	はなや	shop			florist
+パン屋	パンや	shop			bakery
+スーパー	スーパー	shop			supermarket
+コンビニ	コンビニ	shop			convenience store
+デパート	デパート	shop			department store
+空港	くうこう	place			airport
+映画館	えいがかん	place			cinema
+美術館	びじゅつかん	place			art museum
+建物	たてもの	place			building
+入口	いりぐち	place			entrance
+出口	でぐち	place			exit
+北	きた	direction			north
+南	みなみ	direction			south
+東	ひがし	direction			east
+西	にし	direction			west
+階	かい	counter			floor; storey
+信号	しんごう	street			traffic light
+角	かど	street			corner
+橋	はし	street			bridge
+値段	ねだん	price			price
+売る	うる	shopping			to sell
+払う	はらう	shopping			to pay
+開く	あく	motion			to open (by itself)
+閉まる	しまる	motion			to close (by itself)
+込む	こむ	street			to be crowded
+並ぶ	ならぶ	motion			to line up
+## Y. Things we do every day
+なる	なる	change			to become
+できる	できる	skill			to be able to; can
+考える	かんがえる	mind			to think about
+始まる	はじまる	change			to begin
+始める	はじめる	change			to start (something)
+終わる	おわる	change			to end; to finish
+着く	つく	motion			to arrive
+置く	おく	action			to put
+取る	とる	action			to take
+入れる	いれる	action			to put in
+出す	だす	action			to take out; to send
+返す	かえす	action			to give back
+貸す	かす	lending			to lend
+借りる	かりる	lending			to borrow
+習う	ならう	study			to learn (from someone)
+住む	すむ	daily			to live (somewhere)
+笑う	わらう	feeling			to laugh; to smile
+泣く	なく	feeling			to cry
+困る	こまる	feeling			to be in trouble
+疲れる	つかれる	feeling			to get tired
+手伝う	てつだう	social			to help
+探す	さがす	action			to look for
+見つける	みつける	action			to find
+選ぶ	えらぶ	action			to choose
+決める	きめる	mind			to decide
+洗う	あらう	chores			to wash
+切る	きる	chores			to cut
+掃除	そうじ	chores			cleaning
+洗濯	せんたく	chores			laundry
+シャワー	シャワー	chores			shower
+浴びる	あびる	chores			to take (a shower)
+座る	すわる	posture			to sit
+立つ	たつ	posture			to stand
+急ぐ	いそぐ	speed			to hurry
+遅れる	おくれる	speed			to be late
+泳ぐ	およぐ	sport			to swim
+登る	のぼる	sport			to climb
+飛ぶ	とぶ	motion			to fly
+曲がる	まがる	direction			to turn
+渡る	わたる	direction			to cross
+止まる	とまる	motion			to stop
+## Z. What things are like
+暖かい	あたたかい	weather			warm (weather)
+涼しい	すずしい	weather			cool
+明るい	あかるい	quality			bright
+暗い	くらい	quality			dark
+広い	ひろい	size			wide; spacious
+狭い	せまい	size			narrow; cramped
+重い	おもい	weight			heavy
+軽い	かるい	weight			light
+強い	つよい	strength			strong
+弱い	よわい	strength			weak
+若い	わかい	age			young
+優しい	やさしい	people			kind; gentle
+怖い	こわい	feeling			scary
+痛い	いたい	body			painful; it hurts
+眠い	ねむい	body			sleepy
+美しい	うつくしい	quality			beautiful
+かわいい	かわいい	quality			cute
+汚い	きたない	quality			dirty
+危ない	あぶない	quality			dangerous
+寂しい	さびしい	feeling			lonely
+悲しい	かなしい	feeling			sad
+欲しい	ほしい	liking			wanted (I want …)
+速い	はやい	speed			fast
+低い	ひくい	size			low
+丸い	まるい	shape			round
+黄色い	きいろい	colour			yellow
+茶色	ちゃいろ	colour			brown
+緑	みどり	colour			green
+親切	しんせつ	people			kind (to others)
+下手	へた	skill			bad at
+暇	ひま	daily			free (time)
+大変	たいへん	evaluation			hard; terrible
+特別	とくべつ	evaluation			special
+普通	ふつう	evaluation			ordinary; usual
+色々	いろいろ	amount			various
+## AA. Outside and the weather
+晴れ	はれ	weather			sunny weather
+曇り	くもり	weather			cloudy weather
+雪	ゆき	weather			snow
+風	かぜ	weather			wind
+星	ほし	nature			star
+川	かわ	nature			river
+池	いけ	nature			pond
+島	しま	nature			island
+森	もり	nature			forest
+石	いし	nature			stone
+動物	どうぶつ	animal			animal
+牛	うし	animal			cow
+馬	うま	animal			horse
+虫	むし	animal			insect; bug
+季節	きせつ	season			season
+## AB. Small words that join ideas
+もっと	もっと	degree			more
+一番	いちばん	degree			most; number one
+全然	ぜんぜん	degree			(not) at all
+時々	ときどき	frequency			sometimes
+ゆっくり	ゆっくり	manner			slowly
+まっすぐ	まっすぐ	direction			straight (on)
+でも	でも	conj			but
+それから	それから	conj			and then
+多分	たぶん	manner			probably
+だから	だから	conj			so; that's why
+## AC. Body
+体	からだ	body			body
+口	くち	body			mouth
+耳	みみ	body			ear
+歯	は	body			tooth; teeth

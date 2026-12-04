@@ -37,8 +37,8 @@ test('ear: at least 60 pairs over four contrasts; ids in order; members complete
       if (m.w) {
         const w = wordById.get(m.w);
         assert.ok(w && w.lemma === m.jp && hira(w.kana) === hira(m.kana), e.id + ' link ' + m.w);
-        assert.equal(m.audio, w.audio, e.id + ' a listed word reuses its clip');
-      } else assert.ok(m.audio.startsWith(e.id + ':'), e.id + ' own clip key');
+      }
+      assert.ok(m.audio === e.id + ':a' || m.audio === e.id + ':b', e.id + ' own clip key');
     }
     assert.ok(contrast[e.type](hira(e.a.kana), hira(e.b.kana)), e.id + ' ' + e.a.kana + '/' + e.b.kana + ' is a ' + e.type + ' pair');
     if (e.type === 'pitch') assert.notEqual(e.a.jp, e.b.jp);

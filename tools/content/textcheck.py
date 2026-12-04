@@ -99,8 +99,9 @@ class TextChecker:
                 if not text.startswith(surf, i) or (i + len(surf)) not in ends:
                     continue
                 first = tok_at[i]
-                if first[3] in ("助詞", "助動詞", "補助記号"):
-                    continue
+                clause_start = i == 0 or text[i - 1] in "。、！？「"
+                if first[3] in ("助詞", "助動詞", "補助記号") and not (w["pos"] == "conj" and clause_start):
+                    continue  # (UniDic splits a sentence-initial でも or だから into particles)
                 if c[3] in ("nai", "nakatta", "nakute", "nakereba") and w["lemma"] == "ある" and \
                         text[max(0, i - 2):i] in ("じゃ", "では"):
                     continue  # じゃない is the copula's negative, not ある's
