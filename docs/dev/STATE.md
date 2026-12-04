@@ -1,9 +1,9 @@
 # STATE (rewritten at every milestone; under 100 lines; times UTC)
 
-Updated: 2026-12-04 20:18 UTC
+Updated: 2026-12-04 22:44 UTC
 
 ## Phase
-3 — review, fix and release. **Release candidate built; waiting for the owner's checklist and yes** (merge `build` → `main`, GitHub Pages from `main`). Half 1 and half 2 are done; every builder, reviewer and fix round has finished except the last regression fix below.
+3 — **released** (owner's yes 2026-12-04 22:32 UTC): `build` merged into `main` (release commit c1da050; both branches now at the same commit), `dist/machi.html` committed once. GitHub Pages must be switched on by the owner (the API path is refused through the proxy). Next version backlog: `docs/dev/PLAN-v1.1.md`.
 
 ## What exists (release candidate)
 - Content: 1,500 words, 1,899 sentences, 62 stories (419 lines, 399 detail questions), 46 grammar points, 69 Ear pairs, 144 held-out probe words, 4,611 clips; independent Japanese review applied.
@@ -12,12 +12,11 @@ Updated: 2026-12-04 20:18 UTC
 - Deliverables: `dist/machi.html` (built at release, 29.5 MiB), `guide/machi-guide.pdf` (33 pages, 166/166 code claims, 36/36 study claims), `docs/announcement.md` (1,919 characters), `docs/dev/VERIFICATION.md`, README, licences.
 
 ## In progress
-- Nothing running. Release candidate 2 (commit 0ea1385, pushed) is on the private test page; the release checklist page is with the owner. Every browser suite, a full 30-day journey, 386 unit tests, the sims, the accessibility scan and the privacy check are green on it.
+- Nothing running. CI runs on main and build were in progress at the release; check them and the Pages deployment once the owner has switched Pages on.
 
 ## Next (lead)
-1. Read the checklist answers (db doc answers/release on the checklist page) and any playtest reports (db collection playtest on the test page) when the owner says done; save them to BRIEF.md; fix what they show.
-2. On the owner's yes: build `dist/machi.html` on `build`, commit it with `git add -f`, merge `build` into `main`, push, check that Pages serves `main` (REST API or give the owner the taps), check CI and the Pages deploy.
-3. Then: status note and brief to the project; the release announcement text is `docs/announcement.md`.
+1. After the owner switches Pages on: confirm https://mighty-iq.github.io/long-term-memory-trainer/ serves the app and the guide, and that CI is green on main.
+2. Read any playtest reports or checklist answers that arrive; plan the next version from PLAN-v1.1 (measurement boost, story re-encounters, sound cues, mixed-language stories, keep-this-word, sentence-level Ear pairs) when the owner asks.
 
 ## Running subagents (notes files)
 - None.
