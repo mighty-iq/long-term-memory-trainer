@@ -106,7 +106,7 @@
     var U = M.exu, h = M.ui.h, el = host.el, it = t.item;
     var tpl = M.exSelf.pick(it);
     M.ui.clear(el);
-    if (first) el.appendChild(U.caption('Last, one tap: does it touch your life? Linking a word to yourself helps it stay.'));
+    if (first) el.appendChild(U.caption('One more tap, for a reason: when you tie a new word to your own life, it stays in memory better. There is no right answer.'));
     el.appendChild(h('div.ex-top', h('div.mt-small', U.word(it, { cls: 'mt-small-ja' }), h('span.mt-small-en', (it.gloss || [])[0] || ''))));
     el.appendChild(h('p.mt-self-q', tpl.q));
     var done = false;

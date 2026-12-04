@@ -5,9 +5,9 @@
   var WHEN = ['Today', 'This week', 'Longer ago', 'Never'];
   var YN = ['Yes', 'No'];
   var T = {
-    see: { q: 'When did you last see one?', a: WHEN },
-    do: { q: 'When did you last do this?', a: WHEN },
-    around: { q: 'Is something around you like this right now?', a: YN },
+    see: { q: 'Think of real life. When did you last see one?', a: WHEN },
+    do: { q: 'Picture yourself doing this. When did you last do it?', a: WHEN },
+    around: { q: 'Look around you. Is anything like this right now?', a: YN },
     at: { q: 'When were you last at one?', a: WHEN },
     use: { q: 'When did you last use one?', a: WHEN },
     have: { q: 'When did you last have some?', a: WHEN },
