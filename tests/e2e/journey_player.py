@@ -13,7 +13,7 @@ class Player:
         self.page, self.rng, self.rec, self.acc, self.tag = page, rng, rec, acc, tag
         self.sig = None; self.sig_t = time.time(); self.shot_dir = shot_dir or OUT
         self.last_trial_t = time.time(); self.cur = None; self.cur_t0 = None; self.stalled = False; self.nsteps = 0
-        self.stuck = {}; self.shifted = None; self.fbk = None; self.late = set()
+        self.stuck = {}; self.shifted = None; self.fbk = None; self.late = set(); self.tried_pop = False
         page.set_default_timeout(4000)
 
     # ---- simulated time ----
@@ -174,6 +174,12 @@ class Player:
 
     async def generic(self, s, right):
         t = s["t"]; pg = self.page
+        # a timed stage (Drift watch) runs on the page clock: let simulated time pass, tapping a pop now and then
+        if await pg.locator(".trial .dw-stage").count() and not await pg.locator(".trial [data-act=dw-done]").count():
+            await shift(pg, 4000)
+            if self.rng.random() < 0.15 and await pg.locator('.trial [data-act="dw-pop"]').count():
+                await pg.click('.trial [data-act="dw-pop"]'); return "dw-pop"
+            await asyncio.sleep(0.1); return "dw-wait"
         # practice rounds of the intro cards
         if await pg.locator(".trial.is-prac").count():
             ans = await pg.evaluate("() => document.querySelector('.trial.is-prac').getAttribute('data-prac-ans')")
@@ -184,9 +190,11 @@ class Player:
         # a typed answer
         inp = by(lambda c: c["tag"] in ("input", "textarea") and c["type"] not in ("checkbox", "radio", "range", "button"))
         skip = by(lambda c: c["act"] == "dw-skip")
-        if skip and "Not one of the words" in (await pg.evaluate("() => document.querySelector('.trial').innerText")):
+        if skip and (self.tried_pop or "Not one of the words" in (await pg.evaluate("() => document.querySelector('.trial').innerText"))):
+            self.tried_pop = False
             await pg.click(f'[data-jx="{skip[0]["jx"]}"]'); return "dw-skip"
         if inp and t.get("ex") not in ("twins", "flow", "ear"):
+            if skip: self.tried_pop = True
             txt = await self.type_text(s)
             await pg.fill(f'[data-jx="{inp[0]["jx"]}"]', txt)
             sub = by(lambda c: c["act"] in ("mo-compose-save", "mo-save", "check", "plant", "dw-done") or c["prac"] == "continue")
