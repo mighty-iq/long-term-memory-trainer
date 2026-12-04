@@ -6,18 +6,35 @@ sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from lib import async_playwright, open_page, save_json
 from shell_common import next_after, install, trial, answer, no_hscroll, fits, shot, Checks
 
+# At a feedback with its auto-advance held: no node of the feedback zone is added or removed for 2 s and the Next
+# button stays the same, attached node (storage unavailable must not make the feedback re-render while it waits).
+FB_STILL = """() => new Promise((res) => { const R = M.app.runner._R(); if (!R || R.phase !== 'feedback' || !document.querySelector('.fb .fb-next')) return res(null);
+  clearTimeout(R.timer); const btn = document.querySelector('.fb .fb-next'), zone = btn.closest('.fbzone') || btn.closest('.fb').parentNode;
+  let n = 0; const mo = new MutationObserver((ms) => { ms.forEach((m) => { if (m.type === 'childList') n += m.addedNodes.length + m.removedNodes.length; }); });
+  mo.observe(zone, { subtree: true, childList: true });
+  setTimeout(() => { mo.disconnect(); res({ n, same: document.querySelector('.fb .fb-next') === btn, attached: btn.isConnected, phase: R.phase }); }, 2000); })"""
+
 async def run_session(pf, c, tag, n=6):
     await install(pf)
     await pf.evaluate("() => { M.store.setSettings({ minutes: 5 }); M.store.setProfile({ placement: { kana: true } }); }")
     await pf.click('#start')
-    done = 0
+    done, still = 0, None
     for _ in range(n * 3):
         await pf.wait_for_function("() => { const R = M.app.runner._R(); return R && R.phase === 'trial' && document.querySelector('.trial'); }", timeout=8000)
         t = await answer(pf, True)
         done += 1
+        if still is None and t["fmt"] != "study":
+            still = await pf.evaluate(FB_STILL)
+            if still is not None:
+                c.ok(still["n"] == 0 and still["same"] and still["attached"] and still["phase"] == "feedback", f"{tag}: the feedback waits without re-rendering ({still})")
+                await pf.click('.fb .fb-next')
+                if done >= n:
+                    break
+                continue
         await next_after(pf, t)
         if done >= n:
             break
+    c.ok(still is not None, f"{tag}: a feedback with Next was checked for re-renders")
     c.ok(await pf.evaluate("M.app.runner._R().run.n") == n, f"{tag}: session runs from memory ({n} answers)")
     await pf.click('.pause-btn')
     await pf.click('#pause-end')
