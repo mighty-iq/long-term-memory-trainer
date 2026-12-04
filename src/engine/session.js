@@ -14,7 +14,7 @@
 // longer warm-up of likely-kept items, then catches up by priority (most established first) and adds no pile of new ones.
 (function (M) { 'use strict';
   const params = { warmEnd: 0.07, closeStart: 0.88, warmMax: 6, maxRep: 6, maxRepReview: 3, errGap: 4, errSpread: 5, checkMin: 4, checkSpread: 5,
-    minGap: 2, openMax: 3, extendMax: 6, extendN: 3, extendAcc: 0.8, extendAccLow: 0.6, extendEnd: 0.75, lateBatch: 0.12, relaxedP: 0.97, ctxDefaultRt: 3000, rtKeep: 60,
+    minGap: 2, openMax: 4, openOrder: ['listen', 'read', 'form'], extendMax: 6, extendN: 3, extendAcc: 0.8, extendAccLow: 0.6, extendEnd: 0.75, lateBatch: 0.12, relaxedP: 0.97, ctxDefaultRt: 3000, rtKeep: 60,
     grammarEvery: 3, logMax: 2000, ctxKeep: 12, ctxOkKeep: 8, succKeep: 6, welcomeWarm: 12, welcomeEnd: 0.25 };
 
   function create(state, content, now, rng, opts) {
@@ -71,12 +71,21 @@
     due.sort((a, b) => (b.bridge ? 1 : 0) - (a.bridge ? 1 : 0) || (welcome ? (b.S || 0) - (a.S || 0) : a.R - b.R) || (a.key < b.key ? -1 : 1));
     const due0 = due.length;
     const fresh = [];
+    // further facets of a word open once its meaning holds (PLAN §4; rules in M.facets.canOpen): listening (audio → meaning),
+    // kanji reading (only for words written with kanji) and production (meaning → Japanese); at most openMax new ones of each per session
     for (const key of Object.keys(items)) {
-      const p = F.parse(key), r = items[key];
-      if (p.facet === 'mean' && r.fsrs && !items[F.key(p.itemId, 'form')] && F.canOpen('form', items, p.itemId) && ix.byId[p.itemId]) fresh.push({ key: F.key(p.itemId, 'form'), R: 1.01, fresh: true, first: r.first || 0 });
+      const p = F.parse(key), r = items[key], it = ix.byId[p.itemId];
+      if (p.facet !== 'mean' || !r.fsrs || !it) continue;
+      for (const fac of params.openOrder) {
+        if (items[F.key(p.itemId, fac)] || !F.canOpen(fac, items, p.itemId)) continue;
+        if (fac === 'listen' && !it.audio) continue;
+        if (fac === 'read' && (it.uk || !it.kanji || !it.kanji.length)) continue;
+        fresh.push({ key: F.key(p.itemId, fac), R: 1.01, fresh: true, first: r.first || 0, fac });
+      }
     }
-    fresh.sort((a, b) => a.first - b.first);
-    due = due.concat(fresh.slice(0, params.openMax));
+    fresh.sort((a, b) => a.first - b.first || params.openOrder.indexOf(a.fac) - params.openOrder.indexOf(b.fac));
+    const opened = {};
+    due = due.concat(fresh.filter((f) => (opened[f.fac] = (opened[f.fac] || 0) + 1) <= params.openMax));
     const nWarm = welcome ? params.welcomeWarm : Math.min(params.warmMax, 1 + Math.floor(minutes / 3));
     const warmEnd = welcome ? params.welcomeEnd : params.warmEnd;
     const warm = due.filter((d) => !d.fresh && !d.test && !d.reanchor && items[d.key].fsrs && items[d.key].fsrs.reps >= 2).sort((a, b) => b.R - a.R).slice(0, nWarm).map((d) => d.key);

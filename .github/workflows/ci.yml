@@ -17,5 +17,7 @@ jobs:
         run: node tests/unit/run.mjs
       - name: Build outputs are up to date
         run: node tools/build.mjs --check
+      - name: No streak-like elements ship
+        run: python3 tests/e2e/shell_strings.py
       - name: Privacy check (whole history)
         run: python3 tools/privacy_check.py --history

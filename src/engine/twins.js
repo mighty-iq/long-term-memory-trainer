@@ -77,9 +77,13 @@
   // ---- labels and cues ----
   const norm = (s) => (M.match && M.match.normEn ? M.match.normEn(s) : String(s).toLowerCase());
   const glossOf = (kind, it) => (kind === 'kanji' ? (it.meanings || [])[0] : (it.gloss || [])[0]) || '';
+  const glossesOf = (kind, it) => (kind === 'kanji' ? it.meanings || [] : it.gloss || []).map(norm).filter(Boolean);
+  // two items clash when either one's cue gloss matches (or starts) any gloss of the other: ねむる and ねる both mean "to sleep"
   const clashGloss = (kind, a, b) => {
     const x = norm(glossOf(kind, a)), y = norm(glossOf(kind, b));
-    return !x || !y || x === y || x.indexOf(y + ' ') === 0 || y.indexOf(x + ' ') === 0;
+    if (!x || !y) return true;
+    const near = (u, v) => u === v || u.indexOf(v + ' ') === 0 || v.indexOf(u + ' ') === 0;
+    return glossesOf(kind, b).some((g) => near(x, g)) || glossesOf(kind, a).some((g) => near(y, g));
   };
   const labelOf = (kind, it) => (kind === 'kana' || kind === 'kanji' ? it.ch : it.kana);
   // Facets for words: 'mean' (written word -> meanings), 'listen' (sound -> meanings), 'form' (meaning -> readings).
@@ -89,7 +93,6 @@
     if (kind === 'kana') return a.kind !== 'small' && b.kind !== 'small' && a.script === b.script && (a.audio ? !!b.audio && a.audio !== b.audio : true) && a.romaji !== b.romaji;
     if (kind === 'kanji') return !clashGloss(kind, a, b);
     if (a.kana === b.kana) return false;
-    if (facet === 'form') return !clashGloss(kind, a, b) || true;
     return !clashGloss(kind, a, b);
   }
   // pair trial fields. cue: { type:'audio'|'romaji'|'gloss'|'jp', audio?, text? }. o: { facet, cue ('audio'|'romaji'), slot (avoid), rng }
