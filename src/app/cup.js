@@ -64,7 +64,8 @@
       return;
     }
     if (!r || !r.playedAt) {
-      el.appendChild(h('p', h('b', 'Weekly Cup ' + sp.week + ' · tier ' + sp.tier + '. '), 'The same set for everyone at your tier this week: ' + (sp.parts.some(function (p) { return p.id === 'twins'; }) ? 'a Twins round and ' : '') + 'six fresh words, about four minutes. The words come back three days later.'));
+      var twin = sp.parts.some(function (p) { return p.id === 'twins'; });
+      el.appendChild(h('p', h('b', 'Weekly Cup ' + sp.week + ' · tier ' + sp.tier + '. '), 'The same set for everyone at your tier this week: ' + (twin ? 'a Twins round and ' : '') + 'six fresh words, about four minutes in all. ' + (twin ? 'The Twins round is a run of quick questions, and the type of question changes partway. ' : '') + 'The words come back three days later.'));
       el.appendChild(M.ui.button('Play the Cup', start(sp), { cls: 'small primary', data: { act: 'cup-play' } }));
       return;
     }

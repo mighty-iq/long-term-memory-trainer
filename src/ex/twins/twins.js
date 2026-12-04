@@ -106,6 +106,15 @@
 
   function draw(t, el, host, done) { return t.tw === 'osn' ? drawOsn(t, el, host, done) : drawPair(t, el, host, done); }
 
+  // the kind of question changes inside one round (cue and answer vs old / similar / new): say so on the first of the new kind
+  var lastKind = { tw: null, at: 0 };
+  function switchNote(t, host) {
+    var now = Date.now(), changed = lastKind.tw && lastKind.tw !== t.tw && now - lastKind.at < 180000;
+    lastKind = { tw: t.tw, at: now };
+    if (!changed) return;
+    var msg = t.tw === 'pair' ? 'New kind of question: a cue and two answers. Pick the one that fits.' : 'New kind of question: was it shown before (Old), easily mixed up with one shown (Similar), or not shown (New)?';
+    host.el.insertBefore(M.ui.h('p.label.tw-switch', { role: 'note', data: { note: 'switch' } }, msg), host.el.firstChild);
+  }
   function render(t, host) {
     var go = function () {
       draw(t, host.el, host, function (res) {
@@ -118,6 +127,7 @@
     };
     if (!M.exu.seen('twins-intro') && M.exTwins && M.exTwins.intro) { M.exTwins.intro(host, function () { M.ui.clear(host.el); go(); host.restamp(); }); return; }
     go();
+    switchNote(t, host);
   }
 
   // After an error: a pair shows the right answer to tap once; a stream call shows the two glyphs together.
