@@ -8,7 +8,7 @@ Updated: 2026-12-04 14:05 UTC
 ## How half 2 is organised
 - Contracts: `docs/dev/CONTRACTS-2.md` (with `CONTRACTS.md`). Owners per file in CONTRACTS-2 §1. Requests: `docs/dev/REQUESTS.md`.
 - Wave 1: **C2** content (running; words to 1,000+ with stories per band), **V1** recall family (done 12:58 UTC), **V3** spine, progression and game layer (done ~13:35 UTC: plan, modes, saves format 2, experiments, sleep bridge, welcome-back, plateau, town, readouts, Weekly Cup).
-- Wave 2: **V2** organic family (running since 12:58 UTC); **V4** measurement + full placement + Wayfinding (running since ~13:35 UTC).
+- Wave 2: **V2** organic family (done ~14:15 UTC: Stories, Sparks with first-ask bursts, Cues + pop log, Drift, Moments); **V4** measurement + full placement + Wayfinding (running since ~13:35 UTC); **IT** integration journey tests and cross-module fixes (running since ~14:20 UTC).
 - Then: independent Japanese review of every sentence and story; integration (lead); reviews on a frozen commit; fresh-player agents; fix rounds; guide PDF; Discord post; release checklist page → owner's yes → merge to main.
 
 ## In progress (intent)
@@ -22,7 +22,7 @@ Updated: 2026-12-04 14:05 UTC
 
 ## Running subagents (notes files)
 - C2 content (opus) — `tmp/notes/c2.md`; agent IDs for resuming are in `tmp/notes/lead.md`
-- V2 organic family (opus) — `tmp/notes/v2.md` (started 12:58 UTC)
+- IT integration (sonnet) — `tmp/notes/it.md` (started ~14:20 UTC)
 - V4 measurement, placement, Wayfinding (opus) — `tmp/notes/v4.md` (started ~13:35 UTC)
 
 ## Last verified (2026-12-04 11:49 UTC)
