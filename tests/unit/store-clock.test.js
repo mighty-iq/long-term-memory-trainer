@@ -42,3 +42,14 @@ test('resuming counts as input; restoring adds earlier active time', () => {
   c.pause('user'); t = 50000; c.resume('user'); t = 59000;
   assert.equal(c.read(), 39000);
 });
+test('code review T2: audio playing counts as activity, so a long listening stretch keeps its time; a stopped clock hears nothing', () => {
+  let t = 0; const c = M.clock.create({ now: () => t }).start();
+  for (let i = 0; i < 6; i++) { t += 50000; M.clock.activity(); } // a clip every 50 s, no taps
+  t += 10000;
+  assert.equal(c.read(), 310000, 'five minutes of listening count');
+  let u = 0; const d = M.clock.create({ now: () => u }).start();
+  u += 50000; u += 50000; u += 50000;
+  assert.equal(d.read(), 60000, 'without activity the idle limit still applies');
+  c.stop(); const before = c.read(); t += 30000; M.clock.activity(); t += 30000;
+  assert.equal(c.read(), before, 'stopped: no time');
+});

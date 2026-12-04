@@ -36,7 +36,10 @@
   }
   const DAY = 86400000;
   const hourOf = (now, tz) => Math.floor(((((now - (tz || 0) * 60000) % DAY) + DAY) % DAY) / 3600000);
-  const safe = (fn, d) => { try { return fn(); } catch (e) { return d; } };
+  // A segment's own code failing (create, prepare, insert, eligible …): reported to the error log, never thrown at the
+  // player; the plan carries on without that segment. Returns d.
+  const report = (where, e) => { if (M.errors && M.errors.add) M.errors.add('plan', where + ': ' + (e && e.message ? e.message : e)); };
+  const guard = (fn, d, where, onErr) => { try { return fn(); } catch (e) { (onErr || report)(where, e); return d; } };
 
   // Items retrieved at least once (an FSRS record exists), by kind; kanji = distinct kanji in known words.
   function known(state, content) {
@@ -85,7 +88,7 @@
   function weightOf(def, mode, ctx) {
     const w = (def.modes && def.modes[mode]) || 0;
     if (!(w > 0)) return 0;
-    const e = safe(() => (def.eligible ? Number(def.eligible(ctx)) : 1), 0);
+    const e = guard(() => (def.eligible ? Number(def.eligible(ctx)) : 1), 0, def.id + '.eligible');
     return e > 0 ? w * e : 0;
   }
   function candidates(role, mode, ctxFor) {
@@ -118,7 +121,7 @@
     const roomFor = (ms, cap) => used + ms <= cap * T;
     // openers: a probe only when due (never in Calm: no scores there), then other openers by weight
     if (mode === 'guided' || mode === 'stories' || mode === 'calm') {
-      const pid = mode === 'calm' ? null : opts.probe || (M.probes && M.probes.due ? safe(() => M.probes.due(base.state, base.now, base.tz), null) : null);
+      const pid = mode === 'calm' ? null : opts.probe || (M.probes && M.probes.due ? guard(() => M.probes.due(base.state, base.now, base.tz), null, 'probes.due') : null);
       if (pid && segments[pid]) { const ms = bound(segments[pid], T * params.openerShare); if (roomFor(ms, params.openersMax)) { steps.push(seg(pid, 'opener', ms)); used += ms; } }
       for (const c of candidates('opener', mode, ctxFor).filter((x) => x.id.indexOf('probe-') !== 0).sort((a, b) => b.w - a.w)) {
         const ms = bound(c.def, T * params.openerShare);
@@ -222,16 +225,18 @@
     const steps = compose(mode, T, ctxFor, opts, rng.fork('compose'), base);
     const usesCore = steps.some((s) => s.kind === 'core');
     if (mode === 'calm' && usesCore) coreOpts.intakeFactor = params.calmIntake; // Calm without its Drift segment: a gentler core
+    // a segment's error: in summary().errors and in the app's error log right away, once per distinct message (at most 20)
+    const errors = [];
+    const err = (where, e) => { const m = where + ': ' + (e && e.message ? e.message : e); if (errors.length < 20 && errors.indexOf(m) < 0) { errors.push(m); report(where, e); } };
     const inl = [];
     if (usesCore) for (const id of Object.keys(inlines).sort()) {
       const d = inlines[id];
       if (!(d.modes && d.modes[mode] > 0)) continue;
-      const st = d.prepare ? safe(() => d.prepare(ctxFor('inline:' + id)), null) : {};
+      const st = d.prepare ? guard(() => d.prepare(ctxFor('inline:' + id)), null, id + '.prepare', err) : {};
       if (st) inl.push({ id, def: d, st });
     }
     let core = null, coreMs = 0, coreN = 0, cur = 0, lastA = null, lastStep = null, lastTrial = null, lastAt = now, tailAdded = false, ended = false;
-    const open = {}, tally = { n: 0, correct: 0 }, errors = [];
-    const err = (where, e) => { if (errors.length < 20) errors.push(where + ': ' + (e && e.message ? e.message : e)); };
+    const open = {}, tally = { n: 0, correct: 0 };
     const plannedAfter = (i) => steps.slice(i + 1).reduce((s, x) => s + (x.done ? 0 : x.plan), 0);
 
     function startStep(st, a) {
@@ -254,7 +259,7 @@
       if (!st.fixed && st.budget < d.minMs * 0.5 && st.role !== 'main') return false; // no room left: skip it
       st.grace = d.grace || 0;
       const extra = st.fixed ? { fixed: Object.assign({}, opts.cup, { part: st.part }) } : null;
-      st.src = safe(() => d.create(ctxFor(st.id + ':' + cur, extra), st.budget), null);
+      st.src = guard(() => d.create(ctxFor(st.id + ':' + cur, extra), st.budget), null, st.id + '.create', err);
       return !!st.src;
     }
     function issue(tr, st, owner, x) {
@@ -270,7 +275,7 @@
       if (st.kind === 'core') {
         if (st.part !== 'close') for (const x of inl) {
           if (!x.def.insert) continue;
-          const tr = safe(() => x.def.insert(x.st, { n: coreN, t: core ? Math.min(1, coreMs / core.budget()) : 0, phase: core && core.phase ? core.phase() : 'warm' }), null);
+          const tr = guard(() => x.def.insert(x.st, { n: coreN, t: core ? Math.min(1, coreMs / core.budget()) : 0, phase: core && core.phase ? core.phase() : 'warm' }), null, x.id + '.insert', err);
           if (tr) return issue(tr, st, 'inline', x);
         }
         let tr = null;
@@ -338,16 +343,21 @@
       const segs = [];
       for (const st of steps) {
         if (st.kind !== 'seg' || !st.src) continue;
-        const s = safe(() => (st.src.summary ? st.src.summary() : null), null) || {};
-        segs.push({ id: st.id, role: st.role, title: s.title || st.def.title || st.id, lines: Array.isArray(s.lines) ? s.lines.slice(0, 6) : [], n: s.n || 0, correct: s.correct || 0, ms: st.ms || 0 });
+        const s = guard(() => (st.src.summary ? st.src.summary() : null), null, st.id + '.summary', err) || {};
+        const row = { id: st.id, role: st.role, title: s.title || st.def.title || st.id, lines: Array.isArray(s.lines) ? s.lines.slice(0, 6) : [], n: s.n || 0, correct: s.correct || 0, ms: st.ms || 0 };
+        // per-answer marks (1 right, 0 wrong, in order: the Weekly Cup's share grid) and the planned count, when given
+        if (Array.isArray(s.marks)) row.marks = s.marks.slice(0, 200).map((m) => (m ? 1 : 0));
+        if (typeof s.of === 'number') row.of = s.of;
+        if (s.phase) row.phase = s.phase;
+        segs.push(row);
       }
       return Object.assign({}, cs, { id: sid, mode, start: now, end: lastAt, activeMs: lastAt - now, minutes, segs, nAll: cs.n + tally.n, correctAll: cs.correct + tally.correct,
         welcome: !!coreOpts.welcome, away: away == null ? null : Math.round(away),
-        steps: steps.map((s) => (s.kind === 'core' ? 'core:' + s.part : s.role + ':' + s.id)), errors: errors.slice() });
+        steps: steps.map((s) => (s.kind === 'core' ? 'core:' + s.part : s.role + ':' + s.id)), errors: errors.slice(), errorsReported: true });
     }
     function cueActive() {
       if (lastTrial && lastTrial.cueBtn) return true;
-      for (const x of inl) if (x.def.active && safe(() => x.def.active(x.st), false)) return true;
+      for (const x of inl) if (x.def.active && guard(() => x.def.active(x.st), false, x.id + '.active', err)) return true;
       return false;
     }
     // Clips the planned segments may draw on (def.audio(ctx) → keys), so the runner can load lazy packs before the set.
@@ -355,7 +365,7 @@
       const out = [];
       for (const st of steps) {
         if (st.kind !== 'seg' || !st.def || typeof st.def.audio !== 'function') continue;
-        const k = safe(() => st.def.audio(ctxFor('audio:' + st.id, st.fixed ? { fixed: Object.assign({}, opts.cup, { part: st.part }) } : null)), null);
+        const k = guard(() => st.def.audio(ctxFor('audio:' + st.id, st.fixed ? { fixed: Object.assign({}, opts.cup, { part: st.part }) } : null)), null, st.id + '.audio', err);
         if (Array.isArray(k)) k.forEach((x) => out.push(x));
       }
       return out;
@@ -381,7 +391,7 @@
     mode = mode || 'free';
     const base = { state, content, now, tz: tz || 0, mode, minutes: 10, retention: 0.85, known: known(state, content), sessions: (state.sessions || []).length,
       day: M.util.dayIndex(now, tz || 0), hour: hourOf(now, tz || 0), fixed: null, has: null, rng: M.rng.make('plan-list/' + now) };
-    return list(mode).map((x) => Object.assign({}, x, { ok: safe(() => { const d = segments[x.id]; return !d.eligible || Number(d.eligible(base)) > 0; }, false) }));
+    return list(mode).map((x) => Object.assign({}, x, { ok: guard(() => { const d = segments[x.id]; return !d.eligible || Number(d.eligible(base)) > 0; }, false, x.id + '.eligible') }));
   }
 
   M.plan = Object.assign(M.plan || {}, { register, inline, segments, inlines, create, list, listFor, params, MODES, known, moduleShare, segHistory, lpOf, examOpts, compose, awayDays });

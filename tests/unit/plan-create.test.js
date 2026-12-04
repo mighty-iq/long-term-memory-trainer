@@ -232,3 +232,19 @@ test('context-transfer marks: nov only on items past their first distinct contex
   const share = withNov.filter((e) => e.nov === 1).length / withNov.length;
   assert.ok(share > 0.03 && share < 0.6, 'never-seen share ' + share.toFixed(2));
 });
+test('code review P1: a segment whose create, prepare or insert throws is reported (summary errors and the error log), never thrown', () => {
+  clear();
+  const logged = []; M.errors = { add: (kind, msg) => logged.push(kind + ' ' + msg) };
+  M.plan.register('boom', { role: 'module', title: 'Boom', modes: { guided: 9 }, minMs: 1000, maxMs: 60000, create() { throw new Error('bad content'); } });
+  M.plan.inline('boomIn', { modes: { guided: 1 }, prepare() { return {}; }, insert() { throw new Error('insert broke'); } });
+  const st = grown(3), p = M.plan.create(st, content, T0 + 3 * DAY, M.rng.make('p1'), { mode: 'guided', minutes: 10 });
+  let now = T0 + 3 * DAY, n = 0;
+  for (let t; (t = p.next(now, now - T0 - 3 * DAY)) && n < 400; n++) { now += 2500; p.record({ id: t.id, key: t.key, correct: true, near: false, rtMs: 1000, hint: false, ctxId: t.ctx ? t.ctx.id : 'x', at: now }); }
+  const s = p.summary();
+  assert.ok(n > 10, 'the session ran on');
+  assert.ok(s.errors.some((e) => /boom\.create: bad content/.test(e)), s.errors.join(' / '));
+  assert.ok(s.errors.some((e) => /boomIn\.insert: insert broke/.test(e)));
+  assert.ok(logged.some((e) => /^plan boom\.create/.test(e)) && logged.some((e) => /^plan boomIn\.insert/.test(e)), logged.join(' / '));
+  assert.ok(s.errors.length <= 20 && s.errorsReported === true);
+  delete M.plan.segments.boom; delete M.plan.inlines.boomIn; delete M.errors;
+});

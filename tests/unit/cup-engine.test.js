@@ -80,3 +80,34 @@ test('fresh-words options: every option is a studied word\'s gloss, never anothe
   }
   assert.ok(n > 500 && seenAnswer === n, 'answers present: ' + seenAnswer + '/' + n);
 });
+
+// Code review C1, P2: an early quit leaves the week open; a finished run stores the marks in answer order.
+test('code review C1, P2: a run ended early stores nothing and the Cup stays playable; a full run keeps per-question marks', () => {
+  const run = (st, quitAfter, answer) => { const sp = C.spec(st, content, T); const p = M.plan.create(st, content, T, M.rng.make('c1'), { mode: 'cup', cup: sp, minutes: 6 });
+    let now = T, k = 0; for (let t; (t = p.next(now, now - T)) && k < quitAfter; k++) { now += 3000; p.record({ id: t.id, key: t.key, correct: t.fmt === 'study' ? true : answer(k), near: false, rtMs: 1000, hint: false, ctxId: 'x', at: now }); }
+    return { sum: p.summary(), sp }; };
+  const st = player(60), early = run(st, 4, () => true);
+  assert.equal(C.complete(early.sum), false);
+  assert.equal(C.save(st, early.sp, early.sum, T), null, 'nothing stored');
+  assert.equal(C.record(st, early.sp.week), null, 'the week is still open: Play the Cup returns');
+  assert.equal(C.retestDue(st, T + 3 * DAY), null);
+  const sw = early.sum.segs.find((s) => s.id === 'cup-words');
+  assert.ok(!sw || sw.n < 6);
+  let i = 0; const full = run(st, 999, () => (i++ % 3) !== 1);
+  assert.ok(C.complete(full.sum));
+  const r = C.save(st, full.sp, full.sum, T);
+  assert.ok(r && r.playedAt === T && r.parts.words.n === 6);
+  const w = full.sum.segs.find((s) => s.id === 'cup-words');
+  assert.deepEqual(r.parts.words.marks, w.marks, 'marks pass through the plan summary');
+  assert.equal(r.parts.words.marks.length, 6);
+  assert.ok(r.parts.words.marks.some((m, j) => j > 0 && m > r.parts.words.marks[j - 1]), 'answer order, not sorted: ' + r.parts.words.marks.join(''));
+  const grid = C.share(st, full.sp.week).split('\n').find((l) => /^Fresh words/.test(l));
+  assert.ok(grid.indexOf(r.parts.words.marks.map((m) => (m ? '●' : '○')).join('')) > 0, grid);
+  // the retest: ended early it stays due; finished, it closes
+  const due = C.retestDue(st, T + 3 * DAY), rs = C.retestSpec(st, content, T + 3 * DAY);
+  assert.equal(due, full.sp.week); rs.week = due; // as the Home panel does
+  const p3 = M.plan.create(st, content, T + 3 * DAY, M.rng.make('c3'), { mode: 'cup', cup: rs, minutes: 3 });
+  let now = T + 3 * DAY; for (let t, k = 0; (t = p3.next(now, now - T - 3 * DAY)) && k < 2; k++) { now += 3000; p3.record({ id: t.id, key: t.key, correct: true, near: false, rtMs: 900, hint: false, ctxId: 'x', at: now }); }
+  assert.equal(C.save(st, rs, p3.summary(), now), null);
+  assert.equal(C.retestDue(st, T + 3 * DAY + 3600000), due, 'the three-day recall is still open');
+});

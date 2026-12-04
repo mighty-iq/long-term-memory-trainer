@@ -18,6 +18,29 @@
 
   function isObj(x) { return !!x && typeof x === 'object' && !Array.isArray(x); }
   function num(x, d) { return typeof x === 'number' && isFinite(x) ? x : d; }
+  // Keys a crafted backup could use to reach an object's prototype: never copied into a state object.
+  function okKey(k) { return typeof k === 'string' && k !== '__proto__' && k !== 'constructor' && k !== 'prototype'; }
+  // A copy of a map without unsafe keys (game, probes, flags, runs, tombs, profile blocks).
+  function safeMap(o) { var out = {}; if (isObj(o)) for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k) && okKey(k)) out[k] = o[k]; return out; }
+  // An item record in the shapes the engines rely on (an import or a damaged part may hold anything): repairs what it
+  // can, drops what it cannot; returns the number of repairs.
+  function repairRec(r) {
+    var n = 0, strs = function (a) { return Array.isArray(a) ? a.filter(function (x) { return typeof x === 'string'; }) : []; };
+    if (r.fsrs != null && !(isObj(r.fsrs) && num(r.fsrs.S, -1) > 0 && num(r.fsrs.D, null) != null && num(r.fsrs.last, null) != null)) { delete r.fsrs; n++; }
+    else if (r.fsrs) { r.fsrs.reps = Math.max(0, Math.floor(num(r.fsrs.reps, 1))); r.fsrs.lapses = Math.max(0, Math.floor(num(r.fsrs.lapses, 0))); }
+    // a missing list or ACT-R state gets an empty one (the session pushes onto them); a malformed one counts as a repair
+    ['ctx', 'ctxOk'].forEach(function (f) { var a = strs(r[f]); if (r[f] !== undefined && (!Array.isArray(r[f]) || a.length !== r[f].length)) n++; r[f] = a; });
+    var ok = Array.isArray(r.succ) ? r.succ.filter(function (x) { return Array.isArray(x) && num(x[0], null) != null && (x[1] == null || num(x[1], null) != null) && (x[3] == null || num(x[3], null) != null); }) : [];
+    if (r.succ !== undefined && (!Array.isArray(r.succ) || ok.length !== r.succ.length)) n++;
+    r.succ = ok.map(function (x) { return [x[0], x[1] == null ? null : x[1], typeof x[2] === 'string' ? x[2] : '-', x[3] == null ? null : x[3], x[4] ? 1 : 0]; });
+    var a = r.actr, enc = isObj(a) && Array.isArray(a.enc) ? a.enc.filter(function (e) { return Array.isArray(e) && num(e[0], null) != null && num(e[1], null) != null; }) : null;
+    if (a !== undefined && (!isObj(a) || !enc || enc.length !== a.enc.length || num(a.alpha, null) == null)) n++;
+    var a0 = M.actr && M.actr.params && num(M.actr.params.alpha0, null) != null ? M.actr.params.alpha0 : 0.3;
+    r.actr = { alpha: num(isObj(a) ? a.alpha : null, a0), enc: enc || [] };
+    if (isObj(a)) for (var k in a) if (k !== 'alpha' && k !== 'enc' && okKey(k)) r.actr[k] = a[k];
+    ['first', 'seen', 'upd'].forEach(function (f) { if (r[f] !== undefined && num(r[f], null) == null) { delete r[f]; n++; } });
+    return n;
+  }
   function cmpVer(a, b) {
     var pa = String(a || '0').split(/[.+-]/), pb = String(b || '0').split(/[.+-]/);
     for (var i = 0; i < 3; i++) {
@@ -48,26 +71,30 @@
     b.profile.placement = isObj(p.placement) ? p.placement : {};
     var st = isObj(p.settings) ? p.settings : {};
     for (var k in DEFAULT_SETTINGS) if (st[k] !== undefined && OK_SETTINGS[k](st[k])) b.profile.settings[k] = st[k];
+    // settings a newer build added: kept, so an older build that saves does not drop them (plain values only)
+    for (var uk in st) if (!(uk in DEFAULT_SETTINGS) && okKey(uk) && Object.prototype.hasOwnProperty.call(st, uk) && (st[uk] === null || typeof st[uk] !== 'object' && typeof st[uk] !== 'function')) b.profile.settings[uk] = st[uk];
     b.profile.upd = num(p.upd, 0); b.profile.settingsUpd = num(p.settingsUpd, 0);
-    for (var pk in p) if (!(pk in b.profile)) b.profile[pk] = p[pk]; // engine fields (ladder, elo) survive
+    for (var pk in p) if (!(pk in b.profile) && okKey(pk)) b.profile[pk] = p[pk]; // engine fields (ladder, elo) survive
     var items = isObj(s.items) ? s.items : {};
     for (var key in items) {
+      if (!Object.prototype.hasOwnProperty.call(items, key)) continue;
       var r = items[key];
-      if (!isObj(r) || typeof key !== 'string') { report.dropped++; continue; }
+      if (!isObj(r) || !okKey(key)) { report.dropped++; continue; }
       if (typeof r.upd !== 'number') r.upd = num(r.seen, num(r.first, 0));
-      if (r.fsrs != null && !(isObj(r.fsrs) && num(r.fsrs.S, -1) > 0)) { delete r.fsrs; report.dropped++; }
+      report.dropped += repairRec(r);
       b.items[key] = r;
     }
     var ses = Array.isArray(s.sessions) ? s.sessions : [];
     b.sessions = ses.filter(function (x) { var ok = isObj(x) && typeof x.id === 'string'; if (!ok) report.dropped++; return ok; }).slice(-SESS_MAX);
     var log = Array.isArray(s.log) ? s.log : [];
     b.log = log.filter(function (x) { var ok = isObj(x) && typeof x.at === 'number'; if (!ok) report.dropped++; return ok; }).slice(-LOG_MAX);
-    b.game = isObj(s.game) ? s.game : {};
-    b.probes = isObj(s.probes) ? s.probes : {};
-    b.flags = isObj(s.flags) ? s.flags : {};
-    var runs = isObj(s.runs) ? s.runs : {};
+    b.game = safeMap(s.game);
+    b.probes = safeMap(s.probes);
+    b.flags = safeMap(s.flags);
+    var runs = safeMap(s.runs);
     for (var rid in runs) if (isObj(runs[rid]) && typeof runs[rid].id === 'string') b.runs[rid] = runs[rid];
-    for (var extra in s) if (!(extra in b) && extra !== 'by') b[extra] = s[extra]; // fields of other owners survive
+    if (s.tombs !== undefined) { var tb = safeMap(s.tombs); for (var tk in tb) if (num(tb[tk], null) == null || !/^[gp]:/.test(tk)) delete tb[tk]; if (Object.keys(tb).length) b.tombs = tb; }
+    for (var extra in s) if (!(extra in b) && extra !== 'by' && extra !== 'tombs' && okKey(extra)) b[extra] = s[extra]; // fields of other owners survive
     return b;
   }
 
@@ -128,9 +155,30 @@
   }
   function mergeMap(a, b) {
     var out = {}, k;
-    for (k in a) out[k] = a[k];
-    for (k in b) out[k] = (k in out && isObj(out[k]) && isObj(b[k])) ? newerRec(out[k], b[k]) : (k in out ? out[k] : b[k]);
+    for (k in a) if (okKey(k)) out[k] = a[k];
+    for (k in b) if (okKey(k)) out[k] = (k in out && isObj(out[k]) && isObj(b[k])) ? newerRec(out[k], b[k]) : (k in out ? out[k] : b[k]);
     return out;
+  }
+  // Tombstones for keys deleted from game and probes ('g:<key>' / 'p:<key>' → time): a positive time is a deletion, a
+  // negative one a revival (the key came back at -time). The later event wins; a deletion removes the key from the merged
+  // map unless the value is a block with a newer upd (it was changed after the deletion). src/core/store.js writes them.
+  function mergeTombs(a, b) {
+    var out = {}, k;
+    for (k in a) if (okKey(k)) out[k] = a[k];
+    for (k in b) if (okKey(k)) { var x = out[k], y = b[k]; if (x === undefined || Math.abs(y) > Math.abs(x) || (Math.abs(y) === Math.abs(x) && y > x)) out[k] = y; }
+    return out;
+  }
+  function applyTombs(st) {
+    var t = st.tombs;
+    if (!isObj(t)) return st;
+    for (var k in t) {
+      if (!(t[k] > 0)) continue;
+      var map = k.charAt(0) === 'g' ? st.game : st.probes, key = k.slice(2);
+      if (!map || !(key in map)) continue;
+      var v = map[key];
+      if (isObj(v) && typeof v.upd === 'number' && v.upd > t[k]) t[k] = -v.upd; else delete map[key];
+    }
+    return st;
   }
   function mergeSessions(a, b) {
     var by = {}, order = [];
@@ -199,7 +247,7 @@
     'profile.elo': 'per skill, the entry with more answers (n)', 'profile.*': 'other profile fields (ladder…): from the state with the newer updated; a block with its own numeric upd on both sides: the newer upd',
     items: 'by key, newest upd wins (tie: more reps)', sessions: 'union by id (same id: more answers)',
     log: 'union by session id + trial id, last 2,000 by time', game: 'by key, newest upd wins',
-    probes: 'by key, newest upd wins', flags: 'by key, max', runs: 'by id; an ended mark wins, else latest activity (tie: more answers); dropped once a session row has its id',
+    probes: 'by key, newest upd wins', tombs: 'by key, the later deletion or revival wins; a deletion removes the game or probes key unless its block has a newer upd', flags: 'by key, max', runs: 'by id; an ended mark wins, else latest activity (tie: more answers); dropped once a session row has its id',
     by: 'stamped by the writing tab, never merged', '*': 'whole field from the state with the newer updated'
   };
 
@@ -214,11 +262,12 @@
       game: mergeMap(a.game, b.game), probes: mergeMap(a.probes, b.probes), flags: mergeFlags(a.flags, b.flags),
       runs: mergeRuns(a.runs, b.runs)
     };
+    if (isObj(a.tombs) || isObj(b.tombs)) { out.tombs = mergeTombs(isObj(a.tombs) ? a.tombs : {}, isObj(b.tombs) ? b.tombs : {}); applyTombs(out); }
     // A finished run has a session row (or an `ended` mark): a stale copy from another tab must not bring it back.
     out.sessions.forEach(function (x) { delete out.runs[x.id]; });
     var newer = num(b.updated, 0) > num(a.updated, 0) ? b : a, k;
-    for (k in a) if (!(k in out) && k !== 'by') out[k] = (k in newer ? newer : a)[k];
-    for (k in b) if (!(k in out) && k !== 'by') out[k] = (k in newer ? newer : b)[k];
+    for (k in a) if (!(k in out) && k !== 'by' && k !== 'tombs' && okKey(k)) out[k] = (k in newer ? newer : a)[k];
+    for (k in b) if (!(k in out) && k !== 'by' && k !== 'tombs' && okKey(k)) out[k] = (k in newer ? newer : b)[k];
     return out;
   }
 
@@ -303,7 +352,7 @@
     return { ok: true, state: m.state, dropped: m.dropped, from: m.from };
   }
 
-  M.storeSchema = { SCHEMA: SCHEMA, LOG_MAX: LOG_MAX, DEFAULT_SETTINGS: DEFAULT_SETTINGS, OK_SETTINGS: OK_SETTINGS, RULES: RULES,
+  M.storeSchema = { SCHEMA: SCHEMA, LOG_MAX: LOG_MAX, DEFAULT_SETTINGS: DEFAULT_SETTINGS, OK_SETTINGS: OK_SETTINGS, RULES: RULES, okKey: okKey, repairRec: repairRec, applyTombs: applyTombs,
     MIGRATIONS: MIGRATIONS, blank: blank, normalise: normalise, migrate: migrate, merge: merge, derive: derive, compact: compact,
     exportable: exportable, parseImport: parseImport, cmpVer: cmpVer, itemOf: itemOf, isSecured: isSecured, logId: logId, isObj: isObj };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

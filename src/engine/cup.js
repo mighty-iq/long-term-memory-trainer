@@ -74,23 +74,32 @@
     return {
       next() { return k < trials.length ? Object.assign({}, trials[k++]) : null; },
       record(res) { const t = trials[k - 1]; if (t && t.fmt !== 'study') { n++; if (res.correct) ok++; marks.push(res.correct ? 1 : 0); } return null; },
-      summary() { return { title: phase === 'learn' ? 'Fresh words' : 'Fresh words, three days on', lines: n ? [ok + ' of ' + n + ' recalled'] : [], n, correct: ok, marks: marks.slice(), phase }; }
+      summary() { return { title: phase === 'learn' ? 'Fresh words' : 'Fresh words, three days on', lines: n ? [ok + ' of ' + n + ' recalled'] : [], n, correct: ok, marks: marks.slice(), phase, of: set.items.length }; }
     };
   }
   M.plan.register('cup-words', { role: 'module', title: 'Fresh words', blurb: 'Six new words, now and three days later (Weekly Cup).', ex: ['cup-study', 'cup-test'], modes: { cup: 1 },
     minMs: 30000, maxMs: 240000, grace: 60000, eligible: (ctx) => (ctx.fixed ? 1 : 0), create: createWords,
     audio: (ctx) => { const f = ctx.fixed || {}; return words(ctx.content, f.seed || 'x', f.tier || 1).items.map((w) => w.audio).filter(Boolean); } });
 
-  // Store a finished Cup run (from the plan's summary): per part n / ok / marks; the retest under 'words3'.
+  // Did this run finish its fresh words? Every planned recall answered (the share card and the three-day retest rest on
+  // them); a run ended early (Pause, End session) leaves the week open to play again.
+  function complete(summary) {
+    const w = ((summary && summary.segs) || []).find((s) => s.id === 'cup-words');
+    return !!w && w.n > 0 && w.n >= (w.of || params.words);
+  }
+  // Store a finished Cup run (from the plan's summary): per part n / ok / marks in answer order; the retest under
+  // 'words3'. Returns null and stores nothing for a run that ended before its fresh words were all recalled.
   function save(state, cup, summary, now) {
+    if (!complete(summary)) return null;
     state.game = state.game || {};
     const key = 'cup:' + cup.week, r = state.game[key] = state.game[key] || { week: cup.week, tier: cup.tier, parts: {}, upd: 0 };
+    const retest = !cup.parts.some((p) => p.phase !== 'test3');
     for (const s of (summary && summary.segs) || []) {
-      const part = s.id === 'cup-words' ? ((cup.parts.find((p) => p.id === 'cup-words') || {}).phase === 'test3' ? 'words3' : 'words') : s.id;
+      const part = s.id === 'cup-words' ? (retest ? 'words3' : 'words') : s.id;
       if (!s.n) continue;
-      r.parts[part] = { n: s.n, ok: s.correct, marks: s.marks || null };
+      r.parts[part] = { n: s.n, ok: s.correct, marks: Array.isArray(s.marks) && s.marks.length === s.n ? s.marks.slice() : null };
     }
-    if (cup.parts.some((p) => p.phase !== 'test3')) r.playedAt = r.playedAt || now; else r.retestAt = now;
+    if (!retest) r.playedAt = r.playedAt || now; else r.retestAt = now;
     r.upd = now;
     return r;
   }
@@ -118,5 +127,5 @@
     lines.push('Same set for everyone at this tier this week. Play along with the Chimera community: ' + params.link);
     return lines.join('\n');
   }
-  M.cup = { params, week, tierOf, spec, retestSpec, words, save, retestDue, share, record: rec };
+  M.cup = { params, week, tierOf, spec, retestSpec, words, save, complete, retestDue, share, record: rec };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

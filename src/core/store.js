@@ -6,7 +6,7 @@
 // buckets by a cheap per-record fingerprint, game/probe buckets and log parts by content) and the head last.
 (function (M) { 'use strict';
   var SC = M.storeSchema;
-  var KEY = 'machi:v1', MIRROR = 'machi:run', SIDE = 'machi:side:', BIG = 2500000, STALE_RUN_MS = 30 * 60000;
+  var KEY = 'machi:v1', MIRROR = 'machi:run', SIDE = 'machi:side:', APP = 'machi:', BIG = 2500000, STALE_RUN_MS = 30 * 60000, TOMB_DAYS = 90;
   function C() { return M.storeCodec; }
   var PARTED = { items: 1, log: 1, sessions: 1, game: 1, probes: 1 };
   // A cheap fingerprint of an item record: every engine change bumps upd (merges depend on it); the rest guards slips.
@@ -28,6 +28,15 @@
   }
   function probe(name) {
     try { var s = globalThis[name]; if (!s) return null; s.setItem('machi:probe', '1'); s.removeItem('machi:probe'); return s; } catch (e) { return null; }
+  }
+  // Every key a storage object holds (localStorage: length/key(); a plain object in tests: its own keys).
+  function storageKeys(st) {
+    var out = [], i, k;
+    try {
+      if (typeof st.key === 'function' && typeof st.length === 'number') { for (i = 0; i < st.length; i++) { k = st.key(i); if (k != null) out.push(k); } }
+      else for (k in st) if (typeof st[k] === 'string') out.push(k);
+    } catch (e) { /* enumeration blocked: nothing to sweep */ }
+    return out;
   }
   function isQuota(e) {
     return !!e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22 || e.code === 1014);
@@ -58,11 +67,34 @@
 
   function create(opts) {
     var rt = { state: null, mode: 'local', reason: null, warn: null, storage: null, session: null, version: '0.0.0',
-      now: Date.now, tab: rid(), seen: null, subs: {}, damaged: false, recovered: null, w: null, size: 0, lostParts: [] };
+      now: Date.now, tab: rid(), seen: null, subs: {}, damaged: false, recovered: null, w: null, size: 0, lostParts: [], known: { g: {}, p: {} } };
     // write cache: what this tab last wrote (or read) per part, and the fingerprint of each item record
-    // parts: the JSON last written per part (compared before packing); sizes: stored (packed) lengths
-    function freshCache() { rt.w = { parts: {}, sizes: {}, fp: {}, bkt: {}, n: -1, logSig: {}, sesSig: null, head: null }; }
+    // parts: the JSON last written per part (compared before packing); sizes: stored (packed) lengths; fresh: the cache
+    // does not know what storage holds (after a merge or a reset), so an empty part is checked against storage
+    function freshCache() { rt.w = { parts: {}, sizes: {}, fp: {}, bkt: {}, n: -1, logSig: {}, sesSig: null, head: null, fresh: true }; }
     freshCache();
+    // The log part signature diff() compares (entries added, trimmed or patched near the end change it).
+    function logSigOf(list) { return list.length + '|' + list[0].id + '|' + JSON.stringify(list.slice(-3)); }
+    // Deleted game and probes keys become tombstones (state.tombs, merged by store-schema.js), so a merge with a tab that
+    // still holds the key does not bring it back; a key that returns marks a revival. Called before every merge and save.
+    function noteDeletions(st) {
+      if (!st) return;
+      var t = rt.now(), tombs = st.tombs || {};
+      [['g', st.game || {}], ['p', st.probes || {}]].forEach(function (x) {
+        var kn = rt.known[x[0]], k;
+        for (k in kn) if (!(k in x[1])) tombs[x[0] + ':' + k] = t;
+        for (k in x[1]) if (tombs[x[0] + ':' + k] > 0) tombs[x[0] + ':' + k] = -t;
+      });
+      for (var k2 in tombs) if (t - Math.abs(tombs[k2]) > TOMB_DAYS * 86400000) delete tombs[k2];
+      if (Object.keys(tombs).length) st.tombs = tombs; else if (st.tombs) delete st.tombs;
+      knowKeys(st);
+    }
+    function knowKeys(st) {
+      var g = {}, p = {}, k;
+      for (k in (st && st.game) || {}) g[k] = 1;
+      for (k in (st && st.probes) || {}) p[k] = 1;
+      rt.known = { g: g, p: p };
+    }
 
     function emit(ev, data) { (rt.subs[ev] || []).slice().forEach(function (fn) { try { fn(data); } catch (e) { M.errors && M.errors.add('store-listener', e.message); } }); }
     function setMode(mode, reason) { rt.mode = mode; rt.reason = reason; emit('mode', { mode: mode, reason: reason }); }
@@ -70,6 +102,7 @@
 
     // Merge another state into the live one in place, so references held by a running session stay valid.
     function mergeInto(other) {
+      noteDeletions(rt.state); // deletions made since the last save count before the other side's keys come in
       var live = rt.state, m = SC.merge(live, other), k, rev = Math.max(live.rev || 0, other.rev || 0);
       for (k in m.items) {
         if (live.items[k] === m.items[k]) continue;
@@ -78,7 +111,9 @@
       assignInPlace(live.sessions, m.sessions); assignInPlace(live.log, m.log);
       assignInPlace(live.profile, m.profile);
       for (k in m) if (k !== 'items' && k !== 'sessions' && k !== 'log' && k !== 'profile') live[k] = m[k];
+      if (!m.tombs) delete live.tombs;
       live.rev = rev; // the + 1 comes with the next write
+      knowKeys(live);
     }
 
     function read() { try { return rt.storage.getItem(KEY); } catch (e) { return undefined; } }
@@ -101,10 +136,26 @@
     function prime(r) {
       freshCache();
       if (!r || !r.texts) return;
-      rt.w.parts = r.texts; rt.w.sizes = r.sizes || {}; rt.w.head = r.raw;
+      rt.w.parts = r.texts; rt.w.sizes = r.sizes || {}; rt.w.head = r.raw; rt.w.fresh = false;
       var items = rt.state.items, k, n = 0;
       for (k in items) { rt.w.fp[k] = fp(items[k]); n++; }
       rt.w.n = n;
+      // the log parts storage holds: a part that later falls out of the log is then deleted, not left behind
+      var gl = C().groupLog(rt.state.log || []);
+      gl.order.forEach(function (p) { rt.w.logSig[p] = logSigOf(gl.by[p]); });
+    }
+    // Log parts in storage that no head lists (left by an older build or an interrupted write) and whose entries are all
+    // older than the oldest entry the log keeps: removed at load. A part another tab is writing right now holds recent
+    // entries, so it is never taken.
+    function sweep(head) {
+      var listed = {}, pre = KEY + ':l:', log = rt.state.log || [], oldest = log.length ? log[0].at : null;
+      ((head && head.logParts) || []).forEach(function (p) { listed[p] = 1; });
+      storageKeys(rt.storage).forEach(function (key) {
+        if (key.indexOf(pre) !== 0 || listed[key.slice(pre.length)]) return;
+        var t = readPart('l:' + key.slice(pre.length)), last = null;
+        try { var es = C().decLog(JSON.parse(C().unwrap(t)), key.slice(pre.length)); es.forEach(function (e) { if (typeof e.at === 'number') last = Math.max(last == null ? e.at : last, e.at); }); } catch (e) { last = -1; }
+        if (last === -1 || (oldest != null && last != null && last < oldest)) { try { rt.storage.removeItem(key); } catch (e) { /* ignore */ } }
+      });
     }
     function load() {
       var raw = read();
@@ -120,18 +171,27 @@
       }
       if (m.newer) { rt.state = blankState(); setMode('memory', 'newer'); return; }
       rt.state = m.state;
+      SC.applyTombs(rt.state); // a stale copy of a deleted key left in a part stays deleted
       rt.seen = peek(raw);
       if (r.bad.length) { rt.damaged = true; rt.lostParts = r.bad.slice(); }
       if (r.texts && m.from === SC.SCHEMA) prime(r);
-      if (SC.cmpVer(m.state.writer, rt.version) > 0) setMode('memory', 'newer');
+      knowKeys(rt.state);
+      if (SC.cmpVer(m.state.writer, rt.version) > 0) { setMode('memory', 'newer'); return; }
+      if (r.head) sweep(r.head);
     }
     // What to write: every part whose text differs from what this tab last wrote. force = rebuild every part.
-    function diff(st, force) {
-      var Cd = C(), out = [], k, b, dirty = {}, n = 0;
+    // stored: the head storage holds now (parsed), so parts it lists that the new head drops are deleted too
+    function diff(st, force, stored) {
+      var Cd = C(), out = [], k, b, dirty = {}, n = 0, empties = [];
       if (force) freshCache();
       var w = rt.w;
-      // a part that was never stored and is empty needs no key (join reads a missing part as empty)
-      var put = function (nm, t) { if (w.parts[nm] === t) return; if (!(nm in w.parts) && nm.indexOf('f:') !== 0 && (t === '{}' || t === '[]')) { w.parts[nm] = t; return; } out.push([nm, t]); };
+      // a part that was never stored and is empty needs no key (join reads a missing part as empty); when the cache is
+      // fresh, storage may still hold an older, non-empty copy of it: that key is removed
+      var put = function (nm, t) {
+        if (w.parts[nm] === t) return;
+        if (!(nm in w.parts) && nm.indexOf('f:') !== 0 && (t === '{}' || t === '[]')) { if (w.fresh && readPart(nm) != null) empties.push(nm); w.parts[nm] = t; return; }
+        out.push([nm, t]);
+      };
       // items: buckets whose records changed
       for (k in st.items) {
         n++;
@@ -159,14 +219,15 @@
       // log: one part per session; a part changes when entries are added, trimmed or patched near its end
       var gl = Cd.groupLog(st.log || []), keep = {};
       gl.order.forEach(function (p) {
-        var list = gl.by[p], ls = list.length + '|' + list[0].id + '|' + JSON.stringify(list.slice(-3));
+        var list = gl.by[p], ls = logSigOf(list);
         keep[p] = 1;
         if (!force && w.logSig[p] === ls) return;
         w.logSig[p] = ls;
         put('l:' + p, JSON.stringify(Cd.encLog(list, p)));
       });
-      var gone = [];
+      var gone = empties.slice();
       for (k in w.logSig) if (!keep[k]) { gone.push('l:' + k); delete w.logSig[k]; }
+      ((stored && stored.logParts) || []).forEach(function (p) { if (!keep[p] && gone.indexOf('l:' + p) < 0) gone.push('l:' + p); });
       // other owners' top-level fields: one packed part each, written when it changes; the head stays small
       var head = { schema: st.schema, writer: st.writer, rev: st.rev }, fields = [];
       for (k in st) {
@@ -174,6 +235,7 @@
         if (Cd.ownPart(k)) { fields.push(k); put('f:' + k, JSON.stringify(st[k] === undefined ? null : st[k])); } else head[k] = st[k];
       }
       for (k in w.parts) if (k.indexOf('f:') === 0 && fields.indexOf(k.slice(2)) < 0) gone.push(k);
+      ((stored && stored.fields) || []).forEach(function (f) { if (fields.indexOf(f) < 0 && gone.indexOf('f:' + f) < 0) gone.push('f:' + f); });
       head.fmt = 2; head.logParts = gl.order; head.fields = fields;
       return { writes: out, gone: gone, head: head, logNames: keep };
     }
@@ -197,6 +259,7 @@
       rt.storage.setItem(KEY, text);
       rt.w.head = text;
       plan.gone.forEach(drop);
+      rt.w.fresh = false;
       return text;
     }
 
@@ -216,16 +279,18 @@
       if (rt.mode !== 'local' || !rt.state) return false;
       var st = rt.state, raw = read();
       if (raw === undefined) { setMode('memory', 'blocked'); return false; }
-      var head = raw ? peek(raw) : null, force = false;
+      noteDeletions(st);
+      var head = raw ? peek(raw) : null, force = false, stored = null;
+      try { stored = raw ? JSON.parse(raw) : null; } catch (e) { stored = null; }
       if (raw && (!head || !rt.seen || head.rev !== rt.seen.rev || head.by !== rt.seen.by)) {
         if (!absorbStored(raw)) return false;
         force = true;
       }
       st.rev = Math.max(st.rev, head ? head.rev : 0) + 1;
       st.writer = rt.version; st.updated = rt.now();
-      var plan = pack(diff(st, force || (rt.w.n < 0 && !rt.w.head)));
+      var plan = pack(diff(st, force || (rt.w.n < 0 && !rt.w.head), stored));
       if (plan.size > BIG) {
-        SC.compact(st, 1); plan = pack(diff(st, true)); rt.warn = 'big'; emit('mode', { mode: rt.mode, reason: rt.reason, warn: 'big' });
+        SC.compact(st, 1); plan = pack(diff(st, true, stored)); rt.warn = 'big'; emit('mode', { mode: rt.mode, reason: rt.reason, warn: 'big' });
       }
       var text, written = [];
       try { text = writeAll(plan, written); }
@@ -237,7 +302,7 @@
         try { oldHead = JSON.parse(raw || '{}') || {}; } catch (x) { oldHead = {}; }
         var known = Object.keys(rt.w.parts).concat(written, (oldHead.logParts || []).map(function (p) { return 'l:' + p; }));
         SC.compact(st, 2);
-        var retry = diff(st, true);
+        var retry = diff(st, true, stored);
         retry.gone = known.filter(function (nm, i) { return nm.indexOf('l:') === 0 && !retry.logNames[nm.slice(2)] && known.indexOf(nm) === i; });
         try { text = writeAll(pack(retry), null, true); } catch (e2) { setMode('memory', 'quota'); return false; }
         rt.warn = 'big';
@@ -311,7 +376,15 @@
         var row = null, now = rt.now();
         if (r.n >= 1) {
           row = { id: r.id, start: r.start, end: r.last || r.start, activeMs: r.activeMs || 0, n: r.n, correct: r.correct || 0, newN: r.newN || 0 };
-          if (!rt.state.sessions.some(function (s) { return s.id === r.id; })) rt.state.sessions.push(row);
+          // a row written earlier for this run (another tab closed it as stale while this tab was paused) takes the
+          // run's later counts: more answers, or the same answers with later activity
+          var ex = null;
+          rt.state.sessions.forEach(function (s) { if (s.id === r.id) ex = s; });
+          if (!ex) rt.state.sessions.push(row);
+          else if (row.n > (ex.n || 0) || (row.n === (ex.n || 0) && row.end > (ex.end || 0))) {
+            row.start = Math.min(ex.start || row.start, row.start); row.activeMs = Math.max(ex.activeMs || 0, row.activeMs);
+            assignInPlace(ex, row); row = ex;
+          } else row = ex;
         } else rt.state.runs[id] = { id: id, ended: now, last: now, n: 0 }; // tombstone so another tab cannot revive it
         for (var k in rt.state.runs) { var t = rt.state.runs[k]; if (t.ended && now - t.ended > 2 * 86400000) delete rt.state.runs[k]; }
         return row;
@@ -355,16 +428,20 @@
         emit('change', { from: 'import' });
         return { ok: true, added: Object.keys(rt.state.items).length - before, dropped: r.dropped, saved: saved };
       },
+      // Delete everything: every key with the app's prefix (head, parts, orphans, the damaged copy, side keys), then a
+      // blank state.
       reset: function () {
         if (rt.storage) {
           var hd = null;
           try { hd = JSON.parse(rt.storage.getItem(KEY) || 'null'); } catch (e) { hd = null; }
           C().allParts(hd).forEach(function (nm) { try { rt.storage.removeItem(C().partKey(nm)); } catch (e) { /* ignore */ } });
+          storageKeys(rt.storage).forEach(function (k) { if (k.indexOf(APP) === 0) { try { rt.storage.removeItem(k); } catch (e) { /* ignore */ } } });
           try { rt.storage.removeItem(KEY); } catch (e) { /* ignore */ }
         }
         freshCache();
         api.mirrorClear();
-        rt.state = blankState(); rt.seen = null; rt.warn = null;
+        rt.sideMem = {}; rt.damaged = false; rt.lostParts = [];
+        rt.state = blankState(); rt.seen = null; rt.warn = null; knowKeys(rt.state);
         if (rt.storage && rt.mode === 'memory' && rt.reason !== 'blocked') setMode('local', null);
         save('reset'); emit('change', { from: 'reset' });
       },
