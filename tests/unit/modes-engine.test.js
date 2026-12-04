@@ -52,3 +52,30 @@ test('seconds per review come from the player\'s own answer times', () => {
   assert.equal(M.modes.secPerReview(st), 3.2 + 4);
   assert.equal(M.modes.secPerReview({ log: [] }), M.modes.params.secDefault);
 });
+test('science review S13: the Exam copy says what the plan does (only the set, gaps of a fifth of the days left, 95% or 92%, the rest pauses and picks up after)', () => {
+  const m = M.modes.info('exam');
+  assert.ok(/only that set/.test(m.changes) && /a fifth of the days left/.test(m.changes) && /95%/.test(m.changes) && /92% while the date is over a month away/.test(m.changes), m.changes);
+  assert.ok(/outside the set pauses until the date, then picks up again/.test(m.cost), m.cost);
+  assert.ok(!/at least three|sessions before/.test(m.changes), 'no promise of a number of sessions the plan cannot keep');
+  const st = grown(5), now = T0 + 5 * DAY, today = M.util.dayIndex(now, 0);
+  st.game.exam = M.modes.examSet(st, content, { day: today + 40, extra: 0, now, tz: 0 });
+  assert.equal(M.modes.params.examFarDays, 30);
+  for (const [left, gap, ret] of [[40, 8, 0.92], [31, 6, 0.92], [30, 6, 0.95], [10, 2, 0.95], [3, 1, 0.95], [0, 1, 0.95]]) {
+    st.game.exam.day = today + left;
+    const eo = M.plan.examOpts(st, now, 0);
+    assert.equal(eo.relearn.gapDays, Math.max(1, Math.round(left / 5)), 'a fifth of ' + left + ' days');
+    assert.equal(eo.relearn.gapDays, gap); assert.equal(eo.retention, ret, 'target with ' + left + ' days left');
+  }
+  const ids = st.game.exam.ids.filter((id) => st.items[id + '#mean']).slice(0, 6);
+  st.game.exam.ids = ids; st.game.exam.day = today + 10;
+  const later = now + 20 * DAY, set = new Set(ids);
+  const run = (p) => { const out = []; for (let tr, i = 0, t = later; (tr = p.next(t, t - later)) && i < 200; i++) { t += 4000; out.push(tr); p.record({ id: tr.id, key: tr.key, correct: true, near: false, diag: null, rtMs: 1500, hint: false, ctxId: tr.ctx && tr.ctx.id, at: t }); } return out; };
+  st.game.exam.day = M.util.dayIndex(later, 0) + 5;
+  const during = run(M.plan.create(st, content, later, M.rng.make('e1'), { mode: 'exam', minutes: 10 })).filter((t) => t.itemId);
+  assert.ok(during.length && during.every((t) => set.has(t.itemId)), 'before the date: only the set, though everything else is overdue');
+  st.game.exam.day = M.util.dayIndex(later, 0) - 1;
+  const p2 = M.plan.create(st, content, later + DAY, M.rng.make('e2'), { mode: 'exam', minutes: 10 });
+  assert.equal(p2.mode, 'guided');
+  const after = []; for (let tr, i = 0, t = later + DAY; (tr = p2.next(t, t - later - DAY)) && i < 200; i++) { t += 4000; after.push(tr); p2.record({ id: tr.id, key: tr.key, correct: true, near: false, diag: null, rtMs: 1500, hint: false, ctxId: tr.ctx && tr.ctx.id, at: t }); }
+  assert.ok(after.some((t) => t.itemId && !set.has(t.itemId)), 'after the date the other items pick up again');
+});

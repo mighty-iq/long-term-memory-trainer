@@ -177,7 +177,10 @@
     const ids = new Set(ex.ids);
     let unmet = 0;
     for (const id of ex.ids) if (!(state.items || {})[id + (id.indexOf('k:') === 0 ? '#kana' : '#mean')]) unmet++;
-    return { relearn: { ids, gapDays: Math.max(1, Math.round(left * params.examGapShare)) }, maxNew: unmet, retention: ex.retention || params.examRetention, left };
+    // the target follows the days left (Exam copy in modes.js): 92% while the date is over a month away, then 95%
+    const MP = M.modes && M.modes.params, far = MP && left > MP.examFarDays;
+    const retention = far ? MP.examFarRetention : MP ? MP.examRetention : ex.retention || params.examRetention;
+    return { relearn: { ids, gapDays: Math.max(1, Math.round(left * params.examGapShare)) }, maxNew: unmet, retention, left };
   }
 
   // create(state, content, now, rng, opts) → { id, next(nowMs, activeMs), record(res, meta), summary(), cueActive() }

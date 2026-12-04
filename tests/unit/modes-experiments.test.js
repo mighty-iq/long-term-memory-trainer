@@ -72,11 +72,20 @@ test('status, reveal and words: numbers from one tally, default arm kept unless 
   assert.equal(s.sp.arms.m.ok, t.sp.m.ok);
   const fake = (o) => ({ arms: o, result: X.decide('p', 'm', o) });
   const close = fake({ p: { n: 8, ok: 5 }, m: { n: 8, ok: 6 } });
-  assert.equal(close.result.winner, 'p'); assert.ok(/Too close to call/.test(X.text('sp', close)));
-  const clear = fake({ p: { n: 8, ok: 3 }, m: { n: 8, ok: 7 } });
+  assert.equal(close.result.winner, 'p'); assert.ok(/Cramming came out ahead, but .*at least 20 words a side.*stays spaced, the research default/.test(X.text('sp', close)), X.text('sp', close));
+  // science review S4: 3 of 8 against 7 of 8 used to switch (≥ 8 a side, ≥ 20 points); 8 a side never can now
+  const was = fake({ p: { n: 8, ok: 3 }, m: { n: 8, ok: 7 } });
+  assert.equal(was.result.winner, 'p'); assert.ok(/Cramming came out ahead/.test(X.text('sp', was)) && /stays spaced/.test(X.text('sp', was)));
+  const clear = fake({ p: { n: 20, ok: 8 }, m: { n: 20, ok: 17 } });
   assert.equal(clear.result.winner, 'm'); assert.ok(/cramming won clearly/.test(X.text('sp', clear)));
+  const notYet = fake({ p: { n: 22, ok: 12 }, m: { n: 22, ok: 15 } });
+  assert.equal(notYet.result.winner, 'p'); assert.ok(/could still be chance/.test(X.text('sp', notYet)));
   const win = fake({ p: { n: 8, ok: 7 }, m: { n: 8, ok: 3 } });
-  assert.ok(/7 of 8/.test(X.text('sp', win)) && /3 of 8/.test(X.text('sp', win)) && /Spacing wins/.test(X.text('sp', win)));
+  assert.ok(/7 of 8/.test(X.text('sp', win)) && /3 of 8/.test(X.text('sp', win)) && /Spacing came out ahead/.test(X.text('sp', win)));
+  assert.ok(/Spacing wins for you/.test(X.text('sp', fake({ p: { n: 20, ok: 17 }, m: { n: 20, ok: 8 } }))));
+  assert.ok(/Too close to call/.test(X.text('sp', fake({ p: { n: 8, ok: 5 }, m: { n: 8, ok: 5 } }))));
+  const sc = { arms: { v: { n: 30, ok: 18 }, s: { n: 30, ok: 21 } } }; sc.result = X.decide('v', 's', sc.arms);
+  assert.ok(sc.result.winner === 'v' && /One steady scene came out ahead, but a gap this size could still be chance, so every word now gets changing scenes/.test(X.text('sc', sc)));
   const st2 = JSON.parse(JSON.stringify(st));
   const r = X.reveal(st2, T0 + 40 * DAY, 0, 'sp') || X.reveal(st2, 'sp', T0 + 40 * DAY, 0);
   assert.ok(r && r.phase === 'revealed' && st2.game.xp.winner.sp, 'revealed');
@@ -104,4 +113,20 @@ test('welcome back: after a 10-day break the session opens with a longer warm-up
   const phases = (s) => { const out = []; let t = now; for (let tr, i = 0; (tr = s.next(t, t - now)) && i < 40; i++) { out.push(tr.phase); t += 5000; s.record({ id: tr.id, key: tr.key, correct: true, near: false, rtMs: 2000, hint: false, ctxId: tr.ctx.id, at: t }); } return out; };
   const a = phases(plain).filter((p) => p === 'warm').length, b = phases(back).filter((p) => p === 'warm').length;
   assert.ok(b >= 8 && b > a, 'warm-up ' + a + ' → ' + b);
+});
+
+test('science review S4: with equal arms the experiments almost never leave the research default', () => {
+  assert.ok(Math.abs(X.fisher(3, 8, 7, 8) - 476 / 8008) < 1e-9, 'Fisher tail by hand: 476/8008');
+  const rng = M.rng.make('null'), arm = (n, p) => { let k = 0; for (let i = 0; i < n; i++) if (rng.next() < p) k++; return { n, ok: k }; };
+  for (const n of [8, 20, 40]) {
+    let sw = 0, old = 0; const N = 3000;
+    for (let i = 0; i < N; i++) {
+      const a = { p: arm(n, 0.7), m: arm(n, 0.7) };
+      if (X.decide('p', 'm', a).winner === 'm') sw++;
+      if (n >= 8 && a.m.ok / n - a.p.ok / n >= 0.2) old++;
+    }
+    console.log('  [S4] null, ' + n + ' a side: switches ' + (sw / N).toFixed(3) + ' (old rule ' + (old / N).toFixed(3) + ')');
+    assert.ok(sw / N < 0.05, n + ' a side: false switches ' + sw / N);
+    if (n === 8) assert.equal(sw, 0, '8 a side never switches');
+  }
 });

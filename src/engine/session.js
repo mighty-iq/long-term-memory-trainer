@@ -288,7 +288,7 @@
         A.observe(rec.actr, tSec, true, null);
         if (rec.lh == null) rec.lh = hourOf(at);
         if (rec.reanchor) delete rec.reanchor;
-        if (XP && p.facet === 'mean' && !rec.xp) { const xp = XP.assign(state, p.itemId, at, tz); if (xp) rec.xp = xp; }
+        if (XP && p.facet === 'mean' && !rec.xp) { const xp = XP.assign(state, p.itemId, at, tz, { room: M.contexts.room ? M.contexts.room(content, p.itemId) : null }); if (xp) rec.xp = xp; }
         active.set(key, { key, notBefore: n + params.minGap, reps: 0, isNew: true, fix: params.flcMs > 0 && p.facet === 'mean' && !isGrammar(p.itemId) ? at + params.flcMs : 0, mass: XP && p.facet === 'mean' ? XP.massReps(rec, state) : 0 });
         introduced.push(key); sum.newN++; sum.newKeys.push(key);
         if (p.facet === 'kana') sum.newKana++; else if (isGrammar(p.itemId)) sum.newGrammar++; else sum.newWords++;

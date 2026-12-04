@@ -11,8 +11,9 @@
     { id: 'stories', name: 'Stories first', changes: 'Two stories a session and half the new-word drills.',
       when: 'From about 300–500 known words, when reading and listening matter more to you than the speed of new words.',
       cost: 'Honest cost: reading alone keeps about 6–17% of new words a month later, against about 39% with deliberate study.' },
-    { id: 'exam', name: 'Exam', changes: 'A date and a fixed set: every item comes back in at least three more sessions before the date, at 95% retention.',
-      when: 'A known test or trip date with fixed material.' },
+    { id: 'exam', name: 'Exam', changes: 'A date and a fixed set: until the date only that set is reviewed, each item coming back after about a fifth of the days left (more often as the date nears), at 95% retention (92% while the date is over a month away).',
+      when: 'A known test or trip date with fixed material.',
+      cost: 'Everything outside the set pauses until the date, then picks up again.' },
     { id: 'free', name: 'Free play', changes: 'You pick the exercise; reviews that are due are offered first.',
       when: 'Exploring, or a short break from the plan.' }
   ];

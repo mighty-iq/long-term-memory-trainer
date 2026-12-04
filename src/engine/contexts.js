@@ -48,6 +48,17 @@
     named.set(s, n);
     return n;
   }
+  // How many never-seen combinations (distance 3) a word's sentences allow: a sentence that names its place and its
+  // speaker offers only font and voice (experiments skip words with too little room for a never-seen test scene).
+  function room(content, itemId) {
+    const ix = index(content), w = ix.words[itemId];
+    if (!w) return 0;
+    const aix = content.audioIndex, nv = !aix || aix[(w.audio || w.id) + '@hi'] ? VOICES.length : VOICES.length - 1;
+    const np = Math.max(1, (content.places || []).length), nw = Math.max(1, (content.people || []).length);
+    let n = 0;
+    for (const sid of w.sents || []) { const s = ix[sid]; if (!s) continue; const nm = names(s, content); n += FONTS.length * nv * (nm.place ? 1 : np) * (nm.who ? 1 : nw); }
+    return n;
+  }
   const ctxId = (sent, font, v, place, who) => [sent || '-', font[0], vtag(v), place || '-', who || '-'].join('|');
   function spec(sent, font, v, place, who) {
     const id = ctxId(sent && sent.id, font, v, place, who);
@@ -113,5 +124,5 @@
     const c = gen(1).concat(gen(2)).filter((q) => q.sid !== last);
     return c.length ? rng.pick(c) : anchor;
   }
-  M.contexts = { params, pick, index, sentence, allow, names, FONTS, VOICES };
+  M.contexts = { params, pick, index, sentence, allow, names, room, FONTS, VOICES };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

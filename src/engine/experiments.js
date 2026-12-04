@@ -6,11 +6,13 @@
 //   one steady scene (same sentence, place and person; font and voice may vary). Outcome: recall at the first retrieval
 //   7+ days after learning, shown in a never-seen context for both arms.
 // After the reveal everything moves to the better arm. The research default (spacing, shifting scenes) stays unless the
-// other arm wins clearly (≥ 8 outcomes per arm and ≥ 20 points better): with 8 words a side chance can flip a result.
+// other arm wins clearly: at least 20 outcomes per arm and a one-sided exact test (Fisher) at p < .05. With 8 words a
+// side a 20-point gap comes up by chance about 1 time in 5, so the spacing test (8 a side) shows its numbers and keeps
+// spacing; the scene test (every new word for three weeks) can reach the bar.
 // Item records carry rec.xp = { s:'m'|'p', c:'s'|'v', o:0|1 (outcome), at }. State: state.game.xp. Pure.
 (function (M) { 'use strict';
   const DAY = 86400000;
-  const params = { spacingDays: 14, spacingN: 16, sceneDays: 21, testDays: 7, massReps: 3, minReveal: 6, clearN: 8, clearGap: 0.2 };
+  const params = { spacingDays: 14, spacingN: 16, sceneDays: 21, testDays: 7, massReps: 3, minReveal: 6, clearN: 20, clearP: 0.05, minRoom: 24 };
   const xpState = (state) => {
     state.game = state.game || {};
     const g = state.game.xp = state.game.xp || { v: 1, start: null, seed: null, sp: { m: 0, p: 0 }, sc: { s: 0, v: 0 }, revealed: {}, winner: {}, upd: 0 };
@@ -21,9 +23,11 @@
   // Alternate within each experiment so the arms stay balanced; the first arm comes from the install id.
   function alt(counts, a, b, seed) { const n = counts[a] + counts[b]; return ((n + seed) % 2 === 0) ? a : b; }
 
-  // At a word's first meeting: its arms, or null outside the windows. Mutates state.game.xp (counts).
-  function assign(state, itemId, at, tz) {
+  // At a word's first meeting: its arms, or null outside the windows. Mutates state.game.xp (counts). o.room: the
+  // word's never-seen scene combinations (M.contexts.room); a word with fewer than minRoom has no never-seen test scene.
+  function assign(state, itemId, at, tz, o) {
     if (!isWord(itemId)) return null;
+    if (o && o.room != null && o.room < params.minRoom) return null;
     if (state.profile && state.profile.settings && state.profile.settings.experiments === false) return null;
     const g = xpState(state), day = M.util.dayIndex(at, tz || 0);
     if (g.start == null) { g.start = day; g.seed = M.util.hash(String((state.profile && state.profile.id) || 'x')) & 1; }
@@ -78,13 +82,24 @@
     }
     return t;
   }
-  // Winner: the default arm unless the other is clearly better; null while too few outcomes.
+  // One-sided Fisher exact test: the chance, if both arms were equal, that arm B does at least this much better (the
+  // hypergeometric tail of B's successes with the margins fixed).
+  function fisher(okA, nA, okB, nB) {
+    const lf = (n) => { let x = 0; for (let i = 2; i <= n; i++) x += Math.log(i); return x; };
+    const lc = (n, k) => lf(n) - lf(k) - lf(n - k), K = okA + okB, N = nA + nB, base = lc(N, K);
+    let p = 0;
+    for (let x = okB; x <= Math.min(K, nB); x++) if (K - x <= nA) p += Math.exp(lc(nB, x) + lc(nA, K - x) - base);
+    return Math.min(1, p);
+  }
+  // Winner: the default arm unless the other is clearly better (≥ clearN outcomes per arm and one-sided p < clearP);
+  // null while too few outcomes to show. clear: the winner's lead passes that bar; enough: both arms reached clearN.
   function decide(def, other, a) {
     const A = a[def], B = a[other];
     if (A.n < params.minReveal || B.n < params.minReveal) return null;
-    const pa = A.ok / A.n, pb = B.ok / B.n;
-    const clear = A.n >= params.clearN && B.n >= params.clearN && pb - pa >= params.clearGap;
-    return { winner: clear ? other : def, clear: clear || pa - pb >= params.clearGap, pDef: pa, pOther: pb };
+    const pa = A.ok / A.n, pb = B.ok / B.n, enough = A.n >= params.clearN && B.n >= params.clearN;
+    const pOther = fisher(A.ok, A.n, B.ok, B.n), pDefault = fisher(B.ok, B.n, A.ok, A.n);
+    const sw = enough && pOther < params.clearP;
+    return { winner: sw ? other : def, clear: enough && (sw || pDefault < params.clearP), enough, p: sw ? pOther : pDefault, pDef: pa, pOther: pb };
   }
   // status(state, now, tz) → { sp: {...}, sc: {...} } each { phase:'off'|'running'|'waiting'|'ready'|'revealed', arms, result, daysLeft }
   function status(state, now, tz) {
@@ -111,18 +126,24 @@
     g.revealed[id] = now; g.winner[id] = st.result.winner; g.upd = now;
     return Object.assign({}, st, { phase: 'revealed', winner: st.result.winner, revealedAt: now });
   }
-  // The reveal in words, from the same numbers the decision used.
+  // The reveal in words, from the same numbers the decision used. When the other arm comes out ahead without passing
+  // the bar, the words say why the default stays.
   function text(id, st) {
     if (!st || !st.result) return null;
-    const a = st.arms, pc = (x) => x.ok + ' of ' + x.n;
-    if (id === 'sp') {
-      const lead = 'Spaced words came back ' + pc(a.p) + ' times a week later; crammed words ' + pc(a.m) + '.';
-      if (st.result.winner === 'm') return lead + ' In your data cramming won clearly, so new words now also get extra practice in their first session (the reviews stay spaced).';
-      return lead + (st.result.pDef > st.result.pOther ? ' Spacing wins for you, as it does in nearly every study. Every word stays spaced.' : ' Too close to call with this many words, so Machi keeps spacing, the research default.');
+    const a = st.arms, r = st.result, pc = (x) => x.ok + ' of ' + x.n;
+    const why = r.enough ? 'a gap this size could still be chance' : 'Machi switches only when at least ' + params.clearN + ' words a side show a gap that chance alone would give less than 1 time in ' + Math.round(1 / params.clearP);
+    const sp = id === 'sp';
+    const lead = sp ? 'Spaced words came back ' + pc(a.p) + ' times a week later; crammed words ' + pc(a.m) + '.'
+      : 'In a brand-new scene, words practised in changing scenes came back ' + pc(a.v) + ' times; words kept in one scene ' + pc(a.s) + '.';
+    const keep = sp ? 'every word stays spaced, the research default.' : 'every word now gets changing scenes, the research default.';
+    if (sp && r.winner === 'm') return lead + ' In your data cramming won clearly, so new words now also get extra practice in their first session (the reviews stay spaced).';
+    if (!sp && r.winner === 's') return lead + ' In your data one steady scene won clearly, so new words now keep their own scene longer.';
+    if (r.pDef > r.pOther) {
+      if (r.clear) return lead + (sp ? ' Spacing wins for you, as it does in nearly every study. Every word stays spaced.' : ' Changing scenes win for you: memories that work anywhere. Every word now gets changing scenes.');
+      return lead + (sp ? ' Spacing came out ahead, as it does in nearly every study. Every word stays spaced.' : ' Changing scenes came out ahead. Every word now gets changing scenes.');
     }
-    const lead = 'In a brand-new scene, words practised in changing scenes came back ' + pc(a.v) + ' times; words kept in one scene ' + pc(a.s) + '.';
-    if (st.result.winner === 's') return lead + ' In your data one steady scene won clearly, so new words now keep their own scene longer.';
-    return lead + (st.result.pDef > st.result.pOther ? ' Changing scenes win for you: memories that work anywhere. Every word now gets changing scenes.' : ' Too close to call with this many words, so every word now gets changing scenes, the research default.');
+    if (r.pOther > r.pDef) return lead + (sp ? ' Cramming came out ahead, but ' : ' One steady scene came out ahead, but ') + why + ', so ' + keep;
+    return lead + ' Too close to call, so ' + keep;
   }
 
   // Sleep bridge readout (R1 2.10, exploratory): first relearns of words learned in the evening (18:00 or later) and
@@ -138,5 +159,5 @@
     return out;
   }
 
-  M.experiments = { params, assign, dueRule, ctxMode, massReps, observe, tally, status, reveal, text, decide, sleep };
+  M.experiments = { params, assign, dueRule, ctxMode, massReps, observe, tally, status, reveal, text, decide, fisher, sleep };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

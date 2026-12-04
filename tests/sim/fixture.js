@@ -33,7 +33,9 @@
       for (let s = 0; s < 2; s++) {
         const sid = 's:' + String(i * 2 + s + 1).padStart(5, '0');
         const pl = places[rng.int(places.length)].id, wh = people[rng.int(people.length)].id;
-        sents.push({ id: sid, parts: [{ t: wh }, { t: 'は' }, { t: k, w: id }], en: wh + ' sees the ' + g + '.', words: [id], target: id, place: pl, who: wh, level: 1, audio: sid });
+        // like the real sentences, few name a person in their text (every tenth word here); Scene shift keeps a named one
+        const named = i % 10 === 0;
+        sents.push({ id: sid, parts: [{ t: named ? wh : 'これ' }, { t: 'は' }, { t: k, w: id }], en: (named ? wh + ' sees' : 'This is') + ' the ' + g + '.', words: [id], target: id, place: pl, who: wh, level: 1, audio: sid });
         sIds.push(sid);
       }
       words.push({ id, lemma: k, kana: k, romaji: k, gloss: [g], pos: i % 5 === 0 ? 'verb' : 'noun', rank: i + 1, band: 1 + Math.floor(i / 100), accent: null, kanji: [], uk: false, set: SETS[i % SETS.length], loan: false, twins: [], audio: id, sents: sIds });

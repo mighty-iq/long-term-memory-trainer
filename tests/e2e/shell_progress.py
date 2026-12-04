@@ -45,7 +45,7 @@ async def main():
             await shot(page, f"progress-home-{vp}.png")
             await page.click('[data-act="xp-sp"]')
             txt = await page.locator('.xp-result[data-xp="sp"]').text_content()
-            c.ok("6 of 8" in txt and "2 of 8" in txt and "Spacing wins" in txt, f"{vp}: the reveal shows the player's own numbers ({txt[:120]})")
+            c.ok("6 of 8" in txt and "2 of 8" in txt and "Spacing came out ahead" in txt and "stays spaced" in txt, f"{vp}: the reveal shows the player's own numbers ({txt[:120]})")
             c.ok(await page.locator('.xp-result[data-xp="sp"] a[href="https://discord.gg/chmr"]').count() == 1, f"{vp}: the reveal carries the Chimera invite")
             win = await page.evaluate("M.store.state.game.xp.winner")
             c.ok(win.get("sp") == "p", f"{vp}: everything moves to the better arm ({win})")
