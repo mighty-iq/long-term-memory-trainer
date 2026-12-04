@@ -36,13 +36,21 @@
       })));
     } else if (offer) {
       page.appendChild(h('p', 'Pick a word for each of three everyday moments. Each is a word you know; the sentence links the moment to it.'));
-      var picks = offer.cues.map(function (c) { return { c: c.c, w: c.words[0] }; });
+      // one word never appears under two moments: each moment's chips skip words an earlier moment already offers
+      // (unless that would leave fewer than two to choose from)
+      var usedW = {};
+      var offerWords = offer.cues.map(function (c) {
+        var fresh = c.words.filter(function (w) { return !usedW[w]; }), list = fresh.length >= 2 ? fresh : c.words;
+        list.forEach(function (w) { usedW[w] = 1; });
+        return list;
+      });
+      var picks = offer.cues.map(function (c, i) { return { c: c.c, w: offerWords[i][0] }; });
       var sentEls = [];
       var list = h('ul.cu-list', offer.cues.map(function (c, i) {
         var life = C.LIFE.filter(function (x) { return x.id === c.c; })[0];
         var sentEl = h('p.cu-sent'); sentEls.push(sentEl);
         var row = h('div.cu-words', { role: 'group', 'aria-label': 'Word for ' + c.en });
-        c.words.forEach(function (wid) {
+        offerWords[i].forEach(function (wid) {
           var w = W[wid]; if (!w) return;
           var b = M.ui.button(M.exu.word(w), function () {
             picks[i].w = wid;
@@ -93,7 +101,7 @@
     var h = M.ui.h, st = ctx.state, C = M.cues, W = wordsById();
     if (C.metItems(st, M.content).words.length < C.params.plantMinWords) return;
     var week = C.popCount(st, ctx.now - 7 * DAY);
-    var msg = h('p.cu-pop-msg', { role: 'status' }, week ? week + ' logged in the last 7 days.' : 'Words that pop up unbidden are a sign of memories that work on their own.');
+    var msg = h('p.cu-pop-msg', { role: 'status' }, week ? week + ' logged in the last 7 days.' : 'Machi counts the words that come to mind on their own, to find out whether they become more frequent with training. The evidence for this is early.');
     var body = h('div.cu-pop-body');
     var tap = M.ui.button('A Japanese word came to mind by itself', function () { open(); }, { cls: 'small', data: { act: 'pop' } });
     el.appendChild(h('p.label', 'Pop log'));
@@ -108,11 +116,10 @@
       tap.disabled = false;
     }
     function open() {
-      tap.disabled = true;
       M.ui.clear(body);
       var rec = C.weekRec(st, Date.now(), ctx.tz);
       var row = h('div.cu-pop-row', { role: 'group', 'aria-label': 'Which word?' });
-      body.appendChild(h('p', 'Which word? (optional)'));
+      body.appendChild(h('p', 'Pick the word that came to mind, or tap “Not sure which”.'));
       (rec ? rec.cues : []).forEach(function (c) { var w = W[c.w]; if (w) row.appendChild(M.ui.button(M.exu.word(w), function () { log(c.w); }, { data: { w: c.w } })); });
       row.appendChild(M.ui.button('Another word', function () { other(); }, { cls: 'quiet', data: { act: 'pop-other' } }));
       row.appendChild(M.ui.button('Not sure which', function () { log(null); }, { cls: 'quiet', data: { act: 'pop-none' } }));
