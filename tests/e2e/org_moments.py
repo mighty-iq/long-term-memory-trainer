@@ -77,7 +77,7 @@ async def run(b, c, vp, scheme):
     await page.wait_for_selector('.mo-li')
     n0 = await page.locator('.mo-li').count()
     c.ok(n0 == 7, f"{tag}: the screen lists every note ({n0})")
-    c.ok(await page.locator('.mo-li >> text=Kept back as a baseline').count() >= 2, f"{tag}: held-out notes are marked")
+    c.ok(await page.locator('.mo-li >> text=Not replayed, kept for comparison').count() >= 2, f"{tag}: held-out notes are marked")
     await page.screenshot(path=str(OUT / f"org-moment-{vp}-{scheme}-screen.png"), full_page=True)
     await page.click('.mo-li >> nth=0 >> [data-act="mo-del"]')
     c.ok(await page.locator('.mo-li').count() == n0, f"{tag}: the first tap only asks")
