@@ -31,6 +31,8 @@
     const ix = M.teach.index(content), items = state.items;
     const sid = opts.sid || U.uid(rng.fork('sid'));
     const env = { state, content, rng, metWords: [], metKana: [], lastSlot: null, has: opts.has || null };
+    // Scene shift may use the lines of stories read to the end before this session as sentence frames (contexts.allow)
+    if (M.contexts.allow) M.contexts.allow(content, M.stories && M.stories.completed ? (content.stories || []).filter((st) => M.stories.completed(state, st.id)).map((st) => st.id) : []);
     const relearn = opts.relearn && opts.relearn.ids ? opts.relearn : null;
     const isGrammar = (id) => id.indexOf('g:') === 0;
     const XP = M.experiments || null, welcome = !!opts.welcome;
@@ -256,7 +258,7 @@
         const tr = built.trial;
         if (sp.xpTest) tr.xpTest = true;
         // a leech's new first meeting happens in a different scene (contexts.pick reads reanchor)
-        if (sp.reanchor) { tr.ctx = M.contexts.pick({ ctx: (rec0 && rec0.ctx) || [], reanchor: 1 }, content, rng, 2, p.itemId); tr.reanchor = true; }
+        if (sp.reanchor) { tr.ctx = M.contexts.pick({ ctx: (rec0 && rec0.ctx) || [], reanchor: 1 }, content, rng, 2, p.itemId, { lines: false }); tr.reanchor = true; }
         n++; tr.id = opts.nextId ? opts.nextId() : sid + '-' + n;
         if (sp.flc) tr.flc = sp.flc;
         lastPhase = sp.phase;
@@ -354,6 +356,7 @@
       const le = { id: res.id, key, fac: p.facet, ex: tr.ex, phase: tr.phase, fmt: tr.fmt, dist: tr.dist || 0, correct: study ? true : !!res.correct, near: !!res.near, diag: res.diag || null, rtMs: res.rtMs == null ? null : res.rtMs, hint: !!res.hint, ctxId: U.shortId(res.ctxId || tr.ctx.id), at, g: grade };
       if (nov != null) le.nov = nov;
       if (tr.flc) le.flc = tr.flc;
+      if (tr.ctx && tr.ctx.line) le.ln = tr.ctx.sent; // a story line shown as this trial's frame (story-detail questions can skip it)
       if (res.conf != null) le.conf = res.conf;
       if (res.cueTap) le.cueTap = 1;
       if (firstRelearn) Object.assign(le, firstRelearn);

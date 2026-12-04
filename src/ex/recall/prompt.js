@@ -1,5 +1,5 @@
 // Recall prompts by facet, with Scene shift (PLAN §3): the trial's context decides the carrier. The word alone or
-// inside its context sentence (target marked, or blanked for production; other words plain), Gothic or Mincho, the
+// inside its context sentence or story line (target marked, or blanked for production; other words plain), Gothic or Mincho, the
 // place backdrop and the person when the context has them, and the voice ('@hi' variant, rate) whenever audio plays.
 //   mean: Japanese → meaning · form: meaning → Japanese · listen: audio → meaning (or what you hear) · read: kanji → reading
 (function (M) { 'use strict';
@@ -46,7 +46,8 @@
   // prompt(t, env) → { top, ask, scene }. env: { content, play(key, voice), hint(), autoplay }
   function prompt(t, env) {
     var U = M.exu, h = M.ui.h, it = t.item, ctx = t.ctx || {}, content = env.content;
-    var s = U.sent(content, ctx.sent), mincho = ctx.font === 'mincho', voice = ctx.voice || null;
+    // ctx.sent is a sentence id or a story line id ('sl:…', a frame from a story the player has read: contexts.sentence)
+    var s = U.sent(content, ctx.sent) || (M.contexts && M.contexts.sentence ? M.contexts.sentence(content, ctx.sent) : null), mincho = ctx.font === 'mincho', voice = ctx.voice || null;
     var top = h('div.ex-top'), sc = null, ask;
     var gloss = (it.gloss || [])[0] || '';
     if (t.facet === 'listen') {

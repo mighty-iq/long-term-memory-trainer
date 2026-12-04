@@ -78,3 +78,74 @@ test('S1: a learner whose first attempt of each day always fails writes no succe
   assert.ok(o2.length <= o1, 'organic must not grow: ' + o1 + ' → ' + o2.length);
   assert.ok(o2.every((k) => !(P.state.items[k].miss >= t2)), 'no item missed in that phase counts as organic');
 });
+
+// ---- S2 and S3: sentence frames from read story lines; scenes that never contradict their sentence ----
+const SC = {
+  places: [{ id: 'station', jp: '駅', en: 'station' }, { id: 'cafe', jp: 'カフェ', en: 'café' }, { id: 'park', jp: '公園', en: 'park' }, { id: 'school', jp: '学校', en: 'school' }],
+  people: [{ id: 'ken', jp: 'ケン', en: 'Ken' }, { id: 'yuki', jp: 'ユキ', en: 'Yuki' }, { id: 'mika', jp: 'ミカ', en: 'Mika' }, { id: 'aya', jp: 'アヤ', en: 'Aya' }],
+  words: [
+    { id: 'w:1', audio: 'w:1', sents: ['s:1'], lines: ['sl:01-01-1', 'sl:01-02-2'] },
+    { id: 'w:2', audio: 'w:2', sents: ['s:2'] },
+    { id: 'w:3', audio: 'w:3', sents: ['s:3'] },
+    { id: 'w:4', audio: 'w:4', sents: ['s:4'] }],
+  sents: [
+    { id: 's:1', parts: [{ t: 'これは' }, { t: 'みず', w: 'w:1' }, { t: 'です。' }], en: 'This is water.', place: 'cafe', who: 'yuki' },
+    { id: 's:2', parts: [{ t: '駅' }, { t: 'は' }, { t: 'とおい', w: 'w:2' }, { t: 'です。' }], en: 'The station is far.', place: 'station', who: 'ken' },
+    { id: 's:3', parts: [{ t: 'ケン' }, { t: 'さん、' }, { t: 'ありがとう', w: 'w:3' }], en: 'Thank you, Ken.', place: 'park', who: 'yuki' },
+    { id: 's:4', parts: [{ t: 'あつい', w: 'w:4' }, { t: 'です。' }], en: 'It is hot.', place: 'park', who: 'mika' }],
+  stories: [
+    { id: 'st:01-01', place: 'cafe', lines: [{ id: 'sl:01-01-1', parts: [{ t: 'みず', w: 'w:1' }, { t: 'をください。' }], en: 'Water, please.', who: 'ken', audio: 'sl:01-01-1', words: ['w:1'] }] },
+    { id: 'st:01-02', place: 'park', lines: [{ id: 'sl:01-02-1', parts: [{ t: 'いいてんき' }], en: 'Nice weather.', who: null, words: [] },
+      { id: 'sl:01-02-2', parts: [{ t: 'みず', w: 'w:1' }, { t: 'がない。' }], en: 'There is no water.', who: null, audio: 'sl:01-02-2', words: ['w:1'] }] }]
+};
+const SEEN = { ctx: ['x1', 'x2', 'x3', 'x4', 'x5', 'x6'] };
+const picks = (rec, id, d, n, opts, seed) => { const rng = M.rng.make('s2' + id + d + (seed || '')), out = []; for (let i = 0; i < n; i++) out.push(M.contexts.pick(rec, SC, rng, d, id, opts)); return out; };
+
+test('S2: story lines become sentence frames only from stories read to the end, each in its own scene', () => {
+  M.contexts.allow(SC, []);
+  assert.ok(picks(SEEN, 'w:1', 2, 200).every((c) => !c.line && c.sent === 's:1'), 'nothing read: the one sentence only');
+  M.contexts.allow(SC, ['st:01-01']);
+  const a = picks(SEEN, 'w:1', 2, 300);
+  const l1 = a.filter((c) => c.sent === 'sl:01-01-1');
+  assert.ok(l1.length > 100, 'the read story line is the other sentence at distance 2 (' + l1.length + ')');
+  assert.ok(l1.every((c) => c.line && c.place === 'cafe' && c.who === 'ken'), 'in its story place, said by its speaker');
+  assert.ok(!a.some((c) => c.sent === 'sl:01-02-2'), 'never a line of an unread story');
+  M.contexts.allow(SC, ['st:01-01', 'st:01-02']);
+  const b = picks(SEEN, 'w:1', 2, 300), l2 = b.filter((c) => c.sent === 'sl:01-02-2');
+  assert.ok(l2.length > 50 && l2.every((c) => c.place === 'park' && c.who === null), 'a narrated line has no speaker');
+  assert.equal(M.contexts.pick({ ctx: [] }, SC, M.rng.make('a'), 2, 'w:1').sent, 's:1', 'the anchor sentence comes first');
+  const anchorIds = new Set(picks(SEEN, 'w:1', 1, 200).map((c) => c.sid));
+  assert.ok(l1.concat(l2).every((c) => !anchorIds.has(c.sid)), 'a line frame is a context of its own (own id)');
+  assert.ok(picks(SEEN, 'w:1', 2, 200, { lines: false }).every((c) => !c.line), 'First meetings (lines:false) never get a line');
+  assert.ok(picks(Object.assign({ _xm: 'test' }, SEEN), 'w:1', 0, 100).every((c) => !c.line), 'a line (read in its story) is never a designed never-seen context');
+  const s = M.contexts.sentence(SC, 'sl:01-01-1');
+  assert.ok(s && s.parts[0].w === 'w:1' && s.place === 'cafe' && s.who === 'ken' && s.en === 'Water, please.', 'sentence() resolves a line id');
+  assert.equal(M.contexts.sentence(SC, 's:2').en, 'The station is far.');
+  M.contexts.allow(SC, []);
+});
+
+test('S3: a never-seen scene keeps the place or speaker its sentence names, and varies only what it leaves open', () => {
+  const pl = (id) => new Set(picks(SEEN, id, 3, 200, null, 'p').map((c) => c.place)), wh = (id) => new Set(picks(SEEN, id, 3, 200, null, 'p').map((c) => c.who));
+  assert.deepEqual([...pl('w:2')], ['station'], 'names the station: always the station');
+  assert.ok(wh('w:2').size >= 3, 'its speaker may vary');
+  assert.deepEqual([...wh('w:3')], ['yuki'], 'names Ken: always its own speaker, never Ken');
+  assert.ok(pl('w:3').size >= 3, 'its place may vary');
+  assert.ok(pl('w:4').size >= 3 && wh('w:4').size >= 3, 'names neither: both vary');
+  assert.ok(M.contexts.names(SC.sents[1], SC).place && !M.contexts.names(SC.sents[1], SC).who);
+});
+
+test('S2: session.create registers the stories the player has read; the frames reach real trials', () => {
+  load('src/engine/stories.js');
+  const content = M.fixture.content({ words: 30, seed: 7 }), w = content.words[0];
+  content.stories = [{ id: 'st:09-01', place: 'park', lines: [{ id: 'sl:09-01-1', parts: [{ t: w.kana, w: w.id }, { t: 'だ。' }], en: 'It is the ' + w.gloss[0] + '.', who: 'ken', audio: 'sl:09-01-1', words: [w.id] }] }];
+  w.lines = ['sl:09-01-1'];
+  const state = { items: {}, profile: { stage: 1, placement: { kana: true }, settings: { minutes: 15 } }, log: [], game: {} };
+  M.session.create(state, content, T0, M.rng.make('r1'), { minutes: 5 });
+  const rec = { ctx: ['a', 'b', 'c', 'd', 'e', 'f'] };
+  const fr = (n) => { const rng = M.rng.make('r2'), out = []; for (let i = 0; i < n; i++) out.push(M.contexts.pick(rec, content, rng, 2, w.id)); return out; };
+  assert.ok(!fr(100).some((c) => c.line), 'story not read: no line frames');
+  state.game['story:st:09-01'] = { n: 1, done: 1, seen: 1 };
+  M.session.create(state, content, T0 + DAY, M.rng.make('r3'), { minutes: 5 });
+  assert.ok(M.stories.completed(state, 'st:09-01'));
+  assert.ok(fr(100).some((c) => c.line && c.sent === 'sl:09-01-1' && c.place === 'park'), 'read: the line is a frame');
+});
