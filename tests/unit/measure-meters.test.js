@@ -2,7 +2,7 @@
 // the 90 % interval allows (5 % per look, one tail); a gain reads up at the rates the noise allows (R3's assumption:
 // session-to-session SD = 0.5 between-person SD); projections and the composite behave. The chain simulation through
 // the real session (tests/unit/measure-sim.mjs) measures the N1 parts' actual noise; see tmp notes and REQUESTS.
-for (const f of ['src/core/util.js', 'src/core/rng.js', 'src/engine/actr.js', 'src/engine/organic.js', 'src/engine/glyphs.js', 'src/engine/lures.js', 'src/engine/probe-tasks.js', 'src/engine/probes.js', 'src/engine/meters-log.js', 'src/engine/meters-stats.js', 'src/engine/meters.js']) load(f);
+for (const f of ['src/core/util.js', 'src/core/rng.js', 'src/engine/actr.js', 'src/engine/organic.js', 'src/engine/glyphs.js', 'src/engine/lures.js', 'src/engine/probe-tasks.js', 'src/engine/probes.js', 'src/engine/meters-log.js', 'src/engine/meters-stats.js', 'src/engine/meters.js', 'tests/unit/measure-family-gen.js']) load(f);
 const S = M.metersStats, R = (s) => M.rng.make(String(s));
 const gauss = (r) => { let u = 0; for (let i = 0; i < 12; i++) u += r.next(); return u - 6; };
 const N = 2000;
@@ -12,7 +12,7 @@ function contRun(r, g, sw, nb, nc, s0) {
   const b = [], c = []; const p = gauss(r);
   for (let i = 0; i < nb; i++) b.push(p + sw * gauss(r));
   for (let i = 0; i < nc; i++) c.push(p + g + sw * gauss(r));
-  return S.compare(b, c, { better: 1, s0 });
+  return S.compare(b, c, { better: 1, s0, series: true });
 }
 test('continuous meters: non-learners read up ≤ 5 % (plus sampling slack), down ≤ 5 %, with or without the prior SD', () => {
   for (const s0 of [null, 0.5, 0.25, 1.0]) {
@@ -23,24 +23,24 @@ test('continuous meters: non-learners read up ≤ 5 % (plus sampling slack), dow
     assert.ok(down / N <= 0.065, 's0 ' + s0 + ': down ' + down / N);
   }
 });
-test('continuous meters: with R3\'s noise (0.5 SD) a 0.4 SD gain reads up in about half the players at 8 v 8 sessions and most at 8 v 12; at 0.3 SD noise (a reliable N1) most read up at 8 v 8', () => {
+test('continuous meters (per look, at the session level z = 1.8): with R3\'s noise (0.5 SD) a 0.4 SD gain reads up in about a third of players at 8 v 8 sessions, more at 8 v 12; at 0.3 SD noise most', () => {
   const rate = (g, sw, nb, nc) => { const r = R('p' + g + sw + nb + nc); let up = 0; for (let i = 0; i < N; i++) if (contRun(r, g, sw, nb, nc, sw).read === 'up') up++; return up / N; };
   const a = rate(0.4, 0.5, 8, 8), b = rate(0.4, 0.5, 8, 12), c = rate(0.4, 0.3, 8, 8), d = rate(0.8, 0.5, 8, 8);
-  assert.ok(a > 0.35 && a < 0.65, '0.5 SD noise 8v8: ' + a);
+  assert.ok(a > 0.2 && a < 0.5, '0.5 SD noise 8v8: ' + a);
   assert.ok(b > a, '8v12 ' + b);
-  assert.ok(c > 0.8, '0.3 SD noise 8v8: ' + c);
-  assert.ok(d > 0.9, 'a 0.8 SD gain: ' + d);
+  assert.ok(c > 0.65, '0.3 SD noise 8v8: ' + c);
+  assert.ok(d > 0.8, 'a 0.8 SD gain: ' + d);
 });
-test('flat: only when the interval could have caught the step; a three-part composite of non-learners reads flat at 12 v 16 sessions, a 0.8-SD change almost never', () => {
+test('flat: only when the interval could have caught the step; a three-part composite of non-learners reads flat at 16 v 24 sessions, a 0.8-SD change almost never', () => {
   const r = R('flat'); let flat = 0, flatG = 0, flat1 = 0, early = 0;
   for (let i = 0; i < N; i++) {
-    const nl = [0, 1, 2].map(() => ({ r: contRun(r, 0, 0.5, 12, 16, 0.5), w: 1 })), gl = [0, 1, 2].map(() => ({ r: contRun(r, 0.4, 0.5, 12, 16, 0.5), w: 1 }));
+    const nl = [0, 1, 2].map(() => ({ r: contRun(r, 0, 0.5, 16, 24, 0.5), w: 1 })), gl = [0, 1, 2].map(() => ({ r: contRun(r, 0.4, 0.5, 16, 24, 0.5), w: 1 }));
     if (S.composite([0, 1, 2].map(() => ({ r: contRun(r, 0, 0.5, 8, 8, 0.5), w: 1 }))).read === 'flat') early++;
     if (S.composite(nl).read === 'flat') flat++;
     if (S.composite(gl).read === 'flat') flatG++;
     if (nl[0].r.read === 'flat') flat1++;
   }
-  assert.ok(flat / N > 0.4, 'composite flat ' + flat / N);
+  assert.ok(flat / N > 0.3, 'composite flat ' + flat / N);
   assert.ok(flatG / N <= 0.06, 'flat with a 0.8-SD change (an equivalence test errs ≤ 5 % at the step) ' + flatG / N);
   assert.ok(flat1 / N < flat / N, 'a single part is less often flat (' + flat1 / N + ')');
   assert.equal(early, 0, 'never flat at 8 v 8 (too wide to have seen the step)');
@@ -74,19 +74,19 @@ test('probe meters (growth line over bursts): non-learners read up ≤ 5 % after
 test('probe meters: a steady gain gets clearer burst by burst, and the projection names the bursts', () => {
   const rate = (b) => { const r = R('pg' + b); let up = 0; for (let i = 0; i < N; i++) if (probeRun(r, 0.25, 0.5, b, 0.5).read === 'up') up++; return up / N; };
   const r1 = rate(1), r3 = rate(3);
-  assert.ok(r3 > r1 + 0.2, r1 + ' → ' + r3);
+  assert.ok(r3 > r1 + 0.1, r1 + ' → ' + r3);
   const x = probeRun(R('one'), 0.25, 0.5, 1, 0.5);
   if (x.read === 'unclear') assert.ok(x.burstsToClear >= 1 && x.sessionsToClear >= 1);
 });
-test('proportions (context transfer, sparks): false up ≤ 5 %; a 15-point gain on 60 trials a window reads up mostly', () => {
+test('proportions (context transfer, per session): false up ≤ 5 %; a 15-point gain on 80 trials a window reads up in most players', () => {
   const r = R('pr'); let up = 0, upG = 0;
   const draw = (p, n) => { let k = 0; for (let i = 0; i < n; i++) if (r.next() < p) k++; return [n, k]; };
   for (let i = 0; i < N; i++) {
-    if (S.props(draw(0.7, 60), draw(0.7, 60), { perSession: 6 }).read === 'up') up++;
-    if (S.props(draw(0.6, 80), draw(0.75, 80), { perSession: 6 }).read === 'up') upG++;
+    if (S.props(draw(0.7, 60), draw(0.7, 60), { perSession: 6, series: true }).read === 'up') up++;
+    if (S.props(draw(0.6, 80), draw(0.75, 80), { perSession: 6, series: true }).read === 'up') upG++;
   }
   assert.ok(up / N <= 0.065, 'false up ' + up / N);
-  assert.ok(upG / N > 0.6, 'gain ' + upG / N);
+  assert.ok(upG / N > 0.5, 'gain ' + upG / N);
 });
 test('composite: two independent parts with the same gain read up more often than either alone; non-learners ≤ 5 %', () => {
   const r = R('cmp'); let both = 0, one = 0, nl = 0;
@@ -136,4 +136,36 @@ test('N1 reads as one series: two copies of the same noisy part are not counted 
     if (c.read === 'up') upTwo++;
   }
   assert.ok(upTwo / n <= 0.07, 'composite of duplicates false up ' + upTwo / n + ' (one part ' + upOne / n + ')');
+});
+
+test('repeated looks (review S7): up or down only when the look before agrees; a part only when its distance agrees; mid only after near, far only after mid', () => {
+  const up = { read: 'up', diff: 1, se: 0.4 }, un = { read: 'unclear', diff: 0.5, se: 0.4 };
+  assert.equal(M.meters.settle(up, up, null).read, 'up');
+  const a = M.meters.settle(up, un, null); assert.equal(a.read, 'unclear'); assert.equal(a.lean, 'up'); assert.equal(a.why, 'confirm'); assert.equal(a.sessionsToClear, 1);
+  const b = M.meters.settle(up, up, 'none'); assert.equal(b.read, 'unclear'); assert.equal(b.why, 'distance');
+  assert.equal(M.meters.settle(up, up, 'up').read, 'up');
+  assert.equal(M.meters.settle(un, up, 'up').read, 'unclear');
+  assert.ok(/next session/.test(M.meters.sentence(a)) && /near meter/.test(M.meters.sentence(Object.assign({}, b, { id: 'mid' }))));
+});
+test('autocorrelated sessions (AR(1), rho 0.3): the inflation from the whole series keeps a series reading\'s false up per look near its level (≤ 5 %)', () => {
+  const r = R('ar'); let up = 0, upNo = 0; const n = 1500;
+  for (let i = 0; i < n; i++) {
+    let e = 0; const v = []; for (let k = 0; k < 40; k++) { e = 0.3 * e + Math.sqrt(1 - 0.09) * gauss(r); v.push(e); }
+    const b = v.slice(0, 8), rest = v.slice(8), c = rest.slice(-12);
+    if (S.compare(b, c, { better: 1, series: true, infl: S.acInflation([b, rest]) }).read === 'up') up++;
+    if (S.compare(b, c, { better: 1, series: true, infl: 1 }).read === 'up') upNo++;
+  }
+  assert.ok(up / n <= 0.05, 'false up with the correction ' + up / n + ' (without ' + upNo / n + ')');
+  assert.ok(upNo / n > up / n, 'the correction matters');
+});
+test('family (review S7): over 8 weeks of near-daily play a non-learner sees a false up on any meter at any look in about 10 % of runs or fewer (old rule: most runs); improvers\' near reads up', () => {
+  M.familySim.stub();
+  const P = S.params, keep = Object.assign({}, P), n = 60, any = (rs) => rs.some((x) => x.up.length);
+  let fa = 0; for (let i = 0; i < n; i++) if (any(M.familySim.player(i, 0, 0.3))) fa++;
+  let imp = 0; for (let i = 0; i < 40; i++) if (M.familySim.player(1e6 + i, 0.8, 0.3).some((x) => x.d <= 28 && x.near === 'up')) imp++;
+  Object.assign(P, { z: 1.645, zSlow: 1.645, confirm: 0, gate: 0, ac: 0 });
+  let old = 0; try { for (let i = 0; i < 30; i++) if (any(M.familySim.player(i, 0, 0.3))) old++; } finally { Object.assign(P, keep); }
+  assert.ok(fa / n <= 0.15, 'false up within 8 weeks ' + fa / n);
+  assert.ok(old / 30 >= 0.6, 'old rule ' + old / 30);
+  assert.ok(imp / 40 >= 0.2, 'improvers (0.8 session SD) near up by day 28 ' + imp / 40);
 });

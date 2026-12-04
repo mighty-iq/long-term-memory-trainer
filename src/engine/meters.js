@@ -118,7 +118,9 @@
     const D = def || DEF[id], N = id ? norm(state, id) : {}, P = S().params;
     const vals = rows.slice(P.skip).map(pick).filter((v) => v != null && isFinite(v));
     const nb = Math.min(P.kB, vals.length), b = vals.slice(0, nb), rest = vals.slice(nb), c = rest.slice(-Math.max(P.kC, Math.min(P.kCmax, rest.length)));
-    const r = S().compare(b, c, { better: D.better, s0: N.s != null ? N.s : (D.s0 != null ? D.s0 : null), pe: N.pe || 0, smc: N.smc });
+    // autocorrelation from the whole series (baseline window, then everything after it), not from the windows alone
+    const infl = S().acInflation([b, rest]);
+    const r = S().compare(b, c, { better: D.better, s0: N.s != null ? N.s : (D.s0 != null ? D.s0 : null), pe: N.pe || 0, smc: N.smc, series: true, infl });
     if (nb < P.kB) { r.read = 'unclear'; r.lo = r.hi = null; r.sessionsToClear = P.kB - nb + P.minC; r.building = true; }
     return r;
   }
@@ -137,8 +139,8 @@
     });
     const s0 = Math.sqrt(ids.reduce((a, id) => a + DEF[id].w * DEF[id].w, 0)) / W;
     const r = seriesPart(state, null, comb.map((v) => ({ v })), (x) => x.v, { better: 1, s0 });
-    const out = { kind: 'composite', unit: 'sd', value: null, base: 0, lo: null, hi: null, diff: null, se: null, read: r.read, sessionsToClear: r.sessionsToClear, n: ids.length, series: true };
-    if (r.diff != null && r.s > 0) Object.assign(out, { value: r.diff, diff: r.diff, lo: r.lo, hi: r.hi, se: r.se, z: r.z, df: r.df });
+    const out = { kind: 'composite', unit: 'sd', value: null, base: 0, lo: null, hi: null, diff: null, se: null, read: r.read, sessionsToClear: r.sessionsToClear, n: ids.length, series: true, ser: true };
+    if (r.diff != null && r.s > 0) Object.assign(out, { value: r.diff, diff: r.diff, lo: r.lo, hi: r.hi, se: r.se, z: r.z, df: r.df, s: r.s });
     return out;
   }
   function ctiPart(rows) {
@@ -148,9 +150,11 @@
     // index per window: never-seen accuracy relative to familiar (difference of proportions); compare windows
     const per = use.length ? Math.max(1, Math.round(use.reduce((s, r) => s + r.cti.nov[0], 0) / use.length)) : 2;
     const idx = (x) => (x[0] && x[2] ? x[1] / x[0] - x[3] / x[2] : null);
-    const r = S().props([b[0], b[1]], [c[0], c[1]], { perSession: per, min: 10 });
-    // correct for the familiar-context level in each window so a better week overall does not read as transfer
-    if (r.diff != null && b[2] && c[2]) { const fam = c[3] / c[2] - b[3] / b[2]; r.diff -= fam; r.lo -= fam; r.hi -= fam; r.read = r.lo > 0 ? 'up' : r.hi < 0 ? 'down' : r.read === 'flat' ? 'flat' : 'unclear'; }
+    // corrected for the familiar-context level in each window (so a better week overall does not read as transfer),
+    // with that difference's own sampling variance in the interval
+    let shift = 0, var2 = 0;
+    if (b[2] && c[2]) { const fb = (b[3] + 0.5) / (b[2] + 1), fc = (c[3] + 0.5) / (c[2] + 1); shift = fc - fb; var2 = fb * (1 - fb) / b[2] + fc * (1 - fc) / c[2]; }
+    const r = S().props([b[0], b[1]], [c[0], c[1]], { perSession: per, min: 10, series: true, shift, var2 });
     r.base = idx(b); r.value = idx(c); r.unitNote = 'never-seen minus familiar';
     return r;
   }
@@ -177,9 +181,10 @@
     const base = [per(0, 1), per(1, 2)], cur = [per(weeks - 2, weeks - 1), per(weeks - 1, weeks)];
     return S().compare(base, cur, { better: 1, s0: 2, minB: 2, minC: 2 });
   }
-  function compute(state, now, tz, content) {
-    tz = tz || 0;
-    const rows = M.metersLog.series(state, now, content), rate = sessionsPerDay(state, now), parts = {};
+  const PROBE_IDS = ['n2d1', 'n2d7', 'm1a', 'm1t', 'm2', 'f1h', 'f1c', 'f2'];
+  // One look: every reading from these session rows (slow parts — probes, sparks, moments, pops — come computed).
+  function look(state, rows0, slow) {
+    const rows = rows0.map((r) => Object.assign({}, r)), parts = {};
     const adj = lagAdjusted(rows); rows.forEach((r, i) => { r.aAdj = adj[i]; });
     const fx = fixedRows(rows); rows.forEach((r, i) => { r.fxf = fx[i].f; r.fxs = fx[i].s; r.fxc = fx[i].c; });
     // the delay-adjusted close re-test once most sessions carry its item rows (older saves: the raw proportion)
@@ -189,30 +194,65 @@
     const orgRows = [null, null].concat(rows.filter((r) => r.org && (r.orgN == null || r.orgN >= 20))); // no run-in needed
     parts.orgL = seriesPart(state, 'orgL', orgRows, (r) => r && r.org.lat);
     parts.orgV = seriesPart(state, 'orgV', orgRows, (r) => r && r.org.cv);
-    for (const id of ['n2d1', 'n2d7', 'm1a', 'm1t', 'm2', 'f1h', 'f1c', 'f2']) parts[id] = probePart(state, id, now, tz, rate);
+    for (const id in slow) parts[id] = slow[id];
     parts.cti = ctiPart(rows);
-    const spk = sparksPart(state), mom = momentsPart(state), pop = popPart(state, now);
-    if (spk) parts.spk = spk; if (mom) parts.mom = mom; if (pop) parts.pop = pop;
     for (const id in parts) Object.assign(parts[id], { id, label: DEF[id].label, unit: DEF[id].unit, better: DEF[id].better, dist: DEF[id].d, group: DEF[id].g });
     const group = (g) => S().composite(Object.keys(parts).filter((id) => DEF[id].g === g).map((id) => ({ r: parts[id], w: DEF[id].w })));
     const groups = {}; for (const g in GROUP_W) if (Object.keys(parts).some((id) => DEF[id].g === g)) groups[g] = Object.assign(g === 'n1' ? seriesComposite(state, rows, parts, N1PICK) : group(g), { id: g });
     const dist = (d) => Object.assign(S().composite(Object.keys(groups).filter((g) => Object.keys(DEF).some((id) => DEF[id].g === g && DEF[id].d === d)).map((g) => ({ r: groups[g], w: GROUP_W[g] }))), { id: d });
+    return { parts, groups, near: dist('near'), mid: dist('mid'), far: dist('far'), n: rows.length };
+  }
+  // Repeated looks over many meters (review S7): a reading says up or down only when the look before (the same data
+  // without the latest session) said so too, and a part or group only when its distance reads the same way; otherwise
+  // it is unclear and leans (lean, why: 'confirm' | 'distance').
+  function settle(cur, prev, dRead) {
+    const r = Object.assign({}, cur), P = S().params, dir = r.read === 'up' || r.read === 'down' ? r.read : null;
+    if (!dir) return r;
+    let why = null;
+    if (P.confirm && (!prev || prev.read !== dir)) why = 'confirm';
+    else if (P.gate && dRead != null && dRead !== dir) why = 'distance';
+    if (why) Object.assign(r, { read: 'unclear', lean: dir, why, sessionsToClear: why === 'confirm' ? 1 : null });
+    return r;
+  }
+  function compute(state, now, tz, content) {
+    tz = tz || 0;
+    const rows = M.metersLog.series(state, now, content), rate = sessionsPerDay(state, now), slow = {};
+    // parts whose data change only at bursts, weeks or moments: one evaluation serves both looks
+    for (const id of PROBE_IDS) slow[id] = probePart(state, id, now, tz, rate);
+    const spk = sparksPart(state), mom = momentsPart(state), pop = popPart(state, now);
+    if (spk) slow.spk = spk; if (mom) slow.mom = mom; if (pop) slow.pop = pop;
+    const cur = look(state, rows, slow), prev = rows.length > 1 ? look(state, rows.slice(0, -1), slow) : null;
+    const out = { parts: {}, groups: {} }, P = S().params;
+    const dRead = (d) => (out[d].read === 'up' || out[d].read === 'down' ? out[d].read : 'none');
+    // fixed order: near first; mid only when near reads the same way, far only when mid does (closed testing)
+    out.near = settle(cur.near, prev && prev.near, null);
+    out.mid = settle(cur.mid, prev && prev.mid, P.gate ? dRead('near') : null);
+    out.far = settle(cur.far, prev && prev.far, P.gate ? dRead('mid') : null);
+    for (const id in cur.parts) out.parts[id] = settle(cur.parts[id], prev && prev.parts[id], dRead(DEF[id].d));
+    for (const g in cur.groups) {
+      const d = DEF[Object.keys(DEF).find((id) => DEF[id].g === g)].d;
+      out.groups[g] = Object.assign(settle(cur.groups[g], prev && prev.groups[g], dRead(d)), { id: g });
+    }
     const orgCount = M.storeSchema && M.storeSchema.derive ? M.storeSchema.derive(state, now, { tz }).organic : null;
-    const organic = Object.assign({}, groups.organic || S().composite([]), { count: orgCount, ready: orgCount != null && orgCount >= 20 });
-    const cti = Object.assign({}, parts.cti);
-    return { near: dist('near'), mid: dist('mid'), far: dist('far'), organic, cti, n1: groups.n1, groups, parts, sessions: rows.length, rate,
+    const organic = Object.assign({}, out.groups.organic || S().composite([]), { count: orgCount, ready: orgCount != null && orgCount >= 20 });
+    const cti = Object.assign({}, out.parts.cti);
+    return { near: out.near, mid: out.mid, far: out.far, organic, cti, n1: out.groups.n1, groups: out.groups, parts: out.parts, sessions: cur.n, rate,
       status: M.probes ? M.probes.status(state, now, tz) : null, at: now };
   }
   // One plain sentence for a reading (the screen shows it under each meter).
   function sentence(r) {
     if (!r) return '';
-    if (r.read === 'up') return 'Up: better than your baseline, beyond day-to-day noise.';
-    if (r.read === 'down') return 'Down: lower than your baseline, beyond day-to-day noise.';
+    if (r.read === 'up') return 'Up: better than your baseline, beyond day-to-day noise, two sessions in a row.';
+    if (r.read === 'down') return 'Down: lower than your baseline, beyond day-to-day noise, two sessions in a row.';
     if (r.read === 'flat') return 'Flat: any change is smaller than the step this meter is built to catch.';
+    if (r.lean && r.why === 'confirm') return 'Pointing ' + r.lean + ': it reads ' + r.lean + ' if the next session agrees.';
+    if (r.lean && r.id === 'mid') return 'Pointing ' + r.lean + ': it reads ' + r.lean + ' once the near meter does.';
+    if (r.lean && r.id === 'far') return 'Pointing ' + r.lean + ': it reads ' + r.lean + ' once the mid meter does.';
+    if (r.lean) return 'Pointing ' + r.lean + ': it reads ' + r.lean + ' once its distance as a whole does.';
     if (r.building) return 'Building your baseline: ' + r.sessionsToClear + ' more sessions with this measure until a first reading.';
     if (r.sessionsToClear != null) return 'Unclear so far: about ' + r.sessionsToClear + ' more sessions until it reads clearly' + (r.burstsToClear ? ' (' + r.burstsToClear + ' more burst' + (r.burstsToClear > 1 ? 's' : '') + ' of checks)' : '') + '.';
     if (r.waitDays != null) return 'Waiting for the next round of checks (in about ' + r.waitDays + ' days).';
     return 'Unclear so far: not enough data yet.';
   }
-  M.meters = { DEF, GROUP_W, compute, sentence, probeValue, sessionsPerDay, fixedRows, ols, seriesComposite };
+  M.meters = { DEF, GROUP_W, compute, look, settle, sentence, probeValue, sessionsPerDay, fixedRows, ols, seriesComposite };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));
