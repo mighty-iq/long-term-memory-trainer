@@ -58,7 +58,8 @@
       if (n) { R.clock.pause('modal'); if (R.phase === 'trial' && R.ctl) R.ctl.host.voidRt(); } // a sheet over an open trial spoils its RT
       else R.clock.resume('modal');
     });
-    M.store.runPut(run); M.store.save('run-start'); M.store.mirror(run, []);
+    hookAudio();
+    M.store.runPut(run); saveNow('run-start'); M.store.mirror(run, []);
     M.app.go('session');
     // lazy audio: every pack this set may draw on, loaded before the first trial (the single file has them all inline)
     var mine = R, keys = [];
@@ -120,8 +121,30 @@
     if (b) { b.setAttribute('aria-pressed', 'true'); b.classList.add('is-tapped'); }
   }
 
+  // Saves land with each answer but off the critical path: after the feedback frame is painted, or right before the next
+  // trial renders if that comes first, so no save runs while a timed stimulus is on screen. The session mirror (the run
+  // and the records it touched) is still written at once.
+  var pendingSave = null;
+  function flushSave() { if (!pendingSave) return; var why = pendingSave; pendingSave = null; M.store.save(why); }
+  function saveSoon(why) {
+    if (pendingSave) return;
+    pendingSave = why;
+    var later = function () { setTimeout(flushSave, 0); };
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(later); else later();
+  }
+  function saveNow(why) { pendingSave = null; M.store.save(why); }
+  // Audio counts as activity for the active-time clock: stories, Ear and the Drift radio play without taps.
+  function hookAudio() {
+    if (!M.audio || typeof M.audio.play !== 'function' || M.audio.play.clockHooked || !M.clock.activity) return;
+    var play0 = M.audio.play, tick = function () { M.clock.activity(); };
+    var play = function () { tick(); var p = play0.apply(this, arguments); if (p && p.then) p.then(tick, tick); return p; };
+    play.clockHooked = true;
+    M.audio.play = play;
+  }
+
   function show(t) {
     if (!R || R.ended) return;
+    flushSave();
     R.trial = t; R.phase = 'trial'; R.lastEx = t.ex; R.cueTap = false;
     if (M.ui.captions) M.ui.captions.clear();
     cueShow(t);
@@ -150,7 +173,7 @@
     run.last = Date.now(); run.activeMs = R.clock.read();
     if (R.touched.indexOf(t.key) < 0) R.touched.push(t.key);
     R.exCount[t.ex] = (R.exCount[t.ex] || 0) + 1;
-    M.store.runPut(run); M.store.save('answer'); M.store.mirror(run, R.touched);
+    M.store.runPut(run); M.store.mirror(run, R.touched); saveSoon('answer');
     progress();
     if (meta.skipFeedback) { nextTrial(); return; }
     feedback(t, res, meta);
@@ -176,6 +199,7 @@
     var o = { verdict: verdict, answer: { text: show.answer != null ? show.answer : t.answer, sub: show.sub || null }, detail: detail,
       extra: more.length ? M.ui.h('div.fb-more', more.map(function (x) { return M.ui.h('p.fb-detail', M.ui.txt(x)); })) : null };
     R.phase = 'feedback';
+    if (M.app.flushBanners) M.app.flushBanners();
     if (res.correct) {
       var right = t.answerIdx != null && stage() ? stage().querySelector('.trial .opt[data-i="' + t.answerIdx + '"]') : null;
       if (right) right.classList.add('is-right');
@@ -221,7 +245,8 @@
     if (R.ui) R.ui.stage.parentNode.classList.add('paused'); // the item is hidden while paused
     clearTimeout(R.timer);
     if (R.phase === 'trial' && R.ctl) R.ctl.host.voidRt(); // the response time now spans a pause
-    M.store.runPut(R.run); R.run.activeMs = R.clock.read(); M.store.save('pause'); M.store.mirror(R.run, R.touched);
+    M.store.runPut(R.run); R.run.activeMs = R.clock.read(); saveNow('pause'); M.store.mirror(R.run, R.touched);
+    if (M.app.flushBanners) M.app.flushBanners();
     var h = M.ui.h;
     R.pauseDlg = M.ui.dialog({ title: 'Paused', cls: 'pause', sheet: true, dismiss: true,
       body: function (b) {
@@ -243,7 +268,7 @@
     if (!R || R.ended) return;
     if (document.hidden) {
       R.clock.pause('hidden');
-      R.run.activeMs = R.clock.read(); M.store.runPut(R.run); M.store.save('hidden'); M.store.mirror(R.run, R.touched);
+      R.run.activeMs = R.clock.read(); M.store.runPut(R.run); saveNow('hidden'); M.store.mirror(R.run, R.touched);
       if (!R.paused) pause('hidden');
     } else R.clock.resume('hidden');
   }
@@ -255,7 +280,7 @@
     if (R.pauseDlg) { var d = R.pauseDlg; R.pauseDlg = null; d.close('x'); }
     var sum = null;
     try { sum = R.engine.summary(); } catch (e) { M.errors.add('session.summary', e.message); }
-    if (sum && sum.errors) sum.errors.forEach(function (x) { M.errors.add('plan', x); });
+    if (sum && sum.errors && !sum.errorsReported) sum.errors.forEach(function (x) { M.errors.add('plan', x); }); // the plan reports its own as they happen
     R.run.activeMs = R.clock.read(); R.clock.stop();
     if (R.offDlg) R.offDlg();
     var run = R.run, totals0 = R.totals0;
@@ -278,7 +303,7 @@
       } catch (e) { M.errors.add('readouts', e.message); }
     }
     if (run.mode === 'cup' && run.cup && M.cup && sum) { try { M.cup.save(M.store.state, run.cup, sum, tNow); } catch (e) { M.errors.add('cup', e.message); } }
-    M.store.save('finish'); M.store.mirrorClear();
+    saveNow('finish'); M.store.mirrorClear();
     var results = M.app.results.compute(run, sum, totals0, M.store.totals(tNow), { early: early, counted: !!row, rated: R.rated, exCount: R.exCount, plateau: plateau, milestones: mile });
     R = null;
     M.app.go('results', results);
@@ -350,6 +375,8 @@
     start: start, finish: finish, pause: pause, resume: resume, recover: recover, ready: ready,
     interrupted: function () { return interrupted; }, endInterrupted: endInterrupted,
     running: function () { return !!R && !R.ended; },
+    inTrial: function () { return !!R && !R.ended && !R.paused && R.phase === 'trial'; },
+    flushSave: flushSave,
     activeMs: function () { return R ? R.clock.read() : 0; },
     engine: function () { return R ? R.engine : null; },
     where: function () { return R && R.trial ? { n: R.run.n, ex: R.trial.ex, fmt: R.trial.fmt, phase: R.phase } : null; },

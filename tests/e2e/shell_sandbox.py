@@ -53,7 +53,7 @@ async def main():
         await fr.click('[data-act="export"]')
         await fr.wait_for_function("() => { const m = document.querySelector('.settings .msg'); return m && m.textContent.length > 5; }", timeout=5000)
         msg = await fr.inner_text('.settings .msg')
-        c.ok("copied" in msg or "select the text" in msg.lower() or "box" in msg, f"srcdoc: export falls back to copy or a text box ({msg!r})")
+        c.ok("copied" in msg.lower() or "select the text" in msg.lower() or "box" in msg, f"srcdoc: export falls back to copy or a text box ({msg!r})")
         if await fr.locator('.dlg').count():
             await shot(page, "sandbox-srcdoc-export-text.png")
             await fr.keyboard.press("Escape")

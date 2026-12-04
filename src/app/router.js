@@ -77,6 +77,7 @@
     if (!out) return null;
     return h('div.banner.' + out.cls, { role: 'status', data: { reason: r || st.warn || '' } }, h('span.banner-text', out.text), out.act());
   }
+  var bannersLater = false;
   function renderBanners() {
     var f = ensureFrame(), h = M.ui.h;
     M.ui.clear(f.banners);
@@ -103,7 +104,8 @@
       go(a.getAttribute('data-go'));
     });
     try { window.addEventListener('popstate', onPop); } catch (e) { /* ignore */ }
-    if (M.store && M.store.on) M.store.on('mode', function () { renderBanners(); });
+    // a storage notice that arrives while a trial is on screen waits for the feedback or a pause (no change mid-stimulus)
+    if (M.store && M.store.on) M.store.on('mode', function () { if (M.app.runner && M.app.runner.inTrial && M.app.runner.inTrial()) bannersLater = true; else renderBanners(); });
   }
 
   M.app = M.app || {};
@@ -113,6 +115,7 @@
   M.app.onScreen = function (fn) { listeners.push(fn); };
   M.app.notice = notice;
   M.app.renderBanners = renderBanners;
+  M.app.flushBanners = function () { if (bannersLater) { bannersLater = false; renderBanners(); } };
   M.app.frame = ensureFrame;
   M.app.startRouter = start;
   // In-app link: <a href="#prefs" data-go="settings">
