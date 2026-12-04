@@ -1,14 +1,14 @@
 # STATE (rewritten at every milestone; under 100 lines; times UTC)
 
-Updated: 2026-12-04 11:49 UTC
+Updated: 2026-12-04 14:05 UTC
 
 ## Phase
 2 — build, **half 2 in progress** (owner said "Continue" 2026-12-04 11:38 UTC). Name Machi; look survey sheet; session split grows with level. Half 1 is done (see DECISIONS and the commit "Half 1 done").
 
 ## How half 2 is organised
 - Contracts: `docs/dev/CONTRACTS-2.md` (with `CONTRACTS.md`). Owners per file in CONTRACTS-2 §1. Requests: `docs/dev/REQUESTS.md`.
-- Wave 1: **C2** content (running), **V1** recall family (done 12:58 UTC: Twins, Stakes + forecasts, Flow, Ear, grammar items, half-1 requests), **V3** spine + progression (running; spine, modes, saves v2, experiments, sleep bridge, welcome-back in), then game layer.
-- Wave 2: **V2** organic family (running since 12:58 UTC); **V4** measurement + full placement + Wayfinding when the next slot frees.
+- Wave 1: **C2** content (running; words to 1,000+ with stories per band), **V1** recall family (done 12:58 UTC), **V3** spine, progression and game layer (done ~13:35 UTC: plan, modes, saves format 2, experiments, sleep bridge, welcome-back, plateau, town, readouts, Weekly Cup).
+- Wave 2: **V2** organic family (running since 12:58 UTC); **V4** measurement + full placement + Wayfinding (running since ~13:35 UTC).
 - Then: independent Japanese review of every sentence and story; integration (lead); reviews on a frozen commit; fresh-player agents; fix rounds; guide PDF; Discord post; release checklist page → owner's yes → merge to main.
 
 ## In progress (intent)
@@ -17,13 +17,13 @@ Updated: 2026-12-04 11:49 UTC
 
 ## Next (lead)
 1. Poll builders; settle interface changes in one message to every owner; keep the manifest and build working.
-2. When V3 or C2 finishes: start V4 (brief tmp/briefs/v4.md).
-3. When C2 finishes: start the Japanese reviewer (all new sentences and stories), then C2 fixes.
+2. When C2 finishes: start the Japanese reviewer (brief tmp/briefs/jp-review.md, sonnet), then C2 fixes what it flags.
+3. When V2 and V4 finish: integration (plan end-to-end browser runs over simulated days, phones, two tabs, size), then reviews on a frozen commit and fresh-player agents.
 
 ## Running subagents (notes files)
 - C2 content (opus) — `tmp/notes/c2.md`; agent IDs for resuming are in `tmp/notes/lead.md`
 - V2 organic family (opus) — `tmp/notes/v2.md` (started 12:58 UTC)
-- V3 spine and game (opus) — `tmp/notes/v3.md`
+- V4 measurement, placement, Wayfinding (opus) — `tmp/notes/v4.md` (started ~13:35 UTC)
 
 ## Last verified (2026-12-04 11:49 UTC)
 - Unit 119/0; build and `--check` OK with manifest fragments and lazy-audio support (no lazy packs yet). Half-1 browser suites as in the half-1 commit.
