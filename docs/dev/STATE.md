@@ -1,6 +1,6 @@
 # STATE (rewritten at every milestone; under 100 lines; times UTC)
 
-Updated: 2026-12-04 11:55 UTC
+Updated: 2026-12-04 11:49 UTC
 
 ## Phase
 2 — build, **half 2 in progress** (owner said "Continue" 2026-12-04 11:38 UTC). Name Machi; look survey sheet; session split grows with level. Half 1 is done (see DECISIONS and the commit "Half 1 done").
@@ -25,7 +25,7 @@ Updated: 2026-12-04 11:55 UTC
 - V1 recall family — `tmp/notes/v1.md`
 - V3 spine and game — `tmp/notes/v3.md`
 
-## Last verified (2026-12-04 11:55 UTC)
+## Last verified (2026-12-04 11:49 UTC)
 - Unit 119/0; build and `--check` OK with manifest fragments and lazy-audio support (no lazy packs yet). Half-1 browser suites as in the half-1 commit.
 
 ## Open questions / owner inputs
