@@ -6,10 +6,16 @@
 // (the close waits until the plan releases it), setBudget(ms), reopen() (a review-only tail), maxNew/intakeFactor/
 // intakeMinutes, relearn {ids:Set, gapDays} (Exam: successive relearning of a fixed set), has(key) (audio availability).
 // Log entries also carry nov (1 = a context never seen for this mature item, 0 = a seen one), conf and cueTap.
+// Your experiments (src/engine/experiments.js): words get arms at their first meeting (rec.xp); crammed words are held
+// until their test day and get extra retrievals in their learning session; the outcome trial (first retrieval 7+ days
+// on) is due whatever FSRS says and shows a never-seen context; its log entry carries xo:1.
+// Sleep bridge (R1 2.10): rec.lh = local hour of learning; an item's first relearn on a later day logs fr:1, gh (hours
+// since learning) and lh. opts.bridgeFirst puts last evening's words first; opts.welcome (after a break) starts with a
+// longer warm-up of likely-kept items, then catches up by priority (most established first) and adds no pile of new ones.
 (function (M) { 'use strict';
   const params = { warmEnd: 0.07, closeStart: 0.88, warmMax: 6, maxRep: 6, maxRepReview: 3, errGap: 4, errSpread: 5, checkMin: 4, checkSpread: 5,
     minGap: 2, openMax: 3, extendMax: 6, extendN: 3, extendAcc: 0.8, extendAccLow: 0.6, extendEnd: 0.75, lateBatch: 0.12, relaxedP: 0.97, ctxDefaultRt: 3000, rtKeep: 60,
-    grammarEvery: 3, logMax: 2000, ctxKeep: 12, ctxOkKeep: 8, succKeep: 6 };
+    grammarEvery: 3, logMax: 2000, ctxKeep: 12, ctxOkKeep: 8, succKeep: 6, welcomeWarm: 12, welcomeEnd: 0.25 };
 
   function create(state, content, now, rng, opts) {
     opts = opts || {};
@@ -24,6 +30,8 @@
     const env = { state, content, rng, metWords: [], metKana: [], lastSlot: null, has: opts.has || null };
     const relearn = opts.relearn && opts.relearn.ids ? opts.relearn : null;
     const isGrammar = (id) => id.indexOf('g:') === 0;
+    const XP = M.experiments || null, welcome = !!opts.welcome;
+    const hourOf = (t) => Math.floor(((((t - tz * 60000) % DAY) + DAY) % DAY) / 3600000);
     const rts = {};
     for (const e of state.log.slice(-400)) if (e.correct && e.rtMs && e.fac) (rts[e.fac] = rts[e.fac] || []).push(e.rtMs);
     const alphas = { kana: [], word: [] };
@@ -43,15 +51,21 @@
       const r = items[key], p = F.parse(key);
       if (r.park || !ix.byId[p.itemId]) continue;
       if (relearn && !relearn.ids.has(p.itemId)) continue;
+      const rule = XP ? XP.dueRule(r, now, tz) : null;
+      if (rule === 'hold') continue;
       const f = r.fsrs;
       if (!f) { due.push({ key, R: 0 }); continue; }
       if (U.dayIndex(f.last, tz) === today) continue;
       const R = FS.R((now - f.last) / DAY, f.S);
       // Exam: successive relearning — every item of the set comes back after a gap of ~10-30% of the time left (R2 1.3, Cepeda 2008)
       const gapDue = relearn && (today - U.dayIndex(f.last, tz)) >= relearn.gapDays;
-      if (R < retention || f.reps === 1 || gapDue) due.push({ key, R });
+      // morning relearn of last evening's words (sleep bridge)
+      const bridge = opts.bridgeFirst && f.reps === 1 && r.lh >= 18 && today - U.dayIndex(r.first, tz) === 1;
+      if (rule === 'test' || R < retention || f.reps === 1 || gapDue) due.push({ key, R, test: rule === 'test', bridge, S: f.S });
     }
-    due.sort((a, b) => a.R - b.R || (a.key < b.key ? -1 : 1));
+    // lowest predicted recall first; after a break, the most established first (catch-up by priority, R5 2.5); last
+    // evening's words first in a morning session
+    due.sort((a, b) => (b.bridge ? 1 : 0) - (a.bridge ? 1 : 0) || (welcome ? (b.S || 0) - (a.S || 0) : a.R - b.R) || (a.key < b.key ? -1 : 1));
     const due0 = due.length;
     const fresh = [];
     for (const key of Object.keys(items)) {
@@ -60,8 +74,9 @@
     }
     fresh.sort((a, b) => a.first - b.first);
     due = due.concat(fresh.slice(0, params.openMax));
-    const nWarm = Math.min(params.warmMax, 1 + Math.floor(minutes / 3));
-    const warm = due.filter((d) => !d.fresh && items[d.key].fsrs && items[d.key].fsrs.reps >= 2).sort((a, b) => b.R - a.R).slice(0, nWarm).map((d) => d.key);
+    const nWarm = welcome ? params.welcomeWarm : Math.min(params.warmMax, 1 + Math.floor(minutes / 3));
+    const warmEnd = welcome ? params.welcomeEnd : params.warmEnd;
+    const warm = due.filter((d) => !d.fresh && !d.test && items[d.key].fsrs && items[d.key].fsrs.reps >= 2).sort((a, b) => b.R - a.R).slice(0, nWarm).map((d) => d.key);
 
     const intakeStats = M.intake.stats(state, retention);
     let quota = M.intake.target(intakeStats, { minutes: opts.intakeMinutes || minutes, maxNew: opts.maxNew });
@@ -91,6 +106,8 @@
         const r = items[ent.key];
         if (!r || ent.reps >= (ent.isNew ? params.maxRep : params.maxRepReview)) continue;
         if (!relaxed && n < ent.notBefore) continue;
+        // a crammed word (spacing experiment): its extra retrievals come as soon as the gap allows
+        if (ent.mass > 0 && !(relaxed ? looseBlocked(ent.key) : strictBlocked(ent.key))) return ent;
         if (relaxed ? looseBlocked(ent.key) : strictBlocked(ent.key)) continue;
         const p = A.projected(r.actr, nowSec);
         if (p < (relaxed ? params.relaxedP : A.params.pThresh) && p < bp) { bp = p; best = ent; }
@@ -157,10 +174,10 @@
       if (tail) {
         // review-only tail: time left after the plan's steps
         const a = pickActr(nowSec, false); if (a) return { key: a.key, phase: 'review' };
-        const d = pickDue(strictBlocked) || pickDue(looseBlocked); if (d) return { key: d.key, phase: 'review' };
+        const d = pickDue(strictBlocked) || pickDue(looseBlocked); if (d) return { key: d.key, phase: 'review', xpTest: d.test };
         const r = pickActr(nowSec, true); return r ? { key: r.key, phase: 'review' } : null;
       }
-      if (t < params.warmEnd && (k = takeFrom(warm, strictBlocked, true))) return { key: k, phase: 'warm', easy: true };
+      if (t < warmEnd && (k = takeFrom(warm, strictBlocked, true))) return { key: k, phase: 'warm', easy: true };
       if (batch.length && t < params.closeStart) return { key: batch.shift(), phase: 'new', study: true };
       if (t >= params.closeStart && holding) return null;
       if (t >= params.closeStart) {
@@ -171,12 +188,12 @@
       const a = pickActr(nowSec, false);
       if (a) return { key: a.key, phase: a.isNew ? 'new' : 'review' };
       const d = pickDue(strictBlocked);
-      if (d) return { key: d.key, phase: 'review' };
+      if (d) return { key: d.key, phase: 'review', xpTest: d.test };
       if (t < params.closeStart && dueLeft() === 0) { const b = startBatch(t); if (b) return b; }
       const r = pickActr(nowSec, true);
       if (r) return { key: r.key, phase: r.isNew ? 'new' : 'review' };
       const d2 = pickDue(looseBlocked);
-      if (d2) return { key: d2.key, phase: 'review' };
+      if (d2) return { key: d2.key, phase: 'review', xpTest: d2.test };
       if (holding) return null;
       if (!closeQ) buildClose();
       if ((k = takeFrom(closeQ, strictBlocked))) return { key: k, phase: 'close', retest: true, minDist: 1 };
@@ -188,8 +205,13 @@
         if (!sp) return null;
         const p = F.parse(sp.key);
         if (!ix.byId[p.itemId]) continue;
-        const built = M.trials.build(env, sp);
+        // the context rule of Your experiments travels on the record for this one build (contexts.pick reads it)
+        const rec0 = items[sp.key];
+        if (rec0 && XP) { if (sp.xpTest) rec0._xt = 1; const cm = XP.ctxMode(rec0, state); if (cm) rec0._xm = cm; }
+        let built;
+        try { built = M.trials.build(env, sp); } finally { if (rec0) { delete rec0._xt; delete rec0._xm; } }
         const tr = built.trial;
+        if (sp.xpTest) tr.xpTest = true;
         n++; tr.id = opts.nextId ? opts.nextId() : sid + '-' + n;
         lastPhase = sp.phase;
         recent.push(sp.key); if (recent.length > 12) recent.shift();
@@ -212,10 +234,12 @@
         if (p.facet === 'kana') env.metKana.push(tr.item);
       }
       rec.seen = at; rec.upd = at; lastAt = at;
-      let ev = null, grade = null, nov;
+      let ev = null, grade = null, nov, firstRelearn = null, xo = 0;
       if (study) {
         A.observe(rec.actr, tSec, true, null);
-        active.set(key, { key, notBefore: n + params.minGap, reps: 0, isNew: true });
+        if (rec.lh == null) rec.lh = hourOf(at);
+        if (XP && p.facet === 'mean' && !rec.xp) { const xp = XP.assign(state, p.itemId, at, tz); if (xp) rec.xp = xp; }
+        active.set(key, { key, notBefore: n + params.minGap, reps: 0, isNew: true, mass: XP && p.facet === 'mean' ? XP.massReps(rec, state) : 0 });
         introduced.push(key); sum.newN++; sum.newKeys.push(key);
         if (p.facet === 'kana') sum.newKana++; else if (isGrammar(p.itemId)) sum.newGrammar++; else sum.newWords++;
         if (++sinceCheck >= 1 && !batch.length && (sinceCheck >= checkTarget || sinceCheck > params.checkMin)) {
@@ -230,7 +254,11 @@
         if (tr.phase !== 'close' && G > 3) G = 3;
         const f = rec.fsrs, dn = U.dayIndex(at, tz);
         if (!f || (f.reps === 1 && U.dayIndex(f.last, tz) === dn)) { if (failed.has(key) && G > 2) G = 2; rec.fsrs = FS.review(null, G, at); grade = G; }
-        else if (U.dayIndex(f.last, tz) < dn) { rec.fsrs = FS.review(f, G, at); grade = G; }
+        else if (U.dayIndex(f.last, tz) < dn) {
+          if (f.reps === 1 && rec.first && rec.lh != null) firstRelearn = { fr: 1, gh: Math.round((at - rec.first) / 3600000), lh: rec.lh };
+          rec.fsrs = FS.review(f, G, at); grade = G;
+        }
+        if (tr.xpTest && XP && XP.observe(rec, correct, at)) xo = 1;
         // records keep short context ids (U.shortId); the log keeps the full one
         const cid0 = U.shortId(res.ctxId || tr.ctx.id);
         // context-transfer bookkeeping (O1 probe 4), on items past their first distinct contexts: 1 = a designed
@@ -251,7 +279,7 @@
         }
         let ent = active.get(key);
         if (!correct && !ent) { ent = { key, notBefore: 0, reps: 0, isNew: !!(tr.isNew || introduced.indexOf(key) >= 0) }; active.set(key, ent); }
-        if (ent) { ent.reps++; ent.notBefore = correct ? n + params.minGap : n + params.errGap + rng.int(params.errSpread); }
+        if (ent) { ent.reps++; if (ent.mass > 0) ent.mass--; ent.notBefore = correct ? n + params.minGap : n + params.errGap + rng.int(params.errSpread); }
         touched.add(key);
         // ladder and Elo
         ev = M.ladder.update(M.trials.ladderFor(state, p.facet, tr.item).lad, correct, o.used);
@@ -267,6 +295,8 @@
       if (nov != null) le.nov = nov;
       if (res.conf != null) le.conf = res.conf;
       if (res.cueTap) le.cueTap = 1;
+      if (firstRelearn) Object.assign(le, firstRelearn);
+      if (xo) le.xo = 1;
       state.log.push(le);
       if (state.log.length > params.logMax) state.log.splice(0, state.log.length - params.logMax);
       return { event: ev, grade };

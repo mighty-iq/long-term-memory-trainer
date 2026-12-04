@@ -45,11 +45,16 @@
       return out;
     };
     let d = Math.max(0, Math.min(3, distance | 0)), needUnseen = false;
+    // Your experiments (src/engine/experiments.js) set rec._xm for one build: 'test' = the outcome trial in a never-seen
+    // context; 'steady' = the anchor scene only (same sentence, place and person; font and voice may vary)
+    const xm = rec._xm || null;
     if (!seen.length) d = 0;
+    else if (xm === 'test') { d = 3; needUnseen = true; }
+    else if (xm === 'steady') d = 1;
     else if (seen.length < params.distinctFirst && d === 0) d = 1;
     else if (seen.length >= params.distinctFirst && rng.next() < params.neverSeenShare) { d = 3; needUnseen = true; }
-    const ok = (c) => c.sid !== last && (seen.length >= params.distinctFirst || seen.indexOf(c.sid) < 0) && (!needUnseen || seen.indexOf(c.sid) < 0);
-    const tryOrder = [d, d + 1, d - 1, d + 2, d - 2, 3, 2, 1, 0].filter((x, i, a) => x >= 0 && x <= 3 && a.indexOf(x) === i);
+    const ok = (c) => c.sid !== last && (xm === 'steady' || seen.length >= params.distinctFirst || seen.indexOf(c.sid) < 0) && (!needUnseen || seen.indexOf(c.sid) < 0);
+    const tryOrder = xm === 'steady' ? [1, 0] : [d, d + 1, d - 1, d + 2, d - 2, 3, 2, 1, 0].filter((x, i, a) => x >= 0 && x <= 3 && a.indexOf(x) === i);
     // nov: a designed never-seen context (~10% of later reviews) — the context-transfer index compares these with the rest
     for (const x of tryOrder) { const c = gen(x).filter(ok); if (c.length) { const out = rng.pick(c); if (needUnseen) out.nov = true; return out; } }
     const c = gen(1).concat(gen(2)).filter((q) => q.sid !== last);

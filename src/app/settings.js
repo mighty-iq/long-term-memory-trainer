@@ -64,6 +64,10 @@
       page.appendChild(field('Look', null, seg('theme', 'Theme', [{ v: 'auto', l: 'Auto' }, { v: 'light', l: 'Day sheet' }, { v: 'dark', l: 'Night survey' }], s.theme, put('theme'))));
       page.appendChild(field('Romaji help', 'Romaji under new kana during your first week, then it fades. You can keep it or switch it off.',
         seg('romaji', 'Romaji help', [{ v: 'fade', l: 'Fade out' }, { v: 'on', l: 'Always' }, { v: 'off', l: 'Never' }], s.romaji, put('romaji'))));
+      var xs = h('input#xp-switch', { type: 'checkbox', checked: s.experiments !== false });
+      xs.addEventListener('change', function () { M.store.setSettings({ experiments: xs.checked }); });
+      page.appendChild(field('Your experiments', 'In your first weeks Machi tests two ideas on your own words: spaced against crammed practice, and changing scenes against one steady scene. You see your own numbers, then everything moves to what worked better.',
+        h('label.switch', xs, h('span', 'Run my experiments'))));
       var pt = h('input#pt-switch', { type: 'checkbox', checked: !!(s.playtest || B.test), disabled: !!B.test });
       pt.addEventListener('change', function () { M.store.setSettings({ playtest: pt.checked }); M.app.go('settings', null, { replace: true }); });
       page.appendChild(field('Playtest mode', B.test ? 'On in this test build.' : 'Ratings after each exercise, a note button on every screen and a report to copy. Off by default.',

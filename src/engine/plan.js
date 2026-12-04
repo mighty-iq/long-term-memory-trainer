@@ -25,8 +25,15 @@
     moduleBase: 0.20, moduleGrow: 0.30, moduleFrom: 150, moduleSpan: 850, moduleMinKnown: 20, moduleMinSessions: 1,
     openerShare: 0.15, openersMax: 0.45, closerShare: 0.06, closersMax: 0.2, coreMinShare: 0.35, coreMinMs: 90000, closeMinMs: 30000,
     tailMinMs: 45000, hardGraceMs: 120000, closerLateMs: 30000, storiesIntake: 0.5, storiesSlots: 2, storiesShareMin: 0.25, calmIntake: 0.5,
-    lpGain: 2, lpNovel: 0.25, lpMinTrials: 3, repeatDamp: 0.6, examRetention: 0.95, examGapShare: 0.2, logMax: 2000
+    lpGain: 2, lpNovel: 0.25, lpMinTrials: 3, repeatDamp: 0.6, examRetention: 0.95, examGapShare: 0.2, logMax: 2000,
+    breakDays: 4, breakPile: 60, morningFrom: 5, morningTo: 12
   };
+  // Days since the last finished session (null before the first): the welcome-back round starts at params.breakDays.
+  function awayDays(state, now) {
+    let last = null;
+    for (const x of state.sessions || []) if (x && typeof x.end === 'number' && (last == null || x.end > last)) last = x.end;
+    return last == null ? null : Math.max(0, (now - last) / DAY);
+  }
   const DAY = 86400000;
   const hourOf = (now, tz) => Math.floor(((((now - (tz || 0) * 60000) % DAY) + DAY) % DAY) / 3600000);
   const safe = (fn, d) => { try { return fn(); } catch (e) { return d; } };
@@ -191,6 +198,16 @@
     }
     if (mode === 'free' && !(opts.pick && segments[opts.pick])) { if (opts.pick === 'review') coreOpts.maxNew = 0; }
     if (mode === 'stories') coreOpts.intakeFactor = params.storiesIntake;
+    // welcome back after a break (R5 2.5): likely-kept items first, then a catch-up by priority, no new pile on top
+    const away = awayDays(state, now), welcome = away != null && away >= params.breakDays && (mode === 'guided' || mode === 'stories' || mode === 'calm');
+    if (welcome) {
+      coreOpts.welcome = true;
+      const dueNow = M.storeSchema && M.storeSchema.derive ? M.storeSchema.derive(state, now, { tz, retention }).due : 0;
+      if (dueNow > params.breakPile) coreOpts.maxNew = 0; else coreOpts.intakeFactor = Math.min(coreOpts.intakeFactor || 1, 0.5);
+    }
+    // a morning session puts last evening's new words first (sleep bridge, R1 2.10)
+    const hour0 = hourOf(now, tz);
+    if (hour0 >= params.morningFrom && hour0 < params.morningTo) coreOpts.bridgeFirst = true;
     const sid = U.uid(rng.fork('sid'));
     let n = 0;
     const nextId = () => sid + '-' + (++n);
@@ -320,6 +337,7 @@
         segs.push({ id: st.id, role: st.role, title: s.title || st.def.title || st.id, lines: Array.isArray(s.lines) ? s.lines.slice(0, 6) : [], n: s.n || 0, correct: s.correct || 0, ms: st.ms || 0 });
       }
       return Object.assign({}, cs, { id: sid, mode, start: now, end: lastAt, activeMs: lastAt - now, minutes, segs, nAll: cs.n + tally.n, correctAll: cs.correct + tally.correct,
+        welcome: !!coreOpts.welcome, away: away == null ? null : Math.round(away),
         steps: steps.map((s) => (s.kind === 'core' ? 'core:' + s.part : s.role + ':' + s.id)), errors: errors.slice() });
     }
     function cueActive() {
@@ -353,5 +371,5 @@
       .map((d) => ({ id: d.id, title: d.title || d.id, blurb: d.blurb || '', role: d.role, ex: d.ex || [] }));
   }
 
-  M.plan = Object.assign(M.plan || {}, { register, inline, segments, inlines, create, list, params, MODES, known, moduleShare, segHistory, lpOf, examOpts, compose });
+  M.plan = Object.assign(M.plan || {}, { register, inline, segments, inlines, create, list, params, MODES, known, moduleShare, segHistory, lpOf, examOpts, compose, awayDays });
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

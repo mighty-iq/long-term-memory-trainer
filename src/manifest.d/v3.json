@@ -1,5 +1,5 @@
 {
   "core": ["src/core/store-codec.js"],
-  "engine": ["src/engine/modes.js"],
-  "shell": ["src/ui/captions.js", "src/app/modes.js", "src/app/free.js"]
+  "engine": ["src/engine/modes.js", "src/engine/experiments.js"],
+  "shell": ["src/ui/captions.js", "src/app/modes.js", "src/app/free.js", "src/app/progress.js"]
 }

@@ -48,7 +48,9 @@
           h('span.k.k-org', { 'aria-hidden': 'true' }), ' organic ',
           h('span.k.k-tide', { 'aria-hidden': 'true' }), ' tide line: forgetting'));
       var block = h('section.titleblock', { 'aria-label': 'Readouts' },
-        h('div.ro-grid', readout('met', t.met, 'met'), readout('secured', t.secured, 'secured'), readout('organic', t.organic, 'organic'), readout('due', t.due, 'due now')));
+        h('div.ro-grid', readout('met', t.met, 'met'), readout('secured', t.secured, 'secured'), readout('organic', t.organic, 'organic'),
+          // after a break no pile is shown (R5 2.5): the welcome-back round takes care of it
+          M.app.progress && M.app.progress.isBreak(M.store.state, Date.now()) ? readout('due', '·', 'ready when you are') : readout('due', t.due, 'due now')));
       var act = h('section.home-act');
       var intr = M.app.runner.interrupted();
       if (intr) {

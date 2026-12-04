@@ -2,7 +2,7 @@
 // The runtime that reads and writes storage is src/core/store.js. Shapes: docs/dev/CONTRACTS.md §4.
 (function (M) { 'use strict';
   var SCHEMA = 2, LOG_MAX = 2000, SESS_MAX = 1000, ENC_MAX = 40, SUCC_MAX = 6, DAY = 86400000;
-  var DEFAULT_SETTINGS = { minutes: 15, retention: 0.85, split: 'grows', mode: 'guided', theme: 'auto', romaji: 'fade', playtest: false, captions: false, momentsInBackup: false };
+  var DEFAULT_SETTINGS = { minutes: 15, retention: 0.85, split: 'grows', mode: 'guided', theme: 'auto', romaji: 'fade', playtest: false, captions: false, momentsInBackup: false, experiments: true };
   var OK_SETTINGS = {
     minutes: function (v) { return [5, 10, 15, 20].indexOf(v) >= 0; },
     retention: function (v) { return typeof v === 'number' && v >= 0.7 && v <= 0.97; },
@@ -12,7 +12,8 @@
     romaji: function (v) { return v === 'fade' || v === 'on' || v === 'off'; },
     playtest: function (v) { return typeof v === 'boolean'; },
     captions: function (v) { return typeof v === 'boolean'; },
-    momentsInBackup: function (v) { return typeof v === 'boolean'; }
+    momentsInBackup: function (v) { return typeof v === 'boolean'; },
+    experiments: function (v) { return typeof v === 'boolean'; }
   };
 
   function isObj(x) { return !!x && typeof x === 'object' && !Array.isArray(x); }
