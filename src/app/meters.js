@@ -21,6 +21,7 @@
     if (v == null || !isFinite(v)) return '–';
     if (unit === 'pct') return Math.round(v * 100) + '%';
     if (unit === 'ms') return (v / 1000).toFixed(2) + ' s';
+    if (unit === 'logms') return (Math.exp(v) / 1000).toFixed(2) + ' s';
     if (unit === 'alpha' || unit === 'cv' || unit === 'rel') return v.toFixed(3);
     if (unit === 'cells') return v.toFixed(2);
     if (unit === 'pts') return (v >= 0 ? '+' : '') + Math.round(v * 100);

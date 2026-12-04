@@ -10,9 +10,11 @@
   const S = () => M.metersStats;
   // part definitions: id, distance, group, label, unit, better (1 higher | -1 lower), prior SD, weight inside its distance
   const DEF = {
-    n1a: { d: 'near', g: 'n1', label: 'Forgetting rate of new words (α)', unit: 'alpha', better: -1, s0: 0.03, w: 1 / 3 },
-    n1c: { d: 'near', g: 'n1', label: 'Re-test of new words at the session’s end', unit: 'pct', better: 1, s0: 0.1, w: 1 / 3 },
-    n1d: { d: 'near', g: 'n1', label: 'New words recalled the next day', unit: 'pct', better: 1, s0: 0.15, w: 1 / 3 },
+    n1a: { d: 'near', g: 'n1', label: 'Forgetting rate of new words (α)', unit: 'alpha', better: -1, s0: 0.03, w: 0 },
+    n1c: { d: 'near', g: 'n1', label: 'Re-test of new words at the session’s end', unit: 'pct', better: 1, s0: 0.1, w: 0.3 },
+    n1d: { d: 'near', g: 'n1', label: 'New words recalled the next day', unit: 'pct', better: 1, s0: 0.15, w: 0 },
+    n1f: { d: 'near', g: 'n1', label: 'New words recalled 30 s after meeting them (the same delay every session)', unit: 'pct', better: 1, s0: 0.15, w: 0.4 },
+    n1s: { d: 'near', g: 'n1', label: 'Speed of those recalls', unit: 'logms', better: -1, s0: 0.12, w: 0.3 },
     orgL: { d: 'near', g: 'organic', label: 'Speed of organic recalls', unit: 'ms', better: -1, s0: 250, w: 0.5 },
     orgV: { d: 'near', g: 'organic', label: 'Steadiness of organic recalls (CV)', unit: 'cv', better: -1, s0: 0.08, w: 0.5 },
     n2d1: { d: 'near', g: 'n2', label: 'Unreviewed words after a day', unit: 'pct', better: 1, s0: 0.12, w: 0.5, probe: 'n2', part: 't1' },
@@ -76,15 +78,68 @@
     const sxx = pts.reduce((s, x) => s + (x.lag - lm) ** 2, 0), b = sxx > 0 ? pts.reduce((s, x) => s + (x.lag - lm) * (x.a - am), 0) / sxx : 0;
     return rows.map((r) => (r.n1 && r.n1.a != null ? r.n1.a - (r.n1.lag != null ? b * (r.n1.lag - lm) : 0) : null));
   }
+  // The fixed-delay first retrieval (session.js flc): each item adjusted for its delay and difficulty prior by the
+  // player's own regression (session order in the model, so a real trend is not taken for difficulty), then averaged
+  // per session (≥ 3 items): f = recall with guessing removed, s = log response time of right answers.
+  function ols(X, y) { // least squares with an intercept; X rows of k predictors
+    const k = X[0].length + 1, A = Array.from({ length: k }, () => new Array(k).fill(0)), b = new Array(k).fill(0);
+    X.forEach((x, i) => { const r = [1].concat(x); for (let a = 0; a < k; a++) { b[a] += r[a] * y[i]; for (let c = 0; c < k; c++) A[a][c] += r[a] * r[c]; } });
+    for (let a = 0; a < k; a++) A[a][a] += 1e-6;
+    for (let c = 0; c < k; c++) { let piv = c; for (let r = c + 1; r < k; r++) if (Math.abs(A[r][c]) > Math.abs(A[piv][c])) piv = r; [A[c], A[piv]] = [A[piv], A[c]]; [b[c], b[piv]] = [b[piv], b[c]];
+      for (let r = 0; r < k; r++) { if (r === c || !A[c][c]) continue; const f = A[r][c] / A[c][c]; for (let q = c; q < k; q++) A[r][q] -= f * A[c][q]; b[r] -= f * b[c]; } }
+    return b.map((v, i) => (A[i][i] ? v / A[i][i] : 0));
+  }
+  // Per-item adjustment: regress the item scores on their covariates (centred) with the session index as a covariate,
+  // so the adjustment never absorbs the trend, and remove the covariates' part from each item's score.
+  function adjuster(items, pick, cov) {
+    const P = items.filter((it) => pick(it) != null);
+    if (P.length < 12) return (it) => pick(it);
+    const k = cov(P[0]).length, m = new Array(k).fill(0);
+    P.forEach((it) => cov(it).forEach((v, j) => { m[j] += v / P.length; }));
+    const b = ols(P.map((it) => cov(it).map((v, j) => v - m[j]).concat([it.si])), P.map(pick));
+    return (it) => pick(it) - cov(it).reduce((a, v, j) => a + b[j + 1] * (v - m[j]), 0);
+  }
+  const meanOf = (xs, f, min) => (xs.length >= min ? xs.reduce((a, it) => a + f(it), 0) / xs.length : null);
+  // fixed-delay first retrievals (f accuracy, s log RT) and the close re-test of new words (c), adjusted for the delay
+  // (since the first meeting for c) and the items' difficulty priors
+  function fixedRows(rows) {
+    const items = [];
+    rows.forEach((r, si) => ((r.n1 && r.n1.fi) || []).forEach((x) => items.push({ si, c: x[0], rt: x[1], lg: x[2], d: x[3] })));
+    const cis = []; rows.forEach((r, si) => ((r.n1 && r.n1.ci) || []).forEach((x) => cis.push({ si, c: x[0], lg: x[1], d: x[2] })));
+    const cov = (it) => [it.lg, it.d], fc = adjuster(items, (it) => it.c, cov), fr = adjuster(items, (it) => it.rt, cov), cc = adjuster(cis, (it) => it.c, cov);
+    return rows.map((r, si) => {
+      const mine = items.filter((it) => it.si === si), rr = mine.filter((it) => it.rt != null), cl = cis.filter((it) => it.si === si);
+      return { f: meanOf(mine, fc, 3), s: meanOf(rr, fr, 3), c: meanOf(cl, cc, 3) };
+    });
+  }
   // continuous part from session rows: after a run-in of two sessions (the first sessions hold no reviews yet), the
   // first kB valid sessions against the latest kC–kCmax
-  function seriesPart(state, id, rows, pick) {
-    const D = DEF[id], N = norm(state, id), P = S().params;
+  function seriesPart(state, id, rows, pick, def) {
+    const D = def || DEF[id], N = id ? norm(state, id) : {}, P = S().params;
     const vals = rows.slice(P.skip).map(pick).filter((v) => v != null && isFinite(v));
     const nb = Math.min(P.kB, vals.length), b = vals.slice(0, nb), rest = vals.slice(nb), c = rest.slice(-Math.max(P.kC, Math.min(P.kCmax, rest.length)));
     const r = S().compare(b, c, { better: D.better, s0: N.s != null ? N.s : (D.s0 != null ? D.s0 : null), pe: N.pe || 0, smc: N.smc });
     if (nb < P.kB) { r.read = 'unclear'; r.lo = r.hi = null; r.sessionsToClear = P.kB - nb + P.minC; r.building = true; }
     return r;
+  }
+  const N1PICK = { n1a: (r) => r.aAdj, n1c: (r) => r.cUse, n1d: (r) => r.n1 && r.n1.nd, n1f: (r) => r.fxf, n1s: (r) => r.fxs };
+  // N1 as one series: each session's weighted mean of its parts in their own session-SD units (a missing part counts
+  // at its own mean), compared over the same windows; the interval comes from the combined series, so parts that move
+  // together (the same new words) are not counted as independent evidence.
+  function seriesComposite(state, rows, parts, picks) {
+    const ids = Object.keys(picks).filter((id) => DEF[id].w > 0 && parts[id] && parts[id].s > 0);
+    if (!ids.length) return S().composite(Object.keys(picks).map((id) => ({ r: parts[id], w: DEF[id].w })));
+    const W = ids.reduce((a, id) => a + DEF[id].w, 0), P = S().params;
+    const mean = {}; for (const id of ids) { const v = rows.map(picks[id]).filter((x) => x != null && isFinite(x)); mean[id] = v.length ? v.reduce((a, x) => a + x, 0) / v.length : 0; }
+    const comb = rows.map((r) => {
+      let have = 0; const z = ids.reduce((a, id) => { const v = picks[id](r); if (v == null || !isFinite(v)) return a; have++; return a + DEF[id].w * DEF[id].better * (v - mean[id]) / parts[id].s; }, 0);
+      return have ? z / W : null;
+    });
+    const s0 = Math.sqrt(ids.reduce((a, id) => a + DEF[id].w * DEF[id].w, 0)) / W;
+    const r = seriesPart(state, null, comb.map((v) => ({ v })), (x) => x.v, { better: 1, s0 });
+    const out = { kind: 'composite', unit: 'sd', value: null, base: 0, lo: null, hi: null, diff: null, se: null, read: r.read, sessionsToClear: r.sessionsToClear, n: ids.length, series: true };
+    if (r.diff != null && r.s > 0) Object.assign(out, { value: r.diff, diff: r.diff, lo: r.lo, hi: r.hi, se: r.se, z: r.z, df: r.df });
+    return out;
   }
   function ctiPart(rows) {
     const P = S().params, use = rows.slice(P.skip).filter((r) => r.cti && r.cti.nov[0] > 0);
@@ -122,13 +177,15 @@
     const base = [per(0, 1), per(1, 2)], cur = [per(weeks - 2, weeks - 1), per(weeks - 1, weeks)];
     return S().compare(base, cur, { better: 1, s0: 2, minB: 2, minC: 2 });
   }
-  function compute(state, now, tz) {
+  function compute(state, now, tz, content) {
     tz = tz || 0;
-    const rows = M.metersLog.series(state, now), rate = sessionsPerDay(state, now), parts = {};
+    const rows = M.metersLog.series(state, now, content), rate = sessionsPerDay(state, now), parts = {};
     const adj = lagAdjusted(rows); rows.forEach((r, i) => { r.aAdj = adj[i]; });
-    parts.n1a = seriesPart(state, 'n1a', rows, (r) => r.aAdj);
-    parts.n1c = seriesPart(state, 'n1c', rows, (r) => r.n1 && r.n1.c);
-    parts.n1d = seriesPart(state, 'n1d', rows, (r) => r.n1 && r.n1.nd);
+    const fx = fixedRows(rows); rows.forEach((r, i) => { r.fxf = fx[i].f; r.fxs = fx[i].s; r.fxc = fx[i].c; });
+    // the delay-adjusted close re-test once most sessions carry its item rows (older saves: the raw proportion)
+    const adjC = rows.filter((r) => r.fxc != null).length >= 0.8 * rows.filter((r) => r.n1 && r.n1.c != null).length;
+    rows.forEach((r) => { r.cUse = adjC ? r.fxc : r.n1 && r.n1.c; });
+    for (const id in N1PICK) parts[id] = seriesPart(state, id, rows, N1PICK[id]);
     const orgRows = [null, null].concat(rows.filter((r) => r.org && (r.orgN == null || r.orgN >= 20))); // no run-in needed
     parts.orgL = seriesPart(state, 'orgL', orgRows, (r) => r && r.org.lat);
     parts.orgV = seriesPart(state, 'orgV', orgRows, (r) => r && r.org.cv);
@@ -138,7 +195,7 @@
     if (spk) parts.spk = spk; if (mom) parts.mom = mom; if (pop) parts.pop = pop;
     for (const id in parts) Object.assign(parts[id], { id, label: DEF[id].label, unit: DEF[id].unit, better: DEF[id].better, dist: DEF[id].d, group: DEF[id].g });
     const group = (g) => S().composite(Object.keys(parts).filter((id) => DEF[id].g === g).map((id) => ({ r: parts[id], w: DEF[id].w })));
-    const groups = {}; for (const g in GROUP_W) if (Object.keys(parts).some((id) => DEF[id].g === g)) groups[g] = Object.assign(group(g), { id: g });
+    const groups = {}; for (const g in GROUP_W) if (Object.keys(parts).some((id) => DEF[id].g === g)) groups[g] = Object.assign(g === 'n1' ? seriesComposite(state, rows, parts, N1PICK) : group(g), { id: g });
     const dist = (d) => Object.assign(S().composite(Object.keys(groups).filter((g) => Object.keys(DEF).some((id) => DEF[id].g === g && DEF[id].d === d)).map((g) => ({ r: groups[g], w: GROUP_W[g] }))), { id: d });
     const orgCount = M.storeSchema && M.storeSchema.derive ? M.storeSchema.derive(state, now, { tz }).organic : null;
     const organic = Object.assign({}, groups.organic || S().composite([]), { count: orgCount, ready: orgCount != null && orgCount >= 20 });
@@ -157,5 +214,5 @@
     if (r.waitDays != null) return 'Waiting for the next round of checks (in about ' + r.waitDays + ' days).';
     return 'Unclear so far: not enough data yet.';
   }
-  M.meters = { DEF, GROUP_W, compute, sentence, probeValue, sessionsPerDay };
+  M.meters = { DEF, GROUP_W, compute, sentence, probeValue, sessionsPerDay, fixedRows, ols, seriesComposite };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

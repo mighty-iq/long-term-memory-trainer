@@ -106,3 +106,34 @@ test('compute() on an empty and on a fresh state never throws and says what it i
   for (const k of ['near', 'mid', 'far', 'organic', 'cti']) { assert.ok(m[k], k); assert.equal(m[k].read, 'unclear'); }
   assert.match(M.meters.sentence(m.parts.n1a), /baseline/);
 });
+
+test('fixedRows: the item adjustment removes what delay and difficulty explain and keeps a real step; < 3 items read null', () => {
+  const r = R('fx'), rows = [];
+  for (let s = 0; s < 20; s++) {
+    const L = s >= 10 ? 0.2 : 0, fi = [];
+    // later sessions bring harder words and a slightly longer delay: raw scores would hide part of the gain
+    for (let k = 0; k < (s === 4 ? 2 : 8); k++) { const lg = Math.log(30) + 0.02 * s + 0.2 * r.next(), d = 0.03 * s + r.next() - 0.5; fi.push([L - 0.3 * (lg - 3.4) - 0.2 * d + 0.03 * gauss(r), Math.log(3000) - L + 0.1 * d, lg, d]); }
+    rows.push({ n1: { fi } });
+  }
+  const fx = M.meters.fixedRows(rows), step = (k) => M.util.mean(fx.slice(10).map((x) => x[k])) - M.util.mean(fx.slice(0, 10).filter((x) => x[k] != null).map((x) => x[k]));
+  const raw = M.util.mean(rows.slice(10).map((x) => M.util.mean(x.n1.fi.map((c) => c[0])))) - M.util.mean(rows.slice(0, 10).map((x) => M.util.mean(x.n1.fi.map((c) => c[0]))));
+  assert.ok(raw < 0.12, 'raw step ' + raw);
+  assert.ok(Math.abs(step('f') - 0.2) < 0.04, 'fixed-delay step ' + step('f'));
+  assert.ok(Math.abs(step('s') + 0.2) < 0.04, 'speed step ' + step('s'));
+  assert.equal(fx[4].f, null);
+});
+test('N1 reads as one series: two copies of the same noisy part are not counted as independent evidence', () => {
+  const st = (vals) => ({ items: {}, log: [], sessions: [], probes: {}, profile: {} });
+  let upOne = 0, upTwo = 0; const n = 400, r = R('dup');
+  for (let i = 0; i < n; i++) {
+    const vals = []; for (let k = 0; k < 18; k++) vals.push(gauss(r) * 0.1);
+    const rows = vals.map((v) => ({ n1: { c: v }, fxf: v, fxs: null, aAdj: null }));
+    const parts = { n1c: M.meters.DEF && Object.assign({}, S.compare(vals.slice(2, 10), vals.slice(10), { better: 1 })) };
+    parts.n1f = Object.assign({}, parts.n1c);
+    const one = S.compare(vals.slice(2, 10), vals.slice(10), { better: 1 });
+    if (one.read === 'up') upOne++;
+    const c = M.meters.seriesComposite(st(), rows, parts, { n1c: (x) => x.n1.c, n1f: (x) => x.fxf });
+    if (c.read === 'up') upTwo++;
+  }
+  assert.ok(upTwo / n <= 0.07, 'composite of duplicates false up ' + upTwo / n + ' (one part ' + upOne / n + ')');
+});

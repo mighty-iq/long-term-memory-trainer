@@ -2,9 +2,11 @@
 // plan session (log ids '<sid>-<n>', core trials only). N1 learning efficiency of that session's new items: α from
 // replaying their encounters through ACT-R (Sense 2018: mean final α of items with ≥ 3 encounters; response times
 // rescaled per answer format so a harder format does not read as faster forgetting), the re-test at the session's
-// close, and their first recall 12–72 h later (guessing removed per format). Organic latency (median rescaled RT of
+// close (its new words only, not relearned reviews), and their first recall 12–72 h later (guessing removed per format). Organic latency (median rescaled RT of
 // correct hint-free answers on items organic at the session's end) and its CV, captured when a session ends. Context
-// transfer counts (nov 1 vs 0). 'lag' = mean log gap (s) between a new item's encounters, for the spacing adjustment of α. Rows older than four days are cached in state.probes['ses:<sid>'] (the log keeps only
+// transfer counts (nov 1 vs 0). 'lag' = mean log gap (s) between a new item's encounters, for the spacing adjustment of α.
+// The fixed-delay first retrieval of each new word (log flc, session.js): 'fi' = per-item rows [correct with guessing
+// removed, log of the format-rescaled RT when right, log delay, difficulty prior] that meters.js adjusts and averages. Rows older than four days are cached in state.probes['ses:<sid>'] (the log keeps only
 // its last 2,000 answers). Pure.
 (function (M) { 'use strict';
   const HOUR = 3600000, DAY = 86400000;
@@ -26,8 +28,8 @@
   }
   const scaleRt = (e, med) => (e.rtMs > 0 ? e.rtMs * (med._all / (med[e.fmt] || med._all)) : null);
   const guess = (fmt) => { const k = M.ladder && M.ladder.nOptions ? M.ladder.nOptions(fmt) : (/^choice(\d)/.exec(fmt || '') || [0, 0])[1]; return k ? 1 / k : 0; };
-  // N1 parts for one session
-  function n1(g, later, med) {
+  // N1 parts for one session (itemOf(key) → the content item, for the difficulty prior; optional)
+  function n1(g, later, med, itemOf) {
     const A = M.actr, P = A.params, byKey = {};
     for (const e of g.es) (byKey[e.key] = byKey[e.key] || []).push(e);
     const fresh = Object.keys(byKey).filter((k) => byKey[k].some((e) => e.fmt === 'study'));
@@ -42,7 +44,14 @@
       }
       if (n >= params.minEnc) al.push(st.alpha);
     }
-    const close = g.es.filter((e) => e.phase === 'close' && e.fmt !== 'study');
+    const freshSet = new Set(fresh), close = g.es.filter((e) => e.phase === 'close' && e.fmt !== 'study' && freshSet.has(e.key)); // this session's new words only
+    // per close item: [correct with guessing removed, log s since the word's first meeting, difficulty prior]; the first
+    // meeting moves later as the warm-up grows, so meters.js removes what that delay explains (never the trend)
+    const ci = [];
+    for (const e of close) {
+      const st = byKey[e.key].find((x) => x.fmt === 'study'), gp = guess(e.fmt), it = itemOf ? itemOf(e.key) : null, d = it && M.elo ? M.elo.prior(it) : 0;
+      ci.push([Math.round((((e.correct ? 1 : 0) - gp) / (1 - gp)) * 1000) / 1000, Math.round(Math.log(Math.max(1, (e.at - st.at) / 1000)) * 1000) / 1000, Math.round(d * 1000) / 1000]);
+    }
     let nd = 0, nn = 0;
     for (const k of fresh) {
       const first = byKey[k].find((e) => e.fmt === 'study');
@@ -50,7 +59,15 @@
       if (!e) continue;
       const gp = guess(e.fmt); nd += ((e.correct ? 1 : 0) - gp) / (1 - gp); nn++;
     }
-    return { a: al.length >= params.minItems ? Math.round(M.util.mean(al) * 10000) / 10000 : null, ai: al.length, lag: lags.length ? Math.round(M.util.mean(lags) * 1000) / 1000 : null,
+    // the fixed-delay first retrieval of each new word
+    const fi = [];
+    for (const e of g.es) {
+      if (!e.flc || e.fmt === 'study') continue;
+      const gp = guess(e.fmt), c = ((e.correct ? 1 : 0) - gp) / (1 - gp), rt = e.correct && !e.hint ? scaleRt(e, med) : null;
+      const it = itemOf ? itemOf(e.key) : null, d = it && M.elo ? M.elo.prior(it) : 0;
+      fi.push([Math.round(c * 1000) / 1000, rt ? Math.round(Math.log(rt) * 1000) / 1000 : null, Math.round(Math.log(Math.max(1, e.flc)) * 1000) / 1000, Math.round(d * 1000) / 1000]);
+    }
+    return { a: al.length >= params.minItems ? Math.round(M.util.mean(al) * 10000) / 10000 : null, ai: al.length, lag: lags.length ? Math.round(M.util.mean(lags) * 1000) / 1000 : null, fi, ci,
       c: close.length >= params.minClose ? Math.round((close.filter((e) => e.correct).length / close.length) * 1000) / 1000 : null, cn: close.length,
       nd: nn >= params.minNext ? Math.round((nd / nn) * 1000) / 1000 : null, nn, fresh: fresh.length };
   }
@@ -83,16 +100,19 @@
     P[key] = Object.assign({}, prev, { sid: g.sid, at: g.t0, org: org || prev.org || null, orgN: cnt, upd: now });
     return P[key];
   }
-  // series(state, now) → rows sorted by time: { sid, at, n1, cti, org, orgN }
-  function series(state, now) {
+  // series(state, now, content) → rows sorted by time: { sid, at, n1, cti, org, orgN }
+  function series(state, now, content) {
     const gs = groups(state.log), med = fmtMedians(state.log), P = state.probes || {}, rows = new Map();
+    content = content || (typeof M.content !== 'undefined' ? M.content : null);
+    const byId = {}; if (content && content.words) for (const w of content.words) byId[w.id] = w;
+    const itemOf = (key) => byId[String(key).slice(0, String(key).lastIndexOf('#'))] || null;
     for (const k in P) if (k.indexOf('ses:') === 0 && P[k] && P[k].sid) rows.set(P[k].sid, Object.assign({}, P[k]));
     gs.forEach((g, i) => {
       const later = [];
       for (let j = i + 1; j < gs.length && gs[j].t0 - g.t0 <= (params.ndHi + 24) * HOUR; j++) later.push(...gs[j].es);
       const r = rows.get(g.sid) || { sid: g.sid, at: g.t0 };
       // a cached row is final once it is old enough; otherwise recompute from the log
-      if (!(r.n1 && r.fin)) { r.n1 = n1(g, later, med); r.cti = cti(g); }
+      if (!(r.n1 && r.fin)) { r.n1 = n1(g, later, med, itemOf); r.cti = cti(g); }
       rows.set(g.sid, r);
       if (!r.fin && now - g.t0 > params.cacheDays * DAY && state.probes) {
         state.probes['ses:' + g.sid] = Object.assign({}, state.probes['ses:' + g.sid] || {}, { sid: g.sid, at: g.t0, n1: r.n1, cti: r.cti, fin: 1, upd: now });
