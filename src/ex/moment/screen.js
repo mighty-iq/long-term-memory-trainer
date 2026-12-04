@@ -33,7 +33,7 @@
       M.store.save('moment');
       if (onSaved) onSaved();
     }
-    box.appendChild(h('p', h('b', 'A moment of today. '), 'One line: where you were, who was there, what happened. Japanese welcome.'));
+    box.appendChild(h('p', h('b', 'A moment of today. '), 'One line: where you were, who was there, what happened. Writing it in Japanese is welcome; English is fine too.'));
     box.appendChild(input);
     box.appendChild(h('div.row', M.ui.button('Save', save, { cls: 'primary', data: { act: 'mo-compose-save' } })));
     box.appendChild(msg);
@@ -43,13 +43,13 @@
     var h = M.ui.h, st = M.store.state, now = Date.now(), MO = M.moments;
     var page = h('div.page.mo-page');
     page.appendChild(h('header.page-head', M.app.link('home', '← Town', 'btn quiet small back'), h('h1', 'Moments')));
-    page.appendChild(h('p.muted', 'Moments you noted. Machi brings them back on widening gaps and asks you to recall each before you see it; one in three is kept back, never replayed, as your own baseline. They stay on this device.'));
+    page.appendChild(h('p.muted', 'Moments you noted. Machi asks you to recall most of them, again after longer and longer gaps, before it shows them to you. About one in three is never replayed: later, Machi compares how well you remember moments that were replayed with moments that were not. They stay on this device.'));
     if (!MO.today(st, now, tz())) page.appendChild(compose(function () { M.app.go('moments', null, { replace: true }); }));
     var list = MO.list(st).slice().reverse();
     if (!list.length) page.appendChild(h('p', 'No moments yet.'));
     else page.appendChild(h('ul.mo-list', list.map(function (m) {
       var li = h('li.mo-li', { data: { mid: m.id } });
-      var status = m.held ? (m.chk ? 'Kept back as a baseline · checked' : 'Kept back as a baseline') : 'Recalled ' + (m.reps || []).length + (m.reps && m.reps.length === 1 ? ' time' : ' times') + (m.next ? '' : ' · done');
+      var status = m.held ? (m.chk ? 'Not replayed, kept for comparison · checked' : 'Not replayed, kept for comparison') : 'Recalled ' + (m.reps || []).length + (m.reps && m.reps.length === 1 ? ' time' : ' times') + (m.next ? '' : ' · done');
       var del = M.ui.button('Delete', function () {
         M.ui.clear(row2);
         row2.appendChild(h('span.label', 'Delete this note for good?'));
