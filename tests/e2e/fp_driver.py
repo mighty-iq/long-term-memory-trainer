@@ -1,7 +1,7 @@
 """Fresh-player driver: one browser page kept open while an agent plays the app from screenshots only.
 
 Start (holds a browser slot until stopped):
-    tools/with-browser.sh python3 tests/e2e/fp_driver.py serve --app <path to an html file> --size 390x844 [--dark] &
+    tools/with-browser.sh python3 tests/e2e/fp_driver.py serve --app <path to an html file> --size 390x844 [--dark] [--veteran <words met>] &
 Then, one command per call (each prints what changed and the path of a fresh screenshot):
     python3 tests/e2e/fp_driver.py shot              screenshot + the visible buttons, fields and texts
     python3 tests/e2e/fp_driver.py click "<text>"    click the visible control whose text or label contains <text>
@@ -28,7 +28,7 @@ LIST_JS = """() => {
   return { controls: ctl.slice(0, 60), text: txt, scrollable: document.scrollingElement.scrollHeight > innerHeight + 2 };
 }"""
 
-async def serve(app, size, dark):
+async def serve(app, size, dark, veteran=0):
     from playwright.async_api import async_playwright
     OUT.mkdir(parents=True, exist_ok=True)
     w, h = (int(x) for x in size.split("x"))
@@ -42,6 +42,15 @@ async def serve(app, size, dark):
         url = pathlib.Path(app).resolve().as_uri() + "?captions=1"
         await page.goto(url)
         await page.wait_for_timeout(1200)
+        if veteran:
+            # a returning player's history (test setup only, never seen by the player): words met, sessions, a grammar stage
+            sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+            from org_common import SETUP
+            if await page.locator("#welcome-go").count():
+                await page.click("#welcome-go")
+            await page.evaluate(SETUP, {"words": veteran, "meet": True, "sessions": 5, "stage": 3, "read": [], "flags": []})
+            await page.evaluate("() => { M.store.setSettings({ minutes: 10 }); M.store.save && M.store.save('fp'); }")
+            await page.reload(); await page.wait_for_timeout(1500)
 
         async def snap():
             n[0] += 1
@@ -142,6 +151,7 @@ if __name__ == "__main__":
         app = a[a.index("--app") + 1]
         size = a[a.index("--size") + 1] if "--size" in a else "390x844"
         pathlib.Path(SOCK).parent.mkdir(parents=True, exist_ok=True)
-        asyncio.run(serve(app, size, "--dark" in a))
+        vet = int(a[a.index("--veteran") + 1]) if "--veteran" in a else 0
+        asyncio.run(serve(app, size, "--dark" in a, vet))
     else:
         send(a[0], a[1:])
