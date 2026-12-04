@@ -31,12 +31,12 @@
   }
 
   function draw(t, el, host, done) {
-    var h = M.ui.h, top = h('div.ex-top'), fin = false, timer = null, ask;
+    var h = M.ui.h, top = h('div.ex-top'), fin = false, timer = null, ask, clk = null;
     if (t.fl === 'kana') { top.appendChild(M.ui.stim(t.cue.jp, { size: 'xl' })); ask = M.exu.ask('Which sound is it?'); }
     else if (t.fl === 'form') {
       var lemma = t.cue.lemma && t.cue.lemma !== t.cue.kana ? M.exu.word({ lemma: t.cue.lemma, kana: t.cue.kana }, { cls: 'fl-lemma' }) : h('span.fl-lemma', { lang: 'ja' }, t.cue.kana);
       top.appendChild(h('div.fl-form', lemma, h('p.fl-en', t.cue.gloss)));
-      ask = h('p.ex-ask', 'Which is the ', h('b', t.cue.formName), ' form?');
+      ask = h('p.ex-ask', 'Which is the ', h('b', /form$/.test(t.cue.formName) ? t.cue.formName : t.cue.formName + ' form'), '?');
     } else {
       var sn = sentNode(t, host.content), s = M.exu.sent(host.content, t.sent);
       top.appendChild(sn); if (s && s.en) top.appendChild(h('p.fl-en', s.en));
@@ -44,14 +44,14 @@
     }
     el.appendChild(top); el.appendChild(ask);
     var ch = M.ui.choice({ options: t.options, label: 'Answer options', onPick: function (i, ev) {
-      if (fin) return; fin = true; clearTimeout(timer); ch.lock();
+      if (fin) return; fin = true; clearTimeout(timer); if (clk) clk.stop(); ch.lock();
       done({ correct: i === t.answerIdx, idx: i, given: t.options[i], ev: ev, ctl: ch });
     } });
     M.exu.longOpts(ch.el, t.options);
     el.appendChild(ch.el);
     if (t.deadline) {
-      el.appendChild(h('p.fl-win', 'Answer window: ' + (Math.round(t.deadline / 100) / 10) + ' s'));
-      timer = setTimeout(function () { if (fin || host.isDone()) return; fin = true; ch.lock(); done({ correct: false, idx: -1, given: '(time was up)', timeout: true, ev: null, ctl: ch }); }, t.deadline);
+      clk = M.exu.clockBar(t.deadline); el.appendChild(clk.el);
+      timer = setTimeout(function () { if (fin || host.isDone()) return; fin = true; clk.stop(); ch.lock(); done({ correct: false, idx: -1, given: '(time was up)', timeout: true, ev: null, ctl: ch }); }, t.deadline);
     } else if (t.phase !== 'warm') el.appendChild(h('p.fl-win', 'No clock yet: accuracy first.'));
     else el.appendChild(h('p.fl-win', 'Warm-up ' + t.pos + ' of 3: untimed.'));
     return ch;
@@ -63,7 +63,7 @@
     var go = M.ui.button('Start the round', function () { U.mark('flow-intro'); el.classList.remove('is-prac'); onDone(); }, { cls: 'primary big', data: { prac: 'continue' } });
     el.appendChild(h('div.fl-card', h('p.ex-prac-tag.label', 'Flow · how it works'),
       h('p', 'Flow trains speed on things you already know well: kana, verb forms and particles. It is a short round, once in a while.'),
-      h('p', 'The first 3 answers are untimed. When you are right ' + Math.round(S.params.gate * 100) + '% or more over your last ' + S.params.gateWin + ' answers, a clock appears, set from your own median time. It is written on screen, nothing moves, and time-up counts as a miss.'),
+      h('p', 'The first 3 answers are untimed. When you are right ' + Math.round(S.params.gate * 100) + '% or more over your last ' + S.params.gateWin + ' answers, a clock appears, set from your own median time. A bar shows how much time is left, and a tap after time is up counts as a miss.'),
       h('p', 'Below ' + Math.round(S.params.gate * 100) + '% there is no clock: accuracy comes first. Machi tells you whenever the clock changes and why.'), go));
     U.focusSoon(go);
   }

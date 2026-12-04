@@ -78,21 +78,21 @@
 
   // osn(t, el, host, done): the stream trial; optional answer window
   function drawOsn(t, el, host, done) {
-    var h = M.ui.h, top = h('div.ex-top.tw-osn'), fin = false, timer = null;
+    var h = M.ui.h, top = h('div.ex-top.tw-osn'), fin = false, timer = null, clk = null;
     var size = t.kind === 'word' && Array.from(t.label || '').length > 4 ? 'l' : 'xl';
     top.appendChild(M.ui.stim(t.label, { size: size }));
     if (t.pos && t.of) top.appendChild(h('p.tw-pos', t.pos + ' of ' + t.of));
     el.appendChild(top);
     el.appendChild(M.exu.ask('Did you see this exact one earlier (Old), one that is easily mixed up with it (Similar), or neither (New)?'));
     var ch = M.ui.choice({ options: M.twins.OSN, label: 'Old, similar or new', onPick: function (i, ev) {
-      if (fin) return; fin = true; clearTimeout(timer); ch.lock();
+      if (fin) return; fin = true; clearTimeout(timer); if (clk) clk.stop(); ch.lock();
       done({ correct: M.twins.OSN[i].toLowerCase() === t.answer, idx: i, given: M.twins.OSN[i], ev: ev, ctl: ch });
     } });
     el.appendChild(ch.el);
     if (t.deadline) {
-      el.appendChild(h('p.tw-win', 'Answer window: ' + (Math.round(t.deadline / 100) / 10) + ' s'));
+      clk = M.exu.clockBar(t.deadline); el.appendChild(clk.el);
       timer = setTimeout(function () {
-        if (fin || host.isDone()) return; fin = true; ch.lock();
+        if (fin || host.isDone()) return; fin = true; clk.stop(); ch.lock();
         done({ correct: false, idx: -1, given: '(time was up)', timeout: true, ev: null, ctl: ch });
       }, t.deadline);
     }

@@ -93,7 +93,7 @@ async def timeout_case(b, c):
     await page.evaluate(TIMEOUT)
     await page.click('#start')
     s = await screen(page)
-    c.ok(await page.locator('.tw-win').count() == 1, "answer window is stated")
+    c.ok(await page.locator('.ex-clock').count() == 1, "answer window is stated")
     await page.wait_for_function("() => M.app.runner._R().phase !== 'trial'", timeout=6000)
     s = await screen(page)
     if s["phase"] == "repro":

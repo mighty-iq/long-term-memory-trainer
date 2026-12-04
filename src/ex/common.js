@@ -142,11 +142,36 @@
     if (long) grid.classList.add('ex-long');
     return grid;
   }
+  // The answer clock for timed trials: a sentence that says the window and the rule, and a bar that shrinks in plain
+  // steps (no easing, no animation; one step per second when the player asks for reduced motion). stop() when answered.
+  if (M.exStyle && M.exStyle.more) M.exStyle.more('clock', [
+    '.ex-clock { display: flex; flex-direction: column; gap: 4px; align-items: center; margin: 0; }',
+    '.ex-clock p { margin: 0; text-align: center; font-size: 14px; color: var(--ink-2); }',
+    '.ex-clock-bar { width: min(320px, 90%); height: 8px; border: 1.5px solid var(--ink); border-radius: 2px; background: var(--paper); overflow: hidden; }',
+    '.ex-clock-bar i { display: block; height: 100%; background: var(--ink-2); }',
+    '@media (orientation: landscape) and (max-height: 520px) { .ex-clock p { font-size: 13px; } .ex-clock-bar { height: 6px; } }'].join('\n'));
+  function clockBar(deadline) {
+    var h = M.ui.h, fill = h('i'), t0 = Date.now(), timer = null;
+    var reduced = false;
+    try { reduced = !!(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { /* keep false */ }
+    var el = h('div.ex-clock', { data: { clock: String(deadline) } },
+      h('p', 'You have ' + (Math.round(deadline / 100) / 10) + ' s to answer. A late tap counts as a miss.'),
+      h('div.ex-clock-bar', { 'aria-hidden': 'true' }, fill));
+    function tick() {
+      var left = Math.max(0, 1 - (Date.now() - t0) / deadline);
+      fill.style.width = Math.round(left * 100) + '%';
+      if (left <= 0) stop();
+    }
+    function stop() { if (timer) { clearInterval(timer); timer = null; } }
+    tick();
+    timer = setInterval(tick, reduced ? 1000 : 250);
+    return { el: el, stop: stop };
+  }
   // Focus a control once the trial is on screen (skipped where the frame forbids it).
   function focusSoon(el) { setTimeout(function () { if (el && el.isConnected) M.ui.focus(el); }, 0); }
 
   M.exu = Object.assign(M.exu || {}, { DAY: DAY, FADE_DAYS: FADE_DAYS, touch: touch, crutch: crutch, firstDay: firstDay, runs: runs, word: word, hasKanji: hasKanji,
     furigana: furigana, readMode: readMode, voiceKey: voiceKey, play: play, playBtn: playBtn, caption: caption, ask: ask,
     byId: byId, sent: sent, kanji: kanji, metWords: metWords, metKana: metKana, shuffle: shuffle, slot: slot,
-    seen: seen, mark: mark, logMeet: logMeet, focusSoon: focusSoon, state: state, longOpts: longOpts });
+    seen: seen, mark: mark, logMeet: logMeet, focusSoon: focusSoon, state: state, longOpts: longOpts, clockBar: clockBar });
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));
