@@ -3,36 +3,37 @@
 Updated: 2026-12-04 19:21 UTC
 
 ## Phase
-2 — build, **half 2 in progress** (owner said "Continue" 2026-12-04 11:38 UTC). Name Machi; look survey sheet; session split grows with level. Half 1 is done (see DECISIONS and the commit "Half 1 done").
+3 — review, fix and release. **Release candidate built; waiting for the owner's checklist and yes** (merge `build` → `main`, GitHub Pages from `main`). Half 1 and half 2 are done; every builder, reviewer and fix round has finished except the last regression fix below.
 
-## How half 2 is organised
-- Contracts: `docs/dev/CONTRACTS-2.md` (with `CONTRACTS.md`). Owners per file in CONTRACTS-2 §1. Requests: `docs/dev/REQUESTS.md`.
-- Built: **C2** content (1,500 words, 1,899 sentences, 62 stories, forms, 46 grammar points, 69 Ear pairs, 144 probe words; Japanese review applied), **V1** recall family, **V3** spine, progression and game layer, **V2** organic family, **V4** probes, meters, pooling, full placement, Wayfinding.
-- Running: **IT** journey tests and cross-module fixes (plus placement start, Flow particle alternatives, Settings extras hook); **V4** resumed to make the near meter readable within ~3 weeks (fixed-protocol micro-block); **guide** writing the PDF guide.
-- Then: freeze a commit → reviews (code, items, science and claims, play-through and accessibility) and fresh-player agents (driver `tests/e2e/fp_driver.py`; briefs in tmp/briefs/review-*.md and fresh-player.md) → fix rounds by resuming the original builders → test build to the owner → release checklist page → owner's yes → merge to main.
+## What exists (release candidate)
+- Content: 1,500 words, 1,899 sentences, 62 stories (419 lines, 399 detail questions), 46 grammar points, 69 Ear pairs, 144 held-out probe words, 4,611 clips; independent Japanese review applied.
+- Exercises: kana, First meeting, Recall with Scene shift (story lines as further frames), grammar, Twins, Stakes and forecasts, Flow, Ear, Stories, Sparks, Cues and pop log, Drift, Moments, Wayfinding; five probes (N2, M1, M2, F1, F2); full placement.
+- Session plan with segments and inline contributions; modes Guided, Calm, Stories first, Exam, Free play; experiments; sleep bridge; welcome-back; plateau; survey-plan town, readouts, milestones; Weekly Cup with share card; meters with repeated-look protection; pooled export and pooling screen.
+- Deliverables: `dist/machi.html` (built at release, 29.5 MiB), `guide/machi-guide.pdf` (33 pages, 166/166 code claims, 36/36 study claims), `docs/announcement.md` (1,919 characters), `docs/dev/VERIFICATION.md`, README, licences.
 
-## In progress (intent)
-- Lead: stub `src/engine/plan.js` (registries only) and manifest fragments (`src/manifest.d/<owner>.json`) in place so builders can register segments at load time; V3 adds `M.plan.create`.
-- Builders write progress notes to `tmp/notes/<name>.md` (git-ignored); the lead polls REQUESTS.md and the notes.
+## In progress
+- V3 fixing a regression found by the full browser run: in memory mode (sandboxed `srcdoc` / blocked storage) the feedback zone re-renders in a loop, so Next cannot be clicked (ex_targets "srcdoc"). After the fix: rerun ex_targets, shell_sandbox, shell_session, ex_play; republish the test build.
+- Full browser run on the release candidate: `/tmp/rc_suites.sh` → `/tmp/rc/summary.txt` (journey and the remaining suites still running).
 
 ## Next (lead)
-1. Poll IT, V4 and guide; push when the unit suite is green on committed files (the lead's push helper, kept outside the repository).
-2. When IT and V4 finish: freeze a commit, start the reviewers (three at a time), then fresh-player agents per exercise group.
-3. Send the owner a new test build (playtest mode) once the reviews' fixes are in; then the release checklist page.
+1. When the regression fix is in and the suites are green: push, republish the test build (same private link), tell the owner (checklist page link, decisions).
+2. On the owner's yes: build `dist/machi.html` on `build`, commit it with `git add -f`, merge `build` into `main`, push, check that Pages serves `main` (REST API or give the owner the taps), check CI and the Pages deploy.
+3. Then: status note and brief to the project; the release announcement text is `docs/announcement.md`.
 
 ## Running subagents (notes files)
-- IT integration (sonnet) — `tmp/notes/it.md`; V4 (opus, resumed) — `tmp/notes/v4.md`; guide (sonnet) — `tmp/notes/guide.md`. Agent IDs for resuming are in `tmp/notes/lead.md`.
+- V3 (opus, resumed) — `tmp/notes/v3.md`. Agent IDs for resuming are in `tmp/notes/lead.md`.
 
-## Last verified (2026-12-04 15:00 UTC, commit 786f845 pushed)
-- Unit 338/0 on committed files (clean worktree); privacy check clean; sims: retention 0.867–0.882 in every mode (target 0.85), exam 0.987 (0.95); single file 29.4 MiB.
+## Last verified (2026-12-04 19:15 UTC, pushed 5f9c587; later commits local)
+- Unit 386/0 on committed files; sims retention 0.867–0.880 at 0.85 in every mode, exam 0.987 at 0.95; accessibility scan 0 violations (phone and desktop, light and dark); privacy check clean; shingle check against the brief: 0 matches; guide PDF metadata Chimera community, UTC, 59 https links.
 
-## Open questions / owner inputs
-- PDFs of the flagged papers (board list) — not received yet; affected parameters stay in the engines' params objects.
-- Voice speed 0.9 (7.8 morae/s) may feel fast — release checklist item.
-- No playtest reports in the test build's database yet (checked 2026-12-04 11:40 UTC).
+## Open questions / owner inputs (on the release checklist page)
+- Measurement boost: an optional one-minute fixed-protocol block per session would make a personal gain readable sooner (now 10–18 % of simulated improvers read "up" by day 21; probes give a first burst reading at ~6 weeks). Recommended: an opt-in in the next version.
+- Voice speed (0.9, about 7.6 morae per second): keep unless it feels fast.
+- PDFs of the flagged papers — never received; parameters stay in the engines' params objects.
 
 ## Dead ends
 - WebFetch returns a model summary capped near 100k characters (R0).
 - Hugging Face, GitHub release assets, EDRDG, Tatoeba are refused here; PyPI, npm, git clone work (R4).
-- Timestamps in committed files must come from `date -u`; container home paths in committed files fail the privacy check.
-- The container restarted at 2026-12-04 ~01:00 and ~11:38 UTC; agents resume via SendMessage or a new agent with the old notes.
+- Committing the single file or audio re-renders on `build` bloats the history: the single file is untracked until release.
+- `git commit -- <path>` in the shared tree commits other agents' uncommitted hunks in that file; one active editor per file.
+- The session server restarted several times on 2026-12-04; background agents resumed automatically.
