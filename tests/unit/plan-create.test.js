@@ -151,6 +151,12 @@ test('free play: only the picked segment; "review" is the core without new items
   const L = M.plan.list('free');
   assert.deepEqual(L.map((x) => x.id), ['twins']); assert.equal(L[0].title, 'T-twins'); assert.equal(L[0].blurb, 'fake twins');
 });
+test('listFor: Free play marks segments whose eligible() says not now (ok false) instead of starting an empty session', () => {
+  clear();
+  fake('open', 'module', { modes: { free: 1 } }); fake('shut', 'module', { modes: { free: 1 }, eligible: () => 0 });
+  const L = M.plan.listFor(grown(), content, T0, 0, 'free');
+  assert.deepEqual(L.map((x) => [x.id, x.ok]), [['open', true], ['shut', false]]);
+});
 test('exam: only the fixed set comes back, every item after a gap of ~20% of the days left, at retention >= 0.95', () => {
   clear();
   const st = grown(4);

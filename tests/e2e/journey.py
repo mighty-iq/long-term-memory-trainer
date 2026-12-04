@@ -6,7 +6,7 @@ Writes out/journey.json (per-trial records, coverage, stalls) and prints the cov
 import asyncio, sys, json, random, argparse, socket, subprocess, time, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from lib import async_playwright, ROOT, OUT, VIEWPORTS
-from journey_lib import open_player, shift, Rec, SHIM
+from journey_lib import open_player, shift, Rec, SHIM, fast_probes
 from journey_player import Player
 
 DAY = 86400000
@@ -37,7 +37,7 @@ def schedule(days, free_ids):
     # early days: a couple of free picks; from day 11 on most unmarked days are a free pick (segments open as words are met)
     free = [d for d in range(2, days + 1) if plan[d]["kind"] == "guided" and (d % 2 == 0 if d < 11 else d % 3 != 0)]
     for i, d in enumerate(free):
-        if i < len(free_ids): plan[d] = {"kind": "free", "pick": free_ids[i]}
+        plan[d] = {"kind": "free", "pick": None}
     return plan
 
 async def onboard(pl, page):
@@ -82,6 +82,10 @@ async def storage_kb(page):
 
 async def start_kind(page, kind, spec):
     """Start the session of this day's kind. Guided goes through Home's Start (the player's own path)."""
+    if kind.get("force"):
+        await page.evaluate("p => M.probes.force(p, { part: 'main', tut: true })", kind["force"])
+    if kind.get("force"):
+        await page.evaluate("() => M.app.runner.start({ minutes: 15 })"); return
     if kind["kind"] == "guided":
         await page.click("#start"); return
     if kind["kind"] == "calm":
@@ -105,14 +109,23 @@ async def play_days(browser, url, vp, days, seed, rec, full, minutes=10):
     rng = random.Random(seed)
     ctx, page = await open_player(browser, vp, url, rec, tag)
     pl = Player(page, rng, rec, acc=0.75, tag=tag)
+    await fast_probes(page)
     free_ids = await page.evaluate("() => (M.plan.list ? M.plan.list('free') : []).map(s => s.id)")
     plan = schedule(days, free_ids if full else free_ids[:2])
     await page.evaluate("m => M.store.setSettings({ minutes: m })", minutes)
     log = {"vp": vp, "days": [], "free_ids": free_ids}
     await onboard(pl, page)
-    prev = None
+    prev = None; played = set(); forces = ['m1', 'm2', 'f1', 'f2'] if full else []
     for d in range(1, days + 1):
         spec = plan[d]
+        if spec["kind"] == "free":
+            # the first registered segment that Free play offers as playable today and has not been played yet (the rest show as "not yet")
+            ok = await page.evaluate("() => M.plan.listFor(M.store.state, M.content, Date.now(), new Date().getTimezoneOffset(), 'free').filter(s => s.ok).map(s => s.id)")
+            nxt = [x for x in ok if x not in played]
+            if nxt: spec = plan[d] = {"kind": "free", "pick": nxt[0]}; played.add(nxt[0])
+            else: spec = plan[d] = {"kind": "guided"}
+        if spec["kind"] == "guided" and d >= 9 and forces:
+            spec = plan[d] = {"kind": "guided", "force": forces.pop(0)}
         if d > 1:
             await page.evaluate("ms => window.__machiDay(ms)", DAY + rng.randint(-3, 3) * 3600000)
             # back on Home
@@ -153,14 +166,15 @@ async def veteran_sweep(browser, url, vp, rec, seed, only=None):
     rng = random.Random(seed)
     ctx, page = await open_player(browser, vp, url, rec, vp + "-vet")
     pl = Player(page, rng, rec, acc=0.75, tag=vp + "-vet")
+    await fast_probes(page)
     if await page.locator("#welcome-go").count(): await page.click("#welcome-go")
     await page.evaluate(SETUP, {"words": 250, "meet": True, "sessions": 5, "stage": 3, "read": [], "flags": []})
     await page.evaluate("() => { M.store.setSettings({ minutes: 5 }); M.app.go('home', null, { replace: true }); }")
     ids = await page.evaluate("() => (M.plan.list ? M.plan.list('free') : []).map(s => s.id)")
-    runs = [{"kind": "free", "pick": i} for i in ids] + [{"kind": "free", "pick": "review"}] + [{"kind": k} for k in ("guided", "calm", "stories", "exam", "cup")]
+    runs = [{"kind": "free", "pick": i} for i in ids] + [{"kind": "free", "pick": "review"}] + [{"kind": k} for k in ("guided", "calm", "stories", "exam", "cup")] + [{"kind": "guided", "force": p} for p in ("n2", "m1", "m2", "f1", "f2")]
     out = []
     for spec in runs:
-        if only and spec.get("pick", spec["kind"]) != only: continue
+        if only and only not in (spec.get("pick"), spec["kind"], spec.get("force")) and not (only == "force" and spec.get("force")): continue
         await page.evaluate("ms => window.__machiDay(ms)", DAY)
         await page.evaluate("() => M.app.go('home', null, { replace: true })"); await asyncio.sleep(0.2)
         await start_kind(page, spec, None)

@@ -73,3 +73,10 @@ async def fits(page):
     return await page.evaluate("""() => { const H = innerHeight, W = innerWidth; const out = [];
       document.querySelectorAll('.trial *, .fb *').forEach(e => { const r = e.getBoundingClientRect(); if ((r.bottom > H + 1 || r.right > W + 1) && r.height && getComputedStyle(e).position !== 'fixed') out.push((typeof e.className === 'string' ? e.className : e.tagName) + ':' + Math.round(r.bottom) + '/' + Math.round(r.right)); });
       return { ok: document.documentElement.scrollHeight <= H + 1 && document.documentElement.scrollWidth <= W + 1 && !out.length, sh: document.documentElement.scrollHeight, ih: H, out: out.slice(0, 5) }; }""")
+
+FAST = "() => { if (window.M && M.probeTasks) { M.probeTasks.n2.params.cardMs = 60; M.probeTasks.m1.params.learnMs = 6000; M.probeTasks.m1.params.cardMs = 60; M.probeTasks.f2.params.studyMs = 300; } }"
+
+async def fast_probes(page):
+    """The memory checks' timed blocks run in real time (a 6-s learning schedule, study windows); the journey shortens them the way
+    msr_probes does, since it plays the plan, not the timing."""
+    await page.evaluate(FAST)

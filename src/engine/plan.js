@@ -373,5 +373,13 @@
       .map((d) => ({ id: d.id, title: d.title || d.id, blurb: d.blurb || '', role: d.role, ex: d.ex || [] }));
   }
 
-  M.plan = Object.assign(M.plan || {}, { register, inline, segments, inlines, create, list, params, MODES, known, moduleShare, segHistory, lpOf, examOpts, compose, awayDays });
+  // list(mode) with an `ok` flag per segment: whether its eligible() says it can run now (Free play shows the rest as "not yet").
+  function listFor(state, content, now, tz, mode) {
+    mode = mode || 'free';
+    const base = { state, content, now, tz: tz || 0, mode, minutes: 10, retention: 0.85, known: known(state, content), sessions: (state.sessions || []).length,
+      day: M.util.dayIndex(now, tz || 0), hour: hourOf(now, tz || 0), fixed: null, has: null, rng: M.rng.make('plan-list/' + now) };
+    return list(mode).map((x) => Object.assign({}, x, { ok: safe(() => { const d = segments[x.id]; return !d.eligible || Number(d.eligible(base)) > 0; }, false) }));
+  }
+
+  M.plan = Object.assign(M.plan || {}, { register, inline, segments, inlines, create, list, listFor, params, MODES, known, moduleShare, segHistory, lpOf, examOpts, compose, awayDays });
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

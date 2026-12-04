@@ -76,7 +76,9 @@ class Player:
             return await self._step()
         except Exception as e:
             msg = str(e).split("\n")[0][:160]
-            self.rec.notes.append(f"{self.tag} step error: {msg}")
+            try: sn = await self.snap(); where = f"{(sn.get('t') or {}).get('ex')}/{(sn.get('t') or {}).get('step')}/{sn.get('phase')}"
+            except Exception: where = "?"
+            self.rec.notes.append(f"{self.tag} step error at {where}: {msg}")
             await asyncio.sleep(0.25)
             return "error"
 
@@ -184,6 +186,13 @@ class Player:
             sel = f'.trial .opt[data-i="{i}"]'
             if await pg.locator(sel).count():
                 await pg.click(sel, timeout=3000); return "opt"
+        # an expectation rating before a memory check
+        if await pg.locator(".trial .pb-rate-b").count():
+            await pg.click(".trial .pb-rate-b >> nth=2"); return "rate"
+        # self-reports (Drift: how did it come)
+        if await pg.locator(".trial button[data-self]").count():
+            v = "yes" if self.right() else self.rng.choice(["slow", "no"])
+            await pg.click(f'.trial button[data-self="{v}"]'); return "self-report"
         # priority controls by data-act
         for name in PRIMARY:
             c = by(lambda c: c["act"] == name)
