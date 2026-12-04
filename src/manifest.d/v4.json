@@ -9,7 +9,8 @@
     "src/engine/meters-stats.js",
     "src/engine/meters.js",
     "src/engine/pool.js",
-    "src/engine/placement.js"
+    "src/engine/placement.js",
+    "src/engine/wayfind.js"
   ],
   "ex": [
     "src/ex/placement/steps.js",
@@ -19,7 +20,9 @@
     "src/ex/probe/tutor.js",
     "src/ex/probe/probe.js",
     "src/ex/probe/blocks-a.js",
-    "src/ex/probe/blocks-b.js"
+    "src/ex/probe/blocks-b.js",
+    "src/ex/wayfind/map.js",
+    "src/ex/wayfind/wayfind.js"
   ],
   "shell": [
     "src/app/meters.js",
