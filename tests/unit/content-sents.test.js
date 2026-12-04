@@ -121,7 +121,8 @@ test('romaji of every word converts back to its kana with the engine converter (
     const kat = w.loan;
     const back = m.romajiToKana(w.romaji, { katakana: kat });
     // Hepburn writes づ/ぢ as zu/ji; the matcher accepts an item's own label (opts.label), so compare without them
-    const dz = (s) => s.replace(/づ/g, 'ず').replace(/ぢ/g, 'じ').replace(/ヅ/g, 'ズ').replace(/ヂ/g, 'ジ');
+    const dz = (s) => s.replace(/づ/g, 'ず').replace(/ぢ/g, 'じ').replace(/ヅ/g, 'ズ').replace(/ヂ/g, 'ジ')
+      .replace(/ティ/g, 'チ').replace(/ディ/g, 'ジ').replace(/ヂ/g, 'ジ');  // ti/di labels (loanwords) type as チ/ヂ
     assert.equal(dz(kat ? back : hira(back)), dz(kat ? w.kana : hira(w.kana).replace(/は$/, w.pos === 'interj' ? 'わ' : 'は')),
       w.id + ' ' + w.romaji);
   }

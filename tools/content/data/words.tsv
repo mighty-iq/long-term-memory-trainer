@@ -1067,3 +1067,265 @@
 旅館	りょかん	travel			Japanese inn
 温泉	おんせん	travel			hot spring
 休日	きゅうじつ	time			day off; holiday
+# ---- band 5 (words 1001–1250): life in society, services, feelings and character, environment, media, more verbs ----
+## BJ. Basics that were still missing
+短い	みじかい	size			short
+易しい	やさしい	evaluation			easy
+厚い	あつい	size			thick
+消える	きえる	change			to go out; to disappear
+直す	なおす	action			to fix; to correct
+眠る	ねむる	body			to sleep
+試す	ためす	action			to try (out)
+合う	あう	evaluation			to fit; to match
+やる	やる	action			to do (casual)
+戻す	もどす	action			to put back
+週間	しゅうかん	counter		counter	week(s)
+一日	いちにち	time			one day; all day
+年	ねん	counter		counter	year(s)
+秒	びょう	counter			second(s)
+時代	じだい	time			era; period
+世紀	せいき	time			century
+日記	にっき	media			diary
+毎年	まいとし	frequency			every year
+毎月	まいつき	frequency			every month
+今朝	けさ	time			this morning
+今夜	こんや	time			tonight
+夜中	よなか	time			the middle of the night
+明後日	あさって	time			the day after tomorrow
+一昨日	おととい	time			the day before yesterday
+平日	へいじつ	time			weekday
+## BK. People who help, and paperwork
+歯医者	はいしゃ	job			dentist
+看護師	かんごし	job			nurse
+警官	けいかん	job			police officer
+運転手	うんてんしゅ	job			driver
+店長	てんちょう	job			shop manager
+部長	ぶちょう	job			department head
+社員	しゃいん	job			employee
+郵便	ゆうびん	communication			post; mail
+窓口	まどぐち	place			counter; window
+手続き	てつづき	paperwork			procedure; paperwork
+申し込む	もうしこむ	paperwork			to apply
+書類	しょるい	paperwork			documents
+サイン	サイン	paperwork			signature
+用紙	ようし	paperwork			form
+料金	りょうきん	money			fee; charge
+税金	ぜいきん	money			tax
+保険	ほけん	money			insurance
+引っ越す	ひっこす	home			to move house
+家賃	やちん	money			rent
+## BL. Society
+人口	じんこう	society			population
+政府	せいふ	society			government
+法律	ほうりつ	society			law
+規則	きそく	society			rule
+経済	けいざい	society			economy
+環境	かんきょう	society			environment
+事件	じけん	society			incident; case
+犯人	はんにん	society			culprit
+原因	げんいん	idea			cause
+影響	えいきょう	idea			influence; effect
+変化	へんか	change			change
+エネルギー	エネルギー	society			energy
+ガス	ガス	home			gas
+水道	すいどう	home			water supply; tap water
+燃える	もえる	change			to burn
+汚れる	よごれる	change			to get dirty
+協力	きょうりょく	social			cooperation; help
+ボランティア	ボランティア	social			volunteer
+世の中	よのなか	society			the world; society
+伝統	でんとう	culture			tradition
+地域	ちいき	place			area; region
+都市	とし	place			city
+首都	しゅと	place			capital city
+平均	へいきん	number			average
+数	かず	number			number; amount
+## BM. Feelings and character (2)
+感じる	かんじる	feeling			to feel
+感動	かんどう	feeling			being moved
+感謝	かんしゃ	feeling			gratitude
+緊張	きんちょう	feeling			nervousness
+我慢	がまん	feeling			patience; putting up with
+後悔	こうかい	feeling			regret
+期待	きたい	feeling			expectation; hope
+希望	きぼう	feeling			hope; wish
+満足	まんぞく	feeling			satisfaction
+自慢	じまん	feeling			pride; boasting
+冗談	じょうだん	communication			joke
+笑顔	えがお	feeling			smile
+涙	なみだ	feeling			tears
+恋	こい	feeling			(romantic) love
+愛	あい	feeling			love
+正直	しょうじき	people			honest
+素直	すなお	people			frank; open
+大人しい	おとなしい	people			quiet; well-behaved
+かわいそう	かわいそう	feeling			poor thing; pitiful
+勇気	ゆうき	feeling			courage
+## BN. Weather and the land
+気温	きおん	weather			(air) temperature
+温度	おんど	weather			temperature
+林	はやし	nature			woods
+土	つち	nature			soil; ground
+砂	すな	nature			sand
+坂	さか	street			slope; hill
+谷	たに	nature			valley
+畑	はたけ	nature			field (crops)
+田んぼ	たんぼ	nature			rice paddy
+梅雨	つゆ	weather			rainy season
+桜	さくら	nature			cherry blossom
+紅葉	こうよう	nature			autumn leaves
+暑さ	あつさ	weather			heat
+寒さ	さむさ	weather			cold
+夕日	ゆうひ	nature			evening sun
+## BO. Words, screens and machines
+記事	きじ	media			article
+広告	こうこく	media			advertisement
+インターネット	インターネット	media			internet
+画面	がめん	device			screen
+動画	どうが	media			video
+電池	でんち	device			battery
+機械	きかい	device			machine
+道具	どうぐ	object			tool
+使い方	つかいかた	device			how to use
+説明書	せつめいしょ	device			instructions (booklet)
+文字	もじ	language			letter; character
+翻訳	ほんやく	language			translation
+通訳	つうやく	language			interpreting; interpreter
+発音	はつおん	language			pronunciation
+単語	たんご	language			word (vocabulary)
+文法	ぶんぽう	language			grammar
+敬語	けいご	language			polite language
+方言	ほうげん	language			dialect
+話題	わだい	communication			topic
+噂	うわさ	communication			rumour
+## BP. School and work (3)
+入学	にゅうがく	study			starting school
+小学校	しょうがっこう	study			primary school
+中学校	ちゅうがっこう	study			junior high school
+高校	こうこう	study			high school
+大学生	だいがくせい	study			university student
+教科書	きょうかしょ	study			textbook
+黒板	こくばん	study			blackboard
+成績	せいせき	study			grades
+合格	ごうかく	study			passing (an exam)
+専門	せんもん	study			speciality; major
+面接	めんせつ	work			interview
+就職	しゅうしょく	work			getting a job
+残業	ざんぎょう	work			overtime
+出張	しゅっちょう	work			business trip
+締め切り	しめきり	work			deadline
+## BQ. More verbs (2)
+気づく	きづく	mind			to notice
+落ち着く	おちつく	feeling			to calm down
+慌てる	あわてる	feeling			to panic
+喧嘩	けんか	social			quarrel; fight
+別れる	わかれる	social			to part; to break up
+付き合う	つきあう	social			to go out (with); to keep company
+祝う	いわう	social			to celebrate
+贈る	おくる	giving			to give (as a gift)
+尋ねる	たずねる	communication			to ask
+確かめる	たしかめる	mind			to make sure
+預ける	あずける	action			to leave (in someone's care)
+預かる	あずかる	action			to look after (something)
+貯める	ためる	money			to save (up)
+稼ぐ	かせぐ	money			to earn
+盗む	ぬすむ	society			to steal
+隠す	かくす	action			to hide (something)
+隠れる	かくれる	motion			to hide
+逃げる	にげる	motion			to run away
+追いかける	おいかける	motion			to chase
+捕まえる	つかまえる	action			to catch
+投げる	なげる	sport			to throw
+蹴る	ける	sport			to kick
+打つ	うつ	sport			to hit
+倒れる	たおれる	motion			to fall down
+転ぶ	ころぶ	motion			to trip; to fall over
+伸びる	のびる	change			to grow (longer)
+太る	ふとる	body			to put on weight
+痩せる	やせる	body			to lose weight
+似る	にる	people			to look like
+間に合う	まにあう	time			to be in time
+寄る	よる	motion			to drop in
+向かう	むかう	motion			to head for
+進む	すすむ	motion			to go forward
+止める	とめる	action			to stop (something)
+閉じる	とじる	action			to close (eyes, a book)
+叩く	たたく	action			to knock; to tap
+触る	さわる	action			to touch
+握る	にぎる	action			to grip; to hold
+叫ぶ	さけぶ	communication			to shout
+黙る	だまる	communication			to fall silent
+眺める	ながめる	senses			to gaze at
+数える	かぞえる	number			to count
+計る	はかる	number			to measure; to time
+足す	たす	number			to add
+用意	ようい	plan			preparation
+## BR. What things are like (4)
+柔らかい	やわらかい	quality			soft
+硬い	かたい	quality			hard
+蒸し暑い	むしあつい	weather			humid; muggy
+明らか	あきらか	evaluation			clear; obvious
+新鮮	しんせん	quality			fresh
+豊か	ゆたか	quality			rich; plentiful
+貧しい	まずしい	quality			poor
+立派	りっぱ	evaluation			splendid
+真剣	しんけん	people			serious; earnest
+適当	てきとう	evaluation			suitable; careless
+意外	いがい	evaluation			unexpected
+当然	とうぜん	evaluation			natural; of course
+正確	せいかく	evaluation			accurate
+平気	へいき	feeling			fine; unbothered
+変	へん	evaluation			strange
+不思議	ふしぎ	evaluation			mysterious; strange
+退屈	たいくつ	feeling			boring; bored
+可能	かのう	evaluation			possible
+無理	むり	evaluation			impossible; unreasonable
+上品	じょうひん	quality			elegant
+## BS. How and when (3)
+突然	とつぜん	time-adv			suddenly
+偶然	ぐうぜん	time-adv			by chance
+実は	じつは	conj			actually; to tell the truth
+結局	けっきょく	time-adv			in the end
+一応	いちおう	degree			for now; just in case
+早速	さっそく	time-adv			at once
+次々	つぎつぎ	time-adv			one after another
+ますます	ますます	degree			more and more
+ほとんど	ほとんど	degree			almost; hardly
+全く	まったく	degree			completely; (not) at all
+決して	けっして	degree			never
+なるべく	なるべく	degree			as much as possible
+やっぱり	やっぱり	degree			after all; as expected
+もちろん	もちろん	degree			of course
+たまに	たまに	frequency			once in a while
+しばらく	しばらく	time-adv			for a while
+さっき	さっき	time-adv			a moment ago
+いつか	いつか	time-adv			someday
+どうも	どうも	greeting			thanks; somehow
+少しも	すこしも	degree			(not) in the least
+## BT. Food, things at home, people
+定食	ていしょく	meal			set meal
+刺身	さしみ	meal			sashimi
+天ぷら	てんぷら	meal			tempura
+焼き鳥	やきとり	meal			yakitori
+カレー	カレー	meal			curry
+ステーキ	ステーキ	meal			steak
+スープ	スープ	meal			soup
+胡椒	こしょう	cooking			pepper
+梅	うめ	food			plum
+デザート	デザート	meal			dessert
+扇風機	せんぷうき	device			electric fan
+ストーブ	ストーブ	device			heater
+冷房	れいぼう	device			air conditioning (cooling)
+掃除機	そうじき	device			vacuum cleaner
+炊飯器	すいはんき	device			rice cooker
+電子レンジ	でんしレンジ	device			microwave
+アイロン	アイロン	device			iron
+段ボール	だんボール	object			cardboard (box)
+少年	しょうねん	age			boy
+少女	しょうじょ	age			girl
+老人	ろうじん	age			elderly person
+若者	わかもの	age			young people
+主婦	しゅふ	job			homemaker
+郊外	こうがい	place			the suburbs
+周り	まわり	position			around; surroundings
+文句	もんく	communication			complaint

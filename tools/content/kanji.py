@@ -63,6 +63,7 @@ def build(jd, kvg, words, log=None):
 
 
 TWIN_MIN = 0.65  # shapes.similarity threshold for a curated pair to count (docs/dev/CONTENT.md)
+SURE_MIN = 0.45  # for the short "sure" list of classic lookalikes whose strokes are offset (小/少, 右/石)
 
 
 def load_twin_groups():
@@ -70,7 +71,8 @@ def load_twin_groups():
     import os
     from common import DATA
     with open(os.path.join(DATA, "kanji_twins.json"), encoding="utf-8") as fh:
-        return [[c for c in g.split() if c] for g in json.load(fh)["groups"]]
+        d = json.load(fh)
+    return [[c for c in g.split() if c] for g in d["groups"]], [[c for c in g.split() if c] for g in d.get("sure", [])]
 
 
 def add_twins(kanji, kvg, log):
@@ -79,7 +81,9 @@ def add_twins(kanji, kvg, log):
     import shapes
     used = {k["ch"]: k for k in kanji}
     pairs = set()
-    for g in load_twin_groups():
+    groups, sure_groups = load_twin_groups()
+    sure = {tuple(sorted((a, b))) for g in sure_groups for a in g for b in g if a != b}
+    for g in groups + sure_groups:
         for i, a in enumerate(g):
             for b in g[i + 1:]:
                 if a != b and a in used and b in used:
@@ -87,7 +91,7 @@ def add_twins(kanji, kvg, log):
     sims, dropped = {}, []
     for a, b in sorted(pairs):
         s = shapes.similarity(kvg.load(a)["strokes"], kvg.load(b)["strokes"])
-        if s >= TWIN_MIN:
+        if s >= TWIN_MIN or ((a, b) in sure and s >= SURE_MIN):
             sims[(a, b)] = s
         else:
             dropped.append("%s%s %.2f" % (a, b, s))

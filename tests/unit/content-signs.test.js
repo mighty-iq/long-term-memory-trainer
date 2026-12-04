@@ -5,7 +5,8 @@ const kanjiByCh = new Map(C.kanji.map((k) => [k.ch, k]));
 const wordById = new Map(C.words.map((w) => [w.id, w]));
 
 test('kanji twins: curated pairs only, kanji in use, at most three, never itself', () => {
-  const groups = readJSON('tools/content/data/kanji_twins.json').groups.map((g) => g.split(/\s+/));
+  const data = readJSON('tools/content/data/kanji_twins.json');
+  const groups = data.groups.concat(data.sure || []).map((g) => g.split(/\s+/));
   const curated = new Set();
   for (const g of groups) for (const a of g) for (const b of g) if (a !== b) curated.add(a + b);
   let n = 0;
