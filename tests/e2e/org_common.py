@@ -53,7 +53,7 @@ TRIAL = """() => { const scr = M.app.current(); const o = { scr }; if (scr !== '
   const R = M.app.runner._R(); if (!R || !R.trial) return Object.assign(o, { none: true });
   const t = R.trial;
   return Object.assign(o, { phase: R.phase, id: t.id, ex: t.ex, step: t.step || null, fmt: t.fmt, seg: t.seg, answerIdx: t.answerIdx == null ? null : t.answerIdx,
-    answer: t.answer == null ? null : t.answer, nopt: (t.options || []).length, cueBtn: !!t.cueBtn, cue: !!t.cue, n: R.run.n, loading: !!R.loading,
+    answer: t.answer == null ? null : t.answer, nopt: (t.options || []).length, cueBtn: !!t.cueBtn, cue: !!(t.cueBtn && t.cue && t.cue.id != null), n: R.run.n, loading: !!R.loading,
     next: !!document.querySelector('.fb .fb-next'), repro: !!document.querySelector('.repro:not(.done)') }); }"""
 
 async def trial(page):

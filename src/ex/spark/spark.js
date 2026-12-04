@@ -16,6 +16,7 @@
     '.sp-conf-row .btn { min-height: 52px; font-size: 18px; font-weight: 600; border: 1.5px solid var(--ink); background: var(--paper); color: var(--ink); }',
     '.sp-conf-hint { font-size: 13px; color: var(--ink-3); }',
     '.choice.sp-done .opt:not(.is-picked) { opacity: 0.55; }',
+    '@media (max-height: 700px) { .sp-conf-hint { display: none; } .sp-word { font-size: 30px; } }',
     '@media (orientation: landscape) and (max-height: 520px) { .sp-word { font-size: 28px; } .sp-q { font-size: 16px; } .sp-conf-row .btn { min-height: var(--tap); font-size: 16px; } .sp-conf-hint { display: none; } }'
   ].join('\n');
   if (M.exStyle && M.exStyle.more) M.exStyle.more('spark', CSS);
@@ -57,7 +58,7 @@
     el.appendChild(ch.el);
     M.exSpark._cur = { step: 'answer', answerIdx: t.answerIdx };
     // confidence after the answer, before the verdict (the response time stays the answer's: the host takes ev from the pick)
-    var pickEv = null;
+    var pickEv = null, confBox = null;
     function ask(i, ev) {
       pickEv = ev;
       var row = h('div.sp-conf-row', { role: 'group', 'aria-label': 'How sure are you?' });
@@ -68,6 +69,7 @@
         row.appendChild(b);
       });
       el.appendChild(box);
+      confBox = box;
       document.addEventListener('keydown', onKey);
       M.exSpark._cur = { step: 'conf', answerIdx: t.answerIdx };
       U.focusSoon(row.firstChild);
@@ -83,6 +85,8 @@
       document.removeEventListener('keydown', onKey);
       var ok = picked === t.answerIdx;
       t._picked = picked;
+      // the verdict says what was staked: the row goes, so question, options and verdict fit a small phone
+      if (confBox && confBox.parentNode) confBox.parentNode.removeChild(confBox);
       M.exSpark._cur = null;
       host.done({ correct: ok, conf: conf, ev: pickEv, given: t.options[picked],
         show: { answer: t.answer, sub: 'You said ' + pct(conf) + '% · stake score ' + stakeScore(conf, ok).toFixed(2), detail: source(t, content) } });
