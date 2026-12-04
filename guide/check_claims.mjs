@@ -90,7 +90,7 @@ const claims = [
  ['4.6', 'runs of 6 to 10 recall trials (at most two runs a session, none in the first 8 trials)', '[M.stakes.params.runMin, M.stakes.params.runMax, M.stakes.params.runsPerSession, M.stakes.params.firstGap[0]].join()', '6,10,2,8', ['src/engine/stakes.js', 'runMin: 6']],
  ['4.6', 'Above that level the choices are 50%, 70%, 90% and 99%', 'M.stakes.CONF.map((c) => Math.round(c * 100)).join()', '50,70,90,99', ['src/engine/stakes.js', 'const CONF = [0.5, 0.7, 0.9, 0.99]']],
  ['4.6', '50% with two options, 33% with three, 25% with four, 17% with six, and 10% for a typed answer', '[2, 3, 4, 6].map((k) => M.stakes.levels(1 / k)[0] * 100).join() + "," + M.stakes.levels(0.1)[0] * 100', '50,33,25,17,10', ['src/engine/stakes.js', 'const levels']],
- ['7.1', 'about four minutes in all', '(M.cup.params.twinsMs + M.cup.params.wordsMs) / 60000 > 3.5', true, ['src/engine/cup.js', 'twinsMs: 100000']],
+ ['7.1', 'about six minutes in all', 'Math.round((M.cup.params.twinsMs + M.cup.params.storyMs + M.cup.params.wordsMs) / 60000) === 6', true, ['src/engine/cup.js', 'twinsMs: 100000']],
  ['4.6', '1 − (confidence − correct)²', 'M.stakes.score(0.9, true) + "," + M.stakes.score(0.9, false)', '0.99,0.19', ['src/engine/stakes.js', 'const score']],
  ['4.7', 'about two minutes', 'M.flow.params.budgetMs', 120000, ['src/engine/flow.js', 'budgetMs: 120000']],
  ['4.7', 'at least three reviews and a stability of three days, four for words', '[M.flow.params.minReps, M.flow.params.secureS, M.flow.params.secureSword].join()', '3,3,4', ['src/engine/flow.js', 'secureS: 3']],
