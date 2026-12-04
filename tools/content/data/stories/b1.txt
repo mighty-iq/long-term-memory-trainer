@@ -185,7 +185,7 @@ L - | 写真は学校の前の木の写真です。 | The photo is of the tree i
 L - | ジュンの国はとても遠いです。 | Jun's country is very far away.
 D name | 2 | @jun | What is the friend's name? | Jun | Ken; Taku; Riku
 D object | 3 | =手紙 | What did Riku write? | a letter | a song; a story; a list
-D word | 4 | ~元気 | Which word did Riku use to ask how Jun was? | 元気 | 大丈夫; 静か; 有名
+D word | 4 | ~元気 | Which word did Riku use to ask how Jun was? | 元気 | 簡単; 静か; 有名
 D frequency | 5 | =毎日 | How often does Riku study Japanese? | every day | every weekend; now and then; every morning
 D view | 7 | =木 | What was in the photo? | a tree in front of the school | his family in front of their house; a dog in the park; the sea at sunset
 D description | 8 | =遠い | What is said about Jun's country? | it's very far away | it's very small; it's very cold; it's very big

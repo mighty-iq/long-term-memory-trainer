@@ -32,7 +32,7 @@ D object | 3 | =地図 | What did Ken ask for? | a map | an umbrella; some water
 D object | 4 | =携帯 | What had Yuki forgotten? | her phone | her handbag; her ticket; her camera
 D person | 5 | =駅員 | Who did they ask? | a station worker | a bus driver; a police officer; a shop worker
 D destination | 6 | =お寺 | Where did they want to go? | the temple | the shrine; the hotel; the museum
-D word | 7 | ~やっと | Which word shows that it took a long time? | やっと | ゆっくり; もう; ちょうど
+D word | 7 | ~やっと | Which word shows that it took a long time? | やっと | もう; また; ちょうど
 D order | 2>5,6,7 | - | Which of these happened first? | they got lost | they went back to the station; a station worker showed them a map; they reached the temple
 P 4 | What will they do now? | go back and ask someone | buy a new phone; give up and go home
 

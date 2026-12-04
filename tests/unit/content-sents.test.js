@@ -67,9 +67,7 @@ test('places and people', () => {
   }
 });
 
-test('pseudowords: hiragana, 2–4 morae, unique, disjoint from (and not one edit from) taught words', () => {
-  const small = /[ゃゅょぁぃぅぇぉ]/g;
-  const morae = (s) => s.replace(small, '').length;
+test('pseudowords: hiragana of 3–5 kana, unique, legal, disjoint from (and not one edit from) taught words', () => {
   const words = C.words.map((w) => hira(w.kana));
   const edit1 = (a, b) => {
     if (a === b) return true;
@@ -79,14 +77,61 @@ test('pseudowords: hiragana, 2–4 morae, unique, disjoint from (and not one edi
     for (let i = 0; i < l.length; i++) if (l.slice(0, i) + l.slice(i + 1) === s) return true;
     return false;
   };
-  assert.ok(C.pseudo.length >= 120);
+  assert.ok(C.pseudo.length >= 150, 'at least 150 pseudowords');
   assert.equal(new Set(C.pseudo).size, C.pseudo.length);
   for (const p of C.pseudo) {
     assert.ok(/^[ぁ-ん]+$/.test(p), p);
-    assert.ok(morae(p) >= 2 && morae(p) <= 4, p + ' morae');
-    assert.ok(!/^[んっ]/.test(p) && !/っ$/.test(p), p + ' legal start/end');
+    assert.ok(p.length >= 3 && p.length <= 5, p + ' length (the placement test shows 3–5 kana)');
+    assert.ok(!/^[んっゃゅょ]/.test(p) && !/っ$/.test(p), p + ' legal start/end');
+    assert.ok(!/[ゃゅょ]/.test(p.replace(/[きしちにひみりぎじぢびぴ][ゃゅょ]/g, '')), p + ' small kana only after an i-row kana');
     for (const w of words) assert.ok(!edit1(p, w), p + ' too close to ' + w);
   }
+});
+
+// An independent check that pseudowords cannot be told from words by form: character n-gram models fitted on one half
+// of the native words (never on the pseudowords) score the other half's placement-range words against the pseudowords.
+test('pseudowords: n-gram models fitted on half the words cannot tell them from words (AUC ≤ 0.65)', () => {
+  const native = C.words.filter((w) => !w.loan && /^[ぁ-ゖ]+$/.test(w.kana)).map((w) => w.kana);
+  const shown = (s) => s.length >= 3 && s.length <= 5;
+  const model = (train, n, k) => {
+    const cnt = new Map(), ctx = new Map(), alpha = new Set(['$']);
+    const pad = (s) => Array(n - 1).fill('^').concat(Array.from(s), ['$']);
+    for (const s of train) {
+      const a = pad(s);
+      for (const c of s) alpha.add(c);
+      for (let i = n - 1; i < a.length; i++) {
+        const h = a.slice(i - n + 1, i).join('');
+        cnt.set(h + '|' + a[i], (cnt.get(h + '|' + a[i]) || 0) + 1);
+        ctx.set(h, (ctx.get(h) || 0) + 1);
+      }
+    }
+    const V = alpha.size;
+    return (s) => {
+      const a = pad(s);
+      let l = 0;
+      for (let i = n - 1; i < a.length; i++) {
+        const h = a.slice(i - n + 1, i).join('');
+        l += Math.log(((cnt.get(h + '|' + a[i]) || 0) + k) / ((ctx.get(h) || 0) + k * V));
+      }
+      return l / (a.length - n + 1);
+    };
+  };
+  const auc = (pos, neg) => {
+    let w = 0;
+    for (const x of pos) for (const y of neg) w += x > y ? 1 : x === y ? 0.5 : 0;
+    return w / (pos.length * neg.length);
+  };
+  const rows = [];
+  for (const [n, k] of [[2, 0.5], [3, 0.1]]) {
+    for (const half of [0, 1]) {
+      const train = native.filter((_, i) => i % 2 === half), test = native.filter((s, i) => i % 2 !== half && shown(s));
+      const f = model(train, n, k);
+      const a = auc(test.map(f), C.pseudo.map(f));
+      rows.push((n === 2 ? 'bigram' : 'trigram') + ' half ' + half + ' ' + a.toFixed(3));
+      assert.ok(a <= 0.65, 'AUC ' + a.toFixed(3) + ' (' + rows[rows.length - 1] + ')');
+    }
+  }
+  console.log('  [pseudowords] word vs pseudoword AUC: ' + rows.join(', '));
 });
 
 test('audio: index points at packs that hold every key; manifest lists the content and audio files', () => {

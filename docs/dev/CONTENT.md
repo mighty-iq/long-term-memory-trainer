@@ -116,7 +116,7 @@ speech settings), `kanji_twins.json` (curated lookalike groups) and `stamp.json`
 - **Probe words** 144 held out of all training: JMdict headwords ranked beyond 2,000 (2,131–21,829), concrete
   and easy to gloss, in 12 sets of 12 with the same category mix (objects, animals, nature, loanwords, food, body,
   clothing) and matched length and frequency. The build and `content-probe.test.js` fail if one appears in a word,
-  sentence, story, Ear pair, sign or form (also inside a compound).
+  sentence, story, Ear pair, sign or form (also inside a compound), or if its gloss equals a trained word's gloss.
 - **Stories** 62 (band 1: 12; bands 2–6: 10 each) in five series with recurring characters (Yuki & Ken; Mika's
   family; Riku, Aya and Jun; Nao & Emi; Taku & Mari), 6–8 lines each (420 lines), every word known at the story's
   band and grammar within its stage, ≤ 3 target words each. 399 detail questions of 34 types (each answer checked
@@ -125,8 +125,14 @@ speech settings), `kanji_twins.json` (curated lookalike groups) and `stamp.json`
   the most central option, the most frequent answer of a type and the most frequent option each pick it 21–25 %
   of the time (V2's `organic-shortcuts.test.js`; `content-stories.test.js` guards answer length).
 - **Places** 12, **people** 10 (original given names in katakana; none is a listed word).
-- **Pseudowords** 150 for placement, from a fixed seed: not JMdict or wordfreq entries (nor reversed), not one
-  edit from a taught word, not a word next to a particle (すもうへ). The list depends on the taught words.
+- **Pseudowords** 160 for placement (hiragana, 3–5 kana like the words the test shows): sampled from a character
+  trigram fitted to the native words' readings, then matched to the shown words by length, final kana and three
+  likelihoods (`pseudo.py`), so form gives nothing away: n-gram models fitted on half of the words separate words
+  from pseudowords with AUC 0.54–0.59 (`content-sents.test.js` fails above 0.65; random kana strings scored 0.95),
+  and a player with no vocabulary who says yes to word-like strings is placed at about 100–200 words (was
+  about 1,300–1,450). Every one is legal (っ only before k, s, t, p; no name endings), not a JMdict or wordfreq
+  entry, not one edit from a taught word or form, holds no taught or frequent word of 3+ kana and is not a word
+  next to a particle. Fixed seed; the list depends on the taught words.
 
 ## Audio
 

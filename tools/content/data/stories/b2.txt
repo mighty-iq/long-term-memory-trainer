@@ -13,7 +13,7 @@ L ken | 花もきれいですね。 | The flowers are pretty too.
 D person | 1 | @ken | Whose birthday was it? | Ken's | Yuki's; Mika's; Aya's
 D place | 2 | =パン屋 | Where did Yuki buy the cake? | at a bakery | at a supermarket; at a convenience store; at a department store
 D colour | 3 | =黄色い | What colour were the flowers? | yellow | red; white; blue
-D word | 5 | ~大好き | Which word did Ken use about cake? | 大好き | 好き; 大丈夫; 嫌い
+D word | 5 | ~大好き | Which word did Ken use about cake? | 大好き | 上手; 元気; 嫌い
 D description | 6 | =甘い | What was the cake like? | very sweet | very spicy; a bit salty; quite plain
 D speaker | 7 | @ken | Who said the flowers were pretty? | Ken | Yuki; the florist; Mika
 D order | 2>3,5,6 | - | Which of these happened first? | Yuki bought a cake | Yuki chose flowers; Ken said thank you; they ate the cake
@@ -88,7 +88,7 @@ D description | 3 | =小さい | What were the hats like? | little | big; old; h
 D colour | 6 | =黄色い | What colour was the hat she bought? | yellow | orange; white; purple
 D price | 5 | =千 | How much was it? | 2,000 yen | 1,000 yen; 3,000 yen; 20,000 yen
 D person | 5 | =店員 | Who said the price? | the shop assistant | Mika; her sister; another customer
-D word | 7 | ~かわいい | Which word describes the baby? | かわいい | おいしい; 美しい; 優しい
+D word | 7 | ~かわいい | Which word describes the baby? | かわいい | おいしい; 寂しい; 優しい
 P 4 | Which hat will Mika buy? | the yellow one | a white one; none of them
 
 == 03-04 | library | riku aya | 鍵 困る 探す

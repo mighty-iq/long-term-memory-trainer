@@ -29,7 +29,7 @@ L - | その日から、二人は付き合っています。 | From that day on,
 D time | 1 | =四月 | When did they go to see the blossoms? | one weekend in April | one evening in March; on a school day in May; on New Year's Day
 D food | 2 | =弁当 | What did they eat under the trees? | a packed lunch | ice cream; sushi; nothing
 D feeling | 3 | =緊張 | How was Ken feeling? | a little nervous | very sleepy; a bit angry; bored and tired
-D word | 4 | ~好き | Which word did Ken use about his feelings? | 好き | 大好き; 元気; 嫌い
+D word | 4 | ~好き | Which word did Ken use about his feelings? | 好き | 嫌い; 元気; 大切
 D action | 5 | =笑顔 | What did Yuki do after the surprise? | she smiled | she cried a little; she ran away; she said nothing
 D speaker | 6 | @yuki | Who said "Let's go out together"? | Yuki | Ken; Mika; a stranger
 D order | 3>5,6,7 | - | Which of these happened first? | Ken got nervous | Yuki smiled; Yuki said "me too"; they started going out

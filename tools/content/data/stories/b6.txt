@@ -25,7 +25,7 @@ L - | 箱の中に、小さい木の鳥がありました。 | Inside the box wa
 L yuki | ケンは上手ですね。大切にします。 | You're so good with your hands. I'll treasure it.
 L - | 二人は窓の横の席でケーキを食べました。 | They ate cake at a table by the window.
 D place | 2 | =カフェ | Where was Ken waiting? | at a café in front of the station | at the ticket gate inside the station; at Yuki's flat; in the park by the river
-D word | 3 | ~手作り | Which word did Ken use about the present? | 手作り | パーティー; お土産; 冗談
+D word | 3 | ~手作り | Which word did Ken use about the present? | 手作り | パーティー; 冗談; 約束
 D object | 4 | =鳥 | What was in the box? | a small bird | a silver ring; a watch; a long letter
 D description | 4 | =木 | What was it made of? | wood | glass; paper; metal
 D speaker | 5 | @yuki | Who said "I'll treasure it"? | Yuki | Ken; the waiter; Mika

@@ -80,7 +80,7 @@ def build_all(args, stamp):
     probe_mod.build_check(probe, texts)
     kana_items = kana_mod.build(K)
     kanji_items = kanji_mod.build(jd, K, words, report["log"])
-    pseudo = pseudo_mod.build(jd, wf, words, kana_items)
+    pseudo = pseudo_mod.build(jd, wf, words, kana_items, forms, report["log"])
     return {"jd": jd, "tts": tts, "words": words, "sents": sents, "kana": kana_items, "kanji": kanji_items,
             "places": places, "people": people, "pseudo": pseudo, "report": report, "acc": acc, "forms": forms,
             "grammar": G.points, "ear": ear, "signs": signs, "probe": probe, "stories": stories,

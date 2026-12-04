@@ -46,3 +46,17 @@ test('probe words are held out of every training text', () => {
     assert.equal(hit, undefined, p.id + ' ' + p.jp + ' appears in ' + hit);
   }
 });
+
+test('probe glosses never equal a training word gloss (no English answer is shared with a trained word)', () => {
+  const norm = (g) => String(g).toLowerCase().replace(/\(.*?\)/g, '').trim().replace(/^(to|a|an|the) /, '').trim();
+  const trained = new Map();
+  for (const w of C.words) for (const g of w.gloss || []) for (const part of g.split(/[;,/]/)) {
+    const k = norm(part);
+    if (k) trained.set(k, w.lemma);
+  }
+  for (const p of C.probeWords) {
+    const k = norm(p.gloss);
+    assert.ok(k, p.id + ' gloss');
+    assert.ok(!trained.has(k), p.id + ' ' + p.jp + ' "' + p.gloss + '" is also the gloss of ' + trained.get(k));
+  }
+});
