@@ -76,10 +76,10 @@
       h('p.ex-prac-tag.label', 'Stakes · how it works'),
       h('div.stk-text',
         h('p', 'Some reviews come in a block of 6 to 10 answers. After each answer you say how sure you are: 50, 70, 90 or 99%. The answer and its verdict come after.'),
-        h('p', 'Your stake score is 1 − (confidence − result)², where the result is 1 for right and 0 for wrong. Saying what you really feel scores best on average.')),
+        h('p', 'Each answer earns a stake score from 0 to 1. Being sure and right scores close to 1; being sure and wrong scores close to 0; 50% is a safe middle. Saying what you really feel scores best on average.')),
       h('div.stk-side',
         h('table.stk-tbl', h('tbody', rowHead, rowR, rowW)),
-        h('p.stk-small', 'Machi keeps a calibration chart from your stated confidence: a bet on knowing what you know, and the chart shows whether it moves.'),
+        h('p.stk-small', 'Machi also charts how often you were right when you said 50, 70, 90 or 99%. Knowing what you know is a skill, and the chart shows whether it grows.'),
         go)));
     U.focusSoon(go);
   }
@@ -113,7 +113,7 @@
     var h = M.ui.h;
     return h('ul.stk-bins', cal.bins.filter(function (b) { return b.n > 0; }).map(function (b) {
       var bar = h('div.stk-bar', { 'aria-hidden': 'true' }, h('i', { style: 'width:' + Math.round((b.rate || 0) * 100) + '%' }), h('b', { style: 'left:' + b.conf + '%' }));
-      return h('li.stk-bin', h('span', b.conf + '%'), bar, h('span', Math.round(b.rate * 100) + '% of ' + b.n));
+      return h('li.stk-bin', h('span', 'Said ' + b.conf + '%'), bar, h('span', Math.round((b.rate || 0) * b.n) + ' of ' + b.n + ' right'));
     }));
   }
   function homePanel(el, ctx) {
@@ -122,7 +122,7 @@
     if (fr && S.forecastLine && (ctx.now - (fr.day + 1) * 86400000) < 7 * 86400000) el.appendChild(h('p', { data: { stk: 'forecast' } }, S.forecastLine(fr)));
     var cal = S.calibration(st);
     if (cal.n >= S.params.minForSummary) {
-      el.appendChild(h('p.label', 'Calibration · ' + cal.n + ' stake answers'));
+      el.appendChild(h('p.label', 'How sure you were · ' + cal.n + ' stake answers'));
       el.appendChild(h('p', S.line(cal)));
       el.appendChild(bars(cal));
       el.appendChild(h('p.stk-hint', 'Bar: how often you were right. Red mark: what you said.'));

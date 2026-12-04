@@ -179,7 +179,7 @@ async def play(b, c, vp, scheme, kb):
     await page.evaluate("() => { for (let i = 0; i < 14; i++) M.stakes.note(M.store.state, i % 2 ? 0.9 : 0.7, i % 3 !== 0, Date.now()); M.app.go('home'); }")
     await page.wait_for_selector('.hpanel[data-panel="stakes"]', timeout=5000)
     ptxt = await page.evaluate("() => document.querySelector('.hpanel[data-panel=stakes]').innerText")
-    c.ok("Calibration" in ptxt and "stake answers" in ptxt, f"{vp}: Home calibration panel ({ptxt[:60]!r})")
+    c.ok("How sure you were" in ptxt and "stake answers" in ptxt, f"{vp}: Home calibration panel ({ptxt[:60]!r})")
     c.ok(not errors, f"{vp}: errors {errors[:3]}")
     print(vp, scheme, "kb" if kb else "pointer", "stake trials", asked)
     await ctx.close()

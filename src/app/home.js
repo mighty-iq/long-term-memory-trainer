@@ -42,7 +42,7 @@
       ['Forgetting by the next day', r.forgetting == null ? 'after 10 next-day recalls' : pct(r.forgetting), 'Share of new items not recalled at their first next-day review.'],
       ['Context transfer', r.transfer == null ? 'after 10 recalls in new scenes' : pct(Math.min(1.5, r.transfer)), 'Recall in never-seen scenes, against familiar ones (100% = just as good).']
     ];
-    if (r.calibration && r.calibration.n && M.stakes && M.stakes.line) { var ln = M.stakes.line(r.calibration); if (ln) rows.push(['Calibration', r.calibration.score == null ? '' : String(r.calibration.score), ln]); }
+    if (r.calibration && r.calibration.n && M.stakes && M.stakes.line) { var ln = M.stakes.line(r.calibration); if (ln) rows.push(['How sure you were', r.calibration.score == null ? '' : String(r.calibration.score), ln]); }
     // the meters' own readings of context transfer and organic memories (against the player's baseline), with a link to the full screen
     var mt = null;
     try { mt = M.app.meters && M.app.meters.compute ? M.app.meters.compute() : null; } catch (e) { mt = null; }
