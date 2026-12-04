@@ -43,10 +43,16 @@
       ['Context transfer', r.transfer == null ? 'after 10 recalls in new scenes' : pct(Math.min(1.5, r.transfer)), 'Recall in never-seen scenes, against familiar ones (100% = just as good).']
     ];
     if (r.calibration && r.calibration.n && M.stakes && M.stakes.line) { var ln = M.stakes.line(r.calibration); if (ln) rows.push(['Calibration', r.calibration.score == null ? '' : String(r.calibration.score), ln]); }
+    // the meters' own readings of context transfer and organic memories (against the player's baseline), with a link to the full screen
+    var mt = null;
+    try { mt = M.app.meters && M.app.meters.compute ? M.app.meters.compute() : null; } catch (e) { mt = null; }
+    var rd = { up: 'reads up', flat: 'reads flat', down: 'reads down', unclear: 'unclear so far' };
+    if (mt && mt.cti) rows.push(['Context transfer meter', rd[mt.cti.read] || '', 'Against your own baseline; the rate above is the raw share.']);
+    if (mt && mt.organic) rows.push(['Organic meter', rd[mt.organic.read] || '', 'Organic memories per session against your own baseline.']);
     if (r.popped != null) rows.push(['Words that popped up', String(r.popped), 'Japanese words that came to mind by themselves in daily life (your pop log).']);
     if (r.best.longest) rows.push(['Longest gap survived', r.best.longest + ' days', 'Personal best.']);
     if (r.best.deepSession) rows.push(['Most deep recalls in one session', String(r.best.deepSession), 'Personal best.']);
-    return h('details.ro-all', h('summary', 'All readouts'), h('dl.ro-list', rows.map(function (x) { return h('div', h('dt', x[0]), h('dd', h('b.num', x[1]), h('span.muted', ' ' + x[2]))); })));
+    return h('details.ro-all', h('summary', 'All readouts'), (M.app.link ? h('p.label', M.app.link('meters', 'Open the meters'), ' for near, mid and far.') : null), h('dl.ro-list', rows.map(function (x) { return h('div', h('dt', x[0]), h('dd', h('b.num', x[1]), h('span.muted', ' ' + x[2]))); })));
   }
   // A district's sheet: its buildings in teaching order.
   function districtSheet(d) {
