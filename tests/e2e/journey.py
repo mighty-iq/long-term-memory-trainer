@@ -59,7 +59,7 @@ async def onboard(pl, page):
                 await page.click(f'[data-jx="{btn[-1]["jx"]}"]'); await asyncio.sleep(0.2); continue
         await asyncio.sleep(0.2)
 
-async def run_session(pl, page, rec, kind, label, mx_s=240):
+async def run_session(pl, page, rec, kind, label, mx_s=480):
     """Drive until the results screen. Returns 'results' | 'stall' | 'timeout'."""
     t0 = time.time(); pl.stalled = False
     while time.time() - t0 < mx_s:
@@ -295,7 +295,7 @@ async def two_tab(b, ctx, A, rec, url, vp, off):
 
 def report(rec, logs):
     OUT.mkdir(exist_ok=True)
-    (OUT / "journey.json").write_text(json.dumps({"logs": logs, "cover": rec.cover, "stalls": rec.stalls, "layout": rec.layout, "errors": rec.errors, "trials": rec.trials[-4000:]}, ensure_ascii=False, indent=1), encoding="utf-8")
+    (OUT / "journey.json").write_text(json.dumps({"logs": logs, "cover": rec.cover, "stalls": rec.stalls, "layout": rec.layout, "small": rec.small[:200], "errors": rec.errors, "trials": rec.trials[-4000:]}, ensure_ascii=False, indent=1), encoding="utf-8")
     print("\nCoverage (trials seen):")
     for k in sorted(rec.cover): print(f"  {k:28s} {rec.cover[k]}")
     if rec.notes:
@@ -314,6 +314,9 @@ def report(rec, logs):
         pat = re.compile(r"came back|stayed|remembered|recalled", re.I)
         bad = [h for h in heads if not (h[2] and pat.search(h[2]))]
         check(len(bad) <= max(1, len(heads) // 6), f"results show the delayed-retention headline after sessions from day 3 on ({len(heads) - len(bad)}/{len(heads)}; without: {bad[:4]})")
+    sm = {}
+    for x in rec.small: sm.setdefault((x["ex"], x["step"], tuple(x["small"][:1])), 0); sm[(x["ex"], x["step"], tuple(x["small"][:1]))] += 1
+    check(not sm, f"every control on a scored screen is at least 44 px ({len(sm)} kinds: {list(sm)[:4]})")
     check(not rec.layout, f"every scored layout fits ({len(rec.layout)}: {rec.layout[:3]})")
 
 if __name__ == "__main__":

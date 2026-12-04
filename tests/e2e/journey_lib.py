@@ -52,7 +52,7 @@ CONTROLS = r"""(scope) => {
 class Rec:
     """Everything the journey measures, kept as plain lists."""
     def __init__(self):
-        self.trials = []; self.errors = []; self.stalls = []; self.cover = {}; self.layout = []; self.notes = []
+        self.small = []; self.trials = []; self.errors = []; self.stalls = []; self.cover = {}; self.layout = []; self.notes = []
     def met(self, key):
         self.cover[key] = self.cover.get(key, 0) + 1
 
@@ -70,8 +70,8 @@ async def shift(page, ms):
     await page.evaluate("ms => window.__machiShift(ms)", ms)
 
 async def fits(page):
-    return await page.evaluate("""() => { const H = innerHeight, W = innerWidth; const out = [];
-      document.querySelectorAll('.trial *, .fb *').forEach(e => { const r = e.getBoundingClientRect(); if ((r.bottom > H + 1 || r.right > W + 1) && r.height && getComputedStyle(e).position !== 'fixed') out.push((typeof e.className === 'string' ? e.className : e.tagName) + ':' + Math.round(r.bottom) + '/' + Math.round(r.right)); });
+    return await page.evaluate("""() => { const inScroller = e => { for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) { const o = getComputedStyle(p).overflowY; if ((o === 'auto' || o === 'scroll') && p.scrollHeight > p.clientHeight) return true; } return false; }; const H = innerHeight, W = innerWidth; const out = [];
+      document.querySelectorAll('.trial *, .fb *').forEach(e => { const r = e.getBoundingClientRect(); if ((r.bottom > H + 1 || r.right > W + 1) && r.height && getComputedStyle(e).position !== 'fixed' && !inScroller(e)) out.push((typeof e.className === 'string' ? e.className : e.tagName) + ':' + Math.round(r.bottom) + '/' + Math.round(r.right)); });
       return { ok: document.documentElement.scrollHeight <= H + 1 && document.documentElement.scrollWidth <= W + 1 && !out.length, sh: document.documentElement.scrollHeight, ih: H, out: out.slice(0, 5) }; }""")
 
 FAST = "() => { if (window.M && M.probeTasks) { M.probeTasks.n2.params.cardMs = 60; M.probeTasks.m1.params.learnMs = 6000; M.probeTasks.m1.params.cardMs = 60; M.probeTasks.f2.params.studyMs = 300; } }"

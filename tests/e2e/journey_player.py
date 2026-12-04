@@ -13,7 +13,7 @@ class Player:
         self.page, self.rng, self.rec, self.acc, self.tag = page, rng, rec, acc, tag
         self.sig = None; self.sig_t = time.time(); self.shot_dir = shot_dir or OUT
         self.last_trial_t = time.time(); self.cur = None; self.cur_t0 = None; self.stalled = False; self.nsteps = 0
-        self.stuck = {}; self.shifted = None; self.fbk = None
+        self.stuck = {}; self.shifted = None; self.fbk = None; self.late = set()
         page.set_default_timeout(4000)
 
     # ---- simulated time ----
@@ -49,8 +49,23 @@ class Player:
                                 "fit": f["ok"], "tag": self.tag})
         self.rec.met("ex:" + str(t.get("ex")))
         if t.get("seg"): self.rec.met("seg:" + str(t.get("seg")))
+        small = await self.page.evaluate("""() => Array.from(document.querySelectorAll('.trial button, .trial .opt, .trial [role=button]'))
+          .filter(e => { const r = e.getBoundingClientRect(); return r.width && r.height && e.offsetParent !== null && getComputedStyle(e).visibility !== 'hidden' && !e.closest('.sr-jp') && !e.hasAttribute('data-rt-ignore') && !e.closest('.sr-line, .sr-w, .sr-text, .ex-prac-end') && !e.classList.contains('rt-tap') && !e.disabled && (r.width < 43.5 || r.height < 43.5); })
+          .map(e => ((typeof e.className === 'string' ? e.className : e.tagName) + ' ' + Math.round(e.getBoundingClientRect().width) + 'x' + Math.round(e.getBoundingClientRect().height))).slice(0, 4)""")
+        if small:
+            self.rec.small.append({"tag": self.tag, "ex": t.get("ex"), "step": t.get("step"), "small": small})
         if not f["ok"]:
             self.rec.layout.append({"tag": self.tag, "ex": t.get("ex"), "fmt": t.get("fmt"), "step": t.get("step"), "fit": f})
+
+    async def late_layout(self, s):
+        """The feedback and the reproduce step must fit too (once per trial)."""
+        t = s.get("t") or {}
+        key = (t.get("id"), s.get("phase"))
+        if key in self.late: return
+        self.late.add(key)
+        f = await fits(self.page)
+        if not f["ok"]:
+            self.rec.layout.append({"tag": self.tag, "ex": t.get("ex"), "fmt": t.get("fmt"), "step": s.get("phase"), "fit": f})
 
     async def stall_check(self, s):
         sig = json.dumps([s.get("scr"), s.get("phase"), (s.get("t") or {}).get("id"), (s.get("t") or {}).get("step"), s.get("n"), s.get("text")], ensure_ascii=False)
@@ -100,6 +115,9 @@ class Player:
         if s.get("t"):
             await self.note_trial(s)
         ph = s["phase"]
+        if ph in ("feedback", "repro") and s.get("t"):
+            await asyncio.sleep(0.05)
+            await self.late_layout(s)
         if ph == "feedback":
             if self.fbk != (s["t"]["id"] if s.get("t") else None):
                 self.fbk = s["t"]["id"] if s.get("t") else None
@@ -165,6 +183,9 @@ class Player:
         by = lambda f: [c for c in ctl if f(c)]
         # a typed answer
         inp = by(lambda c: c["tag"] in ("input", "textarea") and c["type"] not in ("checkbox", "radio", "range", "button"))
+        skip = by(lambda c: c["act"] == "dw-skip")
+        if skip and "Not one of the words" in (await pg.evaluate("() => document.querySelector('.trial').innerText")):
+            await pg.click(f'[data-jx="{skip[0]["jx"]}"]'); return "dw-skip"
         if inp and t.get("ex") not in ("twins", "flow", "ear"):
             txt = await self.type_text(s)
             await pg.fill(f'[data-jx="{inp[0]["jx"]}"]', txt)
