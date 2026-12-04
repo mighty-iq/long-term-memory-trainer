@@ -58,3 +58,25 @@ test('three days on: the recall opens on day 3, closes after it is done or after
   assert.ok(/●●○●●● 5\/6/.test(text) && /●●●●○○ 4\/6/.test(text), text);
   for (const w of C.words(content, sp.seed, 2).items) { assert.ok(text.indexOf(w.gloss[0]) < 0 && text.indexOf(w.kana) < 0, 'no answers in the card'); }
 });
+
+test('fresh-words options: every option is a studied word\'s gloss, never another sense of the answer (review I4)', () => {
+  const C = (typeof content !== 'undefined' && content) || M.content;
+  let n = 0, seenAnswer = 0;
+  for (let k = 0; k < 40; k++) {
+    for (const tier of [1, 2, 3, 4]) {
+      const seg = M.plan.segments['cup-words'].create({ content: C, fixed: { seed: 'rv-' + k, tier, part: { phase: 'learn' } } }, 240000);
+      const studied = [];
+      for (let t; (t = seg.next()); ) {
+        if (t.fmt === 'study') { studied.push(t.item); continue; }
+        n++;
+        assert.equal(t.options.length, 4, 'four options');
+        const studiedGloss = new Set(studied.map((w) => w.gloss[0]));
+        for (const o of t.options) assert.ok(studiedGloss.has(o), 'option ' + o + ' was studied');
+        const mine = new Set(t.item.gloss.map((g) => g.toLowerCase().trim()));
+        for (const o of t.options) if (o !== t.answer) assert.ok(!mine.has(o.toLowerCase().trim()), 'foil ' + o + ' is a sense of the answer');
+        if (t.options.indexOf(t.answer) >= 0) seenAnswer++;
+      }
+    }
+  }
+  assert.ok(n > 500 && seenAnswer === n, 'answers present: ' + seenAnswer + '/' + n);
+});

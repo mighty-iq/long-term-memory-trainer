@@ -34,23 +34,35 @@
     const s = spec(state, content, now);
     return Object.assign({}, s, { parts: [{ id: 'cup-words', ms: 60000, phase: 'test3' }] });
   }
+  const normG = (g) => (M.match && M.match.normEn ? M.match.normEn(g) : String(g).toLowerCase().trim());
   // The six fresh words: from the band just past the tier (the last band when content ends), seeded.
   function words(content, seed, tier) {
     const all = (content.words || []).filter((w) => w.gloss && w.gloss.length);
     const maxBand = all.reduce((m, w) => Math.max(m, w.band || 1), 1), band = Math.min(maxBand, tier);
     const pool = all.filter((w) => (w.band || 1) === band && !w.loan);
-    const rng = M.rng.make(seed + '/words'), pick = rng.shuffle(pool).slice(0, params.words);
-    const foilPool = rng.shuffle(pool.filter((w) => pick.indexOf(w) < 0)).slice(0, 40);
-    return { items: pick, foils: foilPool };
+    // six words whose glosses never overlap, so each one's options can be the other five's glosses
+    const rng = M.rng.make(seed + '/words'), pick = [], used = new Set();
+    for (const w of rng.shuffle(pool)) {
+      if (pick.length >= params.words) break;
+      const gs = w.gloss.map(normG);
+      if (gs.some((g) => used.has(g))) continue;
+      pick.push(w); gs.forEach((g) => used.add(g));
+    }
+    return { items: pick };
   }
   // The fresh-words segment (role module, Cup only): study each word, then recall all six; or, three days on, recall only.
   function createWords(ctx) {
     const f = ctx.fixed || {}, phase = (f.part && f.part.phase) || 'learn', set = words(ctx.content, f.seed || 'x', f.tier || 1);
     const rng = M.rng.make((f.seed || 'x') + '/' + phase), trials = [];
     const glossOf = (w) => w.gloss[0];
+    // foils are the glosses of the other studied words: every option was seen in study, so "the one I saw" cannot answer
     const test = (w, i) => {
-      const foils = [], seen = new Set([glossOf(w)]);
-      for (const x of set.foils.concat(set.items)) { if (foils.length >= 3) break; const g = glossOf(x); if (!seen.has(g)) { seen.add(g); foils.push(g); } }
+      const foils = [], mine = new Set(w.gloss.map(normG));
+      for (const x of rng.shuffle(set.items.filter((y) => y !== w))) {
+        if (foils.length >= 3) break;
+        const g = glossOf(x);
+        if (!x.gloss.some((gg) => mine.has(normG(gg))) && foils.indexOf(g) < 0) foils.push(g);
+      }
       const options = rng.shuffle([glossOf(w)].concat(foils));
       return { ex: 'cup-test', fmt: 'choice4', key: 'cup:' + w.id, itemId: w.id, item: w, facet: 'mean', options, answer: glossOf(w), answerIdx: options.indexOf(glossOf(w)), n: i + 1, tier: f.tier || 1 };
     };
