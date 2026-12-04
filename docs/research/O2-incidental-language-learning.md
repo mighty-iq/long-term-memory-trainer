@@ -12,8 +12,7 @@ coverage, glosses, enhancement, hybrids, contextual diversity, low-effort exposu
 furigana, kanji from reading, captions) and memory for story details. It does not repeat R2's explicit-retrieval
 findings.
 
-Owner's framing (from the brief): the goal is "organic" long-term memory, keeping track of facts while relaxed and
-not paying much attention, without scaffolds such as the method of loci.
+The design goal: the goal is "organic" long-term memory, holding on to facts in a relaxed state with little effort or focus, without scaffolds such as the method of loci.
 
 Structure: 1 Answers (Q1–Q6) · 2 Recent and under-tested · 3 Flags · 4 Access list · 5 References · 6 Appendix: source notes W1–W22 (all numbers with read levels). Web budget: 20 searches used.
 

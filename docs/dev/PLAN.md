@@ -1,6 +1,6 @@
 # PLAN — organic long-term memory, trained through Japanese (v1)
 
-Status: **APPROVED** 2026-12-03 23:10 UTC — the owner accepted all recommendations (name **Machi**, look **survey sheet**, session split **grows with level**, every card kept) and asked to build about half now and finish later. Plan revised 2026-12-03 UTC after the owner's instruction to drop scaffold/offloading techniques (memory palace and the like) and aim at organic memory: facts kept and recalled even when relaxed and not paying much attention. Working name below: "the app" (name options on the decision board).
+Status: **APPROVED** 2026-12-03 23:10 UTC — the owner accepted all recommendations (name **Machi**, look **survey sheet**, session split **grows with level**, every card kept) and asked to build about half now and finish later. Plan revised 2026-12-03 UTC after the owner's instruction to drop scaffold/offloading techniques (memory palace and the like) and aim at organic memory: facts kept and recalled even in a relaxed state, with little effort or focus. Working name below: "the app" (name options on the decision board).
 Evidence: `docs/research/R0`–`R5`, `O1` (organic memory), `O2` (incidental language learning). Parameters marked *(ours)* are our own choices, tuned by simulation and logged in DECISIONS.md.
 
 ## 1. Concept
