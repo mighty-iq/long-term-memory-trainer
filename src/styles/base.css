@@ -13,7 +13,7 @@
   --paper: #171A33; --paper-2: #232750; --ink: #FFF4E0; --ink-2: #B9B4D6; --ink-3: #A29DC6;
   --rule: #3A3F72; --grid: #1E2244; --tide: #3DD6C6; --tide-ink: #3DD6C6; --tide-wash: #163A45;
   --verm: #FF7A66; --verm-ink: #FF8F7D; --verm-hover: #FF9482; --verm-btn: #FF7A66; --verm-wash: #3A2230; --sepia: #C9A27A; --on-verm: #171A33;
-  --glow: #FFB547; --glow-ink: #FFC56E; --gold: #FFD27A; --night: #0F1126;
+  --glow: #FFB547; --glow-ink: #FFC56E; --gold: #FFD27A; --night: #0F1126; --who-s: 55%; --who-l: 72%;
   --shade: rgba(5, 6, 20, 0.62); --lift: 0 10px 30px rgba(0, 0, 0, 0.5);
   --font: 'Barlow', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --display: 'Baloo 2', 'Barlow', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -30,7 +30,7 @@
   --paper: #FFF6E8; --paper-2: #FFFFFF; --ink: #1E2140; --ink-2: #5A5878; --ink-3: #64627F;
   --rule: #E3D6C0; --grid: #F3EADB; --tide: #00756B; --tide-ink: #00756B; --tide-wash: #DDF2EE;
   --verm: #C2412D; --verm-ink: #B23A27; --verm-hover: #A93623; --verm-btn: #C2412D; --verm-wash: #FBE3DC; --sepia: #8A6B4B; --on-verm: #FFFFFF;
-  --glow: #E08A1E; --glow-ink: #8F5300; --gold: #C99A2E; --night: #1E2140;
+  --glow: #E08A1E; --glow-ink: #8F5300; --gold: #C99A2E; --night: #1E2140; --who-s: 45%; --who-l: 30%;
   --shade: rgba(30, 33, 64, 0.45); --lift: 0 10px 30px rgba(30, 33, 64, 0.16);
 }
 @media (prefers-color-scheme: light) {
@@ -39,7 +39,7 @@
     --paper: #FFF6E8; --paper-2: #FFFFFF; --ink: #1E2140; --ink-2: #5A5878; --ink-3: #64627F;
     --rule: #E3D6C0; --grid: #F3EADB; --tide: #00756B; --tide-ink: #00756B; --tide-wash: #DDF2EE;
     --verm: #C2412D; --verm-ink: #B23A27; --verm-hover: #A93623; --verm-btn: #C2412D; --verm-wash: #FBE3DC; --sepia: #8A6B4B; --on-verm: #FFFFFF;
-    --glow: #E08A1E; --glow-ink: #8F5300; --gold: #C99A2E; --night: #1E2140;
+    --glow: #E08A1E; --glow-ink: #8F5300; --gold: #C99A2E; --night: #1E2140; --who-s: 45%; --who-l: 30%;
     --shade: rgba(30, 33, 64, 0.45); --lift: 0 10px 30px rgba(30, 33, 64, 0.16);
   }
 }

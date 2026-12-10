@@ -185,6 +185,14 @@ async def direct(b, C, reduced):
       return { r, ms: performance.now() - t0, reveals: el.querySelectorAll('.mcard-reveal, .mcard').length, quests: el.querySelectorAll('.jz-quest').length, html: el.textContent.slice(0, 300) };
     }""")
     C.check(fin['r']['shown'] and fin['ms'] <= 30000, 'finale within 30 s (%d ms)' % fin['ms'])
+    tap = await pg.evaluate("""async () => {
+      const el = document.createElement('div'); document.body.prepend(el);
+      const t0 = performance.now(), p = M.juice.finale(el, { sids: [], start: Date.now() - 1000, mode: 'guided', counted: true });
+      await new Promise(r => setTimeout(r, 60)); const box = el.querySelector('.jz-fin'); if (box) box.click();
+      const r = await p; const n = el.querySelector('.jz-pts-n'); return { r, ms: performance.now() - t0, num: n ? n.textContent : null };
+    }""")
+    C.check(tap['r'].get('how') in ('tap', 'time') and tap['ms'] < 1500, 'the finale skips on a tap (%d ms, %s)' % (tap['ms'], tap['r'].get('how')))
+    C.check(tap['num'] == '+%d' % tap['r']['points'], 'a skipped finale shows its final number (%s)' % tap['num'])
     C.check(fin['reveals'] <= 1, 'at most one card in the finale (%d)' % fin['reveals'])
     C.notes['finale' + ('_rm' if reduced else '')] = fin
     await pg.screenshot(path=str(OUT / ('game-finale-phone-night%s.png' % ('-rm' if reduced else ''))))

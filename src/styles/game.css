@@ -117,6 +117,7 @@
 .jz-quest { margin: 0; font-weight: 600; }
 .jz-next { margin: 0; color: var(--ink-2); }
 .jz-fin .cp { align-self: center; }
+.jz-fin-done .w-new, .jz-fin-done .mcard-reveal, .jz-fin-done .lv-fill { animation: none; }
 
 /* ---- companion ---- */
 .cp { display: flex; align-items: center; gap: 10px; }

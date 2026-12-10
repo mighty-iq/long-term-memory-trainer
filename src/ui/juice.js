@@ -80,6 +80,7 @@
       if (!el.isConnected) return;
       if (t0 == null) t0 = ts;
       var f = Math.min(1, (ts - t0) / ms), v = Math.round(to * (1 - Math.pow(1 - f, 3)));
+      if (el.closest && el.closest('.jz-fin-done')) { el.textContent = '+' + to; return; }
       if (v !== last) { el.textContent = '+' + v; last = v; if (sound && M.sfx && n++ % 3 === 0) M.sfx.tick(n); }
       if (f < 1) requestAnimationFrame(step);
     };
@@ -240,12 +241,19 @@
         if (typeof sum.share === 'function') box.appendChild(M.ui.button('Share', function () { sum.share(); }, { cls: 'small' }));
         M.ui.clear(el); el.appendChild(box);
         countUp(num, pts, 1400, false);
-        if (M.sfx) { if (card) setTimeout(function () { M.sfx.card(card.rare); }, 900); else M.sfx.motif(); }
+        var hush = quietOn || sum.mode === 'calm', cardT = null;
+        if (M.sfx && !hush) { if (card) cardT = setTimeout(function () { M.sfx.card(card.rare); }, 900); else M.sfx.motif(); }
         if (sess) sess.level = tot.level;
         var doneAt = rm() ? 0 : Math.min(FIN_MAX, 2600 + newGot.length * 50);
-        var finished = false, finish = function () { if (finished) return; finished = true; box.classList.add('jz-fin-done'); resolve({ shown: true, points: pts, level: tot.level, card: card ? card.id : null, quests: quests.length, lit: newGot.length, before: g0.upd }); };
-        box.addEventListener('click', finish);
-        setTimeout(finish, doneAt);
+        // a tap skips to the end state: every light on, the final numbers, no sound still to come
+        var finished = false, finish = function (how) {
+          if (finished) return; finished = true;
+          if (how === 'tap') { clearTimeout(cardT); num.textContent = '+' + pts; }
+          box.classList.add('jz-fin-done');
+          resolve({ shown: true, how: how, points: pts, level: tot.level, card: card ? card.id : null, quests: quests.length, lit: newGot.length, before: g0.upd });
+        };
+        box.addEventListener('click', function () { finish('tap'); });
+        setTimeout(function () { finish('time'); }, doneAt);
       } catch (e) { err('juice.finale', e); reject(e); }
     });
   }
