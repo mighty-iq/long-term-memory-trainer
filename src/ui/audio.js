@@ -68,9 +68,27 @@
     });
     return pending[key];
   }
+  // Playback state for other modules (the shared music/effects layer ducks or waits while a clip plays).
+  var listeners = [], playing = false;
+  function emit(st, key) {
+    listeners.slice().forEach(function (fn) { try { fn(st, key); } catch (e) { /* a listener must not break playback */ } });
+  }
+  function begin(key) { if (!playing) { playing = true; emit('start', key); } }
+  function finish(key) { if (playing) { playing = false; emit('end', key); } }
+  // M.audio.onState(fn) -> unsubscribe; fn('start' | 'end', clipKey). 'end' also fires when a clip is stopped or fails.
+  function onState(fn) {
+    if (typeof fn !== 'function') return function () {};
+    listeners.push(fn);
+    return function () { var i = listeners.indexOf(fn); if (i >= 0) listeners.splice(i, 1); };
+  }
+  // M.audio.busy() -> true from the moment play() is called until the clip has ended, stopped or failed.
+  function busy() { return playing; }
+  // M.audio.context() -> the shared AudioContext (created on demand, null where Web Audio is missing).
+  function context() { return ensure(); }
   function stop() {
     playToken++;
     if (cur) { try { cur.onended = null; cur.stop(0); } catch (e) { /* already stopped */ } cur = null; }
+    finish('');
   }
   // play(key, { rate }) -> Promise<boolean>: true when the clip played to its end.
   function play(key, opts) {
@@ -82,9 +100,10 @@
     if (!c) return Promise.resolve(false);
     if (c.state === 'suspended' && c.resume) { try { c.resume().catch(function () {}); } catch (e) { /* ignore */ } }
     stop();
-    var token = playToken;
+    var token = playToken, pkey = String(key);
+    begin(pkey);
     return decode(d.key, d.b64).then(function (buf) {
-      if (!buf || token !== playToken) return false;
+      if (!buf || token !== playToken) { if (token === playToken) finish(pkey); return false; }
       return new Promise(function (resolve) {
         try {
           var s = c.createBufferSource();
@@ -92,13 +111,13 @@
           var rate = opts.rate > 0 ? opts.rate : 1;
           if (s.playbackRate) s.playbackRate.value = rate;
           s.connect(c.destination);
-          s.onended = function () { if (cur === s) cur = null; resolve(true); };
+          s.onended = function () { if (cur === s) cur = null; if (token === playToken) finish(pkey); resolve(true); };
           cur = s;
           s.start(0);
-          setTimeout(function () { resolve(false); }, Math.ceil(buf.duration / rate * 1000) + 1500);
-        } catch (e) { resolve(false); }
+          setTimeout(function () { if (token === playToken) finish(pkey); resolve(false); }, Math.ceil(buf.duration / rate * 1000) + 1500);
+        } catch (e) { if (token === playToken) finish(pkey); resolve(false); }
       });
-    }, function () { return false; });
+    }, function () { if (token === playToken) finish(pkey); return false; });
   }
   // ---- lazy packs ----
   var packs = {}; // name -> { st: 'loading'|'loaded'|'failed', p }
@@ -157,5 +176,6 @@
   function state() { return { ctx: !!ctx, state: ctx ? ctx.state : 'none', unlocked: unlocked, clips: Object.keys(M.audioData || {}).length, cached: cache.size,
     packs: Object.keys(packs).map(function (n) { return n + ':' + packs[n].st; }) }; }
 
-  M.audio = { unlock: unlock, installUnlock: installUnlock, play: play, stop: stop, has: has, preload: preload, state: state, ensure: ensurePacks, keysFor: keysFor, packOf: packOf };
+  M.audio = { unlock: unlock, installUnlock: installUnlock, play: play, stop: stop, has: has, preload: preload, state: state, ensure: ensurePacks, keysFor: keysFor, packOf: packOf,
+    context: context, busy: busy, onState: onState };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));
