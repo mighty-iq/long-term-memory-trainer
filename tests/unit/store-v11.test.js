@@ -16,7 +16,7 @@ function v11(extra) {
   return Object.assign(SC.v11Blank(), {
     upd: T0, pts: { v1: [40, T0 - 9 * DAY], s1: [120, T0 - DAY] }, got: { 'w:0001': T0 - 3 * DAY }, tw: { 'k:h:ぬ~k:h:め': T0 - 2 * DAY },
     rare: {}, quests: { slots: [slot('back-1', 'back', T0 - DAY), slot('pair-1', 'pair', T0 - DAY)], done: [{ id: 'meet-0', kind: 'meet', at: T0 - 5 * DAY }], gone: { 'meet-0': T0 - 5 * DAY } },
-    cards: { revealed: { 'w:0001': T0 - 3 * DAY } }, wrapArm: { 'b1': 'wrap' }, wrapKeys: { 'b1': [20431, ['w:0001#mean']] }, wrapOut: {}, seenTabs: T0 - DAY
+    cards: { revealed: { 'w:0001': T0 - 3 * DAY } }, wrapArm: { 'b1': 'wrap' }, wrapKeys: { 'b1': [20431, ['w:0001#mean'], ''] }, wrapOut: {}, wxStart: 20431, seenTabs: T0 - DAY
   }, extra || {});
 }
 
@@ -82,7 +82,7 @@ test('merge: unions, max ledger rows, tombstoned and finished slots stay gone, o
   b.quests.slots.push(slot('back-9', 'back', T0 + 2)); // the same kind filled in another tab
   b.quests.done.push({ id: 'back-1', kind: 'back', at: T0 + 3 }); b.quests.gone['back-1'] = T0 + 3; b.quests.slots = b.quests.slots.filter((x) => x.id !== 'back-1');
   b.quests.slots.push(slot('organic-3', 'organic', T0 + 4, { target: 1 }));
-  b.cards.revealed['w:0003'] = T0 + 6; b.wrapOut.b1 = [3, 2]; b.look = { lantern: 'teal', sky: 'plain', roof: 'flat', upd: T0 + 7 }; b.upd = T0 + 7;
+  b.cards.revealed['w:0003'] = T0 + 6; b.wrapOut.b1 = [3, 2, 't']; b.look = { lantern: 'teal', sky: 'plain', roof: 'flat', upd: T0 + 7 }; b.upd = T0 + 7;
   const m = SC.mergeV11(a, b), m2 = SC.mergeV11(b, a);
   assert.deepEqual(Object.keys(m.got).sort(), ['w:0001', 'w:0002', 'w:0003']); assert.equal(m.got['w:0001'], T0 - 9 * DAY);
   assert.deepEqual(m.pts.s1, [150, T0]); assert.deepEqual(m.pts.s2, [30, T0]); assert.deepEqual(m.pts.s3, [10, T0 + 9]);
@@ -92,7 +92,7 @@ test('merge: unions, max ledger rows, tombstoned and finished slots stay gone, o
   assert.deepEqual(m.quests.slots.map((x) => x.id).sort(), m2.quests.slots.map((x) => x.id).sort(), 'order-independent');
   assert.ok(m.quests.done.some((d) => d.id === 'back-1')); assert.ok(m.quests.done.some((d) => d.id === 'meet-0'));
   assert.equal(m.cards.revealed['w:0003'], T0 + 6); assert.equal(m.look.lantern, 'teal');
-  assert.deepEqual(m.wrapOut.b1, [3, 2]); assert.equal(m.wrapKeys.b1, undefined, 'an outcome ends the pending entry');
+  assert.deepEqual(m.wrapOut.b1, [3, 2, 't']); assert.equal(m.wrapKeys.b1, undefined, 'an outcome ends the pending entry');
   assert.equal(m.seenTabs, T0 - DAY);
   // totals rebuilt from the merged block, the same either way, never added twice
   const tot = (blk) => G.totals({ game: { v11: blk } }).points;
@@ -105,6 +105,19 @@ test('merge: unions, max ledger rows, tombstoned and finished slots stay gone, o
   const g = v11(); g.pts = { v1: [5, T0], s9: [20, T0 - 2 * DAY], s8: [7, T0 - 3 * DAY] };
   const fm = SC.mergeV11(g, f);
   assert.deepEqual(Object.keys(fm.pts).sort(), ['base', 's10', 'v1']);
+  // a base that lists its folded sessions keeps a row the folding side never held (review C4)
+  const f2 = v11(); f2.pts = { v1: [5, T0], base: [500, T0 - DAY, ['s7', 's9']], s10: [20, T0] };
+  const g2 = v11(); g2.pts = { v1: [5, T0], s9: [20, T0 - 2 * DAY], s8: [7, T0 - 3 * DAY] };
+  const fm2 = SC.mergeV11(g2, f2), fm3 = SC.mergeV11(f2, g2);
+  assert.deepEqual(Object.keys(fm2.pts).sort(), ['base', 's10', 's8', 'v1']); assert.deepEqual(fm2.pts, fm3.pts);
+  assert.equal(G.totals({ game: { v11: fm2 } }).points, 5 + 500 + 20 + 7 + 50 * 1 + 15 * 1);
+  // a conflicting arm (an import from another install) keeps the same arm in either order (C3); wxStart: the earlier (C5)
+  const x1 = v11(), x2 = v11(); x1.wrapArm.k = 'wrap'; x2.wrapArm.k = 'pause'; x1.wxStart = 20440; x2.wxStart = 20435;
+  assert.equal(SC.mergeV11(x1, x2).wrapArm.k, SC.mergeV11(x2, x1).wrapArm.k);
+  assert.equal(SC.mergeV11(x1, x2).wxStart, 20435); assert.equal(SC.mergeV11(x2, x1).wxStart, 20435);
+  // an end mark wins over a pending entry without one
+  const e1 = v11(), e2 = v11(); e1.wrapKeys.b1 = [20431, ['w:0001#mean'], '']; e2.wrapKeys.b1 = [20431, ['w:0001#mean'], 's'];
+  assert.equal(SC.mergeV11(e1, e2).wrapKeys.b1[2], 's'); assert.equal(SC.mergeV11(e2, e1).wrapKeys.b1[2], 's');
 });
 
 test('two tabs through the store: game fields merge by their rules after storage events and saves', () => {

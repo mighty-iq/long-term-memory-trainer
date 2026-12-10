@@ -208,10 +208,11 @@ async def direct(b, C, reduced):
     if not reduced:
         xp = await pg.evaluate("""async () => {
           const S = M.store.state, v = M.game.block(S), day = M.util.dayIndex(Date.now(), new Date().getTimezoneOffset());
-          v.wxStart = day - 2; v.wrapArm = { a: 'wrap', b: 'pause', c: 'wrap' }; v.wrapOut = { a: [3, 2], b: [2, 1] }; v.wrapKeys = { c: [day, ['w:0001#mean']] };
+          v.wxStart = day - 2; v.wrapArm = { a: 'wrap', b: 'pause', c: 'wrap' }; v.wrapOut = { a: [3, 2, 't'], b: [2, 1, 't'] }; v.wrapKeys = { c: [day, ['w:0001#mean'], ''] };
           M.app.go('experiments'); await new Promise(r => setTimeout(r, 300));
           const run = document.querySelector('.xp-wx'); const running = run ? run.getAttribute('data-phase') + ' | ' + run.textContent : null;
-          v.wxStart = day - 40; v.wrapOut = { a: [30, 24], b: [30, 18] }; v.wrapKeys = {};
+          v.wrapArm = {}; v.wrapOut = {}; v.wrapKeys = {};
+          for (let i = 0; i < 22; i++) { v.wrapArm['w' + i] = 'wrap'; v.wrapOut['w' + i] = [10, 6 + (i % 4), 't']; v.wrapArm['p' + i] = 'pause'; v.wrapOut['p' + i] = [10, 5 + (i % 4), 't']; }
           M.app.go('experiments', null, { replace: true }); await new Promise(r => setTimeout(r, 300));
           const rd = document.querySelector('.xp-wx'); const ready = rd ? rd.getAttribute('data-phase') : null;
           const b = document.querySelector('[data-act="xp-wx"]'); if (b) b.click(); await new Promise(r => setTimeout(r, 200));

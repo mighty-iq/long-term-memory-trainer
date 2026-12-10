@@ -318,6 +318,7 @@
       // the answer pop (g11): after the verdict and the is-right mark are painted, on the answer, never the stimulus
       var lg = R.lastGame;
       if (lg && lg.t === t && gameTrial(t) && M.juice && typeof M.juice.verdict === 'function') {
+        if (M.audio && typeof M.audio.defer === 'function') M.audio.defer(400); // g11, review S6: the pop and its note before the answer's clip
         var payload = { el: right || null, t: t, res: res, tier: lg.tier, before: lg.before };
         var later = function () { if (R && R.phase === 'feedback' && R.trial === t) juice('verdict', payload); };
         if (typeof requestAnimationFrame === 'function') requestAnimationFrame(function () { requestAnimationFrame(later); }); else setTimeout(later, 16);

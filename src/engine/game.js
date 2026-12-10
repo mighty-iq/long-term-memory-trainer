@@ -37,7 +37,7 @@
   // ---------- the v11 block ----------
   function emptyBlock() {
     return { v: 1, upd: 0, pts: {}, got: {}, tw: {}, rare: {}, quests: { slots: [], done: [], gone: {} }, cards: { revealed: {} },
-      wrapArm: {}, wrapKeys: {}, wrapOut: {}, look: { lantern: 'amber', sky: 'plain', roof: 'flat', upd: 0 }, seenTabs: null };
+      wrapArm: {}, wrapKeys: {}, wrapOut: {}, wxStart: null, look: { lantern: 'amber', sky: 'plain', roof: 'flat', upd: 0 }, seenTabs: null };
   }
   // The block, created or completed in place (mutates state.game).
   function block(state) {
@@ -61,7 +61,10 @@
     if (!(g >= params.minGapDays)) return 0;
     return Math.max(1, Math.round(params.perDoubling * Math.log2(1 + g)));
   }
+  // One rule everywhere (M.storeSchema.organicOf: recall type for form and read, tap otherwise); the copy below is for
+  // Node tests that load the engine without the store.
   function organicOf(rec, key) {
+    if (M.storeSchema && typeof M.storeSchema.organicOf === 'function') return M.storeSchema.organicOf(rec, key);
     if (!rec || !M.organic || typeof M.organic.check !== 'function') return false;
     const f = facetOf(key);
     try { return !!M.organic.check(rec, { type: f === 'form' || f === 'read' ? 'recall' : 'tap' }).organic; } catch (e) { return false; }
@@ -177,10 +180,12 @@
       for (const k in items) { const r = items[k]; if (r && Array.isArray(r.succ)) for (const s of r.succ) if (Array.isArray(s) && s[0] < oldest) p += gapPoints(s[1]); }
       v.pts.v1 = [p, now]; changed = true;
     }
-    const base = Array.isArray(v.pts.base) ? num(v.pts.base[1], 0) : 0;
+    const base = Array.isArray(v.pts.base) ? num(v.pts.base[1], 0) : 0, foldedIds = {};
+    if (Array.isArray(v.pts.base) && Array.isArray(v.pts.base[2])) v.pts.base[2].forEach((z) => { foldedIds[z] = 1; });
+    const inFold = (sid, at) => (Array.isArray(v.pts.base) && Array.isArray(v.pts.base[2]) ? !!foldedIds[sid] : at <= base);
     const lp = logPoints(state);
     for (const sid in lp) {
-      if (sid === o.running || sid === 'v1' || sid === 'base' || !(lp[sid].pts > 0) || lp[sid].at <= base) continue;
+      if (sid === o.running || sid === 'v1' || sid === 'base' || !(lp[sid].pts > 0) || inFold(sid, lp[sid].at)) continue;
       const cur = v.pts[sid];
       if (!Array.isArray(cur) || num(cur[0], 0) < lp[sid].pts) { v.pts[sid] = [lp[sid].pts, lp[sid].at]; changed = true; }
     }
@@ -188,10 +193,11 @@
     const rows = Object.keys(v.pts).filter((k) => k !== 'v1' && k !== 'base' && Array.isArray(v.pts[k]));
     if (rows.length > params.ledgerMax) {
       rows.sort((a, b) => num(v.pts[a][1], 0) - num(v.pts[b][1], 0));
-      const fold = rows.slice(0, params.ledgerFold), upTo = num(v.pts[fold[fold.length - 1]][1], 0);
+      const fold = rows.slice(0, params.ledgerFold), upTo = Math.max(base, num(v.pts[fold[fold.length - 1]][1], 0));
       let s = Array.isArray(v.pts.base) ? num(v.pts.base[0], 0) : 0;
-      fold.forEach((k) => { s += num(v.pts[k][0], 0); delete v.pts[k]; });
-      v.pts.base = [s, upTo]; changed = true;
+      const ids = Array.isArray(v.pts.base) && Array.isArray(v.pts.base[2]) ? v.pts.base[2].slice() : [];
+      fold.forEach((k) => { s += num(v.pts[k][0], 0); ids.push(k); delete v.pts[k]; });
+      v.pts.base = [s, upTo, ids]; changed = true;
     }
     for (const k in items) {
       const r = items[k], id = itemOf(k);

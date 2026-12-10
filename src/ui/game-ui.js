@@ -99,7 +99,7 @@
     if (!s || !M.game) return null;
     var list = M.game.cards.list(s, M.content), box = h('div.mcards');
     box.appendChild(h('p.mcards-intro', h('b', plural(list.length, 'memory card', 'memory cards')), ' · one for each word that comes back by itself. A word that comes back after 60 days or more gets a rare finish.'));
-    if (!list.length) box.appendChild(h('p.muted.mcards-empty', 'Your first card comes when a word comes back by itself, after about a week of practice.'));
+    if (!list.length) box.appendChild(h('p.muted.mcards-empty', 'Your first card comes when a word comes back by itself, usually after about two weeks of practice.'));
     var g = h('div.mcards-grid'), fresh = [];
     list.slice(0, o.max || 600).forEach(function (c) {
       var node = M.juice && M.juice.cardEl ? M.juice.cardEl(c, false) : h('div.mcard', c.jp);
@@ -129,8 +129,8 @@
       box.appendChild(h('p', h('b', 'An experiment result is ready. '), L.ready));
       box.appendChild(M.ui.button('Show my result', function () { var r = wxReveal(); M.ui.clear(box); if (r) box.appendChild(wxBox(r)); }, { cls: 'small primary', data: { act: 'xp-wx' } }));
     } else {
-      var a = st.arms;
-      box.appendChild(h('p', h('b', L.name + ' is running. '), L.running + ' So far ' + plural(a.wrap.n, 'word', 'words') + ' were checked the next day after a celebration and ' + a.pause.n + ' after a pause; the result shows once each side has ' + M.experiments.params.minReveal + '.'));
+      var a = st.arms, need = st.need || M.experiments.params.wxBlocks;
+      box.appendChild(h('p', h('b', L.name + ' is running. '), L.running + ' So far ' + plural(a.wrap.n, 'block', 'blocks') + ' after a celebration and ' + a.pause.n + ' after a pause have a result; it shows once each side has ' + need + '. Blocks you skip through are left out.'));
     }
     page.appendChild(box);
   }

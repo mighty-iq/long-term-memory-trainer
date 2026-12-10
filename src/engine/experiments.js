@@ -11,14 +11,15 @@
 // spacing; the scene test (every new word for three weeks) can reach the bar.
 // • Block wraps (v1.1; R7 D1–D3, the reward-as-consolidation bet; CONTRACTS-3 §3): about half the eligible blocks end with
 //   a quiet pause of the same length instead of the celebration (no points shown, no lights, no sound); both then get the
-//   same calm beat. Outcome: each item of the block, its first scored attempt on a later day within three days (next-day
-//   first-attempt recall); an item that met blocks of both arms that day counts for neither. Arm: a hash of the install
-//   id and the block id. Window: 28 days from the first block. Stored in state.game.v11 (wrapArm, wrapKeys, wrapOut,
-//   wxStart); the reveal follows the same rule as the other two.
+//   same calm beat. The block is the unit: its outcome is the share of its items recalled at their first scored attempt
+//   on a later day, up to three days on; blocks cut short by a tap or key are left out; an item that met blocks of both
+//   arms that day counts for neither. Arm: a hash of the install id and the block id. Ready with 20 such blocks per arm;
+//   a one-sided permutation test on block means decides (p < .05), the celebration staying unless the pause wins clearly.
+//   Stored in state.game.v11 (wrapArm, wrapKeys [day, keys, how], wrapOut [n, ok, how], wxStart).
 // Item records carry rec.xp = { s:'m'|'p', c:'s'|'v', o:0|1 (outcome), at }. State: state.game.xp. Pure.
 (function (M) { 'use strict';
   const DAY = 86400000;
-  const params = { spacingDays: 14, spacingN: 16, sceneDays: 21, testDays: 7, massReps: 3, minReveal: 6, clearN: 20, clearP: 0.05, minRoom: 24, wxDays: 28, wxLag: 3 };
+  const params = { spacingDays: 14, spacingN: 16, sceneDays: 21, testDays: 7, massReps: 3, minReveal: 6, clearN: 20, clearP: 0.05, minRoom: 24, wxLag: 3, wxBlocks: 20, wxPerm: 2000 };
   const xpState = (state) => {
     state.game = state.game || {};
     const g = state.game.xp = state.game.xp || { v: 1, start: null, seed: null, sp: { m: 0, p: 0 }, sc: { s: 0, v: 0 }, revealed: {}, winner: {}, upd: 0 };
@@ -122,7 +123,7 @@
       if (phase === 'waiting' && res && lastTest == null) phase = 'ready';
       return { phase, arms, result: res, winner: g.winner[id] || null, revealedAt: g.revealed[id] || null, daysLeft: lastTest == null ? 0 : Math.max(0, lastTest - day) };
     };
-    return { sp: one('sp', 'p', 'm', params.spacingDays), sc: one('sc', 'v', 's', params.sceneDays), wx: wxStatus(state, g, day) };
+    return { sp: one('sp', 'p', 'm', params.spacingDays), sc: one('sc', 'v', 's', params.sceneDays), wx: wxStatus(state, g) };
   }
   // Mark an experiment revealed and move everything to the better arm. Returns the status entry.
   function reveal(state, id, now, tz) {
@@ -139,10 +140,12 @@
     const a = st.arms, r = st.result, pc = (x) => x.ok + ' of ' + x.n;
     const why = r.enough ? 'a gap this size could still be chance' : 'Machi switches only when at least ' + params.clearN + ' words a side show a gap that chance alone would give less than 1 time in ' + Math.round(1 / params.clearP);
     if (id === 'wx') {
-      const lead = 'Words from blocks that ended with a celebration came back the next day ' + pc(a.wrap) + ' times; after a quiet pause, ' + pc(a.pause) + '.';
-      if (r.winner === 'pause') return lead + ' In your data the quiet pause won clearly, so your blocks now end with a quiet pause. Your points still count and show at the end of each session.';
-      if (r.pDef > r.pOther) return lead + (r.clear ? ' The celebration helped your next-day recall, so your blocks keep their celebrations.' : ' Celebrations came out ahead, though a gap this size could still be chance. Your blocks keep their celebrations.');
-      if (r.pOther > r.pDef) return lead + ' The quiet pause came out ahead, but ' + why + ', so your blocks keep their celebrations.';
+      const pct = (x) => Math.round(x * 100) + '%', blocks = (n) => n + (n === 1 ? ' block' : ' blocks');
+      const lead = 'On a later day (up to three days on) you recalled ' + pct(r.pDef) + ' of a block’s words and kana after a celebration (' + blocks(r.nDef) + ') and ' + pct(r.pOther) + ' after a quiet pause (' + blocks(r.nOther) + ').';
+      const whyB = r.enough ? 'a gap this size could still be chance' : 'Machi switches only when at least ' + params.wxBlocks + ' blocks a side show a gap that chance alone would give less than 1 time in ' + Math.round(1 / params.clearP);
+      if (r.winner === 'pause') return lead + ' In your data the quiet pause came out ahead clearly, so your blocks now end with a quiet pause. Your points still count and show at the end of each session.';
+      if (r.pDef > r.pOther) return lead + (r.clear ? ' Celebrations came out ahead in your data, so your blocks keep their celebrations.' : ' Celebrations came out ahead, though a gap this size could still be chance. Your blocks keep their celebrations.');
+      if (r.pOther > r.pDef) return lead + ' The quiet pause came out ahead, but ' + whyB + ', so your blocks keep their celebrations.';
       return lead + ' Too close to call, so your blocks keep their celebrations.';
     }
     const sp = id === 'sp';
@@ -160,9 +163,15 @@
   }
 
   // ---------- block wraps: celebration or a quiet pause of the same length ----------
+  // The block is the unit (its arm is randomised). A block counts when its wrap or pause and its calm beat ran to their
+  // end (a tap or key that cut them short leaves it out, so both arms rest alike) and at least one of its items had a
+  // scored attempt on a later day, up to three days on; its outcome is the share of those items recalled. Ready once both
+  // arms have wxBlocks such blocks (never by elapsed days); arms keep being assigned until the result is revealed, then
+  // every block takes the winner. Test: one-sided permutation test on the block means (wxPerm relabellings with a seed
+  // taken from the data, so the same data always give the same answer), p < clearP.
   const wxBlock = (state) => (M.game && typeof M.game.block === 'function' ? M.game.block(state) : null);
   // wrapArm(state, blockId, summary, now, tz) → 'wrap' | 'pause'; assigns and records an eligible block (mutates
-  // state.game.v11). Outside the window, after the reveal or with experiments off: the default (or the revealed winner).
+  // state.game.v11). After the reveal: the winner; with experiments off: the default.
   function wrapArm(state, id, sum, now, tz) {
     const xs = state.game && state.game.xp, won = xs && xs.revealed && xs.revealed.wx ? (xs.winner && xs.winner.wx) || 'wrap' : null;
     if (won) return won;
@@ -171,17 +180,29 @@
     if (!v || !id) return 'wrap';
     if (v.wrapArm[id]) return v.wrapArm[id];
     const day = M.util.dayIndex(now, tz || 0);
-    if (typeof v.wxStart !== 'number') v.wxStart = day;
-    if (day - v.wxStart >= params.wxDays) return 'wrap';
+    if (typeof v.wxStart !== 'number' || day < v.wxStart) v.wxStart = day;
     const arm = (M.util.hash(String((state.profile && state.profile.id) || 'x') + '|' + id) & 1) ? 'pause' : 'wrap';
     const keys = [];
     ((sum && sum.keys) || []).forEach((k) => { if (typeof k === 'string' && k && keys.indexOf(k) < 0) keys.push(k); });
-    v.wrapArm[id] = arm; v.wrapKeys[id] = [day, keys];
+    v.wrapArm[id] = arm; v.wrapKeys[id] = [day, keys, ''];
     v.upd = Math.max(v.upd || 0, now);
     return arm;
   }
+  // wrapEnd(state, blockId, how, now): how the block's wrap or pause ended: 'time' (ran to its end), anything else (a tap
+  // or a key cut it short). Kept with the block until its outcome is harvested.
+  function wrapEnd(state, id, how, now) {
+    const v = state.game && state.game.v11;
+    if (!v || !id) return false;
+    const h = how === 'time' ? 't' : 's';
+    if (v.wrapKeys && v.wrapKeys[id]) v.wrapKeys[id][2] = h;
+    else if (v.wrapOut && v.wrapOut[id] && !v.wrapOut[id][2]) v.wrapOut[id][2] = h;
+    else return false;
+    v.upd = Math.max(v.upd || 0, now || 0);
+    return true;
+  }
   // harvestWrap(state, now, tz) → blocks whose outcome was written: for the days whose three-day window has closed, each
-  // item's first scored attempt on a later day within the window, from the log (moves wrapKeys to wrapOut).
+  // item's first scored attempt on a later day within the window, from the log (moves wrapKeys to wrapOut [n, ok, how]);
+  // an item that met blocks of both arms that day counts for neither.
   function harvestWrap(state, now, tz) {
     const v = state.game && state.game.v11;
     if (!v || !v.wrapKeys) return 0;
@@ -198,7 +219,7 @@
     let n = 0;
     for (const dk of days) {
       const d = +dk, ids = byDay[dk], arms = {}, last = {}, out = {};
-      ids.forEach((id) => { out[id] = [0, 0]; (v.wrapKeys[id][1] || []).forEach((k) => { (arms[k] = arms[k] || {})[v.wrapArm[id] || 'wrap'] = 1; last[k] = id; }); });
+      ids.forEach((id) => { out[id] = [0, 0, v.wrapKeys[id][2] || 'x']; (v.wrapKeys[id][1] || []).forEach((k) => { (arms[k] = arms[k] || {})[v.wrapArm[id] || 'wrap'] = 1; last[k] = id; }); });
       for (const k in arms) {
         if (Object.keys(arms[k]).length > 1) continue;
         const f = first[k] || {};
@@ -212,28 +233,74 @@
     if (n) v.upd = Math.max(v.upd || 0, now);
     return n;
   }
-  function wrapTally(state) {
-    const v = state.game && state.game.v11, t = { wrap: { n: 0, ok: 0, wait: 0 }, pause: { n: 0, ok: 0, wait: 0 } };
+  // The blocks per arm: list (shares of blocks that count), n, mean, wait (outcome still to come), skipped (cut short),
+  // empty (no item came back within the window), unknown (no end recorded).
+  function wrapBlocks(state) {
+    const v = state.game && state.game.v11, t = {};
+    ['wrap', 'pause'].forEach((a) => { t[a] = { list: [], n: 0, mean: null, wait: 0, skipped: 0, empty: 0, unknown: 0 }; });
     if (!v) return t;
-    for (const id in v.wrapOut || {}) { const a = t[(v.wrapArm || {})[id]]; if (a) { a.n += v.wrapOut[id][0]; a.ok += v.wrapOut[id][1]; } }
-    for (const id in v.wrapKeys || {}) { const a = t[(v.wrapArm || {})[id]]; if (a) a.wait += (v.wrapKeys[id][1] || []).length; }
+    for (const id in v.wrapOut || {}) {
+      const a = t[(v.wrapArm || {})[id]], o = v.wrapOut[id];
+      if (!a || !Array.isArray(o)) continue;
+      if (o[2] === 's') a.skipped++; else if (o[2] !== 't') a.unknown++; else if (!(o[0] > 0)) a.empty++; else a.list.push(o[1] / o[0]);
+    }
+    for (const id in v.wrapKeys || {}) { const a = t[(v.wrapArm || {})[id]]; if (a) a.wait++; }
+    ['wrap', 'pause'].forEach((a) => { const L = t[a].list; t[a].n = L.length; t[a].mean = L.length ? L.reduce((x, y) => x + y, 0) / L.length : null; });
     return t;
   }
-  function wxStatus(state, g, day) {
-    const v = state.game && state.game.v11, arms = wrapTally(state);
-    if (!v || typeof v.wxStart !== 'number' || !(arms.wrap.n + arms.wrap.wait + arms.pause.n + arms.pause.wait)) return { phase: 'off', arms };
-    const res = decide('wrap', 'pause', arms), open = day - v.wxStart < params.wxDays, wait = arms.wrap.wait + arms.pause.wait;
-    let phase = g && g.revealed && g.revealed.wx ? 'revealed' : res && (!open || wait === 0) ? 'ready' : open ? 'running' : 'waiting';
-    if (phase === 'waiting' && wait === 0) phase = res ? 'ready' : 'waiting';
-    let lastDay = open ? v.wxStart + params.wxDays : day;
-    for (const id in v.wrapKeys || {}) lastDay = Math.max(lastDay, v.wrapKeys[id][0] + params.wxLag + 1);
-    return { phase, arms, result: res, winner: (g && g.winner && g.winner.wx) || null, revealedAt: (g && g.revealed && g.revealed.wx) || null, daysLeft: Math.max(0, lastDay - day) };
+  // wrapTally (kept for callers of the first version): item counts over the blocks that count.
+  function wrapTally(state) {
+    const v = state.game && state.game.v11, b = wrapBlocks(state), t = { wrap: { n: 0, ok: 0, wait: b.wrap.wait }, pause: { n: 0, ok: 0, wait: b.pause.wait } };
+    if (!v) return t;
+    for (const id in v.wrapOut || {}) { const a = t[(v.wrapArm || {})[id]], o = v.wrapOut[id]; if (a && Array.isArray(o) && o[2] === 't') { a.n += o[0]; a.ok += o[1]; } }
+    return t;
+  }
+  function seeded(str) {
+    let h = (M.util.hash(str) >>> 0) || 1;
+    return () => { h = (h + 0x6D2B79F5) >>> 0; let x = h; x = Math.imul(x ^ (x >>> 15), x | 1); x ^= x + Math.imul(x ^ (x >>> 7), x | 61); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+  }
+  const meanOf = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+  // One-sided permutation test: the chance, with the arms' labels shuffled, that b's mean beats a's by at least as much.
+  function permTest(a, b, N, seed) {
+    const all = a.concat(b), na = a.length, obs = meanOf(b) - meanOf(a), rnd = seeded(seed);
+    let ge = 0;
+    for (let i = 0; i < N; i++) {
+      const x = all.slice();
+      for (let j = x.length - 1; j > 0; j--) { const k = Math.floor(rnd() * (j + 1)), tmp = x[j]; x[j] = x[k]; x[k] = tmp; }
+      let sa = 0, sb = 0;
+      for (let j = 0; j < x.length; j++) { if (j < na) sa += x[j]; else sb += x[j]; }
+      if (sb / (x.length - na) - sa / na >= obs - 1e-12) ge++;
+    }
+    return (ge + 1) / (N + 1);
+  }
+  const permCache = {};
+  function decideBlocks(arms) {
+    const A = arms.wrap.list, B = arms.pause.list;
+    if (!A.length || !B.length) return null;
+    const sig = A.map((x) => x.toFixed(4)).join(',') + '|' + B.map((x) => x.toFixed(4)).join(',');
+    if (permCache[sig]) return permCache[sig];
+    const enough = A.length >= params.wxBlocks && B.length >= params.wxBlocks;
+    const pSwitch = permTest(A, B, params.wxPerm, 'wx>' + sig), pDefault = permTest(B, A, params.wxPerm, 'wx<' + sig);
+    const sw = enough && pSwitch < params.clearP;
+    const r = { winner: sw ? 'pause' : 'wrap', clear: enough && (sw || pDefault < params.clearP), enough, p: sw ? pSwitch : pDefault, pDef: meanOf(A), pOther: meanOf(B), nDef: A.length, nOther: B.length };
+    const keys = Object.keys(permCache);
+    if (keys.length > 50) delete permCache[keys[0]];
+    permCache[sig] = r;
+    return r;
+  }
+  function wxStatus(state, g) {
+    const v = state.game && state.game.v11, arms = wrapBlocks(state);
+    const any = ['wrap', 'pause'].some((a) => arms[a].n + arms[a].wait + arms[a].skipped + arms[a].empty + arms[a].unknown > 0);
+    if (!v || typeof v.wxStart !== 'number' || !any) return { phase: 'off', arms, need: params.wxBlocks };
+    const res = decideBlocks(arms), revealed = g && g.revealed && g.revealed.wx;
+    const phase = revealed ? 'revealed' : res && res.enough ? 'ready' : 'running';
+    return { phase, arms, result: res, winner: (g && g.winner && g.winner.wx) || null, revealedAt: revealed || null, daysLeft: 0, need: params.wxBlocks };
   }
   // Words for the "Your experiments" panel, one entry per experiment (the shell may loop over these).
   const LABELS = {
     sp: { name: 'Your spacing experiment', ready: 'Crammed or spaced: which of your words kept better?', running: 'Some new words are practised three times in one go and then rest for a week; others come back on the usual schedule.' },
     sc: { name: 'Your scene experiment', ready: 'Changing scenes or one steady scene: which words came back in a brand-new scene?', running: 'Half of your new words keep one scene, half get changing scenes.' },
-    wx: { name: 'Your celebration experiment', ready: 'Celebration or quiet pause: after which did your words come back better the next day?', running: 'Some blocks end with a celebration, others with a quiet pause of the same length.' }
+    wx: { name: 'Your celebration experiment', ready: 'Celebration or quiet pause: after which did more of a block’s words and kana come back on a later day?', running: 'Some blocks end with a celebration, others with a quiet pause of the same length. Machi compares how many of each block’s words and kana you recall on a later day, up to three days on.' }
   };
 
   // Sleep bridge readout (R1 2.10, exploratory): first relearns of words learned in the evening (18:00 or later) and
@@ -249,5 +316,5 @@
     return out;
   }
 
-  M.experiments = { params, assign, dueRule, ctxMode, massReps, observe, tally, status, reveal, text, decide, fisher, sleep, wrapArm, harvestWrap, wrapTally, LABELS };
+  M.experiments = { params, assign, dueRule, ctxMode, massReps, observe, tally, status, reveal, text, decide, fisher, sleep, wrapArm, wrapEnd, harvestWrap, wrapBlocks, wrapTally, decideBlocks, permTest, LABELS };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

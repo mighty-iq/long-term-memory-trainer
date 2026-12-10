@@ -19,6 +19,15 @@ function play(state, day, seed, opt) {
     s.record(res);
     const t = G.tier(tr, res, before); tiers[t]++;
     pts += G.commit(tr, res, before);
+    // optional segment answers between core trials (a Twins pair told apart, with its segment log row)
+    if (opt.seg && i % 7 === 3 && tr.key) {
+      const edge = tr.key + '~x' + i, pr = (state.profile.twins = state.profile.twins || {});
+      pr.miss = pr.miss || {}; pr.miss[edge] = 1;
+      const t2 = { id: s.id + '-' + (5000 + i), ex: 'twins', seg: 'twins', key: tr.key, edge, fmt: 'choice2' }, r2 = { id: t2.id, correct: true, at: now + 1 };
+      const b2 = G.snapshot(t2, state); delete pr.miss[edge];
+      state.log.push({ id: t2.id, ex: 'twins', seg: 'twins', key: tr.key, fac: 'mean', fmt: 'choice2', correct: true, at: now + 1 });
+      pts += G.commit(t2, r2, b2);
+    }
   }
   return { pts, tiers, end: now, sid: s.id };
 }
@@ -184,4 +193,20 @@ test('cards: one per word that came back by itself; stable finish; rare finish a
   G.cards.markRevealed(st, rv.map((x) => x.id), T0 + 99 * DAY);
   assert.ok(G.cards.list(st, content).find((x) => x.id === rv[0].id).revealed);
   assert.ok(!G.cards.toReveal(st, content, 0, 5).some((x) => x.id === rv[0].id));
+});
+
+test('the wraps’ points equal the ledger: per session, the sum of commit() is its ledger row plus the first-time bonuses (review C7)', () => {
+  const st = fresh();
+  let checked = 0;
+  for (let d = 0; d < 12; d++) {
+    const v0 = G.view(st), got0 = Object.keys(v0.got).length, tw0 = Object.keys(v0.tw).length;
+    const r = play(st, d * 2, 'c7' + d, { responder: (tr, rr) => rr.next() < 0.88, seg: true });
+    const v1 = G.view(st), dGot = Object.keys(v1.got).length - got0, dTw = Object.keys(v1.tw).length - tw0;
+    assert.equal(r.pts, G.sessionPoints(st, r.sid) + 50 * dGot + 15 * dTw, 'session ' + d);
+    G.sync(st, r.end + 1000);
+    const row = st.game.v11.pts[r.sid];
+    assert.equal(row ? row[0] : 0, G.sessionPoints(st, r.sid), 'ledger row of session ' + d);
+    if (G.sessionPoints(st, r.sid) > 0 && dTw > 0) checked++;
+  }
+  assert.ok(checked >= 5, 'sessions with recall points and pairs told apart: ' + checked);
 });

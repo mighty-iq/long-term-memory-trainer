@@ -3,8 +3,9 @@
 //    memory event (tier 1 right; 2 back after a week; 3 after three weeks, with a short Japanese cheer in the feedback
 //    panel; 4 came back by itself for the first time). The next note of the block melody, a 12 ms vibration where supported.
 //    A miss or "I don't know" gets nothing here: the runner's calm "Here it is" screen is the feedback that teaches.
-//  • blockEnd: ≤ 5 s wrap (one headline, depth points counting up, the block's windows lighting, the level bar, one
-//    companion line), then a ≤ 5 s calm beat (the block's words drift by; a rest helps memories settle, R7 D3).
+//  • blockEnd: ≤ 5 s wrap (one headline about a memory event, depth points counting up, the block's windows lighting, the
+//    level bar, one companion line), then a ≤ 5 s calm beat (the block's words drift by; the bet: a rest after a reward
+//    helps the block's words settle, R7 D3).
 //    Skippable by a tap or a key. Within-person experiment (src/engine/experiments.js): about half the eligible blocks get
 //    a neutral pause of the same length instead of the wrap (no points shown, no lights, no sound), then the same calm beat.
 //  • finale: ≤ 30 s at the top of the results: the town lights the windows earned this session, the session's points,
@@ -19,6 +20,7 @@
   var quietOn = false, sess = null, blk = null, blockN = 0;
 
   function st() { return M.store && M.store.state; }
+  function runMode() { try { var e = M.app && M.app.runner && M.app.runner.engine && M.app.runner.engine(); return e && e.mode ? e.mode : null; } catch (x) { return null; } }
   function rm() { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } }
   function err(where, e) { if (M.errors) M.errors.add(where, e && e.message ? e.message : String(e)); }
   function newBlock() { blk = { tiers: {}, start: Date.now() }; }
@@ -47,8 +49,11 @@
     try {
       if (!o || !o.res || !o.res.correct || o.res.idk) return false;
       var t = o.t || {};
-      if (t.fixed || NO_JUICE[t.ex] || t.pcheck || t.fmt === 'study') return false;
+      if (NO_JUICE[t.ex] || t.pcheck || t.fmt === 'study' || runMode() === 'cup') return false;
       var tier = Math.max(1, Math.min(4, o.tier | 0 || 1));
+      // the pop and its note come before the answer's clip (review S6): the runner opened a short window at the verdict;
+      // it is extended here so the effect has its full 400 ms before speech starts
+      if (M.audio && typeof M.audio.defer === 'function') M.audio.defer(POP_MS);
       if (sess) sess.tiers[tier]++;
       if (blk && t.key) blk.tiers[t.key] = Math.max(blk.tiers[t.key] || 0, tier);
       var el = o.el;
@@ -100,7 +105,12 @@
       document.removeEventListener('keydown', onKey, true);
       onEnd(how);
     };
-    var onKey = function (ev) { if (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); end('key'); } };
+    // keys belong to the wrap only while it is on screen and no dialog (Pause) is over it (review C2)
+    var onKey = function (ev) {
+      if (!ov.isConnected) { end('gone'); return; }
+      if (M.ui.dialog && typeof M.ui.dialog.count === 'function' && M.ui.dialog.count() > 0) return;
+      if (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); end('key'); }
+    };
     document.addEventListener('keydown', onKey, true);
     ov.addEventListener('click', function () { end('tap'); });
     return { after: function (ms, fn) { timers.push(setTimeout(function () { if (!ended) fn(); }, ms)); }, end: end, ended: function () { return ended; } };
@@ -114,7 +124,7 @@
   // ---------- block wrap, neutral pause, calm beat ----------
   function blockEnd(el, sum) {
     return new Promise(function (resolve) {
-      var tiers = blk ? blk.tiers : {};
+      var tiers = blk ? blk.tiers : {}, started = blk ? blk.start : 0;
       newBlock();
       try {
         if (!el || quietOn || !sum || (sum.scored | 0) < 4 || !st()) { if (M.sfx) M.sfx.newPhrase(); resolve({ shown: 'none' }); return; }
@@ -123,10 +133,15 @@
         blockN++;
         var h = M.ui.h, ov = h('div.jz-over', { role: 'status', 'aria-live': 'polite', tabindex: '-1', data: { arm: arm } });
         el.appendChild(ov);
-        var seq = sequence(ov, function (how) { if (ov.parentNode) ov.parentNode.removeChild(ov); resolve({ shown: arm, how: how, id: id }); });
+        var seq = sequence(ov, function (how) {
+          if (ov.parentNode) ov.parentNode.removeChild(ov);
+          // how the block ended goes with its arm: blocks cut short by a tap or key leave the experiment (review S3)
+          if (M.experiments && typeof M.experiments.wrapEnd === 'function') { try { M.experiments.wrapEnd(state, id, how, Date.now()); } catch (e) { err('juice.wrapEnd', e); } }
+          resolve({ shown: arm, how: how, id: id });
+        });
         var skip = h('button.btn.quiet.small.jz-skip', { type: 'button' }, 'Skip');
         if (arm === 'pause') { if (M.sfx) M.sfx.newPhrase(); pauseCard(ov); }
-        else wrapCard(ov, sum, tiers, state);
+        else wrapCard(ov, sum, tiers, state, started);
         ov.appendChild(skip);
         try { ov.focus({ preventScroll: true }); } catch (e) { /* focus is optional */ }
         seq.after(WRAP_MS, function () { calmBeat(ov, sum, skip); });
@@ -138,13 +153,23 @@
     var h = M.ui.h;
     ov.appendChild(h('div.jz-card.jz-pause', h('p.jz-head', 'Short pause'), h('span.jz-line')));
   }
-  function wrapCard(ov, sum, tiers, state) {
+  // The headline is a memory event, never practice accuracy (review S17): came back by itself; back after three weeks;
+  // back after a week; back from an earlier day; new words met; else a plain "Block done".
+  function wrapCard(ov, sum, tiers, state, started) {
     var h = M.ui.h, t = sum.tiers || [], items = distinctItems(sum.keys), words = items.filter(function (x) { return x.id.indexOf('w:') === 0; }).length;
-    var noun = words ? ['word', 'words'] : ['kana', 'kana'];
+    var noun = words ? ['word', 'words'] : ['kana', 'kana'], since = started || 0, back = 0, met = 0;
+    items.forEach(function (x) {
+      var r = state.items[x.key];
+      if (!r) return;
+      if (typeof r.first === 'number' && r.first >= since) met++;
+      else if ((r.succ || []).some(function (z) { return Array.isArray(z) && z[0] >= since && z[1] >= M.game.params.minGapDays; })) back++;
+    });
     var head = t[4] ? plural(t[4], noun[0] + ' came back by itself', noun[1] + ' came back by themselves')
       : t[3] ? plural(t[3], noun[0], noun[1]) + ' came back after three weeks or more'
         : t[2] ? plural(t[2], noun[0], noun[1]) + ' came back after a week or more'
-          : (sum.right | 0) + ' of ' + (sum.scored | 0) + ' right';
+          : back ? plural(back, noun[0], noun[1]) + ' came back from an earlier day'
+            : met ? plural(met, 'new ' + noun[0], 'new ' + noun[1]) + ' met'
+              : 'Block done';
     var pts = Math.max(0, sum.points | 0), tot = null;
     try { tot = M.game.totals(state, { running: sum.sid }); } catch (e) { tot = null; }
     var lvUp = tot && sess && sess.level != null && tot.level > sess.level;
@@ -154,8 +179,9 @@
     // the block's items as windows: lit when they come back by themselves; the long-gap recalls of this block glow in
     var lk = null; try { lk = M.game.look(state, tot ? tot.level : 1); } catch (e) { lk = null; }
     var row = h('div.jz-wins.lt.lt-' + ((lk && lk.lantern) || 'amber'), { 'aria-hidden': 'true' }), k = 0;
+    var orgIds = M.storeSchema && M.storeSchema.organicIds ? M.storeSchema.organicIds(state) : {};
     items.slice(0, 10).forEach(function (x) {
-      var rec = state.items[x.key], org = rec && M.game.organicOf(rec, x.key), got = state.game && state.game.v11 && state.game.v11.got[x.id] != null;
+      var org = !!orgIds[x.id], got = state.game && state.game.v11 && state.game.v11.got[x.id] != null;
       var tr = tiers[x.key] || 0, cls = org ? 'o' : got ? 'e' : 'm';
       var w = h('span.jz-win.w-' + cls + (tr >= 2 || (tr === 4) ? '.w-new' : ''));
       if (tr >= 2) w.style.setProperty('--i', String(k++));
@@ -171,11 +197,21 @@
     ov.appendChild(wrap);
     if (M.sfx) { if (lvUp) M.sfx.motif(); else M.sfx.resolve(t[3] > 0 || t[4] > 0); }
   }
+  // The calm beat shows the block's words again, except a word met in this session whose end-of-session re-test is still to
+  // come: that re-test feeds the near meter, so it must not get an extra look first (review S20).
+  function closePending(state, key) {
+    var r = state.items && state.items[key], since = sess ? sess.start : 0;
+    if (!r || typeof r.first !== 'number' || r.first < since) return false;
+    var log = state.log || [];
+    for (var i = log.length - 1; i >= 0; i--) { var e = log[i]; if (!e || e.at < since) break; if (e.key === key && e.phase === 'close') return false; }
+    return true;
+  }
   function calmBeat(ov, sum, skip) {
-    var h = M.ui.h, words = distinctItems(sum.keys).map(function (x) { return itemWord(x.key); }).filter(Boolean).slice(0, 6);
+    var h = M.ui.h, state = st() || {};
+    var words = distinctItems(sum.keys).filter(function (x) { return !closePending(state, x.key); }).map(function (x) { return itemWord(x.key); }).filter(Boolean).slice(0, 6);
     M.ui.clear(ov);
     var drift = h('div.jz-drift', { 'aria-hidden': 'true' }, words.map(function (w, i) { return h('span.jz-dw', { style: { '--i': String(i) } }, h('span.jz-dw-ja', { lang: 'ja' }, w.jp), w.en ? h('span.jz-dw-en', w.en) : null); }));
-    ov.appendChild(h('div.jz-card.jz-calm', h('p.jz-head', 'A short rest helps memories settle.'), drift));
+    ov.appendChild(h('div.jz-card.jz-calm', h('p.jz-head', 'A few seconds of rest: Machi bets this helps the block’s words settle.'), drift));
     ov.appendChild(skip);
   }
 
@@ -229,22 +265,26 @@
         // a session without a recall after a gap (every first day) shows what it did build: the new words and kana met
         var met = {}; for (var mk in state.items) { var mr = state.items[mk]; if (mr && typeof mr.first === 'number' && mr.first >= start) met[M.game.itemOf(mk)] = 1; }
         var nMet = Object.keys(met).length;
+        // the lit windows are the results' number: one rule, one function (review S5)
+        var lit = 0; try { lit = M.store.totals(now).organic; } catch (e) { lit = 0; }
+        // Calm mode shows no score (its description promises none): no points, no level bar (points still count, unseen)
+        var calm = sum.mode === 'calm', showPts = pts > 0 && !calm;
         var num = h('span.jz-pts-n', '+0'), stats = h('div.jz-fin-stats',
-          pts > 0 ? h('p.jz-fin-stat', num, h('span.jz-pts-l', ' depth points')) : h('p.jz-fin-stat', h('b', String(nMet)), nMet === 1 ? ' new word or kana met' : ' new words and kana met'),
-          h('p.jz-fin-stat', h('b', String((M.town && M.content && M.content.words ? (function () { try { return M.town.build(state, M.content, now, {}).totals.lit; } catch (e) { return 0; } })() : 0))), ' windows lit'));
+          showPts ? h('p.jz-fin-stat', num, h('span.jz-pts-l', ' depth points')) : h('p.jz-fin-stat', h('b', String(nMet)), nMet === 1 ? ' new word or kana met' : ' new words and kana met'),
+          h('p.jz-fin-stat', h('b', String(lit)), lit === 1 ? ' window lit' : ' windows lit'));
         box.appendChild(stats);
-        box.appendChild(levelBar(tot, pts));
-        var lvUp = tot.level > lvFrom;
+        if (!calm) box.appendChild(levelBar(tot, pts));
+        var lvUp = !calm && tot.level > lvFrom;
         if (lvUp) { var un = M.game.unlocked(tot.level).filter(function (u) { return u.level > lvFrom; }).map(function (u) { return u.name; }); box.appendChild(h('p.jz-level', 'Level ' + tot.level + '!' + (un.length ? ' Unlocked: ' + un.join(', ') + '.' : ''))); }
         quests.forEach(function (q) { box.appendChild(h('p.jz-quest', '✓ Quest done: ' + q.text)); });
         if (card) box.appendChild(cardEl(card, true));
         var line = M.ui.companion ? M.ui.companion.pick({ level: lvUp, card: !!card, finale: true }) : null;
         if (line) box.appendChild(M.ui.companion.el(line, { small: true }));
-        if (pts <= 0) box.appendChild(h('p.jz-next', 'Depth points start when words come back after a gap: from your next day of practice.'));
+        if (tot.points <= 0 && !calm) box.appendChild(h('p.jz-next', 'Depth points start when words come back after a gap: from your next day of practice.'));
         box.appendChild(h('p.jz-next', nextTime(state, now)));
         if (typeof sum.share === 'function') box.appendChild(M.ui.button('Share', function () { sum.share(); }, { cls: 'small' }));
         M.ui.clear(el); el.appendChild(box);
-        if (pts > 0) countUp(num, pts, 1400, false);
+        if (showPts) countUp(num, pts, 1400, false);
         var hush = quietOn || sum.mode === 'calm', cardT = null;
         if (M.sfx && !hush) { if (card) cardT = setTimeout(function () { M.sfx.card(card.rare); }, 900); else M.sfx.motif(); }
         if (sess) sess.level = tot.level;
@@ -252,9 +292,9 @@
         // a tap skips to the end state: every light on, the final numbers, no sound still to come
         var finished = false, finish = function (how) {
           if (finished) return; finished = true;
-          if (how === 'tap') { clearTimeout(cardT); if (pts > 0) num.textContent = '+' + pts; }
+          if (how === 'tap') { clearTimeout(cardT); if (showPts) num.textContent = '+' + pts; }
           box.classList.add('jz-fin-done');
-          resolve({ shown: true, how: how, points: pts, level: tot.level, card: card ? card.id : null, quests: quests.length, lit: newGot.length, before: g0.upd });
+          resolve({ shown: true, how: how, points: pts, level: tot.level, card: card ? card.id : null, quests: quests.length, lit: lit, fresh: newGot.length, before: g0.upd });
         };
         box.addEventListener('click', function () { finish('tap'); });
         setTimeout(function () { finish('time'); }, doneAt);

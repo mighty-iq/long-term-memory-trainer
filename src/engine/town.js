@@ -6,9 +6,10 @@
 // recall" (an opportunity, never a loss). A district is surveyed when its first item is met (the teaching order is
 // itself gated by mastery: kana before words, katakana after hiragana, grammar by words known). Residents appear when
 // the player meets them in a scene. Pure; derived from the records, nothing stored.
-// v1.1 (Lantern Town): every item is a window — 'o' lit (comes back by itself now), 'e' ember (it came back by itself
-// before, state.game.v11.got, but not right now: a warm glow, never a dark loss), 'm' met, '.' not met yet — in teaching
-// order (building.win); districts and totals count lit and ember windows.
+// v1.1 (Lantern Town): every item is a window — 'o' lit (comes back by itself now, by the same rule as every number on
+// screen: any facet, M.storeSchema.organicIds), 'e' ember (it came back by itself before, state.game.v11.got, but no facet
+// does right now: a warm glow, never a dark loss), 'm' met, '.' not met yet — in teaching order (building.win);
+// districts and totals count lit and ember windows, so totals.lit equals the store's organic count.
 (function (M) { 'use strict';
   const DAY = 86400000;
   const params = { perBuilding: 10, rootShare: 0.8, maxFloors: 7 };
@@ -55,16 +56,17 @@
     const L = layout(content), items = state.items || {}, target = opts.retention || (state.profile && state.profile.settings && state.profile.settings.retention) || 0.85;
     const totals = { met: 0, rooted: 0, ready: 0, surveyed: 0, buildings: 0, lit: 0, ember: 0 };
     const got = (state.game && state.game.v11 && state.game.v11.got) || {};
+    const orgIds = M.storeSchema && M.storeSchema.organicIds ? M.storeSchema.organicIds(state) : null;
+    const isOrg = (id) => (orgIds ? !!orgIds[id] : organicOf(items[mainKey(id)]));
     const districts = L.districts.map((d) => {
       let dMet = 0, dTotal = 0, dLit = 0, dEmber = 0;
       const buildings = d.buildings.map((b) => {
         const S = []; let met = 0, org = 0, ready = 0, win = '';
         for (const id of b.ids) {
-          const r = items[mainKey(id)];
-          if (!r || !r.fsrs) { win += got[id] != null ? 'e' : '.'; continue; }
-          met++; S.push(r.fsrs.S);
-          const o = organicOf(r);
+          const r = items[mainKey(id)], o = isOrg(id);
           if (o) org++;
+          if (!r || !r.fsrs) { win += o ? 'o' : got[id] != null ? 'e' : '.'; continue; }
+          met++; S.push(r.fsrs.S);
           win += o ? 'o' : got[id] != null ? 'e' : 'm';
           if (M.fsrs.R(Math.max(0, (now - r.fsrs.last) / DAY), r.fsrs.S) < target) ready++;
         }

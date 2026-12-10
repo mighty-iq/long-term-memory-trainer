@@ -86,12 +86,47 @@
   // M.audio.context() -> the shared AudioContext (created on demand, null where Web Audio is missing).
   function context() { return ensure(); }
   function stop() {
+    if (pend) { var pp = pend; pend = null; pp.resolve(false); } // a clip waiting for a deferral window is dropped too
     playToken++;
     if (cur) { try { cur.onended = null; cur.stop(0); } catch (e) { /* already stopped */ } cur = null; }
     finish('');
   }
+  // ---- deferral (v1.1, review S6): on a right answer the runner opens a short window (M.audio.defer(ms)) so the answer
+  // pop and the melody note sound before the exercise replays the answer's clip. A play() asked for inside the window
+  // waits and starts when it ends (the latest request wins; busy() stays false meanwhile); a tap or key ends the window
+  // at once, so moving on quickly behaves as before; stop() drops the waiting clip.
+  var deferUntil = 0, deferTimer = null, pend = null, inputHooked = false;
+  function nowMs() { return typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now(); }
+  function flushDeferred() {
+    clearTimeout(deferTimer); deferTimer = null; deferUntil = 0;
+    var p = pend; pend = null;
+    if (p) playNow(p.key, p.opts).then(p.resolve, function () { p.resolve(false); });
+  }
+  function defer(ms) {
+    var until = nowMs() + Math.max(0, +ms || 0);
+    if (until <= deferUntil) return;
+    // a clip still playing (a prompt) ends here, as the answer's replay would have cut it anyway: busy() is false in the window
+    if (playing && !pend) { playToken++; if (cur) { try { cur.onended = null; cur.stop(0); } catch (e) { /* already stopped */ } cur = null; } finish(''); }
+    deferUntil = until;
+    clearTimeout(deferTimer);
+    deferTimer = setTimeout(flushDeferred, Math.max(0, Math.ceil(deferUntil - nowMs())));
+    if (!inputHooked && typeof document !== 'undefined') {
+      inputHooked = true;
+      var onInput = function () { if (deferUntil) flushDeferred(); };
+      document.addEventListener('pointerdown', onInput, true);
+      document.addEventListener('keydown', onInput, true);
+    }
+  }
+  function deferring() { return deferUntil > 0 && nowMs() < deferUntil; }
   // play(key, { rate }) -> Promise<boolean>: true when the clip played to its end.
   function play(key, opts) {
+    if (deferring()) {
+      if (pend) pend.resolve(false);
+      return new Promise(function (resolve) { pend = { key: key, opts: opts, resolve: resolve }; });
+    }
+    return playNow(key, opts);
+  }
+  function playNow(key, opts) {
     opts = opts || {};
     if (M.ui && M.ui.captions) { try { M.ui.captions.show(String(key || '')); } catch (e) { /* captions are optional */ } }
     var d = dataFor(String(key || ''));
@@ -177,5 +212,5 @@
     packs: Object.keys(packs).map(function (n) { return n + ':' + packs[n].st; }) }; }
 
   M.audio = { unlock: unlock, installUnlock: installUnlock, play: play, stop: stop, has: has, preload: preload, state: state, ensure: ensurePacks, keysFor: keysFor, packOf: packOf,
-    context: context, busy: busy, onState: onState };
+    context: context, busy: busy, onState: onState, defer: defer, deferring: deferring };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));
