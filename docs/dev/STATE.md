@@ -1,6 +1,6 @@
 # STATE (rewritten at every milestone; under 100 lines; times UTC)
 
-Updated: 2026-12-10 17:59 UTC
+Updated: 2026-12-10 18:33 UTC
 
 ## Phase
 v1.1 — phase 2 (build). The owner's go came 2026-12-10 15:17 UTC (goals before feedback; recommendations taken; no board answers). v1.0 stays released on `main` (3bfc039, GitHub Pages). Look and voice remain open until they become expensive to change; then Lantern Town and the mixed cast, and the owner is told.
@@ -27,7 +27,10 @@ v1.1 — phase 2 (build). The owner's go came 2026-12-10 15:17 UTC (goals before
 3. Fix rounds by the original builders (resume by agent id with the report path), then the guide update, release candidate, release checklist page, announcement, build log and playbook.
 
 ## Running subagents (notes files)
-- a11 (render, `tmp/a11/render.log`), c11 → `tmp/notes/a11-progress.md`, `c11-progress.md`.
+- a11 voices (render resumed after the 17:43 UTC restart; `tmp/a11/render.log`, `tmp/notes/a11-progress.md`).
+- c11 (resumed): echo scheduling (efb601f) and keep-word in teach.js (d1bf51e) done; player-level re-encounter sims, then fixes from the Japanese review (`tmp/notes/jp11-review.md`, 81 rows) and blind readers round 1 (`tmp/notes/blind11-round1.md`, 127/295 right, chance 25 %).
+- guide11 (guide PDF update) → `tmp/notes/guide11-progress.md`.
+- Reviewers on frozen worktrees of efb601f: rv11-code and rv11-science (worktrees outside the repository) → `tmp/notes/review-rv11-*.md`.
 
 ## Last verified (2026-12-04 20:18 UTC, commit 0ea1385; release checks on 3bfc039's tree)
 - Unit 386/0; every browser suite green; sims retention 0.867–0.880 at 0.85; a11y 0 violations; privacy clean; build --check OK.
