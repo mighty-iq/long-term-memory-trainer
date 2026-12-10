@@ -72,6 +72,7 @@
         page.appendChild(topRow('Quick check', false));
         page.appendChild(h('h1', 'A 60-second kana check'));
         page.appendChild(h('p', 'You will hear ' + (withKata ? '12 hiragana, then 6 katakana' : '12 hiragana') + '. Tap the kana you hear. Answers are not shown during the check.'));
+        page.appendChild(h('p.muted', (M.plain && M.plain.words && M.plain.words.gateIdk) || 'Don\u2019t know one? Tap \u201cI don\u2019t know\u201d.'));
         var go = M.ui.button('Start the check', function () { gate(withKata); }, { cls: 'primary big', data: { act: 'gate' } });
         page.appendChild(go);
         page.appendChild(M.ui.button('Skip: start from zero', zero, { cls: 'quiet', data: { act: 'zero' } }));
@@ -88,7 +89,7 @@
       function afterGate(r) {
         var G = M.exGate.params, hOk = r.h.ok >= G.passH, kOk = !!r.k && r.k.ok >= G.passK;
         gateRes = { r: r, hOk: hOk, kOk: kOk };
-        out.gate = { h: r.h, k: r.k, ms: r.ms, done: r.done };
+        out.gate = { h: r.h, k: r.k, ms: r.ms, done: r.done, early: r.early || null, rows: r.rows || [] };
         if (hOk && (ans.words === '100-500' || ans.words === '500+') && M.placement) return vocabIntro();
         result();
       }
@@ -112,8 +113,7 @@
           if (items.length < 4) return listen();
           P._step = 'verify';
           M.exPlcSteps.verify(page, { items: items }, function (x) {
-            var ok = x.r.filter(function (a) { return a[2]; }).length;
-            out.verify = { n: x.r.length, ok: ok };
+            out.verify = M.placement.tally(x.r); // n, ok, w, idk: right, wrong and "I don't know" kept apart
             Object.assign(out.vocab, M.placement.rescale(out.vocab, out.verify));
             if (x.skipped || over()) return result();
             listen();
@@ -125,7 +125,7 @@
         if (!items.length) return kanji();
         P._step = 'listen';
         M.exPlcSteps.listen(page, { items: items }, function (x) {
-          out.listen = { n: x.r.length, ok: x.r.filter(function (a) { return a[2]; }).length, audio: x.noAudio ? false : true };
+          out.listen = Object.assign(M.placement.tally(x.r), { audio: x.noAudio ? false : true });
           if ((x.skipped && !x.noAudio) || over()) return result();
           kanji();
         });
@@ -135,7 +135,7 @@
         if (!items.length) return result();
         P._step = 'kanji';
         M.exPlcSteps.kanji(page, { items: items }, function (x) {
-          out.kanji = { band: band, n: x.r.length, ok: x.r.filter(function (a) { return a[2]; }).length, none: !!x.noAudio };
+          out.kanji = Object.assign({ band: band }, M.placement.tally(x.r), { none: !!x.noAudio });
           result();
         });
       }
@@ -153,7 +153,9 @@
         res.appendChild(h('p.label', 'Starting level'));
         res.appendChild(h('p.plc-level', lvl.name));
         res.appendChild(h('p.muted', lvl.what));
-        if (gateRes) res.appendChild(h('p', 'Hiragana ' + g.r.h.ok + ' of ' + g.r.h.n + (g.r.k ? ' · katakana ' + g.r.k.ok + ' of ' + g.r.k.n : '') + ' in ' + Math.round(g.r.ms / 1000) + ' s'));
+        // a part that ended early (its pass was out of reach) reports the items it showed; nothing says how many were "I don't know"
+        var shown = function (x, script) { return x.ok + ' of ' + (g.r.early === script && x.seen != null ? x.seen : x.n); };
+        if (gateRes) res.appendChild(h('p', 'Hiragana ' + shown(g.r.h, 'h') + (g.r.k ? ' · katakana ' + shown(g.r.k, 'k') : '') + ' in ' + Math.round(g.r.ms / 1000) + ' s'));
         if (est != null) {
           res.appendChild(h('p', 'Words: about ' + est + (out.vocab.lo != null ? ' (likely between ' + out.vocab.lo + ' and ' + out.vocab.hi + ')' : '') + '.'));
           if (!out.vocab.reliable) res.appendChild(h('p.muted', 'Several made-up words got a yes, so this estimate is rough. Training data will settle it within a few sessions.'));

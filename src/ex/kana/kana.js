@@ -44,9 +44,10 @@
     var U = M.exu, h = M.ui.h, it = t.item, voice = (t.ctx && t.ctx.voice) || null;
     var mincho = !!(t.ctx && t.ctx.font === 'mincho');
     var hear = t.dir === 'hear' || !!(t.prompt && t.prompt.show === 'audio');
-    var top = h('div.ex-top'), finished = false;
+    var top = h('div.ex-top'), finished = false, idkOn = !t.stake, ib = null; // Stakes needs a committed answer (R7 §7.2)
     el.appendChild(top);
     function fin(res) { if (!finished) { finished = true; done(res); } }
+    function idkRow(w) { if (!idkOn) return; ib = M.ui.idkButton({ onIdk: function (ev) { w.lock(); fin(M.ui.idkResult({ idx: -1, ev: ev, ctl: w })); } }); el.appendChild(ib.el); }
     if (hear) {
       var big = M.ui.button('▶ Play', function () { env.play(it.audio, voice); }, { cls: 'kn-hearbtn', aria: 'Play the sound again', data: { act: 'play' } });
       big.setAttribute('data-rt-ignore', '1');
@@ -58,14 +59,16 @@
       el.appendChild(U.ask('Which sound is it? Tap to hear, then Check.'));
       var keys = (t.optionIds || []).map(function (id) { var k = U.byId(env.content, id); return k ? k.audio : null; });
       var sc = U.sounds({ keys: keys, marked: env.marked, play: function (k) { env.play(k, voice); },
-        onPick: function (i, ev) { sc.lock(); fin({ correct: i === t.answerIdx, idx: i, given: 'sound ' + (i + 1), ev: ev, ctl: sc }); } });
+        onPick: function (i, ev) { sc.lock(); if (ib) ib.lock(); fin({ correct: i === t.answerIdx, idx: i, given: 'sound ' + (i + 1), ev: ev, ctl: sc }); } });
       el.appendChild(sc.el);
+      idkRow(sc);
       return;
     }
     if (isChoice) {
       el.appendChild(U.ask(hear ? 'Which kana did you hear?' : 'Which sound is it?'));
       var ch = M.ui.choice({ options: t.options, label: hear ? 'Kana' : 'Sounds in romaji',
-        onPick: function (i, ev) { ch.lock(); fin({ correct: i === t.answerIdx, idx: i, given: t.options[i], ev: ev, ctl: ch }); } });
+        onPick: function (i, ev) { ch.lock(); fin({ correct: i === t.answerIdx, idx: i, given: t.options[i], ev: ev, ctl: ch }); },
+        idk: idkOn, onIdk: function (ev) { ch.lock(); fin(M.ui.idkResult({ idx: -1, ev: ev, ctl: ch })); } });
       if (hear && mincho) ch.el.classList.add('mincho');
       U.longOpts(ch.el, t.options);
       el.appendChild(ch.el);
@@ -74,15 +77,17 @@
     if (env.touch) {
       el.appendChild(U.ask('How is it read? Tap the letters, then Check.'));
       var tl = M.ui.tiles({ answer: it.romaji, tiles: env.tiles || letterTiles(it, env.content, env.rng), label: 'Letter tiles',
-        onSubmit: function (v, ev) { tl.lock(); var r = checkTyped(v, t); fin({ correct: r.ok, near: r.near, diag: r.diag, given: v, ev: ev, ctl: tl }); } });
+        onSubmit: function (v, ev) { tl.lock(); if (ib) ib.lock(); var r = checkTyped(v, t); fin({ correct: r.ok, near: r.near, diag: r.diag, given: v, ev: ev, ctl: tl }); } });
       tl.el.classList.add('kn-letters');
       el.appendChild(tl.el);
+      idkRow(tl);
       return;
     }
     el.appendChild(U.ask('How is it read? Type it in romaji.'));
     var rm = M.ui.romaji({ mode: 'text', placeholder: env.example ? 'type the sound, e.g. ' + env.example : 'type the sound in romaji', label: 'Type the sound in romaji',
-      onSubmit: function (v, raw, ev) { rm.lock(); var r = checkTyped(raw, t); fin({ correct: r.ok, near: r.near, diag: r.diag, given: raw, ev: ev, ctl: rm }); } });
+      onSubmit: function (v, raw, ev) { rm.lock(); if (ib) ib.lock(); var r = checkTyped(raw, t); fin({ correct: r.ok, near: r.near, diag: r.diag, given: raw, ev: ev, ctl: rm }); } });
     el.appendChild(rm.el);
+    idkRow(rm);
     U.focusSoon(rm.input);
   }
 
@@ -137,7 +142,7 @@
     spec.build = function (el, finish) {
       draw(t2, el, Object.assign({}, env, { marked: key === 'kana-sound' ? t2.answerIdx : null, tiles: spec.tiles || null, example: pk.romaji }), function (res) {
         if (res.ctl && res.ctl.mark && res.idx != null) { if (!res.correct) res.ctl.mark(res.idx, 'wrong'); res.ctl.mark(t2.answerIdx, 'right'); }
-        finish({ correct: res.correct });
+        finish({ correct: res.correct, idk: !!res.idk });
       });
     };
     return spec;
@@ -161,7 +166,7 @@
           host.el.classList.add('ex-answered');
           if (res.correct && res.ctl && res.ctl.mark && key === 'kana-sound') res.ctl.mark(res.idx, 'right');
           var sub = env.crutch || key === 'kana-type' || key === 'kana-tiles' ? it.romaji : null;
-          var out = { correct: res.correct, near: res.near, diag: res.diag, given: res.given, ev: res.ev, show: { answer: it.ch, sub: sub } };
+          var out = res.idk ? M.ui.idkResult({ ev: res.ev, show: { answer: it.ch, sub: sub } }) : { correct: res.correct, near: res.near, diag: res.diag, given: res.given, ev: res.ev, show: { answer: it.ch, sub: sub } };
           if (conf != null) { out.conf = conf; out.show.sub = M.exStakes.sub(sub, conf, res.correct); }
           host.done(out);
           if (it.audio) U.play(host, it.audio, null); // the right sound, once more

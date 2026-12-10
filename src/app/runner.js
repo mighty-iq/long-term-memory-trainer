@@ -157,14 +157,28 @@
     var skip = function () { R.phase = 'idle'; nextTrial(); };
     if (!def) { M.ex.missing(t, el, skip); return; }
     R.ctl = M.ex.host(t, { el: el, content: M.content, rng: R.rng.fork('t' + t.id), onDone: onAnswer });
+    carryIdk(R.ctl.host);
     try { def.render(t, R.ctl.host); }
     catch (e) { M.errors.add('ex.render', (t.ex || '?') + ': ' + e.message); M.ui.clear(el); M.ex.missing(t, el, skip); return; }
     R.ctl.stamp();
   }
 
+  // "I don't know" (CONTRACTS-3 §2): the host builds the result from a fixed list of fields, so the flag the exercise
+  // passes to host.done is carried here and put back on the result and meta: never correct, no response time, no given
+  // answer. (A shim while src/app/ex-registry.js has no v1.1 owner; harmless once the host carries idk itself.)
+  function carryIdk(host) {
+    var done0 = host.done;
+    host.done = function (res) {
+      var mine = R;
+      if (mine) mine.idkNext = !host.isDone() && !!(res && res.idk);
+      try { return done0.apply(this, arguments); } finally { if (mine) mine.idkNext = false; }
+    };
+  }
   function onAnswer(res, meta) {
     if (!R || R.ended) return;
     var t = R.trial, run = R.run;
+    if (R.idkNext || res.idk) { res.idk = true; res.correct = false; res.near = false; res.diag = null; res.rtMs = null; meta.idk = true; meta.given = null; meta.voided = true; }
+    R.idkNext = false;
     R.phase = 'answered';
     if (R.cueTap) res.cueTap = true;
     try { R.engine.record(res, meta); } catch (e) { M.errors.add('session.record', e.message); }
@@ -190,14 +204,17 @@
   }
 
   function feedback(t, res, meta) {
-    var verdict = res.correct ? 'right' : res.near ? 'near' : 'wrong';
+    var idk = !!res.idk;
+    var verdict = idk ? 'info' : res.correct ? 'right' : res.near ? 'near' : 'wrong';
     var show = meta.show || defaultShow(t);
-    // the diagnosis, the exercise's own detail and an extra line (Stakes, Ear) can all show
-    var diag = DIAG[res.diag] || null;
-    var detail = diag || show.detail || (!res.correct && meta.given != null && meta.given !== '' ? 'Your answer: ' + meta.given : null);
+    // the diagnosis, the exercise's own detail and an extra line (Stakes, Ear) can all show; after "I don't know" only
+    // the answer and the exercise's own lines ("Here it is": no ✕, no red, no "Your answer:", no sound)
+    var diag = idk ? null : DIAG[res.diag] || null;
+    var detail = diag || show.detail || (!idk && !res.correct && meta.given != null && meta.given !== '' ? 'Your answer: ' + meta.given : null);
     var more = [diag && show.detail ? show.detail : null, show.extra || null].filter(Boolean);
     var o = { verdict: verdict, answer: { text: show.answer != null ? show.answer : t.answer, sub: show.sub || null }, detail: detail,
       extra: more.length ? M.ui.h('div.fb-more', more.map(function (x) { return M.ui.h('p.fb-detail', M.ui.txt(x)); })) : null };
+    if (idk) o.title = (M.plain && M.plain.words && M.plain.words.hereItIs) || 'Here it is';
     R.phase = 'feedback';
     if (M.app.flushBanners) M.app.flushBanners();
     if (res.correct) {
@@ -222,8 +239,19 @@
       R.fb.el.appendChild(b);
       M.ui.focus(b);
     };
-    if (def && def.reproduce) { try { def.reproduce(t, { el: el, content: M.content, rng: R.rng, ui: M.ui, audio: M.audio }, done); return; } catch (e) { M.errors.add('ex.reproduce', e.message); M.ui.clear(el); } }
+    if (def && def.reproduce) { try { def.reproduce(t, { el: el, content: M.content, rng: R.rng, ui: M.ui, audio: M.audio }, done); reproAsk(el); return; } catch (e) { M.errors.add('ex.reproduce', e.message); M.ui.clear(el); } }
     M.ex.reproduce(t, el, { content: M.content, rng: R.rng.fork('repro' + t.id), touch: touch(), onDone: done });
+    reproAsk(el);
+  }
+  // The reproduce step's prompt in plain words (R6 §3.5): "Now pick it yourself:" / "Now enter it yourself:", never
+  // "Counted as a miss" (the verdict above already says what happened; after "I don't know" nothing was missed).
+  function reproAsk(el) {
+    var ask = el && el.querySelector('.repro-ask'), W = (M.plain && M.plain.words) || {};
+    if (!ask) return;
+    var s = ask.textContent, m = /^Counted as a miss\.\s*/.exec(s);
+    if (!m) return;
+    var pick = !!el.querySelector('.repro .choice, .repro .aopts');
+    ask.textContent = s.slice(m[0].length).replace(/^Enter it once:/, pick ? (W.reproPick || 'Now pick it yourself:') : (W.reproEnter || 'Now enter it yourself:'));
   }
 
   function advance() { if (!R || (R.phase !== 'feedback')) return; clearTimeout(R.timer); R.phase = 'idle'; nextTrial(); }

@@ -46,11 +46,19 @@
     return out;
   }
 
+  // Is a script's pass still possible? Not once more items were not correct (wrong or "I don't know") than the pass
+  // allows: 3 of 12 hiragana, 2 of 6 katakana (R7 §7.2). Pure.
+  function passOpen(n, pass, notOk) { return notOk <= n - pass; }
+
   var cur = null;
-  // run(el, { content, rng, withKata }, onEnd(result)): result { h:{n,ok}, k:{n,ok}|null, ms, done }
+  // run(el, { content, rng, withKata }, onEnd(result)): result { h:{ n, ok, w, idk, seen }, k:{ …same }|null, ms, done,
+  // early: 'h'|'k'|null, rows:[[kanaId, 'ok'|'no'|'idk', ms]] }. "I don't know" counts as not correct; a script's part
+  // ends as soon as its pass is impossible, and the katakana part is skipped when hiragana fails (placement uses the
+  // katakana result only after a hiragana pass), so a non-reader is done in seconds. No mark during the check.
   function run(el, o, onEnd) {
     var U = M.exu, h = M.ui.h, list = items(o.content, o.rng, o.withKata);
-    var ok = { h: 0, k: 0 }, i = 0, ended = false, acc = 0, seg = performance.now(), hidden = document.hidden;
+    var tally = { h: { ok: 0, w: 0, idk: 0, seen: 0 }, k: { ok: 0, w: 0, idk: 0, seen: 0 } }, rows = [];
+    var i = 0, ended = false, early = null, acc = 0, seg = performance.now(), hidden = document.hidden, shownAt = 0;
     if (hidden) seg = null;
     function now() { return acc + (seg != null ? performance.now() - seg : 0); }
     function onVis() {
@@ -65,6 +73,16 @@
     el.appendChild(h('div.gate-bar', { role: 'progressbar', 'aria-label': 'Time', 'aria-valuemin': '0', 'aria-valuemax': '60' }, fill));
     el.appendChild(stage);
     var choice = null;
+    var sizeOf = function (script) { return script === 'k' ? list.filter(function (x) { return x.script === 'k'; }).length : list.filter(function (x) { return x.script === 'h'; }).length; };
+    function answer(it, r) {
+      var tl = tally[it.script];
+      tl.seen++; tl[r === 'ok' ? 'ok' : r === 'idk' ? 'idk' : 'w']++;
+      rows.push([it.kana.id, r, Math.round(now() - shownAt)]);
+      i++;
+      var pass = it.script === 'k' ? P.passK : P.passH;
+      if (!passOpen(sizeOf(it.script), pass, tl.w + tl.idk)) { early = it.script; end(); return; }
+      if (i >= list.length) end(); else show();
+    }
     function show() {
       var it = list[i];
       M.ui.clear(stage);
@@ -75,12 +93,15 @@
       choice = M.ui.choice({ options: it.options, label: 'Kana', onPick: function (j) {
         if (ended) return;
         choice.lock();
-        if (j === it.answerIdx) ok[it.script]++;
-        i++;
-        if (i >= list.length) end(); else show();
+        answer(it, j === it.answerIdx ? 'ok' : 'no');
+      }, idk: true, onIdk: function () {
+        if (ended) return;
+        choice.lock();
+        answer(it, 'idk');
       } });
       stage.appendChild(choice.el);
-      cur = { answerIdx: it.answerIdx, i: i, n: list.length };
+      cur = { answerIdx: it.answerIdx, i: i, n: list.length, script: it.script };
+      shownAt = now();
       M.audio.play(it.kana.audio, {});
     }
     var timer = setInterval(function () {
@@ -88,18 +109,20 @@
       fill.style.setProperty('--p', String(Math.min(1, t / P.limitMs)));
       if (t >= P.limitMs) end();
     }, 250);
+    function part(script) { var x = tally[script]; return { n: sizeOf(script), ok: x.ok, w: x.w, idk: x.idk, seen: x.seen }; }
     function end() {
       if (ended) return;
       ended = true; cur = null;
       clearInterval(timer);
       document.removeEventListener('visibilitychange', onVis);
       if (choice) choice.destroy();
-      var nk = list.filter(function (x) { return x.script === 'k'; }).length;
-      onEnd({ h: { n: P.nH, ok: ok.h }, k: nk ? { n: nk, ok: ok.k } : null, ms: Math.round(Math.min(P.limitMs, now())), done: i >= list.length });
+      // katakana: null when the check had none or never reached them (skipped after a hiragana fail, or out of time)
+      var kReached = sizeOf('k') && tally.k.seen > 0;
+      onEnd({ h: part('h'), k: kReached ? part('k') : null, ms: Math.round(Math.min(P.limitMs, now())), done: i >= list.length || early != null, early: early, rows: rows });
     }
     show();
     return { end: end, stop: function () { if (!ended) { ended = true; cur = null; clearInterval(timer); document.removeEventListener('visibilitychange', onVis); if (choice) choice.destroy(); } } };
   }
 
-  M.exGate = { params: P, items: items, run: run, current: function () { return cur; } };
+  M.exGate = { params: P, items: items, run: run, passOpen: passOpen, current: function () { return cur; } };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

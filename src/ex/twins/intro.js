@@ -78,7 +78,7 @@
       var scratch = h('div');
       draw(Object.assign({}, p.t), scratch, tmpHost, function (res) {
         if (res.ctl && res.ctl.mark) { if (!res.correct && res.idx >= 0) res.ctl.mark(res.idx, 'wrong'); res.ctl.mark(p.kind === 'pair' ? p.t.answerIdx : ['old', 'similar', 'new'].indexOf(p.t.answer), 'right'); }
-        var box = h('div.ex-prac-end', { role: 'status' }, h('p.ex-prac-verdict', res.correct ? '✓ That’s it. ' + p.why : 'Not that one. ' + p.why));
+        var box = h('div.ex-prac-end', { role: 'status' }, h('p.ex-prac-verdict', res.correct ? '✓ That’s it. ' + p.why : res.idk ? 'Here it is. ' + p.why : 'Not that one. ' + p.why));
         var go = nextBtn(i === P.length - 1 ? 'Continue' : 'Next practice', function () { practice(i + 1); });
         box.appendChild(go); el.appendChild(box);
       });

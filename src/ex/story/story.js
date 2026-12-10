@@ -146,6 +146,11 @@
       ch.lock(); ch.mark(i, 'picked'); ch.destroy();
       U.mark('story-check');
       host.done({ correct: i === t.answerIdx, ev: ev, given: t.options[i], show: show });
+    }, idk: true, onIdk: function (ev) {
+      if (host.isDone()) return;
+      ch.lock(); ch.destroy();
+      U.mark('story-check');
+      host.done(M.ui.idkResult({ ev: ev, show: show }));
     } });
     if (t.ja) ch.el.classList.add('ex-ja');
     U.longOpts(ch.el, t.options);

@@ -22,6 +22,14 @@
 .opt.is-wrong::after { content: "\2715"; position: absolute; top: 3px; right: 8px; font-size: 14px; color: var(--verm-ink); }
 .opt.is-dim { opacity: 0.45; }
 @media (orientation: landscape) and (max-height: 520px) { .opt { min-height: var(--tap); padding: 6px 10px; } }
+/* "I don't know": one quiet full-width button under the options (same group, spans every column); never an option */
+.choice > .btn.opt-idk { grid-column: 1 / -1; position: relative; width: 100%; min-height: var(--tap); padding: 6px 12px;
+  border: 1.5px dashed var(--rule); border-radius: var(--r); background: transparent; color: var(--ink-2); font-weight: 500; font-size: 15px; }
+@media (hover: hover) { .choice > .btn.opt-idk:hover:not([aria-disabled="true"]) { background: var(--paper-2); color: var(--ink); text-decoration: none; } }
+.choice.is-locked > .opt-idk, .opt-idk-row.is-locked { display: none; } /* answered: the space goes to the feedback */
+.opt-idk-row { display: flex; }
+.opt-idk-row > .btn.opt-idk { flex: 1; position: relative; min-height: var(--tap); padding: 6px 12px; border: 1.5px dashed var(--rule); border-radius: var(--r);
+  background: transparent; color: var(--ink-2); font-weight: 500; font-size: 15px; }
 
 /* Kana tiles */
 .tiles { display: flex; flex-direction: column; gap: 10px; }

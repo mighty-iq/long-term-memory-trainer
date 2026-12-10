@@ -69,7 +69,7 @@
     el.appendChild(M.exu.ask(askText(t, cue.type)));
     var ch = M.ui.choice({ options: t.options, label: 'Two answers that are easy to mix up', onPick: function (i, ev) {
       if (fin) return; fin = true; ch.lock(); done({ correct: i === t.answerIdx, idx: i, given: t.options[i], ev: ev, ctl: ch });
-    } });
+    }, idk: true, onIdk: function (ev) { if (fin) return; fin = true; ch.lock(); done(M.ui.idkResult({ idx: -1, ev: ev, ctl: ch })); } });
     M.exu.longOpts(ch.el, t.options);
     el.appendChild(ch.el);
     if (cue.audio) M.exu.play(host, cue.audio, null);
@@ -121,7 +121,7 @@
         host.el.classList.add('ex-answered');
         var show = { answer: t.tw === 'osn' ? NAMES[t.answer] : t.answer, detail: t.tw === 'osn' ? osnDetail(t) : twinDetail(t) };
         if (res.timeout) show.detail = 'Time was up. ' + show.detail;
-        host.done({ correct: res.correct, given: res.given, ev: res.ev, show: show });
+        host.done(res.idk ? M.ui.idkResult({ ev: res.ev, show: show }) : { correct: res.correct, given: res.given, ev: res.ev, show: show });
         if (t.tw === 'pair' && t.item && t.item.audio && t.kind !== 'kanji' && (t.cue || {}).type !== 'audio') M.exu.play(host, t.item.audio, null);
       });
     };

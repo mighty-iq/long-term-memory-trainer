@@ -132,9 +132,19 @@
     });
     return out;
   }
+  // Formula scoring (R7 §7.2): (R − W/(k − 1)) / n, where "I don't know" counts in n but in neither R nor W. With no
+  // IDK, W = n − R and this is v1's guessing correction (p − 1/k)/(1 − 1/k) exactly.
+  function formula(R, W, n, k) { if (!n) return 0; k = k || params.opts; return (R - W / (k - 1)) / n; }
+  // rows of a four-option check ([k, picked, 1|0]; picked −1 = "I don't know") → { n, ok, w, idk }
+  function tally(rows) {
+    const t = { n: 0, ok: 0, w: 0, idk: 0 };
+    for (const a of rows || []) { t.n++; if (a[1] < 0) t.idk++; else if (a[2]) t.ok++; else t.w++; }
+    return t;
+  }
   function rescale(r, v) {
     if (!v || !v.n) return Object.assign({}, r, { verified: null });
-    const p = v.ok / v.n, k = Math.max(0, Math.min(1, (p - 1 / params.opts) / (1 - 1 / params.opts)));
+    const W = v.w != null ? v.w : v.n - v.ok; // v1 records have no w: every miss was a wrong pick
+    const k = Math.max(0, Math.min(1, formula(v.ok, W, v.n, params.opts)));
     const kk = (v.n * k + params.shrink * 1) / (v.n + params.shrink); // shrink toward the yes/no estimate on few checks
     return Object.assign({}, r, { est: Math.round(r.est * kk), lo: Math.round(r.lo * kk), hi: Math.round(r.hi * kk), verified: Math.round(k * 1000) / 1000, factor: Math.round(kk * 1000) / 1000 });
   }
@@ -192,5 +202,5 @@
   }
   // where new words start: the careful side of the estimate (one-sided 90 %), in teaching order
   function startAt(r) { return Math.max(0, Math.round(r.lo != null ? r.lo : 0)); }
-  M.placement = { params, LEVELS, pools, formOf, startBand, create, estimate, verifyItems, rescale, listenItems, kanjiItems, level, startAt, ROWS };
+  M.placement = { params, LEVELS, pools, formOf, startBand, create, estimate, verifyItems, formula, tally, rescale, listenItems, kanjiItems, level, startAt, ROWS };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

@@ -43,5 +43,14 @@
     if (s === 'No check today') return 'No check was finished this session. A check that is not finished does not count; it comes back another day.';
     return s.replace(/(\d+ of \d+) lookalike calls right/, '$1 pair answers right').replace(/ on old \/ similar \/ new\)/, ' on seen-before / similar / new)');
   }
-  M.plain = { change: change, line: line };
+  // Labels the shell and the exercises share (CONTRACTS-3 §5: this file is the one place for player wording).
+  var WORDS = {
+    idk: 'I don’t know',
+    hereItIs: 'Here it is',
+    reproPick: 'Now pick it yourself:',
+    reproEnter: 'Now enter it yourself:',
+    gateIdk: 'Don’t know one? Tap “I don’t know”: a lucky guess would start you in lessons that are too hard.',
+    checkIdk: 'Not sure? Tap “I don’t know” rather than guess: it keeps your start honest.'
+  };
+  M.plain = { change: change, line: line, words: WORDS };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

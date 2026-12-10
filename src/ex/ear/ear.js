@@ -29,7 +29,7 @@
     var ch = M.ui.choice({ options: t.options, label: 'Answer options', onPick: function (i, ev) {
       if (fin) return; fin = true; ch.lock();
       done({ correct: i === t.answerIdx, idx: i, given: t.options[i], ev: ev, ctl: ch });
-    } });
+    }, idk: true, onIdk: function (ev) { if (fin) return; fin = true; ch.lock(); done(M.ui.idkResult({ idx: -1, ev: ev, ctl: ch })); } });
     M.exu.longOpts(ch.el, t.options);
     el.appendChild(ch.el);
     setTimeout(function () { if (!host.isDone || !host.isDone()) playClip(host, t); }, 120);
@@ -95,7 +95,7 @@
       var scratch = h('div');
       drawIdentify(t, scratch, tmp, function (res) {
         if (res.ctl && res.ctl.mark) { if (!res.correct && res.idx >= 0) res.ctl.mark(res.idx, 'wrong'); res.ctl.mark(t.answerIdx, 'right'); }
-        var box = h('div.ex-prac-end', { role: 'status' }, h('p.ex-prac-verdict', (res.correct ? '✓ Yes. ' : 'Not that one. ') + 'It was ' + m.kana + ' (' + m.en + ').'));
+        var box = h('div.ex-prac-end', { role: 'status' }, h('p.ex-prac-verdict', (res.correct ? '✓ Yes. ' : res.idk ? 'Here it is. ' : 'Not that one. ') + 'It was ' + m.kana + ' (' + m.en + ').'));
         var nb = M.ui.button(i === pr.length - 1 ? 'Continue' : 'Next practice', function () { practice(i + 1); }, { cls: 'primary big', data: { prac: 'continue' } });
         box.appendChild(nb); el.appendChild(box); U.focusSoon(nb);
       });
@@ -116,7 +116,7 @@
       drawIdentify(t, host.el, host, function (res) {
         host.el.classList.add('ex-answered');
         var show = { answer: t.answer, sub: t.heard.kana + ' (' + t.heard.en + ') — the other was ' + t.other.kana + ' (' + t.other.en + ')', detail: tipFor(t) };
-        host.done({ correct: res.correct, given: res.given, ev: res.ev, show: show });
+        host.done(res.idk ? M.ui.idkResult({ ev: res.ev, show: show }) : { correct: res.correct, given: res.given, ev: res.ev, show: show });
       });
     };
     if (t.ea !== 'say' && !M.exu.seen('ear-intro')) { card(host, function () { M.ui.clear(host.el); go(); host.restamp(); }); return; }

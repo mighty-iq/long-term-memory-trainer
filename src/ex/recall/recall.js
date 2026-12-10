@@ -16,27 +16,31 @@
   }
   // controls(t, el, env, done): the answer controls for the trial's format.
   function controls(t, el, env, done) {
-    var U = M.exu, it = t.item, finished = false;
+    var U = M.exu, it = t.item, finished = false, idkOn = !t.stake; // Stakes needs a committed answer (R7 §7.2)
     function fin(res) { if (!finished) { finished = true; done(res); } }
     if (R().isChoice(t)) {
       var ch = M.ui.choice({ options: t.options, label: 'Answer options',
-        onPick: function (i, ev) { ch.lock(); fin({ correct: i === t.answerIdx, idx: i, given: t.options[i], ev: ev, ctl: ch }); } });
+        onPick: function (i, ev) { ch.lock(); fin({ correct: i === t.answerIdx, idx: i, given: t.options[i], ev: ev, ctl: ch }); },
+        idk: idkOn, onIdk: function (ev) { ch.lock(); fin(M.ui.idkResult({ idx: -1, ev: ev, ctl: ch })); } });
       U.longOpts(ch.el, t.options);
       el.appendChild(ch.el);
       return ch;
     }
+    var ib = null;
     if (t.fmt === 'tiles') {
       var tl = M.ui.tiles({ answer: t.answer, tiles: env.tiles || t.tiles, content: env.content, rng: env.rng,
-        onSubmit: function (v, ev) { tl.lock(); var r = check(v, t); fin({ correct: !!r.ok, near: !!r.near, diag: r.diag, given: v, ev: ev, ctl: tl }); } });
+        onSubmit: function (v, ev) { tl.lock(); if (ib) ib.lock(); var r = check(v, t); fin({ correct: !!r.ok, near: !!r.near, diag: r.diag, given: v, ev: ev, ctl: tl }); } });
       el.appendChild(tl.el);
+      if (idkOn) { ib = M.ui.idkButton({ onIdk: function (ev) { tl.lock(); fin(M.ui.idkResult({ ev: ev, ctl: tl })); } }); el.appendChild(ib.el); }
       return tl;
     }
     var meaning = R().typedKind(t) === 'meaning';
     var kata = !meaning && /[ァ-ヺ]/.test(String(it.kana || t.answer || ''));
     var rm = M.ui.romaji({ mode: meaning ? 'text' : 'kana', katakana: kata,
       placeholder: meaning ? 'type the meaning in English' : env.example ? 'type romaji, e.g. ' + env.example : 'type the reading in romaji',
-      onSubmit: function (v, raw, ev) { rm.lock(); var r = check(meaning ? v : raw, t); fin({ correct: !!r.ok, near: !!r.near, diag: r.diag, given: v, ev: ev, ctl: rm }); } });
+      onSubmit: function (v, raw, ev) { rm.lock(); if (ib) ib.lock(); var r = check(meaning ? v : raw, t); fin({ correct: !!r.ok, near: !!r.near, diag: r.diag, given: v, ev: ev, ctl: rm }); } });
     el.appendChild(rm.el);
+    if (idkOn) { ib = M.ui.idkButton({ onIdk: function (ev) { rm.lock(); fin(M.ui.idkResult({ ev: ev, ctl: rm })); } }); el.appendChild(ib.el); }
     U.focusSoon(rm.input);
     return rm;
   }
@@ -89,7 +93,7 @@
       el.appendChild(U.ask(p.ask));
       controls(t2, el, envP, function (res) {
         if (res.ctl && res.ctl.mark && res.idx != null) { if (!res.correct) res.ctl.mark(res.idx, 'wrong'); res.ctl.mark(t2.answerIdx, 'right'); }
-        finish({ correct: res.correct });
+        finish({ correct: res.correct, idk: !!res.idk });
       });
     };
     return spec;
@@ -117,7 +121,7 @@
           if (res.correct && p.scene) { p.scene.fill(); p.scene.reveal(); }
           var show = null;
           if (t.facet === 'listen' && R().typedKind(t) === 'kana' && !R().isChoice(t)) show = { answer: it.kana, sub: ((it.lemma !== it.kana ? it.lemma + ' · ' : '') + (it.gloss || []).slice(0, 2).join('; ')) || null };
-          var out = { correct: res.correct, near: res.near, diag: res.diag, given: res.given, ev: res.ev, show: show };
+          var out = res.idk ? M.ui.idkResult({ ev: res.ev, show: show }) : { correct: res.correct, near: res.near, diag: res.diag, given: res.given, ev: res.ev, show: show };
           if (conf != null) { out.conf = conf; out.show = Object.assign({}, show || {}, { sub: M.exStakes.sub(show && show.sub, conf, res.correct) }); }
           host.done(out);
           if (t.facet !== 'listen' && it.audio) U.play(host, it.audio, t.ctx && t.ctx.voice); // the word, in this context's voice

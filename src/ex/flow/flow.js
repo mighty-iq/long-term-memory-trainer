@@ -46,6 +46,9 @@
     var ch = M.ui.choice({ options: t.options, label: 'Answer options', onPick: function (i, ev) {
       if (fin) return; fin = true; clearTimeout(timer); if (clk) clk.stop(); ch.lock();
       done({ correct: i === t.answerIdx, idx: i, given: t.options[i], ev: ev, ctl: ch });
+    }, idk: true, onIdk: function (ev) {
+      if (fin) return; fin = true; clearTimeout(timer); if (clk) clk.stop(); ch.lock();
+      done(M.ui.idkResult({ idx: -1, ev: ev, ctl: ch }));
     } });
     M.exu.longOpts(ch.el, t.options);
     el.appendChild(ch.el);
@@ -81,7 +84,7 @@
         if (t.fl === 'form') { show.detail = formDetail(t, host.content); }
         else if (t.fl === 'particle') { show.detail = 'The particle in this sentence is ' + t.answer + '.'; }
         if (res.timeout) show.detail = 'Time was up. ' + (show.detail || '');
-        host.done({ correct: res.correct, given: res.given, ev: res.ev, show: show });
+        host.done(res.idk ? M.ui.idkResult({ ev: res.ev, show: show }) : { correct: res.correct, given: res.given, ev: res.ev, show: show });
       });
     };
     if (!M.exu.seen('flow-intro')) { card(host, function () { M.ui.clear(host.el); go(); host.restamp(); }); return; }

@@ -28,7 +28,8 @@
     var h = M.ui.h;
     host.el.appendChild(wordBlock(t));
     host.el.appendChild(h('p.ex-ask', 'What does it mean?'));
-    var ch = M.ui.choice({ options: t.options, label: 'Meaning', onPick: function (i, ev) { ch.lock(); host.done({ correct: i === t.answerIdx, ev: ev, given: t.options[i] }); } });
+    var ch = M.ui.choice({ options: t.options, label: 'Meaning', onPick: function (i, ev) { ch.lock(); host.done({ correct: i === t.answerIdx, ev: ev, given: t.options[i] }); },
+      idk: true, onIdk: function (ev) { ch.lock(); host.done(M.ui.idkResult({ ev: ev })); } });
     host.el.appendChild(ch.el);
   } });
 
