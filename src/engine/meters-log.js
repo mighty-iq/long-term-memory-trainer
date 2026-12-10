@@ -31,11 +31,14 @@
   // Formula scoring of one answer (R7 §7.2): right 1, wrong −1/(k−1) (v1's guessing correction), "I don't know" 0. A row
   // without idk scores exactly as in v1, so a player who starts tapping IDK does not read as forgetting (review S1).
   const scored = (e) => { if (e.idk) return 0; const gp = guess(e.fmt); return ((e.correct ? 1 : 0) - gp) / (1 - gp); };
-  // N1 parts for one session (itemOf(key) → the content item, for the difficulty prior; optional)
-  function n1(g, later, med, itemOf) {
+  // N1 parts for one session (itemOf(key) → the content item, for the difficulty prior; optional). skip(key, at) → true for
+  // a word left out of every new-word measure: a word the player kept from a story before meeting it was seen there and
+  // chosen, so it is easier at its first meeting and would lift N1 without faster learning (review N3; series passes it)
+  function n1(g, later, med, itemOf, skip) {
     const A = M.actr, P = A.params, byKey = {};
     for (const e of g.es) (byKey[e.key] = byKey[e.key] || []).push(e);
-    const fresh = Object.keys(byKey).filter((k) => byKey[k].some((e) => e.fmt === 'study'));
+    const met = Object.keys(byKey).filter((k) => byKey[k].some((e) => e.fmt === 'study'));
+    const fresh = met.filter((k) => !(skip && skip(k, byKey[k].find((e) => e.fmt === 'study').at)));
     const al = [], lags = [];
     for (const k of fresh) {
       const st = A.newState(P.alpha0, P); let n = 0, prev = null;
@@ -65,14 +68,14 @@
     // the fixed-delay first retrieval of each new word
     const fi = [];
     for (const e of g.es) {
-      if (!e.flc || e.fmt === 'study') continue;
+      if (!e.flc || e.fmt === 'study' || (skip && skip(e.key, e.at))) continue;
       const c = scored(e), rt = e.correct && !e.hint ? scaleRt(e, med) : null;
       const it = itemOf ? itemOf(e.key) : null, d = it && M.elo ? M.elo.prior(it) : 0;
       fi.push([Math.round(c * 1000) / 1000, rt ? Math.round(Math.log(rt) * 1000) / 1000 : null, Math.round(Math.log(Math.max(1, e.flc)) * 1000) / 1000, Math.round(d * 1000) / 1000]);
     }
     return { a: al.length >= params.minItems ? Math.round(M.util.mean(al) * 10000) / 10000 : null, ai: al.length, lag: lags.length ? Math.round(M.util.mean(lags) * 1000) / 1000 : null, fi, ci,
       c: close.length >= params.minClose ? Math.round((close.filter((e) => e.correct).length / close.length) * 1000) / 1000 : null, cn: close.length,
-      nd: nn >= params.minNext ? Math.round((nd / nn) * 1000) / 1000 : null, nn, fresh: fresh.length };
+      nd: nn >= params.minNext ? Math.round((nd / nn) * 1000) / 1000 : null, nn, fresh: fresh.length, kn: met.length - fresh.length };
   }
   function cti(g) {
     const f = [0, 0], v = [0, 0];
@@ -109,13 +112,15 @@
     content = content || (typeof M.content !== 'undefined' ? M.content : null);
     const byId = {}; if (content && content.words) for (const w of content.words) byId[w.id] = w;
     const itemOf = (key) => byId[String(key).slice(0, String(key).lastIndexOf('#'))] || null;
+    // words kept from a story before their first meeting stay out of the new-word measures (review N3; src/engine/keep.js)
+    const skip = (key, at) => !!(M.keep && M.keep.wasKept && M.keep.wasKept(state, String(key).slice(0, String(key).lastIndexOf('#')), at));
     for (const k in P) if (k.indexOf('ses:') === 0 && P[k] && P[k].sid) rows.set(P[k].sid, Object.assign({}, P[k]));
     gs.forEach((g, i) => {
       const later = [];
       for (let j = i + 1; j < gs.length && gs[j].t0 - g.t0 <= (params.ndHi + 24) * HOUR; j++) later.push(...gs[j].es);
       const r = rows.get(g.sid) || { sid: g.sid, at: g.t0 };
       // a cached row is final once it is old enough; otherwise recompute from the log
-      if (!(r.n1 && r.fin)) { r.n1 = n1(g, later, med, itemOf); r.cti = cti(g); }
+      if (!(r.n1 && r.fin)) { r.n1 = n1(g, later, med, itemOf, skip); r.cti = cti(g); }
       rows.set(g.sid, r);
       if (!r.fin && now - g.t0 > params.cacheDays * DAY && state.probes) {
         state.probes['ses:' + g.sid] = Object.assign({}, state.probes['ses:' + g.sid] || {}, { sid: g.sid, at: g.t0, n1: r.n1, cti: r.cti, fin: 1, upd: now });

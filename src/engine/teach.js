@@ -74,10 +74,18 @@
   // sess: { setCount:{set:n}, lastSet }
   function nextWordBatch(state, content, size, sess, exclude) {
     const ix = index(content), out = [], sets = new Set();
-    // words the player kept from a story come first (src/engine/keep.js, PLAN-v1.1 §1G); they still wait for their kana
+    // words the player kept from a story come first (src/engine/keep.js, PLAN-v1.1 §1G), under the rules every new word
+    // follows: they wait for their kana, one word per semantic set in a batch, at most maxPerSet of a set in a session, not
+    // the set the last batch ended on, no twin of a word already in the batch (review D1); the others wait for a later batch
     for (const w of (M.keep && M.keep.queue ? M.keep.queue(state, content) : [])) {
       if (out.length >= size) break;
-      if (!(exclude && exclude.has(w.id)) && canIntroduceWord(state, content, w)) { out.push(w); if (w.set) sets.add(w.set); }
+      if (exclude && exclude.has(w.id)) continue;
+      if (w.set) {
+        if (sets.has(w.set) || (sess.setCount[w.set] || 0) >= params.maxPerSet) continue;
+        if (!out.length && sess.lastSet === w.set) continue;
+      }
+      if (out.some((o) => o.twins && o.twins.indexOf(w.id) >= 0)) continue;
+      if (canIntroduceWord(state, content, w)) { out.push(w); if (w.set) sets.add(w.set); }
     }
     for (const w of ix.words) {
       if (out.length >= size) break;

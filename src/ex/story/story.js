@@ -31,6 +31,7 @@
     '.sr-line[hidden] { display: none; }',
     '.sr-line.is-cur { border-left-color: var(--tide); background: var(--tide-wash); }',
     '.btn.sr-play { min-width: var(--tap); min-height: var(--tap); padding: 0; flex: none; border-color: var(--rule); color: var(--ink-2); }',
+    '.sr-line.no-clip { padding-left: 10px; }',
     '.sr-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding-top: 4px; }',
     '.sr-body p { margin: 0; }',
     // night is the default theme (light text on dark); Day, and Match my device on a light device, get the dark text
@@ -111,8 +112,9 @@
       return h('li.sr-def', U.playBtn('▶', function () { host.audio.play(x.w.audio); }, { aria: 'Play ' + (x.w.gloss || [''])[0], data: { act: 'def-audio' } }),
         U.word(x.w, { cls: 'sr-gw' }), h('span.sr-gm', (x.w.gloss || []).slice(0, 2).join('; ')), x.known ? null : h('span.sr-def-new', 'new'), kb);
     })));
-    if (kept) top.appendChild(h('p.sr-keep-hint', 'Keep a new word, and it comes first in your next new words.'));
     el.appendChild(top);
+    // under the list on a phone; beside it, above Continue, on a short landscape screen (the trial grid's second column)
+    if (kept) el.appendChild(h('p.sr-keep-hint', 'Keep a new word, and it comes first in your next new words.'));
     var go = M.ui.button('Continue', function () { finish(t, host); }, { cls: 'primary big', data: { act: 'defs-done' } });
     el.appendChild(go);
     U.focusSoon(go);

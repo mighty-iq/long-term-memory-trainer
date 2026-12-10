@@ -9,6 +9,9 @@
   const rec = (state, wid) => (state && state.game && state.game[K + wid]) || null;
   const hasItem = (state, wid) => !!(state && state.items && state.items[wid + '#mean']);
   function isKept(state, wid) { const r = rec(state, wid); return !!(r && !r.off); }
+  // Kept at time t (a word's First meeting comes after it is kept; the toggle is gone once the word is an item): the word was
+  // met in a story and chosen, so the near meter leaves it out of its new-word measures (review N3; src/engine/meters-log.js)
+  function wasKept(state, wid, t) { const r = rec(state, wid); return !!(r && !r.off && (typeof r.at !== 'number' || t == null || r.at <= t)); }
   // A word can be kept while it is not yet one of the player's items.
   function canKeep(state, wid) { return !!wid && String(wid).indexOf('w:') === 0 && !hasItem(state, wid); }
   function set(state, wid, on, now, storyId) {
@@ -36,5 +39,5 @@
     return rows.map((x) => ix[x[1]]);
   }
   // M.teach.nextWordBatch takes queue() first (kept words still wait for their kana like any word).
-  M.keep = { isKept, canKeep, set, toggle, queue };
+  M.keep = { isKept, wasKept, canKeep, set, toggle, queue };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

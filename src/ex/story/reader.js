@@ -44,6 +44,12 @@
     var shown = predAt >= 0 ? predAt + 1 : lines.length, played = -1, playing = false, token = 0, ended = false;
     var out = { seen: 0, done: false, pred: null, gl: 0, en: 0, mc: {} };
     var predDone = predAt < 0;
+    // lines without a clip (the single file has none for the echo stories; review P1) get no ▶; a story with no clip at all
+    // shows no ▶ Play, its tip says read rather than listen, and its lines are paced by their length (a held session then
+    // resumes the pacing by itself, as there is no Play to tap). Without any way to tell, everything stays as it was.
+    var hasFn = o.host && o.host.audio && o.host.audio.has ? function (k) { return o.host.audio.has(k); } : (M.audio && M.audio.has ? function (k) { return M.audio.has(k); } : null);
+    var clipOf = function (l) { return !hasFn || !!(l.audio && hasFn(l.audio)); };
+    var silent = !!hasFn && !lines.some(function (l) { return l.audio && hasFn(l.audio); });
 
     var title = h('h2.sr-title', { lang: 'ja' });
     if (st.title && Array.isArray(st.title.parts) && st.title.parts.length) st.title.parts.forEach(function (pt) {
@@ -56,7 +62,7 @@
     var enBtn = M.ui.button(o.radio ? 'Show text' : 'English', function () { toggleEn(); }, { cls: 'quiet sr-enbtn', data: { act: 'en' } });
     enBtn.setAttribute('aria-pressed', 'false');
     var gloss = h('div.sr-gloss', { role: 'status', 'aria-live': 'polite' });
-    var top = h('div.ex-top.sr-top', head, h('div.sr-ctl', playBtn, enBtn), gloss);
+    var top = h('div.ex-top.sr-top', head, h('div.sr-ctl', silent ? null : playBtn, enBtn), gloss);
     var box = h('div.sr-lines', { role: 'list' });
     var foot = h('div.sr-foot');
     el.classList.add('srd');
@@ -65,9 +71,9 @@
 
     var rows = lines.map(function (l, i) {
       var who = l.who ? ppl[l.who] : null;
-      var b = M.ui.button('▶', function () { replay(i); }, { cls: 'small sr-play', aria: 'Play line ' + (i + 1), data: { line: String(i) } });
-      b.setAttribute('data-rt-ignore', '1');
-      var row = h('div.sr-line', { role: 'listitem', data: { i: String(i) } }, b,
+      var b = clipOf(l) ? M.ui.button('▶', function () { replay(i); }, { cls: 'small sr-play', aria: 'Play line ' + (i + 1), data: { line: String(i) } }) : null;
+      if (b) b.setAttribute('data-rt-ignore', '1');
+      var row = h('div.sr-line' + (b ? '' : '.no-clip'), { role: 'listitem', data: { i: String(i) } }, b,
         h('div.sr-body', who ? h('span.sr-who', { style: { '--hue': String(who.hue != null ? who.hue : 200) } }, who.en) : null, lineText(l, { targets: targets }), h('p.sr-en.hidden', l.en || '')));
       row.hidden = i >= shown;
       box.appendChild(row);
@@ -77,7 +83,7 @@
     updSeen();
 
     function note(text, cls) { M.ui.clear(gloss); if (text) gloss.appendChild(h('p' + (cls ? '.' + cls : ''), text)); }
-    if (o.tut) note(o.radio ? 'Story radio: listen to a story you have read. Text on request.' : 'Listen and read along. Tap a word for its meaning; ▶ plays a line again.', 'sr-tip');
+    if (o.tut) note(o.radio ? 'Story radio: listen to a story you have read. Text on request.' : silent ? 'Read at your own pace. Tap a word for its meaning.' : 'Listen and read along. Tap a word for its meaning; ▶ plays a line again.', 'sr-tip');
 
     function mark(i) {
       rows.forEach(function (r, k) { r.classList.toggle('is-cur', k === i); });
@@ -99,7 +105,11 @@
         if (my !== token || ended) return;
         played = Math.max(played, i);
         // a paused session (or a hidden page) stops the reading where it is; ▶ Play goes on from there
-        if (document.hidden || (el.closest && el.closest('.session.paused'))) { setPlaying(false); return; }
+        if (held()) {
+          setPlaying(false);
+          if (silent) { var wait = function () { if (my !== token || ended) return; if (held()) setTimeout(wait, 600); else go(i + 1); }; setTimeout(wait, 600); }
+          return;
+        }
         setTimeout(function () { if (my === token && !ended && playing) go(i + 1); }, GAP_MS);
       };
       var has = o.host && o.host.audio && o.host.audio.has ? o.host.audio.has(l.audio) : !!(M.audio && M.audio.has && M.audio.has(l.audio));
@@ -109,6 +119,7 @@
       });
       else setTimeout(function () { next(false); }, readMs(l));
     }
+    function held() { return document.hidden || !!(el.closest && el.closest('.session.paused')); }
     function readMs(l) { var n = (l.parts || []).reduce(function (s, p) { return s + Array.from(p.t || '').length; }, 0); return Math.max(READ_MIN_MS, n * READ_MS_PER_CHAR); }
     function pause() { token++; setPlaying(false); try { M.audio.stop(); } catch (e) { /* ignore */ } }
     function replay(i) {
