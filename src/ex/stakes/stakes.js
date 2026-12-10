@@ -10,6 +10,8 @@
     '.stk-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }',
     '.stk-row .btn { min-height: 56px; font-size: 19px; font-weight: 600; border: 1.5px solid var(--ink); background: var(--paper); color: var(--ink); }',
     '.stk-hint { margin: 0; text-align: center; font-size: 13px; color: var(--ink-3); }',
+    '.stk-more summary { cursor: pointer; min-height: var(--tap); display: flex; align-items: center; color: var(--ink-2); font-size: 14px; }',
+
     '.stk-card { display: flex; flex-direction: column; gap: 10px; }',
     '.stk-card p { margin: 0; }', '.stk-text, .stk-side { display: flex; flex-direction: column; gap: 10px; }', '.stk-small { font-size: 14px; color: var(--ink-2); }',
     '.stk-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }',
@@ -28,7 +30,7 @@
 
   var pct = function (c) { return Math.round(c * 100); };
   function sub(existing, conf, correct) {
-    var s = 'You said ' + pct(conf) + '%: stake score ' + M.stakes.score(conf, correct).toFixed(2);
+    var s = 'You said ' + pct(conf) + '%: confidence score ' + M.stakes.score(conf, correct).toFixed(2);
     return existing ? existing + ' · ' + s : s;
   }
 
@@ -38,14 +40,15 @@
     if (ctl && ctl.el) ctl.el.style.display = 'none';
     var row = h('div.stk-row', { role: 'group', 'aria-label': 'How sure are you?' });
     var box = h('div.stk-ask', { data: { stake: '1' } },
-      h('p.stk-tag', 'Stakes · ' + (t.stakeN || 1) + ' of ' + (t.stakeOf || 6)),
+      el.querySelector('.stk-ahead') ? null : h('p.stk-tag', 'Stakes · ' + (t.stakeN || 1) + ' of ' + (t.stakeOf || 6)),
       h('p.stk-given', 'Your answer: ', h('b', String(res.given == null ? '' : res.given))),
       h('p.stk-q', 'How sure are you?'), row,
-      h('p.stk-hint', 'First button: just guessing. Score = 1 − (confidence − result)². Honest wins.'));
+      h('p.stk-hint', 'First button: just guessing. Saying what you really feel scores best.'));
     function pick(c) {
       if (done) return; done = true;
       if (keyOff) document.removeEventListener('keydown', keyOff);
       if (box.parentNode) box.parentNode.removeChild(box);
+      var ah = el.querySelector('.stk-ahead'); if (ah && ah.parentNode) ah.parentNode.removeChild(ah);
       if (ctl && ctl.el) ctl.el.style.display = '';
       finish(c);
     }
@@ -78,17 +81,26 @@
       h('p.ex-prac-tag.label', 'Stakes · how it works'),
       h('div.stk-text',
         h('p', 'Some reviews come in a block of 6 to 10 answers. After each answer you say how sure you are. The first button means just guessing (the chance of picking at random, for example 25% with four options); above that it is 50, 70, 90 or 99%. The answer and its verdict come after.'),
-        h('p', 'Each answer earns a stake score from 0 to 1: sure and right is near 1, sure and wrong near 0. Saying what you really feel scores best.')),
+        h('p', 'Each answer earns a confidence score from 0 to 1: sure and right is near 1, sure and wrong near 0. Saying what you really feel scores best.')),
       h('div.stk-side',
-        h('table.stk-tbl', h('tbody', rowHead, rowR, rowW)),
+        h('details.stk-more', h('summary', 'See the scores'), h('table.stk-tbl', h('tbody', rowHead, rowR, rowW))),
         h('p.stk-small', 'Machi charts how often you were right at each level, to see whether knowing what you know grows.'),
         go)));
     U.focusSoon(go);
   }
   // the host wrapper for recall and kana: card first when it is new, then the exercise's own render
   function gate(t, host, render) {
-    if (t.stake && !M.exu.seen('stakes-card')) { card(host, function () { M.ui.clear(host.el); render(); host.restamp(); }); return; }
-    render();
+    var go = function () { render(); if (t.stake) ahead(t, host); };
+    if (t.stake && !M.exu.seen('stakes-card')) { card(host, function () { M.ui.clear(host.el); go(); host.restamp(); }); return; }
+    go();
+  }
+  // the confidence step announced before the answer (R6 §2 #15): one line at the top of a stake trial
+  // (inside the stimulus block, so a sideways phone keeps it in the left column; gone once the confidence is given)
+  function ahead(t, host) {
+    var el = host.el;
+    if (!el || el.querySelector('.stk-ahead')) return;
+    var top = el.querySelector(':scope > .ex-top') || el;
+    top.insertBefore(M.ui.h('p.stk-tag.stk-ahead', 'Stakes \u00b7 ' + (t.stakeN || 1) + ' of ' + (t.stakeOf || 6) + ' \u00b7 answer, then say how sure you are'), top.firstChild);
   }
 
   // ---- forecast exercise ----
@@ -135,7 +147,7 @@
     if (cal.n < 4) return;
     var back = sheet.querySelector('.res-back');
     var node = h('div.stk-res', { data: { stk: 'res' } }, h('h2.res-sub', 'Stakes'),
-      h('p', cal.n + ' stake answers, mean stake score ' + cal.score.toFixed(2) + (cal.gap != null ? '; you said ' + Math.round(cal.meanConf * 100) + '% on average and were right ' + Math.round(cal.acc * 100) + '%.' : '.')), bars(cal));
+      h('p', cal.n + ' stake answers, mean confidence score ' + cal.score.toFixed(2) + (cal.gap != null ? '; you said ' + Math.round(cal.meanConf * 100) + '% on average and were right ' + Math.round(cal.acc * 100) + '%.' : '.')), bars(cal));
     sheet.insertBefore(node, back || null);
   }
   try {

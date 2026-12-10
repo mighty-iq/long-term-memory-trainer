@@ -81,7 +81,8 @@
     M.exStoryReader.mount(host.el, { story: st, content: host.content, host: host, trial: t, radio: true, tut: !M.exu.seen('radio-first'),
       onEnd: function (out) { M.exu.mark('radio-first'); t.out = { heard: true, en: out.en }; M.exDrift._cur = null; host.done({ correct: true, skipFeedback: true }); } });
     // one line, so the switch from recalling to listening is never a surprise
-    var note = M.ui.h('p.label.dr-note', { data: { note: 'radio' } }, 'Story radio: a story you have read, to listen to again. The words come back while you listen.');
+    var n = (st.lines || []).length;
+    var note = M.ui.h('p.label.dr-note', { data: { note: 'radio' } }, 'Story radio: a story you have read, ' + n + (n === 1 ? ' line' : ' lines') + ' to listen to again. The words come back while you listen.');
     host.el.insertBefore(note, host.el.firstChild);
   }
 

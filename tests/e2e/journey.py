@@ -75,7 +75,8 @@ def parse_ro(txt):
     except Exception: return None
 
 async def home_readouts(page):
-    return await page.evaluate("() => { const o = {}; document.querySelectorAll('.ro').forEach(e => { o[e.dataset.k] = parseInt(e.querySelector('.ro-num').textContent, 10); }); return o; }")
+    # v1.1: the four readouts live on the Town tab (Today has none); read them there and come back to Today
+    return await page.evaluate("() => { const back = M.app.current(); M.app.go('town', null, { replace: true }); const o = {}; document.querySelectorAll('.tv-nums .ro').forEach(e => { o[e.dataset.k] = parseInt(e.querySelector('.ro-num').textContent, 10); }); if (back !== 'town') M.app.go(back || 'home', null, { replace: true }); return o; }")
 
 async def storage_kb(page):
     return await page.evaluate("() => { let n = 0; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); n += (k.length + (localStorage.getItem(k) || '').length) * 2; } return Math.round(n / 1024); }")
@@ -238,8 +239,8 @@ async def after_checks(b, ctx, page, rec, log, url, vp, quick=False):
     tag = vp
     await settle_home(page)
     # Home (the town) renders with readouts that only grew (checked day by day in play_days)
-    town = await page.evaluate("() => ({ town: !!document.querySelector('.plan-sheet svg, .plan-sheet canvas, .plan-sheet *'), ro: document.querySelectorAll('.ro').length, cap: (document.querySelector('.plan-cap') || {}).textContent || '' })")
-    check(town["town"] and town["ro"] >= 4, f"{tag}: Home renders the town and the four readouts after the last day ({town['cap'][:90]})")
+    town = await page.evaluate("() => { M.app.go('town', null, { replace: true }); const o = { town: !!document.querySelector('.tv-plan svg, .tv-plan canvas, .tv-plan *'), ro: document.querySelectorAll('.tv-nums .ro').length, cap: (document.querySelector('.tv-key') || {}).textContent || '' }; M.app.go('home', null, { replace: true }); return o; }")
+    check(town["town"] and town["ro"] >= 4, f"{tag}: Town renders the town and the four readouts after the last day ({town['cap'][:90]})")
     ro = await home_readouts(page)
     first = next((d["ro"] for d in log["days"] if d.get("ro")), None)
     check(all((ro.get(k) or 0) >= (first.get(k) or 0) for k in ("met", "secured", "organic", "deep")), f"{tag}: readouts at the end {ro} are not below the first day's {first}")

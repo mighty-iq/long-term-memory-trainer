@@ -131,7 +131,7 @@ async def play(b, c, vp, scheme, kb):
             await page.wait_for_selector('.fb', timeout=5000)
             fb = await page.evaluate("() => document.querySelector('.fb').innerText")
             want = round(1 - (conf - (1 if right else 0)) ** 2, 2)
-            c.ok(f"stake score {want:.2f}" in fb and f"{round(conf * 100)}%" in fb, f"{vp}: trial {i} feedback names the stake score {want:.2f} ({fb!r})")
+            c.ok(f"confidence score {want:.2f}" in fb and f"{round(conf * 100)}%" in fb, f"{vp}: trial {i} feedback names the confidence score {want:.2f} ({fb!r})")
             c.ok(await page.evaluate("(x) => window.__log[window.__log.length - 1].conf === x", conf), f"{vp}: conf {conf} reached the engine")
         else:
             c.ok(await page.locator('.stk-ask').count() == 0, f"{vp}: a plain trial has no confidence step")

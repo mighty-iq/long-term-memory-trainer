@@ -3,8 +3,9 @@ break", freezes, hearts or lives, energy, combos, countdowns, coins or gems, lea
 and page — every script the manifest and its fragments list under src/app, src/ui, src/engine, src/core and src/ex,
 plus src/app.html. Content data is left out (an English gloss may say "heart"). Comments are stripped; strings and code
 are searched.
-v1.1 copy rules (R6 §3.5; PLAN-v1.1 §1C): the player-facing prose of the shell (string literals with a space in
-src/app and src/ui; object keys are left out, since plain.js maps engine phrases to plain ones) uses none of the
+v1.1 copy rules (R6 §3.5; PLAN-v1.1 §1C): the player-facing prose of the shell and the exercises (string literals
+with a space in src/app, src/ui and src/ex; object keys and registry tags are left out, since plain.js maps engine
+phrases to plain ones and tags are metadata) uses none of the
 engine words: lookalike(s), stake score, organic, secured, deep recall, surveyed, tier, calibration, median, CV,
 "Enter it once", "Counted as a miss". No browser needed: python3 tests/e2e/shell_strings.py"""
 import json, re, sys, pathlib
@@ -18,8 +19,11 @@ BAN = [(r"\blook-?alikes?\b", "similar pair(s)"), (r"\bstake scores?\b", "confid
        (r"\bsecured\b", "kept for 3+ days"), (r"\bdeep recalls?\b", "long-gap recall"), (r"\bsurveyed\b", "visited"), (r"\btiers?\b", "group"),
        (r"\bcalibration\b", "how well your confidence matched"), (r"\bmedian\b", "(say it plainly)"), (r"\bCV\b", "(say it plainly)"),
        (r"enter it once", "Now enter it yourself"), (r"counted as a miss", "(the verdict says it)")]
-SHELL = ("src/app/", "src/ui/")
+SHELL = ("src/app/", "src/ui/", "src/ex/")  # v1.1: the exercises' copy lines too (CONTRACTS-3 §1, lead 2026-12-10 16:16)
 EXEMPT = ("src/app/playtest.js",)  # the playtest report goes to the owner and keeps its technical terms (frame timings)
+# names that are not the banned sense: the memory check M2 is called "Lookalikes" (objects that look alike; the name in
+# M.probes.INFO), unlike Twins' learned "lookalike" pairs, which R6 renamed "similar pairs"
+ALLOW = [("src/ex/probe/tutor.js", r"^Lookalikes · ")]
 
 def strip(src):
     out, i, n, q = [], 0, len(src), None
@@ -65,7 +69,8 @@ def prose(src):
             k = j + 1
             while k < n and src[k] in " \t":
                 k += 1
-            if " " in text and re.search(r"[A-Za-z]", text) and not (k < n and src[k] == ":"):
+            tagged = re.search(r"\btag\s*:\s*$", src[max(0, i - 12):i])  # an exercise's registry tag: metadata, not copy
+            if " " in text and re.search(r"[A-Za-z]", text) and not (k < n and src[k] == ":") and not tagged:
                 out.append((src.count("\n", 0, i) + 1, text))
             i = j + 1; continue
         i += 1
@@ -87,6 +92,8 @@ def main():
                     fails.append("%s:%d %s :: %s" % (f, i + 1, pat, line.strip()[:110]))
     for f in [x for x in fl if x.startswith(SHELL) and x not in EXEMPT]:
         for ln, text in prose(strip((ROOT / f).read_text(encoding="utf-8"))):
+            if any(f == af and re.search(ap, text) for af, ap in ALLOW):
+                continue
             for pat, use in BAN:
                 if re.search(pat, text, re.I):
                     fails.append("%s:%d copy %r -> use %s :: %s" % (f, ln, pat, use, text[:100]))

@@ -168,6 +168,9 @@
   M.app.startRouter = start;
   M.app.tabs = { unlocked: tabsUnlocked, refresh: renderTabs, visible: function () { return !!frame && !frame.tabs.hidden; }, of: function (n) { return TAB_OF[resolve(n)] || null; } };
   M.app.resolve = resolve;
+  // A back link for a screen reached from several tabs (cues, moments): to the root of the tab it was opened from.
+  var ROOT = { today: ['home', 'Today'], town: ['town', 'Town'], play: ['free', 'Play'], you: ['you', 'You'] };
+  M.app.backLink = function (cls) { var r = ROOT[lastTab] || ROOT.today; return M.app.link(r[0], '\u2190 ' + r[1], cls || 'btn quiet small back'); };
   // In-app link: <a href="#training" data-go="settings">
   M.app.link = function (name, label, cls) { var n = resolve(name); return M.ui.h('a' + M.ui.cls(cls), { href: '#' + (HASH[n] || n), data: { go: n } }, label); };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

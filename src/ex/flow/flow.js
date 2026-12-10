@@ -66,7 +66,7 @@
     var go = M.ui.button('Start the round', function () { U.mark('flow-intro'); el.classList.remove('is-prac'); onDone(); }, { cls: 'primary big', data: { prac: 'continue' } });
     el.appendChild(h('div.fl-card', h('p.ex-prac-tag.label', 'Flow · how it works'),
       h('p', 'Flow trains speed on things you already know well: kana, verb forms and particles. It is a short round, once in a while.'),
-      h('p', 'The first 3 answers are untimed. When you are right ' + Math.round(S.params.gate * 100) + '% or more over your last ' + S.params.gateWin + ' answers, a clock appears, set from your own median time. A bar shows how much time is left, and a tap after time is up counts as a miss.'),
+      h('p', 'The first 3 answers are untimed. When you are right ' + Math.round(S.params.gate * 100) + '% or more over your last ' + S.params.gateWin + ' answers, a clock appears, set from your own usual time. A bar shows how much time is left, and a tap after time is up counts as a miss.'),
       h('p', 'Below ' + Math.round(S.params.gate * 100) + '% there is no clock: accuracy comes first. Machi tells you whenever the clock changes and why.'), go));
     U.focusSoon(go);
   }

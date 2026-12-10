@@ -197,7 +197,7 @@
       } });
       box.appendChild(sc.el);
     } else {
-      box.appendChild(h('p.repro-ask', 'Counted as a miss. Enter it once: “' + it.romaji + '”.'));
+      box.appendChild(h('p.repro-ask', 'Now enter it yourself: “' + it.romaji + '”.'));
       var w;
       var submit = function (v) {
         if (checkTyped(v, t).ok) { w.lock(); finish(); }

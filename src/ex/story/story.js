@@ -33,9 +33,10 @@
     '.btn.sr-play { min-width: var(--tap); min-height: var(--tap); padding: 0; flex: none; border-color: var(--rule); color: var(--ink-2); }',
     '.sr-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding-top: 4px; }',
     '.sr-body p { margin: 0; }',
-    '.sr-who { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: hsl(var(--hue), 45%, 30%); }',
-    '@media (prefers-color-scheme: dark) { .sr-who { color: hsl(var(--hue), 55%, 72%); } }',
-    ':root[data-theme="dark"] .sr-who { color: hsl(var(--hue), 55%, 72%); }',
+    // night is the default theme (light text on dark); Day, and Match my device on a light device, get the dark text
+    '.sr-who { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: hsl(var(--hue), 55%, 72%); }',
+    ':root[data-theme="day"] .sr-who, :root[data-theme="light"] .sr-who { color: hsl(var(--hue), 45%, 30%); }',
+    '@media (prefers-color-scheme: light) { :root[data-theme="system"] .sr-who { color: hsl(var(--hue), 45%, 30%); } }',
     '.sr-jp { font-size: 19px; line-height: 1.75; word-break: normal; overflow-wrap: anywhere; }',
     '.sr-jp ruby rt { font-size: 0.5em; color: var(--ink-2); }',
     '.sr-w { cursor: pointer; border-radius: 3px; }',
