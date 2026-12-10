@@ -1,6 +1,6 @@
 # STATE (rewritten at every milestone; under 100 lines; times UTC)
 
-Updated: 2026-12-10 18:33 UTC
+Updated: 2026-12-10 20:30 UTC
 
 ## Phase
 v1.1 — phase 2 (build). The owner's go came 2026-12-10 15:17 UTC (goals before feedback; recommendations taken; no board answers). v1.0 stays released on `main` (3bfc039, GitHub Pages). Look and voice remain open until they become expensive to change; then Lantern Town and the mixed cast, and the owner is told.
@@ -21,16 +21,17 @@ v1.1 — phase 2 (build). The owner's go came 2026-12-10 15:17 UTC (goals before
 - s11 done (IDK, runner, tabs, screens, copy and ban-list scan, ex copy/contrast; all suites green, journey --quick passed); g11 done (engine, schema, juice, components, experiment, Lantern Town); c11: echo stories (fe13845: 53 % of bands 1–3 words meet 3+ stories within 250 words, v1 9/1/0.4 %) and keep-this-word (151c003, 9ebc6c8).
 - Pushed 9ebc6c8; the push gate now retries the index.html commit when a builder commits during the gate (CI failed twice on a stale index.html for that reason).
 
+## Review status
+- Round 1 (efb601f): rv11-code 1 bug/5 nits, rv11-science 5 bugs/4 risks/12 nits; all fixed by s11 and g11 (see DECISIONS 2026-12-10 19:13 and fix-round lines); Japanese review 81 rows fixed by c11; blind readers: 72 echo questions retired after two rounds, 11 new ones at chance.
+- Still open: the mid meter's never-seen-contexts count tells a new player "about 5 more sessions" (needs ~15); journey --quick misses the new `echo` closer segment until echo content is built in.
+
 ## Next (lead)
 1. When c11 reports: Japanese review of the new lines (brief `tmp/briefs/jp11-review.md`), copy c11's decisions; freeze a commit for reviews.
 2. Reviews in two batches of three (briefs `review11-common.md`, `review11-specs.md`, `fresh-player.md`): rv11-code, rv11-science, jp11 first; rv11-play and two fresh players after the render (CPU).
 3. Fix rounds by the original builders (resume by agent id with the report path), then the guide update, release candidate, release checklist page, announcement, build log and playbook.
 
 ## Running subagents (notes files)
-- a11 voices (render resumed after the 17:43 UTC restart; `tmp/a11/render.log`, `tmp/notes/a11-progress.md`).
-- c11 (resumed): echo scheduling (efb601f) and keep-word in teach.js (d1bf51e) done; player-level re-encounter sims, then fixes from the Japanese review (`tmp/notes/jp11-review.md`, 81 rows) and blind readers round 1 (`tmp/notes/blind11-round1.md`, 127/295 right, chance 25 %).
-- guide11 (guide PDF update) → `tmp/notes/guide11-progress.md`.
-- Reviewers on frozen worktrees of efb601f: rv11-code and rv11-science (worktrees outside the repository) → `tmp/notes/review-rv11-*.md`.
+- a11: content build with the final cast (5,186 clips incl. 570 echo lines; first full pass failed on 6 clips' loudness, rerun in progress; `tmp/a11/render2.log`).
 
 ## Last verified (2026-12-04 20:18 UTC, commit 0ea1385; release checks on 3bfc039's tree)
 - Unit 386/0; every browser suite green; sims retention 0.867–0.880 at 0.85; a11y 0 violations; privacy clean; build --check OK.
