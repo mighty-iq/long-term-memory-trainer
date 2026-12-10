@@ -1,6 +1,8 @@
 // Simulated learners with a ground-truth memory that differs from the model the engines assume:
 // exponential forgetting with a per-learner rate, per-item difficulty, multiplicative stability gains, a short-term trace,
-// guessing on choice formats, and a small cost for distant contexts. M.sim.learner(rate, seed) -> learner.
+// guessing on choice formats, and a small cost for distant contexts. M.sim.learner(rate, seed, o) -> learner.
+// o.slip caps the chance of a right answer at 0.97; o.idk (0–1) is an honest "I don't know" responder (PLAN-v1.1 §1B):
+// the chance of tapping it when the item is not in memory, never when it is; without o.idk the draws are as before.
 (function (M) { 'use strict';
   const DAY = 86400000;
   function learner(rho, seed, o) {
@@ -26,15 +28,20 @@
       const study = tr.fmt === 'study';
       if (!mem[tr.key] && !study) { const s0 = seed(tr.key); if (s0) mem[tr.key] = s0; }
       const m = mem[tr.key];
-      let ms, correct = true, p = 0, pl = 0;
+      let ms, correct = true, p = 0, pl = 0, idk = false;
       if (!study) {
         pl = pLong(m, now, tr.dist);
         const ps = pShort(m, now);
         p = 1 - (1 - pl) * (1 - ps * 0.9);
         const k = M.ladder.nOptions(tr.fmt);
         let pc = tr.fmt === 'type' ? Math.pow(p, 1.2) : tr.fmt === 'tiles' ? Math.pow(p, 1.05) + (1 - p) * 0.05 : p + (1 - p) / (k || 1);
+        // the honest IDK where the app offers it (not in Stakes or the near meter's fixed-delay first recall): on a
+        // choice format the learner knows with p, and otherwise taps IDK or guesses; elsewhere a failed attempt can be one
+        const offer = o.idk > 0 && !tr.stake && !tr.flc;
+        if (offer && k > 1) { if (rng.next() < p) pc = 1; else if (rng.next() < o.idk) { pc = 0; idk = true; } else pc = 1 / k; }
         if (o.slip) pc = Math.min(pc, 0.97);
         correct = rng.next() < pc;
+        if (offer && !(k > 1) && !correct && rng.next() < o.idk) idk = true;
         const base = 0.9 + 2.6 * Math.pow(1 - p, 1.0) + (tr.fmt === 'type' ? 1.5 : 0);
         ms = Math.round(1000 * (correct ? base : 3.2) * Math.exp(0.25 * (rng.next() + rng.next() + rng.next() - 1.5) * 2));
       } else ms = 2500;
@@ -50,7 +57,9 @@
         m.last = at; m.day = dayNow; m.n = 1;
       }
       L.trials++;
-      return { pTrue: p0, result: { id: tr.id, key: tr.key, correct, near: false, diag: null, rtMs: ms, hint: false, ctxId: tr.ctx.id, at }, ms: ms + 1500, study };
+      const result = { id: tr.id, key: tr.key, correct, near: false, diag: null, rtMs: ms, hint: false, ctxId: tr.ctx.id, at };
+      if (idk) Object.assign(result, { correct: false, idk: true, rtMs: null }); // CONTRACTS-3 §2: a miss with no response time
+      return { pTrue: p0, result, ms: ms + 1500, study };
     };
     return L;
   }
