@@ -74,9 +74,14 @@
   // sess: { setCount:{set:n}, lastSet }
   function nextWordBatch(state, content, size, sess, exclude) {
     const ix = index(content), out = [], sets = new Set();
+    // words the player kept from a story come first (src/engine/keep.js, PLAN-v1.1 §1G); they still wait for their kana
+    for (const w of (M.keep && M.keep.queue ? M.keep.queue(state, content) : [])) {
+      if (out.length >= size) break;
+      if (!(exclude && exclude.has(w.id)) && canIntroduceWord(state, content, w)) { out.push(w); if (w.set) sets.add(w.set); }
+    }
     for (const w of ix.words) {
       if (out.length >= size) break;
-      if (hasRec(state, w.id, 'mean') || (exclude && exclude.has(w.id))) continue;
+      if (hasRec(state, w.id, 'mean') || (exclude && exclude.has(w.id)) || out.some((o) => o.id === w.id)) continue;
       if (w.set) {
         if (sets.has(w.set) || (sess.setCount[w.set] || 0) >= params.maxPerSet) continue;
         if (!out.length && sess.lastSet === w.set) continue;

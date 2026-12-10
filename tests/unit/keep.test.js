@@ -1,5 +1,5 @@
-// Keep this word (src/engine/keep.js): the toggle, the queue, the hook into teach.nextWordBatch, and a real session that
-// meets a kept word first as an ordinary First meeting (PLAN-v1.1 §1G).
+// Keep this word (src/engine/keep.js): the toggle, the queue, teach.nextWordBatch taking kept words first, and a real
+// session that meets a kept word first as an ordinary First meeting (PLAN-v1.1 §1G).
 for (const f of ['src/core/util.js', 'src/core/rng.js', 'src/engine/fsrs.js', 'src/engine/actr.js', 'src/engine/facets.js', 'src/engine/organic.js',
   'src/engine/match.js', 'src/engine/ladder.js', 'src/engine/intake.js', 'src/engine/elo.js', 'src/engine/contexts.js', 'src/engine/teach.js',
   'src/engine/options.js', 'src/engine/trials.js', 'src/engine/session.js', 'src/engine/keep.js', 'tests/sim/fixture.js']) load(f);
@@ -37,10 +37,9 @@ test('queue: kept words without an item record, the earliest kept first; un-kept
   assert.deepEqual(K.queue(s, content).map((w) => w.id), [b]);
 });
 
-test('hook: teach.nextWordBatch takes kept words first, then teaching order; without kept words it is unchanged', () => {
-  assert.ok(T.nextWordBatch.keepHooked, 'wrapped once at load');
-  assert.equal(K.hook(), false, 'a second hook is a no-op');
+test('teach.nextWordBatch takes kept words first, then teaching order; without kept words it is unchanged', () => {
   const s = fresh(), plain = batchIds(s, 4);
+  assert.deepEqual(plain, (() => { const k = M.keep; delete M.keep; const r = batchIds(s, 4); M.keep = k; return r; })(), 'no kept words: the same batch with or without keep.js');
   const far = content.words[100].id, far2 = content.words[110].id;
   K.set(s, far, true, T0); K.set(s, far2, true, T0 + 1);
   const b = batchIds(s, 4);

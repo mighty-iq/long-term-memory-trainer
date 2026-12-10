@@ -35,26 +35,6 @@
     rows.sort((a, b) => a[0] - b[0] || (a[1] < b[1] ? -1 : 1));
     return rows.map((x) => ix[x[1]]);
   }
-  // Kept words first, then the base batch (teaching order) for the rest of the size; kept words still wait for their
-  // kana like any word (M.teach.canIntroduceWord). base(state, content, size, sess, exclude) is teach.nextWordBatch.
-  function batch(base, state, content, size, sess, exclude) {
-    const can = (w) => !(exclude && exclude.has(w.id)) && (!M.teach || !M.teach.canIntroduceWord || M.teach.canIntroduceWord(state, content, w));
-    const out = queue(state, content).filter(can).slice(0, Math.max(0, size || 0));
-    if (out.length >= size) return out;
-    const ex = new Set(exclude || []);
-    out.forEach((w) => ex.add(w.id));
-    return out.concat(base(state, content, size - out.length, sess, ex));
-  }
-  // Until teach.nextWordBatch takes kept words itself (REQUESTS 2026-12-10, c11 → lead), wrap it once at load.
-  function hook() {
-    const T = M.teach;
-    if (!T || typeof T.nextWordBatch !== 'function' || T.nextWordBatch.keepHooked) return false;
-    const base = T.nextWordBatch;
-    const wrapped = function (state, content, size, sess, exclude) { return batch(base, state, content, size, sess, exclude); };
-    wrapped.keepHooked = true;
-    T.nextWordBatch = wrapped;
-    return true;
-  }
-  hook();
-  M.keep = { isKept, canKeep, set, toggle, queue, batch, hook };
+  // M.teach.nextWordBatch takes queue() first (kept words still wait for their kana like any word).
+  M.keep = { isKept, canKeep, set, toggle, queue };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));
