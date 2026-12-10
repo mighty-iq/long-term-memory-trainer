@@ -12,9 +12,11 @@
 // • Block wraps (v1.1; R7 D1–D3, the reward-as-consolidation bet; CONTRACTS-3 §3): about half the eligible blocks end with
 //   a quiet pause of the same length instead of the celebration (no points shown, no lights, no sound); both then get the
 //   same calm beat. The block is the unit: its outcome is the share of its items recalled at their first scored attempt
-//   on a later day, up to three days on; blocks cut short by a tap or key are left out; an item that met blocks of both
-//   arms that day counts for neither. Arm: a hash of the install id and the block id. Ready with 20 such blocks per arm;
-//   a one-sided permutation test on block means decides (p < .05), the celebration staying unless the pause wins clearly.
+//   on a later day, up to three days on; an item that met blocks of both arms that day counts for neither. Arm: a hash of
+//   the install id and the block id. Two analyses (review R2): the blocks that ran to their end, and every block as it
+//   ended (cut short by a tap or key, or left during it, included). Ready with 20 blocks per arm that ran to their end;
+//   a one-sided permutation test on block means (p < .05) in both analyses decides, the celebration staying unless the
+//   pause wins clearly in both.
 //   Stored in state.game.v11 (wrapArm, wrapKeys [day, keys, how], wrapOut [n, ok, how], wxStart).
 // Item records carry rec.xp = { s:'m'|'p', c:'s'|'v', o:0|1 (outcome), at }. State: state.game.xp. Pure.
 (function (M) { 'use strict';
