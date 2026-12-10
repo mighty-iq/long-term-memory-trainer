@@ -19,6 +19,7 @@
 /* ---- block wrap, neutral pause, calm beat (an overlay over the session stage) ---- */
 .jz-over { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; width: 100%;
   min-height: min(62vh, 460px); min-height: min(62dvh, 460px); padding: 16px 12px 56px; cursor: pointer; text-align: center; }
+.jz-over:focus { outline: none; }
 .jz-card { width: 100%; max-width: 460px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .jz-wrap-row { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; max-width: 460px; }
 .jz-head { margin: 0; font-family: var(--display, var(--font)); font-size: 22px; font-weight: 700; line-height: 1.2; text-wrap: balance; }
@@ -108,7 +109,6 @@
 
 /* ---- session finale ---- */
 .jz-fin { display: flex; flex-direction: column; align-items: stretch; gap: 10px; margin-bottom: 12px; }
-.jz-fin-town { border-radius: var(--r); overflow: hidden; }
 .jz-fin-stats { display: flex; justify-content: center; gap: 22px; flex-wrap: wrap; }
 .jz-fin-stat { margin: 0; display: flex; align-items: baseline; gap: 4px; }
 .jz-fin-stat b { font-family: var(--display, var(--font)); font-size: 28px; }
@@ -143,6 +143,8 @@
 .lt-coral { --lamp: #FF8C78; --t-ember: #B05445; }
 .lt-gold { --lamp: #FFD873; --t-ember: #A88A3A; }
 svg.town { display: block; width: 100%; height: auto; }
+svg.town-mini { max-width: 560px; margin: 0 auto; border-radius: var(--r); }
+.jz-fin-town { display: flex; justify-content: center; }
 .town .sky-bg { fill: var(--t-sky); }
 .town .sky-dawn { fill: var(--t-dawn); opacity: 0.55; }
 .town .sky-moon { fill: var(--t-moon); }

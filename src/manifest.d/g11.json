@@ -1,5 +1,5 @@
 {
-  "css": ["src/styles/game.css"],
+  "css": ["src/styles/font-display.css", "src/styles/game.css"],
   "engine": ["src/engine/game.js", "src/engine/game-board.js"],
   "shell": ["src/ui/sfx.js", "src/ui/companion.js", "src/ui/juice.js", "src/ui/game-ui.js"]
 }

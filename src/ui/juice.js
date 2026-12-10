@@ -120,14 +120,14 @@
         var state = st(), now = Date.now(), tz = new Date().getTimezoneOffset(), id = blockId(sum), arm = 'wrap';
         if (M.experiments && typeof M.experiments.wrapArm === 'function') { try { arm = M.experiments.wrapArm(state, id, sum, now, tz) || 'wrap'; } catch (e) { err('juice.arm', e); } }
         blockN++;
-        var h = M.ui.h, ov = h('div.jz-over', { role: 'status', 'aria-live': 'polite', data: { arm: arm } });
+        var h = M.ui.h, ov = h('div.jz-over', { role: 'status', 'aria-live': 'polite', tabindex: '-1', data: { arm: arm } });
         el.appendChild(ov);
         var seq = sequence(ov, function (how) { if (ov.parentNode) ov.parentNode.removeChild(ov); resolve({ shown: arm, how: how, id: id }); });
         var skip = h('button.btn.quiet.small.jz-skip', { type: 'button' }, 'Skip');
         if (arm === 'pause') { if (M.sfx) M.sfx.newPhrase(); pauseCard(ov); }
         else wrapCard(ov, sum, tiers, state);
         ov.appendChild(skip);
-        try { skip.focus({ preventScroll: true }); } catch (e) { /* focus is optional */ }
+        try { ov.focus({ preventScroll: true }); } catch (e) { /* focus is optional */ }
         seq.after(WRAP_MS, function () { calmBeat(ov, sum, skip); });
         seq.after(WRAP_MS + CALM_MS, function () { seq.end('time'); });
       } catch (e) { err('juice.block', e); resolve({ shown: 'error' }); }
@@ -151,7 +151,8 @@
     card.appendChild(h('p.jz-head', head));
     if (pts > 0) { var num = h('span.jz-pts-n', '+0'); card.appendChild(h('p.jz-pts', num, h('span.jz-pts-l', ' depth points'))); countUp(num, pts, 1100, true); }
     // the block's items as windows: lit when they come back by themselves; the long-gap recalls of this block glow in
-    var row = h('div.jz-wins', { 'aria-hidden': 'true' }), k = 0;
+    var lk = null; try { lk = M.game.look(state, tot ? tot.level : 1); } catch (e) { lk = null; }
+    var row = h('div.jz-wins.lt.lt-' + ((lk && lk.lantern) || 'amber'), { 'aria-hidden': 'true' }), k = 0;
     items.slice(0, 10).forEach(function (x) {
       var rec = state.items[x.key], org = rec && M.game.organicOf(rec, x.key), got = state.game && state.game.v11 && state.game.v11.got[x.id] != null;
       var tr = tiers[x.key] || 0, cls = org ? 'o' : got ? 'e' : 'm';

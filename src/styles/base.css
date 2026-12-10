@@ -1,38 +1,46 @@
-/* VOICE: a surveyor's instrument — calm, exact, quietly playful; numbers you can trust.
-   IDEA: the survey sheet of the player's memory town: grid references, contour lines (stability), a tide line
-   (forgetting), foundation marks where memories took root, a title block with the readouts.
-   COLOUR and TYPE: survey-paper white / night survey; ink; tide cyan; survey vermilion for actions and marks;
-   contour sepia for lines only. Barlow (OFL) for Latin and tabular numerals; system Japanese fonts on lang="ja".
-   AVOIDS: mascots, flames or streak counters, coins and gems, hearts, confetti, cherry blossoms, torii, rising sun,
-   kawaii stock, purple gradients, leaderboards, progress rings on every card. Nothing decorative moves during items. */
+/* VOICE: a lantern-lit memory town — warm, playful, exact; numbers you can trust.
+   IDEA (Lantern Town, v1.1): evening in the player's memory town. Every word that comes back by itself lights a window,
+   so the reward and the measurement are the same picture; quests string lanterns over the street.
+   COLOUR and TYPE: night indigo and dusk surfaces with paper text (night is the default), a day theme on warm paper;
+   lantern amber for memory (--glow), teal for information and focus (--tide), coral for actions (--verm); Baloo 2 (OFL)
+   for display text and numbers (--display), Barlow (OFL) for body text, Zen Maru Gothic (OFL) for Japanese display lines
+   (--display-ja); learning items keep the system Gothic and Mincho faces (Scene shift). Text colours reach 4.5:1 or more
+   on both background and surface in both themes.
+   AVOIDS: cherry blossoms, torii, rising sun, kawaii stock, streak flames, coins and gems, hearts, confetti on every tap,
+   purple gradients, glass panels, leaderboards, a guilt mascot. Nothing decorative moves during items. */
 :root {
-  color-scheme: light;
-  --paper: #FFFFFF; --paper-2: #F4F6F8; --ink: #1B2129; --ink-2: #4A5562; --ink-3: #6B7682;
-  --rule: #C9D1D9; --grid: #E8ECF0; --tide: #2A9FD6; --tide-ink: #1F7EAD; --tide-wash: #E2F2FA;
-  --verm: #E0452B; --verm-ink: #C2361E; --verm-hover: #B3331D; --verm-btn: #C73A22; --verm-wash: #FCE9E5; --sepia: #9A7B5B; --on-verm: #FFFFFF;
-  --shade: rgba(14, 26, 36, 0.45); --lift: 0 10px 30px rgba(14, 26, 36, 0.16);
+  color-scheme: dark;
+  --paper: #171A33; --paper-2: #232750; --ink: #FFF4E0; --ink-2: #B9B4D6; --ink-3: #A29DC6;
+  --rule: #3A3F72; --grid: #1E2244; --tide: #3DD6C6; --tide-ink: #3DD6C6; --tide-wash: #163A45;
+  --verm: #FF7A66; --verm-ink: #FF8F7D; --verm-hover: #FF9482; --verm-btn: #FF7A66; --verm-wash: #3A2230; --sepia: #C9A27A; --on-verm: #171A33;
+  --glow: #FFB547; --glow-ink: #FFC56E; --gold: #FFD27A; --night: #0F1126;
+  --shade: rgba(5, 6, 20, 0.62); --lift: 0 10px 30px rgba(0, 0, 0, 0.5);
   --font: 'Barlow', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --display: 'Baloo 2', 'Barlow', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --ja: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Noto Sans CJK JP', 'Yu Gothic UI', 'Yu Gothic', Meiryo, sans-serif;
   --ja-min: 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', 'Noto Serif CJK JP', 'MS Mincho', serif;
+  --display-ja: 'Zen Maru Gothic', var(--ja);
   --r: 12px; --tap: 44px; --gap: 12px;
   --s-label: 13px; --s-body: 16px; --s-sub: 21px; --s-title: 30px;
   --vh: 100vh;
 }
 @supports (height: 100dvh) { :root { --vh: 100dvh; } }
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --paper: #0E1A24; --paper-2: #14232F; --ink: #E9EEF2; --ink-2: #B4C0CB; --ink-3: #8A99A6;
-  --rule: #2E4252; --grid: #18293A; --tide: #4FB8E8; --tide-ink: #7CCBF0; --tide-wash: #12324A;
-  --verm: #E0452B; --verm-ink: #FF8A70; --verm-btn: #C73A22; --verm-hover: #B3331D; --verm-wash: #3A1D19; --sepia: #B89A78; --on-verm: #FFFFFF;
-  --shade: rgba(0, 0, 0, 0.6); --lift: 0 10px 30px rgba(0, 0, 0, 0.5);
+:root[data-theme="day"], :root[data-theme="light"] {
+  color-scheme: light;
+  --paper: #FFF6E8; --paper-2: #FFFFFF; --ink: #1E2140; --ink-2: #5A5878; --ink-3: #64627F;
+  --rule: #E3D6C0; --grid: #F3EADB; --tide: #00756B; --tide-ink: #00756B; --tide-wash: #DDF2EE;
+  --verm: #C2412D; --verm-ink: #B23A27; --verm-hover: #A93623; --verm-btn: #C2412D; --verm-wash: #FBE3DC; --sepia: #8A6B4B; --on-verm: #FFFFFF;
+  --glow: #E08A1E; --glow-ink: #8F5300; --gold: #C99A2E; --night: #1E2140;
+  --shade: rgba(30, 33, 64, 0.45); --lift: 0 10px 30px rgba(30, 33, 64, 0.16);
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --paper: #0E1A24; --paper-2: #14232F; --ink: #E9EEF2; --ink-2: #B4C0CB; --ink-3: #8A99A6;
-    --rule: #2E4252; --grid: #18293A; --tide: #4FB8E8; --tide-ink: #7CCBF0; --tide-wash: #12324A;
-    --verm: #E0452B; --verm-ink: #FF8A70; --verm-btn: #C73A22; --verm-hover: #B3331D; --verm-wash: #3A1D19; --sepia: #B89A78; --on-verm: #FFFFFF;
-    --shade: rgba(0, 0, 0, 0.6); --lift: 0 10px 30px rgba(0, 0, 0, 0.5);
+@media (prefers-color-scheme: light) {
+  :root[data-theme="system"] {
+    color-scheme: light;
+    --paper: #FFF6E8; --paper-2: #FFFFFF; --ink: #1E2140; --ink-2: #5A5878; --ink-3: #64627F;
+    --rule: #E3D6C0; --grid: #F3EADB; --tide: #00756B; --tide-ink: #00756B; --tide-wash: #DDF2EE;
+    --verm: #C2412D; --verm-ink: #B23A27; --verm-hover: #A93623; --verm-btn: #C2412D; --verm-wash: #FBE3DC; --sepia: #8A6B4B; --on-verm: #FFFFFF;
+    --glow: #E08A1E; --glow-ink: #8F5300; --gold: #C99A2E; --night: #1E2140;
+    --shade: rgba(30, 33, 64, 0.45); --lift: 0 10px 30px rgba(30, 33, 64, 0.16);
   }
 }
 
@@ -47,6 +55,7 @@ body {
 .mincho [lang="ja"], .mincho:lang(ja), [lang="ja"].mincho { font-family: var(--ja-min); }
 .num { font-variant-numeric: tabular-nums lining-nums; }
 h1, h2, h3 { margin: 0; font-weight: 600; line-height: 1.1; text-wrap: balance; }
+h1, h2 { font-family: var(--display); font-weight: 700; }
 h1 { font-size: var(--s-title); letter-spacing: -0.01em; }
 h2 { font-size: var(--s-sub); }
 h3 { font-size: 17px; }
@@ -70,8 +79,8 @@ button, input, textarea, select { font: inherit; color: inherit; }
   font-weight: 600; font-size: 16px; line-height: 1.2; text-align: center; text-decoration: none;
   cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: manipulation;
 }
-.btn.primary { background: var(--verm-btn, var(--verm)); border-color: var(--verm-btn, var(--verm)); color: var(--on-verm); } /* #C73A22: 5.2:1 with white (the brand vermilion is 4.15:1) */
-.btn.big { min-height: 56px; font-size: 18px; padding: 14px 20px; width: 100%; }
+.btn.primary { background: var(--verm-btn, var(--verm)); border-color: var(--verm-btn, var(--verm)); color: var(--on-verm); } /* night: indigo on coral 6.7:1; day: white on #C2412D 5.1:1 */
+.btn.big { min-height: 56px; font-size: 18px; padding: 14px 20px; width: 100%; font-family: var(--display); font-weight: 700; letter-spacing: 0.01em; }
 .btn.quiet { border-color: transparent; background: transparent; color: var(--ink-2); padding-inline: 10px; }
 .btn.small { min-height: var(--tap); padding: 6px 12px; font-size: 15px; }
 .btn[disabled], .btn[aria-disabled="true"] { opacity: 0.45; cursor: default; }
