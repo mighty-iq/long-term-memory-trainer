@@ -67,8 +67,10 @@
     // the first run marks the districts already surveyed without announcing them (older records, the first session)
     if (!m.init) { (ctx.surveyed || []).forEach((d) => { m['district:' + d.id] = now; }); m.init = now; m.upd = now; }
     if (ctx.secured >= 100) once('secured-100', 'First 100 items kept: each recalled on three later days.', true);
-    if (ctx.rooted >= 1) once('first-root', 'Your first building took root: every item in it came back by itself.', true);
-    if (ctx.districtRooted) once('first-district', 'A whole district took root: its words come back by themselves.', true);
+    // the words follow the town's rule (review R3): every item met, at least rootShare of them coming back by themselves
+    const in10 = Math.round(((M.town && M.town.params && M.town.params.rootShare) || 0.8) * 10) + ' in 10';
+    if (ctx.rooted >= 1) once('first-root', 'Your first building took root: at least ' + in10 + ' of its items come back by themselves.', true);
+    if (ctx.districtRooted) once('first-district', 'A whole district took root: in each of its buildings, at least ' + in10 + ' items come back by themselves.', true);
     if (ctx.deep >= 1) once('first-deep', 'Your first long-gap recall: something you learned came back after three weeks or more.', true);
     (ctx.bests || []).forEach((b) => out.push({ id: 'pb:' + b.k, text: 'Personal best — ' + b.label.toLowerCase() + ': ' + b.v + (b.k === 'longest' ? ' days' : '') + ' (before: ' + b.was + ').', invite: true }));
     (ctx.surveyed || []).forEach((d) => once('district:' + d.id, 'New district visited: ' + d.name + '.', false));

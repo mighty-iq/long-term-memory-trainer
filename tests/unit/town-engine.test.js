@@ -46,6 +46,9 @@ test('readouts: deep recalls (21+ days), 30-day survivors (distinct), depth; cou
   const m1 = M.readouts.milestones(st, { now: T0, secured: 120, rooted: 1, deep: 3, bests: b.bests, surveyed: [{ id: 'pl:cafe', name: 'Cafe' }] });
   assert.deepEqual(m1.filter((x) => x.id.indexOf('pb:') < 0).map((x) => x.id).sort(), ['first-deep', 'first-root', 'secured-100']);
   assert.ok(m1.every((x) => x.id.indexOf('district:') < 0), 'districts surveyed before the first run are not announced');
+  // review R3: the words match the rule (rootShare of the items, not every item)
+  assert.equal(m1.find((x) => x.id === 'first-root').text, 'Your first building took root: at least ' + Math.round(M.town.params.rootShare * 10) + ' in 10 of its items come back by themselves.');
+  assert.ok(/in each of its buildings, at least 8 in 10 items come back by themselves/.test(M.readouts.milestones({ game: {} }, { now: T0, districtRooted: true })[0].text));
   const m2 = M.readouts.milestones(st, { now: T0 + 1, secured: 130, rooted: 2, deep: 4, bests: [], surveyed: [{ id: 'pl:cafe', name: 'Cafe' }, { id: 'pl:park', name: 'Park' }] });
   assert.deepEqual(m2.map((x) => x.id), ['district:pl:park']);
   assert.ok(m1.filter((x) => x.invite).length >= 3 && !m2[0].invite);
