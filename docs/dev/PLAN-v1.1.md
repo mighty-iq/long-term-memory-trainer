@@ -48,7 +48,7 @@ Why these choices (from the notes):
 - Memory cards: one per word that comes back by itself, with its scene, the places it came back and the day it was met; a rare finish after 60+ days; the finish style varies; finite, earned, nothing to buy, at most two animated reveals per session.
 - Quest board: three slots drawn from the plan's needs; the player picks; slots never expire.
 - Companion: one story character as a flat 2D figure with a few expressions, one short line per block at most; never in reminders, never sad about absence, never comments on misses.
-- Weekly Cup: as v1, plus last week's Cup stays playable without a share card.
+- Weekly Cup: as v1 (a replay of last week's Cup was deferred to v1.2 on 2026-12-10 19:23 UTC: missing a week already loses nothing but the share card).
 - Calm mode and Drift: no melody and no wraps; reduced motion keeps colour, text and sound.
 - Accept: tests that a miss or IDK triggers no effect, no motion runs while a stimulus or a reveal is on screen, effects stay within budget, points come only from memory events, quests never expire; sims show the scheduler unchanged by the game layer; the shell scan also bans hearts, lives, energy, combo and streak wording.
 
