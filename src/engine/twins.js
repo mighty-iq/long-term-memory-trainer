@@ -335,7 +335,7 @@
     const n = KINDS.reduce((a, k) => a + kindEdges(st, content, k, 0, null), 0);
     return n >= 4 ? 1 : 0;
   }
-  if (M.plan && M.plan.register) M.plan.register('twins', { role: 'module', title: 'Twins', blurb: 'Tell lookalikes apart: similar kana, kanji and words.', ex: ['twins'], modes: { guided: 1, stories: 1, free: 1 }, minMs: 90000, maxMs: 270000, grace: 30000, eligible, create: createSegment });
+  if (M.plan && M.plan.register) M.plan.register('twins', { role: 'module', title: 'Twins', blurb: 'Tell similar pairs apart: kana, kanji and words that are easy to mix up.', ex: ['twins'], modes: { guided: 1, stories: 1, free: 1 }, minMs: 90000, maxMs: 270000, grace: 30000, eligible, create: createSegment });
 
   M.twins = { params, DIMS, DIM_TEXT, index, twinsOf, tierPick, isMet, itemOf, idOf, labelOf, glossOf, usable, pair, edgeKey, pickPair, newState, prof, adapt, deadline, wantsInline, inline, stream, keyOf, fixedScope, createSegment, medianRt, OSN };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

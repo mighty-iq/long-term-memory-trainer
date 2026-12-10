@@ -54,7 +54,8 @@
     try { mt = M.app.meters && M.app.meters.compute ? M.app.meters.compute() : null; } catch (e) { mt = null; }
     var rd = { up: 'reads up', flat: 'reads flat', down: 'reads down', unclear: 'not enough data yet' };
     if (mt && mt.cti) rows.push(['New-scenes meter', rd[mt.cti.read] || '', 'Against your own baseline; the rate above is the raw share.']);
-    if (mt && mt.organic) rows.push(['Came-back-by-itself meter', rd[mt.organic.read] || '', 'Words that come back by themselves per session, against your own baseline.']);
+    // what the meter reads (meters.js 'organic' = orgL + orgV): the speed and steadiness of those recalls, not a count
+    if (mt && mt.organic) rows.push(['Came-back-by-itself meter', rd[mt.organic.read] || '', 'How fast and steady your recalls of words that come back by themselves are, against your own baseline.']);
     if (r.popped != null) rows.push(['Words that popped up', String(r.popped), 'Japanese words that came to mind by themselves in daily life (your pop-up log).']);
     var bests = [];
     if (r.best && r.best.longest) bests.push(['Longest gap survived', r.best.longest + ' days']);

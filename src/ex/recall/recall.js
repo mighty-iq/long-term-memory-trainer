@@ -16,7 +16,9 @@
   }
   // controls(t, el, env, done): the answer controls for the trial's format.
   function controls(t, el, env, done) {
-    var U = M.exu, it = t.item, finished = false, idkOn = !t.stake; // Stakes needs a committed answer (R7 §7.2)
+    // no IDK where an answer must be committed: Stakes (R7 §7.2), and the near meter's fixed-delay first recall of a new
+    // word (t.flc), whose format stays as the meter's baseline knows it (review S1)
+    var U = M.exu, it = t.item, finished = false, idkOn = !t.stake && !t.flc;
     function fin(res) { if (!finished) { finished = true; done(res); } }
     if (R().isChoice(t)) {
       var ch = M.ui.choice({ options: t.options, label: 'Answer options',

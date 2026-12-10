@@ -130,7 +130,7 @@
       const grid = x.marks && x.marks.length === x.n ? x.marks.map(SQUARE).join('') : '●'.repeat(x.ok) + '○'.repeat(Math.max(0, x.n - x.ok));
       lines.push(NAMES[p] + ' ' + grid + ' ' + x.ok + '/' + x.n);
     });
-    lines.push('Same set for everyone at this tier this week. Play along with the Chimera community: ' + params.link);
+    lines.push('Same set for everyone in this group this week. Play along with the Chimera community: ' + params.link);
     return lines.join('\n');
   }
   M.cup = { params, week, tierOf, spec, retestSpec, words, save, complete, retestDue, share, square: SQUARE, MARK_IDK, record: rec };

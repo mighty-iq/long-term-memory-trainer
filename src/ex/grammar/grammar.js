@@ -82,7 +82,7 @@
       if (fin) return; fin = true; ch.lock();
       var res = { correct: i === t.answerIdx, idx: i, given: t.options[i], ev: ev };
       answered(res);
-    }, idk: !t.stake, onIdk: function (ev) { if (fin) return; fin = true; ch.lock(); answered(M.ui.idkResult({ idx: -1, ev: ev })); } });
+    }, idk: !t.stake && !t.flc, onIdk: function (ev) { if (fin) return; fin = true; ch.lock(); answered(M.ui.idkResult({ idx: -1, ev: ev })); } });
     function answered(res) {
       var finish = function (conf) {
         el.classList.add('ex-answered');

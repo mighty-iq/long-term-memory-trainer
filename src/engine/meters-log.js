@@ -28,6 +28,9 @@
   }
   const scaleRt = (e, med) => (e.rtMs > 0 ? e.rtMs * (med._all / (med[e.fmt] || med._all)) : null);
   const guess = (fmt) => { const k = M.ladder && M.ladder.nOptions ? M.ladder.nOptions(fmt) : (/^choice(\d)/.exec(fmt || '') || [0, 0])[1]; return k ? 1 / k : 0; };
+  // Formula scoring of one answer (R7 §7.2): right 1, wrong −1/(k−1) (v1's guessing correction), "I don't know" 0. A row
+  // without idk scores exactly as in v1, so a player who starts tapping IDK does not read as forgetting (review S1).
+  const scored = (e) => { if (e.idk) return 0; const gp = guess(e.fmt); return ((e.correct ? 1 : 0) - gp) / (1 - gp); };
   // N1 parts for one session (itemOf(key) → the content item, for the difficulty prior; optional)
   function n1(g, later, med, itemOf) {
     const A = M.actr, P = A.params, byKey = {};
@@ -49,21 +52,21 @@
     // meeting moves later as the warm-up grows, so meters.js removes what that delay explains (never the trend)
     const ci = [];
     for (const e of close) {
-      const st = byKey[e.key].find((x) => x.fmt === 'study'), gp = guess(e.fmt), it = itemOf ? itemOf(e.key) : null, d = it && M.elo ? M.elo.prior(it) : 0;
-      ci.push([Math.round((((e.correct ? 1 : 0) - gp) / (1 - gp)) * 1000) / 1000, Math.round(Math.log(Math.max(1, (e.at - st.at) / 1000)) * 1000) / 1000, Math.round(d * 1000) / 1000]);
+      const st = byKey[e.key].find((x) => x.fmt === 'study'), it = itemOf ? itemOf(e.key) : null, d = it && M.elo ? M.elo.prior(it) : 0;
+      ci.push([Math.round(scored(e) * 1000) / 1000, Math.round(Math.log(Math.max(1, (e.at - st.at) / 1000)) * 1000) / 1000, Math.round(d * 1000) / 1000]);
     }
     let nd = 0, nn = 0;
     for (const k of fresh) {
       const first = byKey[k].find((e) => e.fmt === 'study');
       const e = later.find((x) => x.key === k && (x.at - first.at) / HOUR >= params.ndLo && (x.at - first.at) / HOUR <= params.ndHi && x.fmt !== 'study');
       if (!e) continue;
-      const gp = guess(e.fmt); nd += ((e.correct ? 1 : 0) - gp) / (1 - gp); nn++;
+      nd += scored(e); nn++;
     }
     // the fixed-delay first retrieval of each new word
     const fi = [];
     for (const e of g.es) {
       if (!e.flc || e.fmt === 'study') continue;
-      const gp = guess(e.fmt), c = ((e.correct ? 1 : 0) - gp) / (1 - gp), rt = e.correct && !e.hint ? scaleRt(e, med) : null;
+      const c = scored(e), rt = e.correct && !e.hint ? scaleRt(e, med) : null;
       const it = itemOf ? itemOf(e.key) : null, d = it && M.elo ? M.elo.prior(it) : 0;
       fi.push([Math.round(c * 1000) / 1000, rt ? Math.round(Math.log(rt) * 1000) / 1000 : null, Math.round(Math.log(Math.max(1, e.flc)) * 1000) / 1000, Math.round(d * 1000) / 1000]);
     }
@@ -121,5 +124,5 @@
     });
     return Array.from(rows.values()).filter((r) => typeof r.at === 'number').sort((a, b) => a.at - b.at);
   }
-  M.metersLog = { params, groups, fmtMedians, n1, cti, organic, capture, series, guess };
+  M.metersLog = { params, groups, fmtMedians, n1, cti, organic, capture, series, guess, scored };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

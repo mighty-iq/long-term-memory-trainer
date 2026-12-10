@@ -128,3 +128,41 @@ test('plan: a segment IDK is logged with idk: 1 and its share mark 2 survives th
   for (const s of segs) { assert.ok(s.marks.indexOf(2) >= 0, s.id + ' keeps mark 2'); assert.equal(s.marks.filter((m) => m === 1).length, s.correct, s.id + ' ones = score'); }
   if (M.plan.segments.twins) assert.ok(segs.some((s) => s.id === 'twins'), 'Twins (fixed) has marks');
 });
+test('near meter (meters-log n1): formula scoring — identical to v1 without IDK, an IDK scores 0, never −1/(k−1)', () => {
+  load('src/engine/meters-log.js');
+  const L = M.metersLog, T = Date.UTC(2026, 0, 5, 18, 0, 0), H = 3600000;
+  const v1 = (e) => { const k = M.ladder.nOptions(e.fmt), g = k ? 1 / k : 0; return ((e.correct ? 1 : 0) - g) / (1 - g); };
+  const r3 = (x) => Math.round(x * 1000) / 1000;
+  // a session of new words: study, a fixed-delay first recall (flc), a close re-test; their next-day recall later
+  const build = (rows, rng) => {
+    const es = [], later = []; let n = 0;
+    rows.forEach((r, i) => {
+      const key = 'w:' + String(1000 + i) + '#mean', at = T + i * 60000;
+      es.push({ id: 's1-' + n++, key, fmt: 'study', phase: 'new', correct: true, at });
+      es.push({ id: 's1-' + n++, key, fmt: r.f[0], phase: 'new', correct: r.c[0], idk: r.i[0] ? 1 : undefined, flc: 30, rtMs: 2000, at: at + 30000 });
+      es.push({ id: 's1-' + n++, key, fmt: r.f[1], phase: 'close', correct: r.c[1], idk: r.i[1] ? 1 : undefined, rtMs: 2000, at: at + 900000 });
+      later.push({ id: 's2-' + i, key, fmt: r.f[2], phase: 'review', correct: r.c[2], idk: r.i[2] ? 1 : undefined, rtMs: 2000, at: at + 24 * H });
+    });
+    return { g: { sid: 's1', t0: T, es }, later };
+  };
+  const fmts = ['choice2', 'choice4', 'choice6', 'tiles', 'type'], rng = M.rng.make('meter-idk');
+  for (let rep = 0; rep < 40; rep++) {
+    // no IDK anywhere: every part equals v1's guessing-corrected value
+    const rows = Array.from({ length: 3 + rng.int(6) }, () => ({ f: [0, 1, 2].map(() => fmts[rng.int(fmts.length)]), c: [0, 1, 2].map(() => rng.next() < 0.6), i: [false, false, false] }));
+    const { g, later } = build(rows), out = L.n1(g, later, { _all: 2000 }, null);
+    const close = g.es.filter((e) => e.phase === 'close'), fl = g.es.filter((e) => e.flc);
+    assert.deepEqual(out.ci.map((r) => r[0]), close.map((e) => r3(v1(e))), 'close rows as v1');
+    assert.deepEqual(out.fi.map((r) => r[0]), fl.map((e) => r3(v1(e))), 'first-recall rows as v1');
+    if (out.nd != null) assert.equal(out.nd, r3(later.reduce((s, e) => s + v1(e), 0) / later.length), 'next-day mean as v1');
+  }
+  // "I don't know" on choice2 and choice4: 0 in every part (a wrong guess would be −1 and −1/3)
+  const rows = [{ f: ['choice2', 'choice2', 'choice2'], c: [false, false, false], i: [true, true, true] },
+    { f: ['choice4', 'choice4', 'choice4'], c: [false, false, false], i: [true, true, true] },
+    { f: ['choice4', 'choice4', 'choice4'], c: [true, true, true], i: [false, false, false] }];
+  const { g, later } = build(rows), out = L.n1(g, later, { _all: 2000 }, null);
+  assert.deepEqual(out.ci.map((r) => r[0]), [0, 0, 1]);
+  assert.deepEqual(out.fi.map((r) => r[0]), [0, 0, 1]);
+  assert.equal(out.nd, r3(1 / 3));
+  assert.equal(L.scored({ fmt: 'choice2', correct: false }), -1);
+  assert.equal(L.scored({ fmt: 'choice2', correct: false, idk: 1 }), 0);
+});

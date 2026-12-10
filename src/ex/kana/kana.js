@@ -44,7 +44,7 @@
     var U = M.exu, h = M.ui.h, it = t.item, voice = (t.ctx && t.ctx.voice) || null;
     var mincho = !!(t.ctx && t.ctx.font === 'mincho');
     var hear = t.dir === 'hear' || !!(t.prompt && t.prompt.show === 'audio');
-    var top = h('div.ex-top'), finished = false, idkOn = !t.stake, ib = null; // Stakes needs a committed answer (R7 §7.2)
+    var top = h('div.ex-top'), finished = false, idkOn = !t.stake && !t.flc, ib = null; // Stakes and the near meter's fixed first recall need a committed answer
     el.appendChild(top);
     function fin(res) { if (!finished) { finished = true; done(res); } }
     function idkRow(w) { if (!idkOn) return; ib = M.ui.idkButton({ onIdk: function (ev) { w.lock(); fin(M.ui.idkResult({ idx: -1, ev: ev, ctl: w })); } }); el.appendChild(ib.el); }

@@ -245,7 +245,7 @@
       const lines = [];
       if (!rd) return { title: 'Flow', lines, n: 0, correct: 0 };
       lines.push(stats.correct + ' of ' + stats.n + ' right in ' + DOMAIN_TITLE[domain] + (stats.timed ? '; ' + stats.timedOk + ' of ' + stats.timed + ' inside the clock' : ' (no clock: accuracy comes first, the clock starts at ' + Math.round(params.gate * 100) + '% over ' + params.gateWin + ' answers)'));
-      if (roundRts.length >= 4) lines.push('Median ' + (med(roundRts) / 1000).toFixed(1) + ' s per right answer');
+      if (roundRts.length >= 4) lines.push('Typically ' + (med(roundRts) / 1000).toFixed(1) + ' s per right answer');
       changes.forEach((c) => lines.push('Changed: ' + c.reason));
       return { title: 'Flow', lines, n: stats.n, correct: stats.correct };
     }
