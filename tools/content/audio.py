@@ -37,7 +37,9 @@ TOL_LU = 2.0
 PAD_START, PAD_END, FADE = 0.05, 0.08, 0.005
 NEURAL_STEPS = 8
 LINE_ACCENT_MIN = 0.15  # story lines: accent score below this falls back (character continuity; sentences use the voice's mark)
-PROC = "v2:lufs%s:ceil%s:hp%s:pads%s,%s" % (TARGET_LUFS, CEILING_DB, HP_HZ, PAD_START, PAD_END)
+COMPACT_TRIM = (0.02, 0.04)  # seconds cut from the pads of compact clips (the single file must stay ≤ 30 MiB)
+COMPACT_SKIP = ("ec",)  # families left out of the compact packs: echo story lines are text-only in the single file
+PROC = "v4:lufs%s:ceil%s:hp%s:pads%s,%s" % (TARGET_LUFS, CEILING_DB, HP_HZ, PAD_START, PAD_END)
 # (sample rate, kbps, lowpass cutoff or None) per target and class; words = kana, words, Ear, probe
 TARGETS = {
     "web": {"word": (24000, 40, None), "sent": (32000, 48, None)},
@@ -108,11 +110,17 @@ def plan(data):
                 if w["band"] == band:
                     word_clips(w, "b%d" % band)
         for st in stories:
-            if st["band"] != band:
+            if st["band"] != band or st.get("echo"):
                 continue
             for ln in st["lines"]:
                 sp, ht = data["voices"].get(ln["who"] or "", (SPEED, 0.0))
                 add(ln["audio"], ln["_tts"], ln["_reading"], sp, ht, None, st["id"], "st%d" % band, who=ln["who"] or "", kind="line")
+    # echo stories (field echo: 1) come last in their own family "ec", so every earlier pack keeps its name
+    for st in stories:
+        if st.get("echo"):
+            for ln in st["lines"]:
+                sp, ht = data["voices"].get(ln["who"] or "", (SPEED, 0.0))
+                add(ln["audio"], ln["_tts"], ln["_reading"], sp, ht, None, st["id"], "ec", who=ln["who"] or "", kind="line")
     return clips
 
 
@@ -218,6 +226,13 @@ def process(x, sr, meter):
     x = x * 10 ** ((TARGET_LUFS - L0) / 20)
     x, gr = limit(x, sr, 10 ** (CEILING_DB / 20))
     L1 = loudness(x, sr, meter)
+    for _ in range(6):  # peaky clips lose loudness in the limiter: add the missing gain and limit again
+        if L1 >= TARGET_LUFS - 0.3:
+            break
+        x = x * 10 ** ((TARGET_LUFS - L1) / 20)
+        x, g2 = limit(x, sr, 10 ** (CEILING_DB / 20))
+        gr = max(gr, g2)
+        L1 = loudness(x, sr, meter)
     return x, {"dur": round(len(x) / sr, 3), "speech": round(speech_dur, 3), "lufs": round(L1, 2),
                "peak": round(float(20 * np.log10(np.abs(x).max() + 1e-12)), 2), "limit_db": round(float(gr), 2)}
 
@@ -496,13 +511,16 @@ def build(data, check=False):
             if not 5.0 <= meta["rate"] <= 9.0:
                 log.append("%s speaking rate %.1f morae/s outside 5.0–9.0 (%s)" % (c.key, meta["rate"], ent["v"]))
         for tname, tcls in TARGETS.items():
+            if tname == "compact" and c.fam in COMPACT_SKIP:
+                continue
+            xt = x[int(sr * COMPACT_TRIM[0]):len(x) - int(sr * COMPACT_TRIM[1])] if tname == "compact" else x
             rate, kbps, cutoff = tcls[c.cls]
             ek = hashlib.sha256(("enc2\x00%s\x00%s\x00%s\x00%s\x00%s\x00%s" % (mkey, PROC, rate, kbps, cutoff, sr)).encode()).hexdigest()
             p = _path(ek, ".mp3")
             if os.path.exists(p):
                 mp3 = open(p, "rb").read()
             else:
-                mp3 = encode(x, sr, rate, kbps, cutoff)
+                mp3 = encode(xt, sr, rate, kbps, cutoff)
                 os.makedirs(os.path.dirname(p), exist_ok=True)
                 with open(p + ".tmp", "wb") as fh:
                     fh.write(mp3)
@@ -514,16 +532,16 @@ def build(data, check=False):
                     problems.append("%s decodes to full scale" % c.key)
         ent["lufs"], ent["dur"] = meta["lufs"], meta["dur"]
         manifest[c.key] = ent
-        stats.append((c.key, c.group, dict(meta, voice=ent["v"], bytes=len(enc["web"][c.key]), cbytes=len(enc["compact"][c.key]))))
+        stats.append((c.key, c.group, dict(meta, voice=ent["v"], bytes=len(enc["web"][c.key]), cbytes=len(enc["compact"].get(c.key, b"")))))
         if (i + 1) % 200 == 0:
             print("  clips %d/%d (%.0f s, rendered %d, cached %d)" % (i + 1, len(clips), time.time() - t0, rend.n_synth, rend.n_cached), flush=True)
     if problems:
         raise BuildError("audio checks failed:\n  " + "\n  ".join(problems[:20]))
-    missing = [c.key for c in clips if c.key not in enc["web"] or c.key not in enc["compact"]]
+    missing = [c.key for c in clips if c.key not in enc["web"] or (c.key not in enc["compact"] and c.fam not in COMPACT_SKIP)]
     if missing:
         raise BuildError("clips missing: %s" % missing[:10])
     packs, index, eager, lazy = pack(clips, enc["web"], "pack")
-    cpacks, cindex, ceager, clazy = pack(clips, enc["compact"], "pack", start=0)
+    cpacks, cindex, ceager, clazy = pack([c for c in clips if c.fam not in COMPACT_SKIP], enc["compact"], "pack", start=0)
     log.append("audio: option %s; %d clips; fallbacks to the accent-exact voice: %s; rendered %d, cached %d; %.0f s" % (
         opt, len(clips), n_fb, rend.n_synth, rend.n_cached, time.time() - t0))
     return {"packs": packs, "index": index, "eager": eager, "lazy": lazy,

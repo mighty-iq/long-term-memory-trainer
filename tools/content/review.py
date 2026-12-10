@@ -43,9 +43,10 @@ def rows(data):
         for d in st["details"]:
             out.append([d["id"], "question (%s)" % d["type"], 2, st["band"], "", "", "", "", "",
                         "%s — answer: %s — other options: %s" % (d["q"], d["answer"], "; ".join(d["foils"])), "", ""])
-        pr = st["predict"]
-        out.append([st["id"] + "-p", "prediction", 2, st["band"], "", "", "", "", "",
-                    "%s — answer: %s — options: %s" % (pr["q"], pr["answer"], "; ".join(pr["options"])), "", ""])
+        pr = st.get("predict")  # echo stories carry no prediction
+        if pr:
+            out.append([st["id"] + "-p", "prediction", 2, st["band"], "", "", "", "", "",
+                        "%s — answer: %s — options: %s" % (pr["q"], pr["answer"], "; ".join(pr["options"])), "", ""])
     for sg in data.get("signs", []):
         out.append([sg["id"], "sign (%s)" % sg["kind"], 2, "", "", "", "", sg["jp"], sg["kana"], sg["en"], "", ""])
     return out

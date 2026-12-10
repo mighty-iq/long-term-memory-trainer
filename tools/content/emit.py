@@ -58,7 +58,8 @@ def files(data, audio, stamp):
             out["src/audio/compact/%s.js" % name] = text
         out["src/audio/manifest.json"] = manifest_json(audio["manifest"])
         out["src/content/voices.js"] = js_module(HEAD[:1] + ["Voices and credits of the audio (Sources screen); from the audio manifest."],
-                                                 [("content.voices", voices_record(audio))])
+                                                 [("content.voices", voices_record(audio)),
+                                                  ("content.voiceCredits", voice_credits(audio))])
     return out
 
 
@@ -85,6 +86,15 @@ def voices_record(audio):
     fb = collections.Counter(v["fb"] for v in audio["manifest"].values() if v.get("fb"))
     return {"option": audio["option"], "voices": used, "fallbacks": dict(fb),
             "credits": [dict(id=c, **voices_mod.CREDITS[c]) for c in cr]}
+
+
+def voice_credits(audio):
+    """Rows for the Sources screen: one per credit used (name, licence, url, attribution, note)."""
+    rows = []
+    for c in voices_record(audio)["credits"]:
+        rows.append({"name": c["name"], "licence": c["licence"], "url": c["url"], "attribution": c["text"],
+                     "note": "machine-generated" if c["id"] == "supertonic" else "synthesised voice"})
+    return rows
 
 
 def manifest(content_files, audio):
