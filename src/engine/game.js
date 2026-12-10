@@ -162,7 +162,8 @@
     for (const k in v.pts) { const r = v.pts[k]; if (Array.isArray(r) && num(r[0], null) != null) s += r[0]; }
     return s;
   }
-  // sync(state, now, o) — after a load, a merge or a session: recall points of every session in the log except o.running
+  // sync(state, now, o) — after a load, a merge or a session (o.tz: Date#getTimezoneOffset, o.running: the session in
+  // progress): recall points of every session in the log except o.running
   // (max with what is stored), the older history once ('v1': success rows older than the log), items that came back by
   // themselves (got) and rare finishes from the records. Returns { changed, got: [new item ids] }.
   function sync(state, now, o) {
@@ -198,6 +199,8 @@
       if (v.got[id] == null && organicOf(r, k)) { const last = r.succ[r.succ.length - 1][0]; v.got[id] = Math.min(now, num(last, now)); newGot.push(id); changed = true; }
       if (isWord(id) && v.rare[id] == null) for (const s of r.succ) if (Array.isArray(s) && num(s[1], 0) >= params.rareDays) { v.rare[id] = s[0]; changed = true; break; }
     }
+    // the block-wrap experiment's outcomes whose three-day window has closed (src/engine/experiments.js)
+    if (M.experiments && typeof M.experiments.harvestWrap === 'function') { try { if (M.experiments.harvestWrap(state, now, o.tz || 0)) changed = true; } catch (e) { /* the experiment never blocks a sync */ } }
     if (changed) v.upd = Math.max(num(v.upd, 0), now);
     return { changed, got: newGot };
   }

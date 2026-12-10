@@ -9,10 +9,16 @@
 // other arm wins clearly: at least 20 outcomes per arm and a one-sided exact test (Fisher) at p < .05. With 8 words a
 // side a 20-point gap comes up by chance about 1 time in 5, so the spacing test (8 a side) shows its numbers and keeps
 // spacing; the scene test (every new word for three weeks) can reach the bar.
+// • Block wraps (v1.1; R7 D1–D3, the reward-as-consolidation bet; CONTRACTS-3 §3): about half the eligible blocks end with
+//   a quiet pause of the same length instead of the celebration (no points shown, no lights, no sound); both then get the
+//   same calm beat. Outcome: each item of the block, its first scored attempt on a later day within three days (next-day
+//   first-attempt recall); an item that met blocks of both arms that day counts for neither. Arm: a hash of the install
+//   id and the block id. Window: 28 days from the first block. Stored in state.game.v11 (wrapArm, wrapKeys, wrapOut,
+//   wxStart); the reveal follows the same rule as the other two.
 // Item records carry rec.xp = { s:'m'|'p', c:'s'|'v', o:0|1 (outcome), at }. State: state.game.xp. Pure.
 (function (M) { 'use strict';
   const DAY = 86400000;
-  const params = { spacingDays: 14, spacingN: 16, sceneDays: 21, testDays: 7, massReps: 3, minReveal: 6, clearN: 20, clearP: 0.05, minRoom: 24 };
+  const params = { spacingDays: 14, spacingN: 16, sceneDays: 21, testDays: 7, massReps: 3, minReveal: 6, clearN: 20, clearP: 0.05, minRoom: 24, wxDays: 28, wxLag: 3 };
   const xpState = (state) => {
     state.game = state.game || {};
     const g = state.game.xp = state.game.xp || { v: 1, start: null, seed: null, sp: { m: 0, p: 0 }, sc: { s: 0, v: 0 }, revealed: {}, winner: {}, upd: 0 };
@@ -116,7 +122,7 @@
       if (phase === 'waiting' && res && lastTest == null) phase = 'ready';
       return { phase, arms, result: res, winner: g.winner[id] || null, revealedAt: g.revealed[id] || null, daysLeft: lastTest == null ? 0 : Math.max(0, lastTest - day) };
     };
-    return { sp: one('sp', 'p', 'm', params.spacingDays), sc: one('sc', 'v', 's', params.sceneDays) };
+    return { sp: one('sp', 'p', 'm', params.spacingDays), sc: one('sc', 'v', 's', params.sceneDays), wx: wxStatus(state, g, day) };
   }
   // Mark an experiment revealed and move everything to the better arm. Returns the status entry.
   function reveal(state, id, now, tz) {
@@ -132,6 +138,13 @@
     if (!st || !st.result) return null;
     const a = st.arms, r = st.result, pc = (x) => x.ok + ' of ' + x.n;
     const why = r.enough ? 'a gap this size could still be chance' : 'Machi switches only when at least ' + params.clearN + ' words a side show a gap that chance alone would give less than 1 time in ' + Math.round(1 / params.clearP);
+    if (id === 'wx') {
+      const lead = 'Words from blocks that ended with a celebration came back the next day ' + pc(a.wrap) + ' times; after a quiet pause, ' + pc(a.pause) + '.';
+      if (r.winner === 'pause') return lead + ' In your data the quiet pause won clearly, so your blocks now end with a quiet pause. Your points still count and show at the end of each session.';
+      if (r.pDef > r.pOther) return lead + (r.clear ? ' The celebration helped your next-day recall, so your blocks keep their celebrations.' : ' Celebrations came out ahead, though a gap this size could still be chance. Your blocks keep their celebrations.');
+      if (r.pOther > r.pDef) return lead + ' The quiet pause came out ahead, but ' + why + ', so your blocks keep their celebrations.';
+      return lead + ' Too close to call, so your blocks keep their celebrations.';
+    }
     const sp = id === 'sp';
     const lead = sp ? 'Spaced words came back ' + pc(a.p) + ' times a week later; crammed words ' + pc(a.m) + '.'
       : 'In a brand-new scene, words practised in changing scenes came back ' + pc(a.v) + ' times; words kept in one scene ' + pc(a.s) + '.';
@@ -146,6 +159,83 @@
     return lead + ' Too close to call, so ' + keep;
   }
 
+  // ---------- block wraps: celebration or a quiet pause of the same length ----------
+  const wxBlock = (state) => (M.game && typeof M.game.block === 'function' ? M.game.block(state) : null);
+  // wrapArm(state, blockId, summary, now, tz) → 'wrap' | 'pause'; assigns and records an eligible block (mutates
+  // state.game.v11). Outside the window, after the reveal or with experiments off: the default (or the revealed winner).
+  function wrapArm(state, id, sum, now, tz) {
+    const xs = state.game && state.game.xp, won = xs && xs.revealed && xs.revealed.wx ? (xs.winner && xs.winner.wx) || 'wrap' : null;
+    if (won) return won;
+    if (state.profile && state.profile.settings && state.profile.settings.experiments === false) return 'wrap';
+    const v = wxBlock(state);
+    if (!v || !id) return 'wrap';
+    if (v.wrapArm[id]) return v.wrapArm[id];
+    const day = M.util.dayIndex(now, tz || 0);
+    if (typeof v.wxStart !== 'number') v.wxStart = day;
+    if (day - v.wxStart >= params.wxDays) return 'wrap';
+    const arm = (M.util.hash(String((state.profile && state.profile.id) || 'x') + '|' + id) & 1) ? 'pause' : 'wrap';
+    const keys = [];
+    ((sum && sum.keys) || []).forEach((k) => { if (typeof k === 'string' && k && keys.indexOf(k) < 0) keys.push(k); });
+    v.wrapArm[id] = arm; v.wrapKeys[id] = [day, keys];
+    v.upd = Math.max(v.upd || 0, now);
+    return arm;
+  }
+  // harvestWrap(state, now, tz) → blocks whose outcome was written: for the days whose three-day window has closed, each
+  // item's first scored attempt on a later day within the window, from the log (moves wrapKeys to wrapOut).
+  function harvestWrap(state, now, tz) {
+    const v = state.game && state.game.v11;
+    if (!v || !v.wrapKeys) return 0;
+    const today = M.util.dayIndex(now, tz || 0), byDay = {};
+    for (const id in v.wrapKeys) { const d = v.wrapKeys[id][0]; if (today > d + params.wxLag) (byDay[d] = byDay[d] || []).push(id); }
+    const days = Object.keys(byDay);
+    if (!days.length) return 0;
+    const first = {};
+    for (const e of state.log || []) {
+      if (!e || e.fac == null || (e.seg && e.seg !== 'core') || e.fmt === 'study' || e.ns || e.fixed || typeof e.key !== 'string' || typeof e.at !== 'number') continue;
+      const d = M.util.dayIndex(e.at, tz || 0), f = first[e.key] || (first[e.key] = {});
+      if (!(d in f)) f[d] = e.correct && !e.idk ? 1 : 0;
+    }
+    let n = 0;
+    for (const dk of days) {
+      const d = +dk, ids = byDay[dk], arms = {}, last = {}, out = {};
+      ids.forEach((id) => { out[id] = [0, 0]; (v.wrapKeys[id][1] || []).forEach((k) => { (arms[k] = arms[k] || {})[v.wrapArm[id] || 'wrap'] = 1; last[k] = id; }); });
+      for (const k in arms) {
+        if (Object.keys(arms[k]).length > 1) continue;
+        const f = first[k] || {};
+        let o = null;
+        for (let dd = d + 1; dd <= d + params.wxLag && o == null; dd++) if (dd in f) o = f[dd];
+        if (o == null) continue;
+        out[last[k]][0]++; out[last[k]][1] += o;
+      }
+      ids.forEach((id) => { v.wrapOut[id] = out[id]; delete v.wrapKeys[id]; n++; });
+    }
+    if (n) v.upd = Math.max(v.upd || 0, now);
+    return n;
+  }
+  function wrapTally(state) {
+    const v = state.game && state.game.v11, t = { wrap: { n: 0, ok: 0, wait: 0 }, pause: { n: 0, ok: 0, wait: 0 } };
+    if (!v) return t;
+    for (const id in v.wrapOut || {}) { const a = t[(v.wrapArm || {})[id]]; if (a) { a.n += v.wrapOut[id][0]; a.ok += v.wrapOut[id][1]; } }
+    for (const id in v.wrapKeys || {}) { const a = t[(v.wrapArm || {})[id]]; if (a) a.wait += (v.wrapKeys[id][1] || []).length; }
+    return t;
+  }
+  function wxStatus(state, g, day) {
+    const v = state.game && state.game.v11, arms = wrapTally(state);
+    if (!v || typeof v.wxStart !== 'number' || !(arms.wrap.n + arms.wrap.wait + arms.pause.n + arms.pause.wait)) return { phase: 'off', arms };
+    const res = decide('wrap', 'pause', arms), open = day - v.wxStart < params.wxDays, wait = arms.wrap.wait + arms.pause.wait;
+    let phase = g && g.revealed && g.revealed.wx ? 'revealed' : res && (!open || wait === 0) ? 'ready' : open ? 'running' : 'waiting';
+    if (phase === 'waiting' && wait === 0) phase = res ? 'ready' : 'waiting';
+    let lastDay = open ? v.wxStart + params.wxDays : day;
+    for (const id in v.wrapKeys || {}) lastDay = Math.max(lastDay, v.wrapKeys[id][0] + params.wxLag + 1);
+    return { phase, arms, result: res, winner: (g && g.winner && g.winner.wx) || null, revealedAt: (g && g.revealed && g.revealed.wx) || null, daysLeft: Math.max(0, lastDay - day) };
+  }
+  // Words for the "Your experiments" panel, one entry per experiment (the shell may loop over these).
+  const LABELS = {
+    sp: { name: 'Your spacing experiment', ready: 'Crammed or spaced: which of your words kept better?', running: 'Some new words are practised three times in one go and then rest for a week; others come back on the usual schedule.' },
+    sc: { name: 'Your scene experiment', ready: 'Changing scenes or one steady scene: which words came back in a brand-new scene?', running: 'Half of your new words keep one scene, half get changing scenes.' },
+    wx: { name: 'Your celebration experiment', ready: 'Celebration or quiet pause: after which did your words come back better the next day?', running: 'Some blocks end with a celebration, others with a quiet pause of the same length.' }
+  };
+
   // Sleep bridge readout (R1 2.10, exploratory): first relearns of words learned in the evening (18:00 or later) and
   // relearned within 16 hours, against all other first relearns, from the log (fr:1 entries carry gh and lh).
   function sleep(state) {
@@ -159,5 +249,5 @@
     return out;
   }
 
-  M.experiments = { params, assign, dueRule, ctxMode, massReps, observe, tally, status, reveal, text, decide, fisher, sleep };
+  M.experiments = { params, assign, dueRule, ctxMode, massReps, observe, tally, status, reveal, text, decide, fisher, sleep, wrapArm, harvestWrap, wrapTally, LABELS };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

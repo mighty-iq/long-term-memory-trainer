@@ -15,7 +15,7 @@
     if (dirty && !inSession()) {
       dirty = false;
       try {
-        var now = Date.now(), r = M.game.sync(s, now);
+        var now = Date.now(), r = M.game.sync(s, now, { tz: new Date().getTimezoneOffset() });
         var q = M.game.quests.check(s, M.content, now), f = M.game.quests.fill(s, M.content, now);
         if ((r.changed || q.length || f.length) && M.store.mode === 'local') M.store.save('game');
       } catch (e) { err('game.sync', e); }

@@ -58,6 +58,14 @@ async def session_run(b, C, quick):
         if await pg.locator('.jz-over').count():
             how = skip_mode[min(len(wraps), 2)]
             t0 = time.time()
+            arm = await pg.evaluate("""() => { const o = document.querySelector('.jz-over'); return { arm: o.getAttribute('data-arm'),
+              pts: o.querySelectorAll('.jz-pts').length, wins: o.querySelectorAll('.jz-win').length, cp: o.querySelectorAll('.cp').length,
+              sound: M.sfx ? M.sfx.log.filter(e => e.played && e.t > performance.now() - 600).length : 0 }; }""")
+            C.notes.setdefault('arms', []).append(arm['arm'])
+            if arm['arm'] == 'pause':
+                C.check(arm['pts'] == 0 and arm['wins'] == 0 and arm['cp'] == 0 and arm['sound'] == 0, 'the neutral pause shows no points, lights, companion or sound: %r' % arm)
+            else:
+                C.check(arm['wins'] >= 1, 'the wrap shows the block as windows: %r' % arm)
             if how == 'none':
                 await pg.wait_for_selector('.jz-calm', timeout=8000)
                 t1 = time.time()

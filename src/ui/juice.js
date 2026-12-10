@@ -25,7 +25,7 @@
   function reset() {
     quietOn = false; blockN = 0; newBlock();
     var lv = null;
-    try { var s = st(); if (s && M.game) { M.game.sync(s, Date.now()); lv = M.game.totals(s).level; } } catch (e) { err('juice.reset', e); }
+    try { var s = st(); if (s && M.game) { M.game.sync(s, Date.now(), { tz: new Date().getTimezoneOffset() }); lv = M.game.totals(s).level; } } catch (e) { err('juice.reset', e); }
     sess = { start: Date.now(), tiers: [0, 0, 0, 0, 0], level: lv };
     if (M.sfx) M.sfx.reset();
   }
@@ -209,7 +209,7 @@
         if (!el || !state || !M.game || sum.mode === 'cup' || sum.counted === false) { resolve({ shown: false }); return; }
         var now = Date.now(), start = sum.start || (sess && sess.start) || now, sids = sum.sids || [];
         var g0 = M.game.view(state);
-        M.game.sync(state, now);
+        M.game.sync(state, now, { tz: new Date().getTimezoneOffset() });
         var v = M.game.block(state), pts = 0;
         sids.forEach(function (sid) { pts += M.game.sessionPoints(state, sid); });
         var newGot = Object.keys(v.got).filter(function (id) { return v.got[id] >= start; }), newTw = Object.keys(v.tw).filter(function (e) { return v.tw[e] >= start; });
