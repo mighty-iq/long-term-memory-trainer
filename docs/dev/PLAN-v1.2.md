@@ -1,0 +1,16 @@
+# Backlog for v1.2 and later
+
+Items deferred during the v1 and v1.1 builds, each with the reason and where it was decided (UTC). Items that v1.1 takes up are listed in `PLAN-v1.1.md`; they leave this file when the owner confirms the v1.1 scope.
+
+- **Diary** — replaced on 2026-12-03 by Moments (replay of the player's own noted moments, O1 A28), which has controlled real-life evidence.
+- **Keyword first-aid hints** (player-made, for items failed twice, fading) — suggested by O1; left out of v1 under the owner's no-scaffold instruction. Only on the owner's request.
+- **3D exploration module** — deferred 2026-12-03: lure-discrimination gains from 3D exploration are small and fade within two weeks (R0); the tested dose (30–45 min/day) is far above an app session; v1 tests the cheaper 2D Wayfinding bet first.
+- **More open voices** — find licence-clean HTS or neural Japanese voices reachable from the build environment (R4 Q2); v1 uses one voice with rate and timbre variation.
+- **IME answer mode** for intermediate players with a Japanese keyboard (R4 4.1).
+- **Second language pack** on the same engine.
+- **FSRS-7** once its formulas are published in text (R3 flag F1).
+- Sound cues for the focal-cue exercise (only kanji-part and voicing-mark cues exist).
+- English micro-stories with a few Japanese words inserted for players under 150 words (O2 bet; no content yet).
+- A "keep this word" button for words first met in a story (adds it to the player's items).
+- Sentence-level Ear pairs (same carrier, one contrast) for the word-vs-sentence dimension.
+- Story re-encounter density: rewrite the anchors of bands 2–6 so each also uses one or two words of the previous ~250 (about 1,900 more encounters at the same audio size), and text-only "echo" stories, so a new word meets ≥ 3 other stories within ~10 days (v1 reaches that for 27 of 1,500 words).
