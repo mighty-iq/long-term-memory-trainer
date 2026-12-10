@@ -57,3 +57,20 @@ test('stop() drops the waiting clip', async () => {
   assert.equal(await p, false); await wait(80); assert.equal(started.length, 0);
   assert.equal(A.deferring(), false);
 });
+test('a window left over from the trial before ends when the next trial opens its own; the next replay waits as it should', async () => {
+  started = []; trialEl = { isConnected: true };
+  A.defer(150); const pa = A.play('k1');                          // trial A: its replay waits
+  trialEl.isConnected = false; trialEl = { isConnected: true };   // the player moved on quickly: trial B is on screen
+  A.defer(80);                                                     // B's right answer opens B's window
+  assert.equal(await pa, false, 'A’s replay is dropped with A’s window');
+  const pb = A.play('k2');
+  assert.equal(A.busy(), false, 'B’s replay waits for B’s window');
+  assert.equal(await pb, true); assert.deepEqual(started.map((x) => x[0]), ['k2']);
+});
+test('release() ends the window at once: the waiting clip plays now', async () => {
+  started = []; trialEl = { isConnected: true };
+  const a = Date.now(); A.defer(300); const p = A.play('k1');
+  await wait(10); A.release();
+  assert.equal(A.deferring(), false);
+  assert.equal(await p, true); assert.ok(started[0][1] - a < 150, 'played early: ' + (started[0][1] - a));
+});

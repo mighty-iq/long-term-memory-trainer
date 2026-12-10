@@ -47,9 +47,11 @@
   }
   function verdict(o) {
     try {
-      if (!o || !o.res || !o.res.correct || o.res.idk) return false;
-      var t = o.t || {};
-      if (NO_JUICE[t.ex] || t.pcheck || t.fmt === 'study' || runMode() === 'cup') return false;
+      var t = (o && o.t) || {};
+      if (!o || !o.res || !o.res.correct || o.res.idk || NO_JUICE[t.ex] || t.pcheck || t.fmt === 'study' || runMode() === 'cup') {
+        if (M.audio && typeof M.audio.release === 'function') M.audio.release(); // no pop is coming: the answer's clip need not wait
+        return false;
+      }
       var tier = Math.max(1, Math.min(4, o.tier | 0 || 1));
       // the pop and its note come before the answer's clip (review S6): the runner opened a short window at the verdict;
       // it is extended here so the effect has its full 400 ms before speech starts

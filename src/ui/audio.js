@@ -106,20 +106,28 @@
     if (el && !el.isConnected) { p.resolve(false); return; }
     playNow(p.key, p.opts).then(p.resolve, function () { p.resolve(false); });
   }
+  function trialOnScreen() { return typeof document !== 'undefined' && document.querySelector ? document.querySelector('.trial') : null; }
+  // the window was opened for a trial that is no longer the one on screen
+  function windowLeft() { return !!deferEl && (!deferEl.isConnected || deferEl !== trialOnScreen()); }
+  function dropWindow() { var old = pend; pend = null; closeWindow(); if (old) old.resolve(false); }
   function defer(ms) {
+    if (deferUntil && windowLeft()) dropWindow(); // a window left over from the trial before: it ends with its clip
     var until = nowMs() + Math.max(0, +ms || 0);
     if (until <= deferUntil) return;
     if (playing && !pend) { playToken++; if (cur) { try { cur.onended = null; cur.stop(0); } catch (e) { /* already stopped */ } cur = null; } finish(''); }
-    if (!deferUntil && typeof document !== 'undefined') deferEl = document.querySelector('.trial');
+    if (!deferUntil) deferEl = trialOnScreen();
     deferUntil = until;
     clearTimeout(deferTimer);
     deferTimer = setTimeout(flushDeferred, Math.max(0, Math.ceil(deferUntil - nowMs())));
   }
-  function deferring() { return deferUntil > 0 && nowMs() < deferUntil; }
+  // open from defer() until its timer ends it (the clock is not consulted, so a shifted test clock cannot end it early)
+  function deferring() { return deferUntil > 0; }
+  // release(): the window ends now (no effect is coming): the waiting clip plays at once
+  function release() { if (deferUntil) flushDeferred(); }
   // play(key, { rate }) -> Promise<boolean>: true when the clip played to its end.
   function play(key, opts) {
     if (deferring()) {
-      if (deferEl && !deferEl.isConnected) { closeWindow(); if (pend) { var old = pend; pend = null; old.resolve(false); } return playNow(key, opts); }
+      if (windowLeft()) { dropWindow(); return playNow(key, opts); }
       if (pend) pend.resolve(false);
       return new Promise(function (resolve) { pend = { key: key, opts: opts, resolve: resolve }; });
     }
@@ -211,5 +219,5 @@
     packs: Object.keys(packs).map(function (n) { return n + ':' + packs[n].st; }) }; }
 
   M.audio = { unlock: unlock, installUnlock: installUnlock, play: play, stop: stop, has: has, preload: preload, state: state, ensure: ensurePacks, keysFor: keysFor, packOf: packOf,
-    context: context, busy: busy, onState: onState, defer: defer, deferring: deferring };
+    context: context, busy: busy, onState: onState, defer: defer, deferring: deferring, release: release };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

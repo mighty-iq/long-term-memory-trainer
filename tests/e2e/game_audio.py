@@ -49,6 +49,14 @@ async def main():
         await fast_probes(page)
         await page.evaluate(HOOK)
         pl = Player(page, random.Random(11), rec, acc=0.9, tag="aud")
+        # the journey player taps Next about 50 ms into the feedback (its clock is shifted, real time is not), which drops
+        # the waiting replay with its trial (as designed); here it reads the feedback for 0.7 s first, like a person, so
+        # the answer's clip has its turn after the pop
+        click0 = pl.click
+        async def reading_click(sel, **kw):
+            if sel == ".fb .fb-next": await asyncio.sleep(0.7)
+            return await click0(sel, **kw)
+        pl.click = reading_click
         await onboard(pl, page)
         DAY = 86400000
         for day in range(1, days + 1):
@@ -73,12 +81,14 @@ async def main():
     kana = sum(v for k, v in A["byEx"].items() if k.startswith("kana:"))
     recall = sum(v for k, v in A["byEx"].items() if k.startswith("recall:"))
     kr, kn = sum(v for k, v in A["replay"].items() if k.startswith("kana:")), sum(v for k, v in A["noReplay"].items() if k.startswith("kana:"))
+    rr, rn = sum(v for k, v in A["replay"].items() if k.startswith("recall:")), sum(v for k, v in A["noReplay"].items() if k.startswith("recall:"))
     C.check(A["verdicts"] >= 30 and kana >= 10 and recall >= 5, "real kana and Recall answers were played: %s" % A["byEx"])
     C.check(A["busyAtVerdict"] == 0, "speech is silent when the pop starts (%d of %d busy)" % (A["busyAtVerdict"], A["verdicts"]))
     C.check(A["overlap"] == 0, "no clip starts while a pop runs (%d: %s)" % (A["overlap"], A["overlapKeys"]))
     C.check(len(played) >= 20 and len(played) >= 0.9 * len(mel), "melody notes play (%d of %d)" % (len(played), len(mel)))
     C.check(not [e for e in log if e["played"] and e["speech"]], "no effect sounded over speech")
     C.check(kr >= 0.7 * max(1, kr + kn), "the answer's clip still plays after the pop on kana (%d of %d)" % (kr, kr + kn))
+    C.check(rr >= 0.5 * max(1, rr + rn), "and on Recall (%d of %d)" % (rr, rr + rn))
     errs = [e for e in rec.errors if any(w in e for w in ("juice", "sfx", "audio", "game"))]
     C.check(not errs, "no game or audio errors: %r" % errs[:3])
     save_json("game_audio.json", {"aud": A, "melody": {"n": len(mel), "played": len(played)}, "errors": rec.errors[:10], "ok": C.ok, "bad": C.bad})
