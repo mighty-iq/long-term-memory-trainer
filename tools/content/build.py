@@ -88,45 +88,58 @@ def build_all(args, stamp):
 
 
 def build_ear(jd, an, words, acc, tts, log):
-    """Ear pairs; pitch pairs are verified on their rendered clips (cached), also in --no-audio builds."""
+    """Ear pairs; pitch pairs are verified on their rendered clips (cached), also in --no-audio builds. The clips are
+    rendered in the Ear voice of the voice option (Tohoku F01; Mei for the fixed v1 voice)."""
     import audio as audio_mod
     import ear as ear_mod
-    import pyloudnorm
+    import voices as voices_mod
     from common import kata2hira
-    meter = pyloudnorm.Meter(48000)
+    vid = "mei" if voices_mod.option() == "today" else "f01n"
 
     def render(m):
         njd = audio_mod.frontend_checked(tts, m["_tts"], kata2hira(m["kana"]), m["_acc"], [], m["audio"])
-        return audio_mod.render_clip(tts, meter, njd, audio_mod.SPEED, 0.0, m["audio"])[0]
+        return audio_mod.render_array(tts, njd, vid, audio_mod.SPEED)
     pairs = ear_mod.Ear(jd, an, words, acc).build(log)
-    return ear_mod.verify_pitch(pairs, render, audio_mod.decode, audio_mod.SR_OUT, log)
+    return ear_mod.verify_pitch(pairs, render, lambda a: a, audio_mod.SR_CHECK, log)
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--no-audio", action="store_true")
+    ap.add_argument("--voice-gate", action="store_true", help="run only the per-voice gate and print it")
     args = ap.parse_args()
     import emit
     stamp = json.load(open(STAMP, encoding="utf-8")) if os.path.exists(STAMP) else {"version": "0.1.0", "built": None}
     try:
         data = build_all(args, stamp)
         audio = None
+        if args.voice_gate:
+            import audio as audio_mod
+            rend = audio_mod.Renderer(data["tts"])
+            print(json.dumps(audio_mod.voice_gate(data, rend, audio_mod.plan(data), data["report"]["log"]), indent=1))
+            return
         if not args.no_audio:
             import audio as audio_mod
             audio = audio_mod.build(data, check=args.check)
+            if os.environ.get("MACHI_AUDIO_SAMPLE"):
+                print(audio["summary"])
+                print("dry run: nothing written")
+                return
         files = emit.files(data, audio, stamp)
     except BuildError as e:
         print("BUILD FAILED:", e)
         sys.exit(1)
     if args.no_audio:
-        files = {k: v for k, v in files.items() if not k.startswith(("src/audio/", "src/content/audio-index"))}
+        files = {k: v for k, v in files.items() if not k.startswith(("src/audio/", "src/content/audio-index", "src/content/voices"))}
     changed = [p for p, text in files.items() if not os.path.exists(os.path.join(ROOT, p)) or
                open(os.path.join(ROOT, p), encoding="utf-8").read() != text]
     if args.check:
         stale_audio = []
         if not args.no_audio:
-            present = {os.path.join("src/audio", f) for f in os.listdir(OUT_AUDIO) if f.startswith("pack-")}
+            present = set()
+            for d, _, fs in os.walk(OUT_AUDIO):
+                present |= {os.path.relpath(os.path.join(d, f), ROOT) for f in fs}
             stale_audio = sorted(present - set(files))
         if changed or stale_audio:
             print("content check FAILED; stale:", ", ".join(changed + stale_audio))
@@ -140,11 +153,12 @@ def main():
             fh.write(json.dumps(stamp, ensure_ascii=False, indent=1, sort_keys=True) + "\n")
         files = emit.files(data, audio, stamp)
         if args.no_audio:
-            files = {k: v for k, v in files.items() if not k.startswith(("src/audio/", "src/content/audio-index"))}
+            files = {k: v for k, v in files.items() if not k.startswith(("src/audio/", "src/content/audio-index", "src/content/voices"))}
     if not args.no_audio:
-        for f in os.listdir(OUT_AUDIO):
-            if f.startswith("pack-") and os.path.join("src/audio", f) not in files:
-                os.remove(os.path.join(OUT_AUDIO, f))
+        for d, _, fs in os.walk(OUT_AUDIO):
+            for f in fs:
+                if os.path.relpath(os.path.join(d, f), ROOT) not in files:
+                    os.remove(os.path.join(d, f))
     # publish atomically: every file is written aside first, then all are swapped in (others run tests meanwhile)
     staged = []
     for p, text in files.items():
