@@ -1,6 +1,6 @@
 # STATE (rewritten at every milestone; under 100 lines; times UTC)
 
-Updated: 2026-12-10 16:16 UTC
+Updated: 2026-12-10 17:59 UTC
 
 ## Phase
 v1.1 — phase 2 (build). The owner's go came 2026-12-10 15:17 UTC (goals before feedback; recommendations taken; no board answers). v1.0 stays released on `main` (3bfc039, GitHub Pages). Look and voice remain open until they become expensive to change; then Lantern Town and the mixed cast, and the owner is told.
@@ -13,19 +13,21 @@ v1.1 — phase 2 (build). The owner's go came 2026-12-10 15:17 UTC (goals before
 ## In progress
 - Research done: R6 UX structure, R7 game feel and IDK, R8 voices (samples in `tmp/tts-samples/`, spike in `tmp/tts-spike/`, not committed).
 - Plan approved: `docs/dev/PLAN-v1.1.md` (with the goals-first rule §0). Contracts: `docs/dev/CONTRACTS-3.md`. Decision board v1.1 published (private; link in BRIEF.md); no answers yet.
-- Builders (briefs in `tmp/briefs/build-common.md` + `s11.md`, `g11.md`, `a11.md`; progress notes `tmp/notes/<owner>-progress.md`): s11 shell, navigation and IDK; g11 game layer and look; a11 voices and audio.
+- Builders (briefs in `tmp/briefs/build-common.md` + `<owner>.md`; progress notes `tmp/notes/<owner>-progress.md`): s11 (done), g11 (done), a11 voices (full render running, resumable; restarted after the 17:43 UTC server restart), c11 story echoes and keep-this-word (finishing).
+- First playable test build sent to the owner 16:38 UTC (private link in BRIEF.md); no playtest reports yet.
 
 ## Done in v1.1 so far (commits on build)
 - IDK everywhere planned (9e7b4eb), runner step/minutes and guarded game hooks (b1a9214), save schema v1.1 (d8b79d8), game engine (87ff5b2), block-wrap experiment (1b5fcb4), tabs and screens (1023652), Lantern Town look (a244bc0; taken as recommended, owner told). Sprint dropped after simulation (7ccaf2d).
-- CI on 1b5fcb4 failed only on a stale index.html (the push gate lost a ref race with a builder's commit); the next push commits it.
+- s11 done (IDK, runner, tabs, screens, copy and ban-list scan, ex copy/contrast; all suites green, journey --quick passed); g11 done (engine, schema, juice, components, experiment, Lantern Town); c11: echo stories (fe13845: 53 % of bands 1–3 words meet 3+ stories within 250 words, v1 9/1/0.4 %) and keep-this-word (151c003, 9ebc6c8).
+- Pushed 9ebc6c8; the push gate now retries the index.html commit when a builder commits during the gate (CI failed twice on a stale index.html for that reason).
 
 ## Next (lead)
-1. Poll the board db (`answers/owner`) and REQUESTS.md; settle interface requests; copy builders' decision lines to DECISIONS.md; push at milestones.
-2. Sprint: simulate before building (target in PLAN-v1.1 §1F) while builders work (Node sims, no browser).
-3. First playable test build with playtest mode to the owner as soon as IDK + tabs + juice run together; then content (story echoes, keep-this-word) and reviews.
+1. When c11 reports: Japanese review of the new lines (brief `tmp/briefs/jp11-review.md`), copy c11's decisions; freeze a commit for reviews.
+2. Reviews in two batches of three (briefs `review11-common.md`, `review11-specs.md`, `fresh-player.md`): rv11-code, rv11-science, jp11 first; rv11-play and two fresh players after the render (CPU).
+3. Fix rounds by the original builders (resume by agent id with the report path), then the guide update, release candidate, release checklist page, announcement, build log and playbook.
 
 ## Running subagents (notes files)
-- s11, g11, a11 (started 2026-12-10 15:22 UTC) → `tmp/notes/s11-progress.md`, `g11-progress.md`, `a11-progress.md`.
+- a11 (render, `tmp/a11/render.log`), c11 → `tmp/notes/a11-progress.md`, `c11-progress.md`.
 
 ## Last verified (2026-12-04 20:18 UTC, commit 0ea1385; release checks on 3bfc039's tree)
 - Unit 386/0; every browser suite green; sims retention 0.867–0.880 at 0.85; a11y 0 violations; privacy clean; build --check OK.
