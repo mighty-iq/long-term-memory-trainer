@@ -5,26 +5,26 @@
 == 12-06 | home | mika | 昼ご飯 休み 両親
 T 兄の休み | My brother's day off
 L - | ミカの兄は医者です。 | Mika's older brother is a doctor.
-L - | 兄は毎日、病院で働いています。 | He works at the hospital every day.
-L - | 今日、兄は休みです。 | Today he has the day off.
-L - | 兄と弟とミカは、一緒に昼ご飯を作りました。 | Her older brother, her younger brother and Mika made lunch together.
+L - | 兄はいつも病院で働いています。 | He always works at the hospital.
+L - | 今日は休みです。 | Today he has the day off.
+L - | 兄とミカは、一緒に昼ご飯を作りました。 | Her older brother and Mika made lunch together.
 L - | 兄の料理はとてもおいしかったです。 | Her older brother's cooking was very good.
 L - | 両親も「おいしい」と言いました。 | Their parents said, "Delicious," too.
 D person | 1 | =医者 | What does Mika's older brother do? | he's a doctor | he's a teacher; he's a cook; he's a student
 D place | 2 | =病院 | Where does he work? | at a hospital | at a school; at a bank; at a restaurant
-D action | 4 | =作る | What did the three of them do together? | made lunch | went shopping; watched a film; cleaned the house
-D person | 6 | =両親 | Who else said the food was delicious? | their parents | their grandmother; a neighbour; Mika's friend
+D action | 4 | =作る | What did Mika and her brother do together? | made lunch | went shopping; watched a film; cleaned the house
+D person | 6 | =両親 | Who else said the food was delicious? | their parents | their grandparents; their aunt and uncle; their cousins
 
 == 11-09 | station | yuki ken | 美しい 立つ 座る
 T 電車の中 | On the train
 L - | 土曜日、ユキとケンは電車で海に行きました。 | On Saturday, Yuki and Ken went to the sea by train.
-L - | 電車はとても込んでいました。 | The train was very crowded.
+L - | 電車はとても混んでいました。 | The train was very crowded.
 L ken | 疲れました。座りたいです。 | I'm tired. I want to sit down.
 L - | ユキとケンは一時間立っていました。 | Yuki and Ken stood for an hour.
 L - | 窓の外は青い海でした。 | Outside the window was the blue sea.
 L yuki | 美しいですね！ | It's beautiful!
-D day | 1 | =土曜日 | When did they go to the sea? | on Saturday | on Sunday evening; on Friday night; on Monday morning
-D description | 2 | =込む | What was the train like? | very crowded | almost empty; very cold; very slow
+D day | 1 | =土曜日 | When did they go to the sea? | on Saturday | on Sunday; on Friday; on Monday
+D description | 2 | =混む | What was the train like? | very crowded | very noisy; very hot; very late
 D duration | 4 | =時間 | How long did they stand? | for an hour | for twenty minutes; for two hours; for half a day
 D speaker | 6 | @yuki | Who said it was beautiful? | Yuki | Ken; Mika; Nao
 
@@ -38,7 +38,7 @@ L riku | ありがとう、アヤ。 | Thanks, Aya.
 L - | 夕方、リクはペンを返しました。 | In the evening, Riku gave the pen back.
 D object | 1 | =ペン | What did Riku forget? | his pen | his notebook; his bag; his lunch
 D colour | 3 | =黒い | What colour was Aya's pen? | black | red; blue; green
-D position | 4 | =ノート | Where did Riku write the words? | in his notebook | on the back of his hand; on the classroom board; on a letter to Jun
+D position | 4 | =ノート | Where did Riku write the words? | in his notebook | in his textbook; on a piece of paper; in Aya's notebook
 D time | 6 | =夕方 | When did Riku give the pen back? | in the evening | the next morning; at lunch; a week later
 
 == 14-13 | street | nao emi | 郵便局
@@ -49,9 +49,9 @@ L nao | 次の信号を右に曲がってください。 | Turn right at the nex
 L nao | それから、橋を渡ってください。 | Then cross the bridge.
 L - | エミは橋を渡りました。郵便局はすぐそこでした。 | Emi crossed the bridge. The post office was right there.
 L emi | 本当に近いですね！ | It really is close!
-D destination | 1 | =郵便局 | Where did Emi want to go? | the post office | the police box by the station; the big bookshop; the station ticket office
+D destination | 1 | =郵便局 | Where did Emi want to go? | the post office | the police box; the bookshop; the ticket office
 D direction | 3 | =右 | Which way did Nao say to turn? | right | left; back; around
-D action | 4 | =渡る | What did Nao say to do after the turn? | cross the bridge | take a bus; go up the stairs; wait at the corner
+D action | 4 | =渡る | What did Nao say to do after the turn? | cross the bridge | cross the road; go up the hill; turn left again
 D speaker | 6 | @emi | Who said it was close? | Emi | Nao; Mari; Ken
 
 == 15-03 | office | taku mari | 会社 お茶
@@ -65,17 +65,17 @@ L mari | 温かいお茶もどうぞ。 | Have some hot tea too.
 D place | 1 | =会社 | Where did they have lunch? | at the office | in the park nearby; at a café by the station; at a noodle shop
 D place | 3 | =コンビニ | Where was Taku's lunch from? | a convenience store | his home; the office restaurant; the station kiosk
 D object | 3 | =箸 | What didn't Taku have? | chopsticks | a spoon; a drink; his wallet
-D action | 5 | =笑う | What did Mari do before she lent him the chopsticks? | laughed | sighed; went out; said no
+D action | 5 | =笑う | What did Mari do before she lent him the chopsticks? | laughed | sighed; looked surprised; shook her head
 
 == 12-08 | home | mika | 汚い 洗う 冷蔵庫
 T 日曜日の掃除 | Sunday cleaning
 L - | 日曜日の朝、ミカの家族は掃除をしました。 | On Sunday morning, Mika's family did the cleaning.
-L - | 父は台所で皿を洗いました。 | Her father washed the plates in the kitchen.
-L - | 母は洗濯をしました。 | Her mother did the laundry.
+L - | ミカの父は台所で皿を洗いました。 | Mika's father washed the plates in the kitchen.
+L - | ミカの母は洗濯をしました。 | Mika's mother did the laundry.
 L mika | 私も手伝います！ | I'll help too!
 L - | 冷蔵庫の中はとても汚かったです。 | The inside of the fridge was very dirty.
 L - | ミカは冷蔵庫を掃除しました。 | Mika cleaned the fridge.
-D day | 1 | =日曜日 | When did the family clean? | on Sunday morning | on Saturday night; on Monday morning; on Friday afternoon
+D day | 1 | =日曜日 | When did the family clean? | on Sunday morning | on Saturday morning; on Sunday evening; on Saturday afternoon
 D action | 2 | =洗う | What did her father do? | washed the plates | did the laundry; cleaned the windows; cooked lunch
 D place | 2 | =台所 | Where was her father? | in the kitchen | in the garden; in the bathroom; in the hall
 D object | 6 | =冷蔵庫 | What did Mika clean? | the fridge | the windows; her room; the car
@@ -103,7 +103,7 @@ L aya | 大丈夫です。一緒に帰りましょう。 | It's all right. Let's
 L - | 二人は同じ傘で帰りました。 | The two of them went home under the same umbrella.
 D weather | 1 | =雨 | What was the weather like? | raining | sunny; windy; hot and dry
 D speaker | 3 | @aya | Who offered to lend an umbrella? | Aya | Riku; Jun; Emi
-D action | 6 | =帰る | What did they do in the end? | went home under one umbrella | waited for the rain to stop; ran home in the rain; took a taxi
+D action | 6 | =帰る | What did they do in the end? | went home under one umbrella | waited for the rain to stop; ran home in the rain; bought a second umbrella
 
 == 14-06 | shop | nao emi | 欲しい 払う
 T 白い靴 | The white shoes
@@ -114,22 +114,22 @@ L nao | この黒い靴は小さくて、足が痛いです。 | These black sho
 L emi | 白い靴はどうですか。軽いですよ。 | How about the white ones? They're light.
 L - | ナオは白い靴を選んで、お金を払いました。 | Nao chose the white shoes and paid.
 D object | 1 | =靴 | What did Nao want? | new shoes | a new bag; a new coat; a new hat
-D body | 4 | =足 | What hurt in the black shoes? | her feet | her knees; her hands; her neck
+D body | 4 | =足 | What did Nao say hurt? | her feet | her knees; her back; her head
 D description | 5 | =軽い | What did Emi say about the white shoes? | they were light | they were cheap; they were famous; they were warm
 D action | 6 | =払う | What did Nao do in the end? | chose the white shoes and paid | bought both pairs; left without buying; tried on a hat
 
 == 15-01 | cafe | taku mari | 物
 T 甘いコーヒー | Sweet coffee
 L - | 夕方、タクとマリはカフェに入りました。 | In the evening, Taku and Mari went into a café.
-L mari | 今日は疲れましたね。 | We're tired today, aren't we?
+L mari | 今日は疲れましたね。 | It's been a tiring day, hasn't it?
 L taku | 甘い物が食べたいです。 | I want something sweet.
 L - | タクはケーキを食べました。 | Taku ate some cake.
 L - | マリはコーヒーに牛乳と砂糖を入れました。 | Mari put milk and sugar in her coffee.
 L mari | 元気になりました！ | I feel better now!
-D place | 1 | =カフェ | Where did they go in the evening? | into a café | to a bar; to the cinema; to the gym
+D place | 1 | =カフェ | Where did they go in the evening? | into a café | into a bar; into a restaurant; into a bookshop
 D food | 4 | =ケーキ | What did Taku eat? | some cake | some soup; a sandwich; some fruit
-D drink | 5 | =牛乳 | What did Mari put in her coffee? | milk and sugar | only sugar; ice; nothing at all
-D feeling | 6 | =元気 | How did Mari feel at the end? | better | sleepy; full; worried
+D drink | 5 | =牛乳 | What did Mari put in her coffee? | milk and sugar | honey and cream; ice and syrup; only milk
+D speaker | 6 | @mari | Who said she felt better? | Mari | Taku; the waiter; Emi
 
 == 12-09 | home | mika | 甘い 砂糖 みかん
 T 冷蔵庫の中 | Inside the fridge
@@ -138,8 +138,8 @@ L - | 卵と牛乳と、りんごとみかんがありました。 | There were 
 L - | 冷たいジュースもありました。 | There was cold juice too.
 L mika | でも、パンがありません。 | But there's no bread.
 L - | ミカは卵と牛乳と砂糖で、甘い朝ご飯を作りました。 | Mika made a sweet breakfast with eggs, milk and sugar.
-L - | 弟も姉も「おいしい」と言いました。 | Her younger brother and older sister both said, "Delicious."
-D object | 2 | =卵 | What was in the fridge? | eggs, milk, apples and mandarins | only some juice; meat and fish; nothing at all
+L - | ミカの弟と姉は「おいしい」と言いました。 | Mika's younger brother and older sister said, "Delicious."
+D object | 2 | =卵 | What was in the fridge? | eggs, milk, apples and mandarins | butter, cheese, grapes and lemons; fish, tofu and cabbage; ham, yoghurt, pears and plums
 D object | 4 | =パン | What was missing? | bread | milk; eggs; juice
 D food | 5 | =甘い | What did Mika make? | a sweet breakfast | a spicy lunch; a cold dinner; a cake for her sister
 D person | 6 | =姉 | Who said it was delicious? | her younger brother and older sister | her parents; her friends from school; nobody
@@ -159,13 +159,13 @@ D action | 6 | =買う | What did they buy? | nothing | a hat each; two shirts; 
 == 13-09 | school | riku aya | 辞書 鉛筆 火曜日
 T 火曜日のかばん | Tuesday's bag
 L - | 朝、リクはかばんに本とノートを入れました。 | In the morning, Riku put books and a notebook in his bag.
-L - | 鉛筆と辞書も入れました。月曜日の物です。 | He put in pencils and a dictionary too: the things for Monday.
+L - | 鉛筆と辞書も入れました。全部、月曜日の物でした。 | He put in pencils and a dictionary too. They were all things for Monday.
 L - | かばんはとても重かったです。 | The bag was very heavy.
 L aya | リク、今日は火曜日ですよ。 | Riku, today is Tuesday, you know.
 L riku | 困りました！火曜日は英語と音楽です。 | Oh no! On Tuesdays we have English and music.
-L - | 先生は優しくて、リクに英語の本を貸しました。 | The teacher was kind and lent Riku an English book.
+L - | 先生は優しかったです。リクに英語の本を貸しました。 | The teacher was kind and lent Riku an English book.
 D day | 4 | =火曜日 | What day was it really? | Tuesday | Monday; Wednesday; Sunday
-D description | 3 | =重い | What was Riku's bag like? | very heavy | very small; almost empty; brand new
+D description | 3 | =重い | What was Riku's bag like? | very heavy | very big; very old; very messy
 D action | 6 | =貸す | What did the teacher do? | lent Riku an English book | sent Riku home; gave Riku a test; called Riku's mother
 
 == 15-04 | office | taku mari | 金曜日 月曜日 分
@@ -186,12 +186,12 @@ L - | 冬の夜、公園は雪で白かったです。 | On a winter night, the 
 L - | 空は暗かったです。でも、月はとても明るかったです。 | The sky was dark. But the moon was very bright.
 L yuki | 星も美しいですね。 | The stars are beautiful too.
 L ken | 寒いです。上着を忘れました。 | I'm cold. I forgot my jacket.
-L - | ユキは温かいお茶をケンに出しました。 | Yuki gave Ken some hot tea.
+L - | ユキはかばんから温かいお茶を出しました。 | Yuki took some hot tea out of her bag.
 L ken | 温かい！ありがとう。 | That's warm! Thanks.
-D weather | 1 | =雪 | What was the park like? | white with snow | wet from the rain; full of people skating; dark and completely empty
-D description | 2 | =明るい | What was the moon like? | bright | small and red; hidden by clouds; very low
+D weather | 1 | =雪 | What was the park like? | white with snow | wet with rain; full of skaters; dark and empty
+D description | 2 | =明るい | What was the moon like? | very bright | big and round; very thin and pale; very yellow
 D object | 4 | =上着 | What had Ken forgotten? | his jacket | his gloves; his hat; his scarf
-D drink | 5 | =温かい | What did Yuki give Ken? | hot tea | cold juice; hot soup; coffee
+D drink | 5 | =温かい | What did Yuki give Ken? | hot tea | hot coffee; hot milk; hot soup
 
 == 14-07 | street | nao | 親切
 T 黒い財布 | The black wallet
@@ -203,7 +203,7 @@ L - | 夕方、若い男の人が交番に来ました。 | In the early evening
 L - | 男の人は笑って、「私の財布です！」と言いました。 | The man smiled and said, "That's my wallet!"
 D object | 1 | =財布 | What did Nao find? | a black wallet | a new mobile phone; a bunch of keys; a small blue bag
 D object | 2 | =鍵 | What was in the wallet? | money and a key | a photo and a ticket; only cards; nothing
-D place | 3 | =交番 | Where did Nao take it? | to the police box | to the station office; to a shop on the corner; home to her own flat
+D place | 3 | =交番 | Where did Nao take it? | to the police box | to the station office; to the city hall; to the post office
 D person | 5 | =若い | Who came for the wallet? | a young man | an old woman; a police officer; a child
 
 == 13-11 | home | riku aya | パソコン ベッド 壁
@@ -214,34 +214,34 @@ L - | 壁にジュンの島の写真があります。 | On the wall there's a p
 L - | 机の上に、パソコンと辞書と新聞があります。 | On the desk there's a computer, a dictionary and a newspaper.
 L aya | 部屋の電気が暗いですね。 | The light in the room is dim, isn't it?
 L riku | はい。でも、窓は広いですよ。 | Yes. But the window is wide, you see.
-D description | 1 | =狭い | What is Riku's room like? | cramped | big and bright; very cold; full of plants
+D description | 1 | =狭い | What is Riku's room like? | cramped | big and bright; very noisy; full of plants
 D object | 3 | =写真 | What is on the wall? | a photo of Jun's island | a map of Japan; a big clock; a calendar
-D position | 4 | =新聞 | Where is the newspaper? | on the desk | on the bed; by the window; on the floor
+D position | 4 | =新聞 | Where is the newspaper? | on the desk | on the table; on the bed; on the chair
 D speaker | 5 | @aya | Who said the light was dim? | Aya | Riku; Jun; Mika
 
 == 12-13 | home | mika | ケーキ 晩ご飯 テーブル
 T 赤ちゃんの誕生日 | The baby's birthday
-L - | 今日は姉の赤ちゃんの誕生日です。 | Today is the birthday of Mika's sister's baby.
-L - | 両親も兄も、みんなミカの家に来ました。 | Her parents, her older brother, everyone came to Mika's house.
-L - | テーブルの上に、黄色い大きいケーキがありました。 | On the table there was a big yellow cake.
+L - | 今日はミカの姉の赤ちゃんの誕生日です。 | Today is the birthday of Mika's sister's baby.
+L - | 姉と赤ちゃんが、ミカの家に来ました。 | Her sister and the baby came to Mika's house.
+L - | テーブルの上に、大きい黄色いケーキがありました。 | On the table there was a big yellow cake.
 L mika | 赤ちゃん、かわいいですね！ | Isn't the baby cute!
 L - | 赤ちゃんはケーキを見て、笑いました。 | The baby looked at the cake and laughed.
-L - | それから、みんなで晩ご飯を食べました。 | Then they all had dinner together.
+L - | それから、両親とみんなで晩ご飯を食べました。 | Then they all had dinner with her parents.
 D person | 1 | =赤ちゃん | Whose birthday was it? | the baby's | Mika's; her brother's; her mother's
 D position | 3 | =テーブル | Where was the cake? | on the table | in the fridge; in a box at the door; on the floor
 D colour | 3 | =黄色い | What colour was the cake? | yellow | white; pink; light brown
-D action | 5 | =笑う | What did the baby do when it saw the cake? | laughed | cried; slept; ate some
+D action | 5 | =笑う | What did the baby do when it saw the cake? | laughed | cried; reached for it; clapped
 
 == 11-14 | station | ken | 疲れる 着く 牛乳
 T ケンの朝 | Ken's morning
 L - | 毎朝、ケンは七時に朝ご飯を食べます。卵とパンと牛乳です。 | Every morning Ken has breakfast at seven: eggs, bread and milk.
 L - | 今日は遅く起きて、急いで駅に行きました。 | Today he got up late and hurried to the station.
-L - | 電車はとても込んでいました。ケンは立っていました。 | The train was very crowded. Ken stood.
+L - | 電車はとても混んでいました。ケンは立っていました。 | The train was very crowded. Ken stood.
 L - | 会社には九時半に着きました。 | He got to the office at half past nine.
 L ken | 疲れました。でも、遅れませんでした！ | I'm tired. But I wasn't late!
-D food | 1 | =卵 | What does Ken have for breakfast? | eggs, bread and milk | rice and fish; just coffee; cake and juice
-D action | 2 | =急ぐ | What did Ken do after getting up late? | hurried to the station | took a taxi; called his office; ate breakfast slowly
-D time | 4 | =半 | When did Ken get to the office? | at half past nine | at nine; at ten; at half past eight
+D food | 1 | =卵 | What does Ken have for breakfast? | eggs, bread and milk | toast, jam and coffee; rice, fish and soup; cereal, fruit and tea
+D action | 2 | =急ぐ | What did Ken do after getting up late? | hurried to the station | ran to the bus stop; took a taxi to work; rode his bike to work
+D time | 4 | =半 | When did Ken get to the office? | at half past nine | at nine o'clock; at half past eight; at ten o'clock
 D speaker | 5 | @ken | Who said "I wasn't late"? | Ken | Yuki; Taku; Riku
 
 == 15-06 | office | taku mari | 午前 昼 今週
@@ -253,7 +253,7 @@ L taku | はい、島に行きます。 | Yes, I'm going to an island.
 L mari | いいですね。私も行きたいです。 | Lovely. I'd like to go too.
 L - | それから、昼に一緒にラーメンを食べました。 | Then at noon they had ramen together.
 D object | 2 | =新聞 | What was Mari reading? | the newspaper | a fashion magazine; a letter from home; a thick paperback novel
-D destination | 4 | =島 | Where is Taku going on his day off? | to an island | to the mountains; to his parents' house; to the sea
+D destination | 4 | =島 | Where is Taku going on his day off? | to an island | to the mountains; to his parents' house; to a big city
 D food | 6 | =ラーメン | What did they have at noon? | ramen | sushi; sandwiches; curry rice
 D day | 3 | =金曜日 | Which day does Taku have off? | Friday | Thursday; Monday; Saturday
 
@@ -275,15 +275,15 @@ L - | 茶色の上着と黄色い上着がありました。 | There was a brown
 L emi | 茶色の上着は軽くて、暖かいです。 | The brown jacket is light and warm.
 L nao | でも、値段が高いですね。 | But it's expensive, isn't it?
 L - | エミは黄色い上着を選んで、店員に三千円払いました。 | Emi chose the yellow jacket and paid the assistant three thousand yen.
-D place | 1 | =デパート | Where did they look for a jacket? | at a department store | at a market; at a friend's house; at the station shop
-D description | 3 | =軽い | What did Emi say about the brown jacket? | it was light and warm | it was too small; it was old; it was cheap
-D price | 5 | =千 | How much did Emi pay? | 3,000 yen | 2,500 yen; 30,000 yen; 800 yen
+D place | 1 | =デパート | Where did they look for a jacket? | at a department store | at a clothes shop; at a second-hand shop; at a sports shop
+D description | 3 | =軽い | What did Emi say about the brown jacket? | light and warm | soft and thick; smart and new; long and very cosy
+D price | 5 | =千 | How much did Emi pay? | 3,000 yen | 5,000 yen; 30,000 yen; 2,000 yen
 
 == 12-14 | home | mika | ジュース 台所 弟
 T 晩ご飯の皿 | The dinner plates
 L - | 台所に晩ご飯の皿がたくさんありました。 | There were lots of dinner plates in the kitchen.
-L - | 母は「ミカ、手伝ってください」と言いました。 | Her mother said, "Mika, please help."
-L - | ミカは皿を洗って、弟は汚いテーブルを掃除しました。 | Mika washed the plates, and her younger brother cleaned the dirty table.
+L - | ミカの母は「ミカ、手伝ってください」と言いました。 | Mika's mother said, "Mika, please help."
+L - | 皿はミカが洗って、汚いテーブルはミカの弟が掃除しました。 | Mika washed the plates, and her younger brother cleaned the dirty table.
 L - | それから、みんなで冷たいジュースを飲みました。 | Then they all had some cold juice.
 L mika | 台所がきれいになりました！ | The kitchen is clean now!
 D object | 1 | =皿 | What was in the kitchen? | lots of dinner plates | a big birthday cake; a new fridge from the shop; Mika's heavy school bag
@@ -301,18 +301,18 @@ L riku | 困りました。でも、明日返します！ | Oh dear. But I'll gi
 L - | アヤは笑って、「いいですよ」と言いました。 | Aya smiled and said, "That's fine."
 D object | 1 | =辞書 | What did Riku give back first? | a notebook and a dictionary | a pen and pencils; a bag; some books from the library
 D object | 4 | =ペン | What wasn't in Riku's bag? | Aya's pen | his lunch; his notebook; his phone
-D time | 5 | =明日 | When will Riku give it back? | tomorrow | today; next week; on Friday
+D time | 5 | =明日 | When will Riku give it back? | tomorrow | after lunch; this evening; after school
 
 == 11-15 | park | yuki ken | 飛ぶ 冷たい 新聞
 T 川の魚 | Fish in the river
 L - | 暖かい日曜日、ユキとケンは川に行きました。 | On a warm Sunday, Yuki and Ken went to the river.
 L - | 川の水はとても冷たかったです。 | The river water was very cold.
 L yuki | 泳ぎますか。 | Will you swim?
-L ken | いいえ、寒いです。でも、魚が見たいです。 | No, it's cold. But I want to see the fish.
+L ken | いいえ、水が冷たいです。でも、魚が見たいです。 | No, the water's cold. But I want to see the fish.
 L - | 川の中に小さい魚がたくさんいました。 | There were lots of little fish in the river.
 L - | 風が強くて、ケンの新聞が飛びました。 | The wind was strong, and Ken's newspaper blew away.
 D place | 1 | =川 | Where did they go on Sunday? | to the river | to the seaside; to a lake in the hills; to the zoo
-D description | 2 | =冷たい | What was the water like? | very cold | very warm; very dirty; very deep
+D description | 2 | =冷たい | What was the water like? | very cold | very clear; very deep; very fast
 D object | 6 | =新聞 | What blew away? | Ken's newspaper | Yuki's straw hat; their lunch boxes; Ken's map of the town
 
 == 15-05 | restaurant | taku mari | 寿司
@@ -341,58 +341,58 @@ D duration | 4 | =時間 | How late were they? | two hours | thirty minutes; one
 T 島からの電話 | A call from the island
 L - | ジュンは島に住んでいます。 | Jun lives on an island.
 L - | 夜、ジュンからリクに電話がありました。 | One evening, Jun phoned Riku.
-L jun | 島は暖かいですよ。毎朝、川で泳いでいます。 | It's warm on the island. I swim in the river every morning.
+L jun | 島は暖かいですよ。毎朝、海で泳いでいます。 | It's warm on the island. I swim in the sea every morning.
 L riku | いいですね。でも、島は遠いです。 | Lovely. But the island is far away.
 L jun | 来年の休みに来てください！ | Come in the holidays next year!
 L - | リクは壁の島の写真を見て、笑いました。 | Riku looked at the photo of the island on his wall and smiled.
-D action | 3 | =泳ぐ | What does Jun do every morning? | swims in the river | runs by the sea; fishes; climbs a hill
-D time | 5 | =来年 | When did Jun ask Riku to come? | in next year's holidays | this weekend; next month; at New Year
+D action | 3 | =泳ぐ | What does Jun do every morning? | swims in the sea | goes fishing; runs on the beach; walks by the sea
+D time | 5 | =来年 | When did Jun ask Riku to come? | in next year's holidays | this weekend; next month; tomorrow
 D object | 6 | =写真 | What did Riku look at? | a photo of the island | a map of Japan; Jun's letter; the sea from his window
 
 == 12-10 | shop | mika | 選ぶ 値段 スーパー
-T 果物の店 | The fruit shop
-L - | ミカは母とスーパーの果物の店に行きました。 | Mika went to the fruit section of the supermarket with her mother.
+T スーパーの果物 | Fruit at the supermarket
+L - | ミカの母とミカは、スーパーに行きました。 | Mika and her mother went to the supermarket.
 L - | 大きい赤いりんごと、みかんがありました。 | There were big red apples and mandarins.
 L - | でも、りんごの値段はとても高かったです。 | But the apples were very expensive.
 L - | 母はみかんを選んで、袋に入れました。 | Her mother chose mandarins and put them in a bag.
 L - | 袋はとても重かったです。 | The bag was very heavy.
-D object | 2 | =りんご | What was big and red? | the apples | the mandarins; the bags; the strawberries
+D object | 3 | =値段 | What was very expensive? | the apples | the mandarins; the strawberries; the melons
 D action | 4 | =選ぶ | What did her mother choose? | mandarins | big red apples; a bunch of bananas; nothing at all
-D description | 5 | =重い | What was the bag like? | very heavy | very light; full of holes; made of paper
+D description | 5 | =重い | What was the bag like? | really heavy | really light; full of holes; made of paper
 
 == 11-11 | cafe | yuki ken | ゆっくり 風 強い
-T 空港のカフェ | The airport café again
+T 空港のカフェ | The airport café
 L - | 土曜日の午前、ユキとケンは空港に着きました。 | On Saturday morning, Yuki and Ken arrived at the airport.
-L - | 空港はとても込んでいて、明るかったです。 | The airport was very crowded and bright.
+L - | 空港はとても混んでいて、明るかったです。 | The airport was very crowded and bright.
 L ken | 急ぎましょう！ | Let's hurry!
-L yuki | 大丈夫です。午後二時ですよ。 | It's all right. It's at two in the afternoon.
-L - | 二人はカフェに座って、ゆっくりお茶を飲みました。 | The two of them sat down in a café and took their time over tea.
+L yuki | 大丈夫です。まだ時間がありますよ。 | It's all right. We still have time.
+L - | 二人はカフェに入って、ゆっくりお茶を飲みました。 | The two of them went into a café and took their time over tea.
 L - | 外は風が強かったです。 | Outside, the wind was strong.
-D time | 1 | =午前 | When did they get to the airport? | on Saturday morning | on Friday night; on Sunday afternoon; on Monday
+D time | 1 | =午前 | When did they get to the airport? | on Saturday morning | on Friday night; on Sunday afternoon; on Monday evening
 D speaker | 3 | @ken | Who wanted to hurry? | Ken | Yuki; Mari; Jun
-D action | 5 | =座る | What did they do at the café? | had tea | bought magazines; ate a big lunch; met a friend
+D action | 5 | =飲む | What did they do at the café? | had some tea | had some coffee; ate some cake; had some juice
 
 == 12-07 | home | mika | かわいい 手伝う 入れる
 T 兄のケーキ | My brother's cake
-L - | 今日は兄の誕生日です。 | Today is Mika's older brother's birthday.
-L - | ミカは台所で卵と砂糖を使ってケーキを作りました。 | In the kitchen, Mika used eggs and sugar to make a cake.
+L - | 今日はミカの兄の誕生日です。 | Today is Mika's older brother's birthday.
+L - | ミカは台所で卵と砂糖を使って、ケーキを作っていました。 | In the kitchen, Mika was making a cake with eggs and sugar.
 L - | 冷蔵庫に、りんごとみかんのジュースを入れました。 | She put apple juice and mandarin juice in the fridge.
-L - | 姉の赤ちゃんも、果物が好きです。 | Her sister's baby likes fruit too.
-L - | 母は「かわいいケーキですね。手伝いましょうか」と言いました。 | Her mother said, "What a cute cake. Shall I help?"
+L - | ミカの姉の赤ちゃんは、果物が好きです。 | Mika's sister's baby likes fruit.
+L - | ミカの母は「かわいいケーキですね。手伝いましょうか」と言いました。 | Mika's mother said, "What a cute cake. Shall I help?"
 L mika | 大丈夫です。一人で作ります！ | It's all right. I'll make it by myself!
-D food | 2 | =卵 | What did Mika use for the cake? | eggs and sugar | butter; flour, milk and honey; rice
+D food | 2 | =卵 | What did Mika use for the cake? | eggs and sugar | flour and butter; milk and honey; chocolate and cream
 D drink | 3 | =ジュース | What did Mika put in the fridge? | apple and mandarin juice | cold green tea in a bottle; two big bottles of cold beer; a carton of milk for the baby
 D speaker | 6 | @mika | Who said she would make it by herself? | Mika | Aya; Emi; Mari
 
 == 14-08 | street | nao emi | まっすぐ 茶色 渡る
-T 茶色の財布 | The brown wallet again
+T 茶色の財布 | The brown wallet
 L - | エミは茶色の財布を探していました。 | Emi was looking for her brown wallet.
 L nao | 郵便局の出口で見ましたよ。 | I saw it at the post office exit.
 L - | 二人は信号をまっすぐ行って、橋を渡りました。 | They went straight past the lights and crossed the bridge.
 L - | 花屋の角を曲がって、交番に行きました。 | They turned at the florist's corner and went to the police box.
 L - | 交番の若い人が「これですか」と言いました。 | A young officer at the police box said, "Is this it?"
 L emi | はい、私のです！ | Yes, it's mine!
-D colour | 1 | =茶色 | What colour was Emi's wallet? | brown | black; red; blue and white
+D colour | 1 | =茶色 | What colour was Emi's wallet? | brown | black; red; pink
 D place | 2 | =郵便局 | Where had Nao seen the wallet? | at the post office exit | at the bus stop; in a café; on the bridge
 D place | 4 | =交番 | Where was the wallet in the end? | the police box | the florist's; Emi's own bag; the station's lost property office
 
@@ -400,37 +400,37 @@ D place | 4 | =交番 | Where was the wallet in the end? | the police box | the 
 T タクの木曜日 | Taku's Thursday
 L - | 今週の木曜日、タクは会社で晩までパソコンを使いました。 | This Thursday, Taku used his computer at the office until the evening.
 L taku | 目が痛いです。 | My eyes hurt.
-L - | 昼もコンビニの弁当でした。 | Lunch was a convenience-store packed lunch again.
-L mari | 土曜日は休んでください！ | Rest on Saturday!
+L - | 昼はまたコンビニの弁当でした。 | Lunch was a convenience-store packed lunch again.
+L mari | 医者に行って、土曜日は休んでください！ | Go to the doctor, and rest on Saturday!
 L - | 土曜日、タクとマリはからいラーメンを食べました。 | On Saturday, Taku and Mari had spicy ramen.
 L - | マリが払いました。タクは笑いました。 | Mari paid. Taku smiled.
-D object | 1 | =パソコン | What did Taku use until the evening? | his computer | his mobile phone; an old camera; the office copier
+D object | 1 | =パソコン | What did Taku use until the evening? | his computer | his phone; his printer; his calculator
 D body | 2 | =目 | What hurt? | his eyes | his back; his feet; his head
-D food | 3 | =弁当 | What did Taku have for lunch? | a convenience-store packed lunch | a sandwich; nothing; ramen with Mari
+D food | 3 | =弁当 | What did Taku have for lunch on Thursday? | a convenience-store packed lunch | a sandwich from a café; noodles at a restaurant; a packed lunch from home
 D person | 6 | =払う | Who paid on Saturday? | Mari | Taku; they split it; Taku's boss
 
 == 13-14 | home | riku aya | もっと シャツ 靴
 T リクの洗濯 | Riku's washing
-L - | 日曜日の朝、アヤはリクの家に来て、ペンと鉛筆を返しました。 | On Sunday morning, Aya came to Riku's house and gave back his pen and pencils.
+L - | 日曜日の朝、アヤが来ました。リクはアヤにペンと鉛筆を返しました。 | On Sunday morning, Aya came round. Riku gave her pen and pencils back.
 L - | リクは汚い靴とシャツを洗っていました。 | Riku was washing his dirty shoes and shirt.
 L aya | 洗濯ですか。手伝いますよ。 | Doing the washing? I'll help.
 L - | リクの部屋は暗いです。でも、窓は広くて明るいです。 | Riku's room is dark. But the window is wide and bright.
 L aya | 来年もこの部屋に住みますか。 | Will you live in this room next year too?
 L riku | いいえ、もっと広い部屋に住みたいです。 | No, I want to live in a bigger room.
-D object | 1 | =ペン | What did Aya give back? | a pen and pencils | a book from the library; an umbrella and a coat; his English dictionary
+D object | 1 | =ペン | What did Riku give back to Aya? | her pen and pencils | a library book; her umbrella; her English textbook
 D action | 2 | =洗う | What was Riku doing? | his washing | cooking breakfast; cleaning the windows; sleeping
 D speaker | 5 | @aya | Who asked about next year? | Aya | Riku; Jun; Mika
 
-== 11-12 | hospital | yuki ken | なる 込む 医者
+== 11-12 | hospital | yuki ken | なる 混む 医者
 T 病院のケン | Ken at the hospital
 L - | ケンは公園で走って、足が痛くなりました。 | Ken ran in the park, and his leg started to hurt.
 L - | ユキとケンは病院に急ぎました。 | Yuki and Ken hurried to the hospital.
-L - | 病院の中は込んでいて、ケンは立っていました。 | The hospital was crowded, and Ken had to stand.
+L - | 病院の中は混んでいて、ケンは立っていました。 | The hospital was crowded, and Ken had to stand.
 L - | 若い医者は「大丈夫です。すぐ元気になります」と言いました。 | A young doctor said, "It's all right. You'll soon be well."
 L ken | よかった！ | Thank goodness!
-L - | ユキとケンはゆっくり家に帰りました。 | Yuki and Ken walked home slowly.
-D body | 1 | =足 | What hurt after Ken ran? | his leg | his head; his back; his neck
-D person | 4 | =医者 | Who said Ken would soon be well? | a young doctor | an old nurse; Yuki; a man in the park
+L - | ユキとケンはゆっくり家に帰りました。 | Yuki and Ken went home slowly.
+D body | 1 | =足 | What started to hurt? | his leg | his back; his shoulder; his arm
+D person | 4 | =医者 | Who said Ken would soon be well? | a young doctor | an old doctor; a young nurse; an old nurse
 D action | 6 | =帰る | How did they go home? | slowly | by taxi; running; by bus
 
 == 12-11 | home | mika | 止まる 見つける 笑う
@@ -438,22 +438,22 @@ T 庭の鳥 | The bird in the garden
 L - | 朝ご飯のとき、窓の外で鳥が飛んでいました。 | At breakfast, a bird was flying outside the window.
 L - | 鳥は庭の木に止まりました。 | The bird landed on a tree in the garden.
 L mika | 小さくて、かわいい鳥ですね。 | What a small, cute bird.
-L - | 父はカメラを見つけて、窓の前に立ちました。 | Her father found his camera and stood in front of the window.
+L - | ミカの父はカメラを見つけて、窓の前に立ちました。 | Mika's father found his camera and stood in front of the window.
 L - | でも、鳥はすぐ空に飛びました。 | But the bird flew off into the sky at once.
 L - | 父は笑いました。 | Her father laughed.
-D time | 1 | =朝ご飯 | When did they see the bird? | at breakfast | at lunch time; during dinner; late at night
+D time | 1 | =朝ご飯 | When did they see the bird? | at breakfast | at lunch; in the afternoon; at tea time
 D position | 2 | =庭 | Where did the bird land? | on a tree in the garden | on the roof; on the window; on Mika's head
 D object | 4 | =カメラ | What did her father find? | his camera | his glasses; the newspaper; a map
 
 == 11-08 | home | yuki ken | 出す 箸 皿
 T ケンの兄の部屋 | Ken's brother's room
-L - | ケンの兄は医者です。 | Ken's older brother is a doctor.
+L - | ケンの兄は会社員です。 | Ken's older brother is an office worker.
 L - | 兄の部屋の壁に、兄の写真がたくさんありました。 | On the wall of his room there were lots of his photos.
 L yuki | この白いシャツの人は誰ですか。 | Who's the person in the white shirt?
 L ken | 兄です。兄はいつも軽いカメラを持っています。 | That's my brother. He always carries a light camera.
-L - | 夜、兄は箸と皿を出して、晩ご飯を作りました。 | In the evening, his brother put out chopsticks and plates and made dinner.
-L - | 兄の料理はとてもおいしかったです。 | His brother's cooking was very good.
-D person | 1 | =医者 | What does Ken's older brother do? | a doctor | a photographer; a cook; a schoolteacher
+L - | 夜、兄は晩ご飯を作って、箸と皿を出しました。 | In the evening, his brother made dinner and put out chopsticks and plates.
+L - | 兄の晩ご飯はとてもおいしかったです。 | His brother's dinner was very good.
+D person | 1 | =会社員 | What does Ken's older brother do? | an office worker | a photographer; a cook; a schoolteacher
 D position | 2 | =壁 | Where were the photos? | on the wall of his room | in a big box under the bed; on his phone and computer; in an album
 D description | 4 | =軽い | What is his camera like? | light | heavy; old; broken
 
@@ -463,8 +463,8 @@ L - | ミカの部屋は二階です。部屋は狭いです。 | Mika's room is
 L - | でも、窓の下は庭です。 | But below the window is the garden.
 L - | ミカはベッドで本を読みます。夜は電気が少し暗いです。 | Mika reads books in bed. At night the light is a bit dim.
 L mika | 秋は一番好きな季節です。庭の木がきれいです。 | Autumn is my favourite season. The trees in the garden are pretty.
-L - | 母は優しくて、新しい電気を買いました。 | Her mother was kind and bought a new light.
-D position | 1 | =階 | Where is Mika's room? | on the second floor | on the ground floor; in the basement; on the top floor
+L - | ミカの優しい母は、新しい電気を買いました。 | Mika's kind mother bought a new light.
+D position | 1 | =階 | Where is Mika's room? | on the second floor | on the ground floor; in the basement; on the third floor
 D view | 2 | =庭 | What is below her window? | the garden | the street; a car park; a river
 D object | 5 | =電気 | What did her mother buy? | a new light | a new bed; a bookshelf; curtains
 
@@ -472,9 +472,9 @@ D object | 5 | =電気 | What did her mother buy? | a new light | a new bed; a b
 T リクの新しい部屋 | Riku's new room
 L - | リクの新しい部屋は三階です。 | Riku's new room is on the third floor.
 L - | 部屋は狭いです。ベッドと机があります。 | The room is small. There's a bed and a desk.
-L aya | 電気が明るくて、いい部屋ですね。 | The light is bright. It's a nice room.
-L riku | 下の庭も広いですよ。池もあります。 | The garden below is big too. There's even a pond.
-L aya | 一番いい季節は春ですね。 | Spring must be the best season here.
-D position | 1 | =階 | Which floor is Riku's room on? | the third floor | the ground floor; the top floor; the fifth floor
-D object | 2 | =ベッド | What is in the room? | a bed and a desk | a sofa and a TV; a piano; nothing yet
+L aya | 電気は少し暗いですね。でも、いい部屋です。 | The light is a bit dim. But it's a nice room.
+L riku | 下の庭は広いですよ。池もあります。 | The garden below is big, you know. There's even a pond.
+L aya | この庭は、春が一番きれいですね。 | This garden must be prettiest in spring.
+D position | 1 | =階 | Which floor is Riku's room on? | the third floor | the ground floor; the second floor; the fifth floor
+D object | 2 | =ベッド | What is in the room? | a bed and a desk | a sofa and a TV; a piano and a lamp; a table and chairs
 D object | 4 | =池 | What is in the garden? | a pond | a swing; a big tree house; some chickens

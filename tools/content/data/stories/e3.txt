@@ -7,24 +7,24 @@ T 新幹線の旅行 | A trip by bullet train
 L - | 四月、ユキとケンは新幹線で旅行に行きました。 | In April, Yuki and Ken went on a trip by bullet train.
 L - | 二人は重い荷物を運んで、乗り場に並びました。 | They carried their heavy luggage and queued on the platform.
 L ken | 席はどこ？ | Where are our seats?
-L yuki | 窓の席だよ。景色がいいから。 | By the window. The view is nice.
+L yuki | 窓の席だよ。景色がいいから。 | By the window, because the view is nice.
 L - | 新幹線の窓から、珍しい景色が見えました。 | From the train window they could see unusual scenery.
-L ken | 素晴らしい！旅行は初めてだから、嬉しい。 | Wonderful! It's my first trip, so I'm happy.
+L ken | 素晴らしい！新幹線は初めてだから、嬉しい。 | Wonderful! It's my first time on the bullet train, so I'm happy.
 D time | 1 | =四月 | When did they go on the trip? | in April | in March; in August; in December
 D action | 2 | =運ぶ | What did they do before queuing? | carried their heavy luggage | bought lunch boxes; met a station worker; looked at a map
-D position | 4 | =窓 | Where were their seats? | by the window | by the door; near the toilet; in the last car
+D position | 4 | =窓 | Where were their seats? | by the window | by the aisle; near the door; at the very front
 
 == 12-17 | home | mika | ずっと 安心 心配
 T ミカの風邪 | Mika's cold
 L - | 最近、ミカは風邪を引きました。 | Recently Mika caught a cold.
 L - | 熱があって、頭とお腹が痛かったです。 | She had a fever, and her head and stomach hurt.
-L - | 母は心配して、医者を呼びました。 | Her mother was worried and called the doctor.
+L - | ミカの母は心配して、医者を呼びました。 | Mika's mother was worried and called the doctor.
 L - | 医者は「この薬を朝と夜に飲んでください」と言いました。 | The doctor said, "Take this medicine in the morning and at night."
 L - | ミカはずっと寝ていました。 | Mika slept the whole time.
 L - | やっと風邪が治って、ミカは安心しました。 | At last her cold got better, and Mika was relieved.
-D body | 2 | =お腹 | What hurt besides her head? | her stomach | her lower back; both of her ears; her knees
-D person | 3 | =医者 | Who did her mother call? | the doctor | her father; Mika's school; a neighbour
-D time | 4 | =薬 | When should Mika take the medicine? | in the morning and at night | only at lunch; before every meal; once a week
+D body | 2 | =お腹 | What hurt besides her head? | her stomach | her throat; her ears; her back
+D person | 3 | =医者 | Who did her mother call? | the doctor | her father at work; the school; Mika's aunt
+D time | 4 | =薬 | When should Mika take the medicine? | morning and night | after every meal; before bed only; three times a day
 
 == 13-21 | school | riku aya | 形 教室 試験
 T 漢字の試験 | The kanji exam
@@ -36,7 +36,7 @@ L - | 試験の日、リクは一つも間違えませんでした。 | On the d
 L - | 先生はリクを褒めました。リクはとても喜びました。 | The teacher praised Riku. Riku was very pleased.
 D place | 2 | =教室 | Where did Riku practise? | in the classroom | at the city library; at home in his room; in the gym
 D speaker | 4 | @aya | Who said the shape was a little different? | Aya | Riku; Jun; the teacher
-D action | 6 | =褒める | What did the teacher do after the exam? | praised Riku | gave Riku more homework; called Riku's mother; asked Riku to help Aya
+D action | 6 | =褒める | What did the teacher do after the exam? | praised Riku | gave Riku a prize; called Riku's mother; gave Riku a new book
 
 == 14-17 | office | nao emi | 住所 電話番号 説明
 T 市役所の朝 | A morning at city hall
@@ -44,17 +44,17 @@ L - | 朝、エミとナオは市役所に行きました。 | In the morning, E
 L - | 受付の前に、人がたくさん並んでいました。 | Lots of people were queuing in front of reception.
 L - | 最初に番号の紙を取って、二十分待ちました。 | First they took a number and waited twenty minutes.
 L - | 受付の人は丁寧に説明して、「住所と電話番号が必要です」と言いました。 | The receptionist explained carefully and said, "We need your address and phone number."
-L - | でも、エミはペンを忘れていました。ナオが自分のペンを貸しました。 | But Emi had forgotten her pen. Nao lent her his own.
+L - | でも、エミはペンを忘れていました。ナオが自分のペンを貸しました。 | But Emi had forgotten her pen. Nao lent Emi her own.
 D place | 2 | =受付 | Where were people queuing? | in front of reception | outside the station; at the bus stop; in the car park
 D duration | 3 | =分 | How long did they wait? | twenty minutes | forty minutes; thirty-five minutes; an hour
-D object | 4 | =住所 | What did the receptionist need? | an address and a phone number | a photo; a passport; a letter from work
-D person | 5 | =貸す | Who lent Emi a pen? | Nao | the receptionist; a man in the queue; nobody
+D object | 4 | =住所 | What did the receptionist need? | her address and phone number | a photo and her passport; her name and her date of birth; her bank card and a stamp
+D person | 5 | =貸す | Who lent Emi a pen? | Nao | Mari; the receptionist; a man in the queue
 
 == 15-10 | office | taku mari | 答え 問題
 T 大事な会議 | An important meeting
 L - | 明日は大事な会議があります。 | There's an important meeting tomorrow.
 L - | タクとマリは夜まで会議の準備をしました。 | Taku and Mari prepared for the meeting until night.
-L mari | 社長は質問が多いから、心配です。 | The company president asks a lot of questions, so I'm worried.
+L mari | 社長は質問が多いから、心配だよ。 | The company president asks a lot of questions, so I'm worried.
 L taku | 大丈夫。問題の答えは全部調べたよ。 | Don't worry. I've looked up all the answers.
 L - | 会議はちょうど十時に始まりました。 | The meeting started at exactly ten.
 L - | 社長はタクの説明を褒めました。 | The president praised Taku's explanation.
@@ -65,14 +65,14 @@ D speaker | 3 | @mari | Who was worried about the questions? | Mari | Taku; Nao;
 
 == 14-20 | street | nao emi | 八月 素敵 恥ずかしい
 T 夏の夜の祭り | A summer-night festival
-L - | 八月、町で夏の祭りがありました。 | In August there was a summer festival in town.
+L - | 八月の夏休み、町で祭りがありました。 | In the August summer holidays, there was a festival in town.
 L - | 道はとても賑やかで、人がたくさん集まっていました。 | The streets were very lively, and lots of people had gathered.
 L emi | ナオ、一緒に踊らない？ | Nao, won't you dance with me?
 L nao | 恥ずかしいけど、踊る！ | It's embarrassing, but I'll dance!
 L - | 夜、神社の光がとても素敵でした。 | At night, the lights of the shrine were lovely.
 L - | 二人は最後まで踊りました。 | The two of them danced until the very end.
-D time | 1 | =八月 | When was the festival? | in August | in May; in October; in January
-D feeling | 4 | =恥ずかしい | How did Nao feel about dancing? | embarrassed | a little angry; much too sleepy; rather bored
+D time | 1 | =八月 | When was the festival? | in August | in July; in September; in October
+D feeling | 4 | =恥ずかしい | How did Nao feel about dancing? | embarrassed | very excited; a bit tired; rather bored
 D place | 5 | =神社 | Where were the lovely lights? | at the shrine | on the bridge; in the park; in the sky above town
 
 == 11-19 | station | yuki ken | 改札 階段 ちょうど
@@ -84,32 +84,32 @@ L - | 駅員は丁寧に階段まで案内しました。 | The station worker p
 L yuki | 急いで！予約は十時だよ。 | Hurry! Our booking is at ten.
 L - | 二人はタクシーに乗って、ちょうど十時に着きました。 | They took a taxi and arrived at exactly ten.
 D destination | 1 | =美術館 | Where were they going? | to an art museum | to the zoo; to a friend's office; to a temple
-D person | 4 | =駅員 | Who showed them the way? | a station worker | a police officer; a taxi driver; a schoolgirl
-D transport | 6 | =タクシー | How did they get there in the end? | by taxi | on foot; by bus; by bicycle
+D person | 4 | =駅員 | Who showed them the way? | a station worker | a police officer; another passenger; a kiosk clerk
+D transport | 6 | =タクシー | How did they get there in the end? | by taxi | on foot; by bus; by subway
 
 == 12-19 | home | mika | 最後 六月 賑やか
-T 姉の六月 | My sister's June
-L - | 六月、ミカの姉が結婚しました。 | In June, Mika's older sister got married.
+T 兄の六月 | My brother's June
+L - | 六月、ミカの兄が結婚しました。 | In June, Mika's older brother got married.
 L - | 家族と友達がたくさん来て、とても賑やかでした。 | Lots of family and friends came, and it was very lively.
-L - | ミカは姉に手紙で気持ちを伝えました。 | Mika told her sister how she felt in a letter.
-L mika | 素敵な結婚だね。私も嬉しい！ | It's a lovely wedding. I'm so happy too!
-L - | 姉は喜んで、少し泣きました。母も安心しました。 | Her sister was delighted and cried a little. Her mother was relieved too.
-L - | 最後に、父がみんなの写真を撮りました。 | At the end, her father took a photo of everyone.
-D time | 1 | =六月 | When did Mika's sister get married? | in June | in May; in April; in September
-D object | 3 | =手紙 | How did Mika tell her sister how she felt? | in a letter | in a song; by phone; in a speech
+L - | ミカは兄に手紙で気持ちを伝えました。 | Mika told her brother how she felt in a letter.
+L mika | 素敵な日だね。私も嬉しい！ | What a lovely day. I'm so happy too!
+L - | 兄は喜んで、少し泣きました。ミカの母も安心しました。 | Her brother was delighted and cried a little. Mika's mother was relieved too.
+L - | 最後に、ミカの父がみんなの写真を撮りました。 | At the end, Mika's father took a photo of everyone.
+D time | 1 | =六月 | When did Mika's older brother get married? | in June | in May; in April; in September
+D object | 3 | =手紙 | How did Mika tell her brother how she felt? | in a letter | in a speech; in a song; on a card
 D action | 6 | =撮る | What did her father do at the end? | took a photo of everyone | sang a song; cried; made a speech
 
-== 13-15 | school | riku aya jun | 正しい 頑張る 答える
-T 三人の宿題 | Homework for three
-L - | 授業の後、三人は教室で宿題をしました。 | After class, the three of them did their homework in the classroom.
-L jun | この問題の答えが分からない。 | I don't know the answer to this problem.
+== 13-15 | school | riku aya | 正しい 頑張る 答える
+T 二人の宿題 | Homework for two
+L - | 授業の後、リクとアヤは教室で宿題をしました。 | After class, Riku and Aya did their homework in the classroom.
+L riku | この問題の答えが分からない。 | I don't know the answer to this question.
 L aya | 方法は二つあるよ。 | There are two ways to do it.
 L riku | 明日、先生に質問する。 | I'll ask the teacher tomorrow.
-L - | 金曜日のテストで、ジュンは正しく答えました。 | In Friday's test, Jun answered correctly.
-L jun | 頑張ってよかった！ | I'm glad I worked hard!
-D action | 1 | =宿題 | What did the three of them do after class? | their homework | played football; cleaned the classroom; went to a café
+L - | 金曜日のテストで、リクは正しく答えました。 | In Friday's test, Riku answered correctly.
+L riku | 頑張ってよかった！ | I'm glad I worked hard!
+D action | 1 | =宿題 | What did Riku and Aya do after class? | their homework | played football; cleaned the classroom; went to a café
 D speaker | 3 | @aya | Who said there were two ways? | Aya | Riku; Jun; the teacher
-D day | 5 | =金曜日 | When was the test? | on Friday | on Monday; on Wednesday; at the weekend
+D day | 5 | =金曜日 | When was the test? | on Friday | on Monday; on Wednesday; on Thursday
 
 == 14-14 | street | nao emi | 急 落とす 届ける
 T 落とした携帯 | The dropped phone
@@ -118,20 +118,20 @@ L - | 道で若い女の人が携帯を拾いました。 | A young woman picked
 L - | 女の人は携帯を交番に届けました。 | The woman took the phone to the police box.
 L - | 交番からナオの家に連絡がありました。 | The police box got in touch with Nao's home.
 L nao | 驚いた！大事な携帯だから、安心した。 | What a surprise! It's an important phone, so I'm relieved.
-L - | エミにメールで知らせて、ナオは交番に急ぎました。 | Nao let Emi know by email and hurried to the police box.
+L - | 家の電話でエミに知らせて、ナオは交番に急ぎました。 | Nao let Emi know from the home phone and hurried to the police box.
 D person | 2 | =拾う | Who picked up the phone? | a young woman | a police officer; Emi; a boy on a bike
 D action | 3 | =届ける | What did the woman do with the phone? | took it to the police box | kept it in a drawer for a week; called Nao's mother; gave it to Emi
-D means | 6 | =メール | How did Nao tell Emi? | by email | by phone; in a letter; in person
+D means | 6 | =電話 | How did Nao tell Emi? | by phone | by email; in a letter; in person
 
 == 15-08 | office | taku mari | 九月 地下鉄 飛行機
 T 月曜日の飛行機 | The Monday flight
 L - | 九月、タクは社長と飛行機で外国の会議に行きます。 | In September, Taku is flying abroad with the president for a meeting.
 L mari | 予定は？ | What's the plan?
 L taku | 月曜日の朝の飛行機。予約はもうしたよ。 | A Monday morning flight. I've already booked it.
-L mari | 必ず早く起きてね。 | Make sure you get up early.
+L mari | 準備は大丈夫？必ず早く起きてね。 | Are you ready? Make sure you get up early.
 L - | でも、月曜日の朝、タクは遅刻しました。 | But on Monday morning, Taku was late.
 L - | タクは社長に謝って、一緒に地下鉄で空港に急ぎました。 | Taku apologised to the president, and they hurried to the airport by subway.
-D time | 1 | =九月 | When is Taku's trip? | in September | in late October; in early June; in the middle of January
+D time | 1 | =九月 | When is Taku's trip? | in September | in late November; in early June; in the middle of January
 D speaker | 4 | @mari | Who told Taku to get up early? | Mari | the president; Taku's mother; Yuki
 D action | 6 | =謝る | What did Taku do when he was late? | apologised to the president | took a taxi alone; called Mari; missed the flight
 
@@ -139,23 +139,23 @@ D action | 6 | =謝る | What did Taku do when he was late? | apologised to the 
 T 山の上の公園 | The park on the hill
 L - | 朝は雨が降っていました。午後は晴れました。 | In the morning it was raining. In the afternoon it cleared up.
 L - | ユキとケンは山の上の公園に行きました。空気が冷たかったです。 | Yuki and Ken went to the park on the hill. The air was cold.
-L ken | 写真は私の趣味だ。この景色、撮るよ。 | Photography is my hobby. I'll take a picture of this view.
+L ken | この景色、撮るよ。写真が趣味だから。 | I'll take a picture of this view. Photography's my hobby.
 L - | 山の上から、海も見えました。 | From the hill they could see the sea too.
 L yuki | 自然は素晴らしいね！ | Nature is wonderful!
 L - | 夕方は冷えました。二人は急いで帰りました。 | In the evening it got cold. The two of them hurried home.
-D weather | 1 | =晴れる | What was the weather like in the afternoon? | it cleared up | it snowed; it was windy; it rained hard
-D trait | 3 | =趣味 | What is Ken's hobby? | photography | cooking curry; fishing in rivers; painting pictures
-D view | 4 | =海 | What else could they see from the hill? | the sea | the airport; their school; a castle
+D weather | 1 | =降る | What was the weather like in the morning? | it was raining | it was snowing; it was foggy; it was windy
+D trait | 3 | =趣味 | What is Ken's hobby? | taking photos | cooking curry; fishing in rivers; painting pictures
+D view | 4 | =海 | What else could they see from the hill? | the sea | the river; the city; the mountains
 
 == 12-20 | home | mika | 絵 半分 集める
 T 昔の絵 | An old picture
-L - | 十二月、ミカの家族は部屋を掃除しました。 | In December, Mika's family cleaned the house.
+L - | 十二月、ミカの家族は部屋を掃除しました。 | In December, Mika's family cleaned the rooms.
 L - | 古い物を集めて、半分を捨てました。 | They gathered up old things and threw half of them away.
 L - | 箱の中に、昔の絵がありました。 | In a box there was a picture from long ago.
 L mika | これ、五歳のときの絵だ！ | This is a picture I drew when I was five!
-L - | 母は「ミカは変わらないね」と笑いました。 | Her mother laughed and said, "You haven't changed, Mika."
+L - | ミカの母は「ミカは変わらないね」と笑いました。 | Mika's mother laughed and said, "You haven't changed, Mika."
 L - | その絵は大事だから、捨てませんでした。 | The picture was precious, so they didn't throw it away.
-D time | 1 | =十二月 | When did the family clean the house? | in December | in early March; in the middle of July; in late October
+D number | 2 | =半分 | How much of the old things did they throw away? | half of them | all of them; most of them; a few of them
 D object | 3 | =絵 | What was in the box? | an old picture | old photos; a toy car; letters from a friend
 D description | 4 | =歳 | How old was Mika when she drew it? | five | three; seven; ten
 
@@ -164,23 +164,23 @@ T 将来の夢 | Dreams for the future
 L - | 夏休みの宿題は作文でした。 | The summer holiday homework was an essay.
 L - | アヤは作文に将来の夢を書きました。 | Aya wrote about her dream for the future in her essay.
 L aya | 私は外国に留学したい。 | I want to study abroad.
-L riku | いい夢だね。私は漢字に興味があるよ。 | That's a good dream. I'm interested in kanji.
-L - | リクは漢字の練習を続けました。 | Riku kept practising kanji.
+L riku | いい夢だね！ | That's a good dream!
+L - | リクは漢字に興味があって、練習を続けました。 | Riku was interested in kanji, and kept practising it.
 L - | 先生は二人の作文を褒めました。 | The teacher praised both of their essays.
 D object | 1 | =作文 | What was the summer homework? | an essay | a drawing; a science project; a reading list
-D plan | 3 | =留学 | What does Aya want to do? | study abroad | become a teacher; live on an island; open a café
-D action | 5 | =続ける | What did Riku keep doing? | practising kanji | playing the piano; reading English books; drawing
+D plan | 3 | =留学 | What does Aya want to do? | study abroad | become a teacher; become a doctor; work abroad
+D action | 5 | =続ける | What did Riku keep doing? | practising kanji | reading English books; practising the guitar; writing his diary
 
 == 15-12 | office | taku mari | エレベーター 押す 場所
-T 新しい会社の場所 | The new office
+T 会社の新しい場所 | The company's new place
 L - | 十月、タクの会社の場所が変わりました。 | In October, Taku's company moved to a new place.
-L - | タクとマリは重い箱を運びました。 | Taku and Mari carried heavy boxes.
+L - | タクとマリは重い箱を運んで、背中が痛くなりました。 | Taku and Mari carried heavy boxes, and their backs began to hurt.
 L - | エレベーターが動かなかったから、階段を使いました。 | The lift wasn't working, so they used the stairs.
-L mari | 机はどこに置く？ | Where shall we put the desk?
-L taku | 私の意見は、窓の前がいい。 | In my opinion, in front of the window is best.
+L taku | 机はどこに置く？ | Where shall we put the desk?
+L mari | 私の意見では、窓の前がいい。明るいから。 | In my opinion, by the window is best. It's bright there.
 L - | マリは机を押して、タクは引きました。 | Mari pushed the desk, and Taku pulled.
-D object | 2 | =箱 | What did they carry? | heavy boxes | office chairs; big potted plants; an old computer
-D reason | 3 | =動く | Why did they use the stairs? | the lift wasn't working | the stairs were faster; Mari likes walking; the lift was full
+D object | 2 | =箱 | What did they carry? | heavy boxes | office desks; office chairs; big plants
+D reason | 3 | =動く | Why did they use the stairs? | the lift wasn't working | the lift was full; the lift was too small; the lift was slow
 D action | 6 | =押す | What did Mari do with the desk? | pushed it | pulled it; painted it; sat on it
 
 == 12-18 | hospital | mika | 見せる 十一月 入院
@@ -196,32 +196,32 @@ D time | 5 | =十一月 | When did the injury heal? | in November | in January; 
 
 == 13-16 | home | riku jun | 二月 一月 生まれる
 T 島からの葉書 | A postcard from the island
-L - | 一月、ジュンに島から葉書が届きました。 | In January, a postcard arrived for Jun from the island.
-L - | 葉書はジュンの母からでした。 | The postcard was from Jun's mother.
+L - | 一月、リクに島から葉書が届きました。 | In January, a postcard arrived for Riku from the island.
+L - | 葉書はジュンからでした。 | The postcard was from Jun.
 L jun | 来月、弟が生まれるよ！ | My little brother is going to be born next month!
 L riku | 本当？驚いた！ | Really? What a surprise!
-L - | ジュンはすぐ母に返事を書きました。 | Jun wrote back to his mother at once.
-L - | 二月、ジュンの弟が生まれました。ジュンはとても喜びました。 | In February, Jun's little brother was born. Jun was overjoyed.
+L - | リクはすぐジュンに返事を書きました。 | Riku wrote back to Jun at once.
+L - | 二月、ジュンの弟が生まれました。リクもとても喜びました。 | In February, Jun's little brother was born. Riku was overjoyed too.
 D object | 1 | =葉書 | What arrived from the island? | a postcard | a parcel; a phone call; a box of fruit
-D person | 2 | =母 | Who was it from? | Jun's mother | Jun's father; a friend; his teacher
+D person | 2 | @jun | Who was it from? | Jun | Jun's mother; Jun's father; Aya
 D time | 6 | =二月 | When was Jun's brother born? | in February | in January; in March; in December
 
 == 14-15 | home | nao emi | 比べる 最初 味
 T 二つの料理 | Two dishes
 L - | 土曜日の晩、エミはナオの家で食事を作りました。 | On Saturday evening, Emi cooked a meal at Nao's house.
-L - | エミは野菜を細かく切りました。 | Emi chopped the vegetables finely.
+L - | エミは野菜を細かく切って、料理を二つ作りました。 | Emi chopped the vegetables finely and made two dishes.
 L nao | 味はどう？少し薄い？ | How does it taste? A bit bland?
 L emi | 塩が少し足りないね。 | It needs a little more salt.
 L - | ナオとエミは二つの料理の味を比べました。 | Nao and Emi compared the taste of the two dishes.
-L nao | 私は最初の料理が好きだよ。 | I like the first dish.
-D action | 2 | =切る | What did Emi do with the vegetables? | chopped them finely | washed them; boiled them; threw them away
-D object | 4 | =塩 | What did the food need more of? | salt | sugar; water; time
-D speaker | 6 | @nao | Who liked the first dish? | Nao | Emi; Mika; Mari
+L nao | 味が違うね。私の意見では、最初の料理がおいしい。 | They taste different. In my opinion, the first dish is tastier.
+D action | 2 | =切る | What did Emi do with the vegetables? | chopped them finely | fried them in oil; boiled them in soup; washed them well
+D object | 4 | =塩 | What did the food need more of? | salt | sugar; oil; miso
+D speaker | 6 | @nao | Who preferred the first dish? | Nao | Emi; Mika; Mari
 
 == 11-17 | platform | yuki ken | 七月 丁寧 見える
-T 初めての町 | A town for the first time
+T 初めての町 | A town they'd never seen
 L - | 七月、ユキとケンはまた新幹線で旅行しました。 | In July, Yuki and Ken went travelling by bullet train again.
-L - | 乗り場はとても込んでいて、駅員が丁寧に案内しました。 | The platform was very crowded, and the station staff guided people politely.
+L - | 乗り場はとても混んでいて、駅員が丁寧に案内しました。 | The platform was very crowded, and the station staff guided people politely.
 L ken | 予約した席はどこ？ | Where are the seats we booked?
 L yuki | ここだよ。窓から珍しい景色が見えるよ。 | Here. You can see unusual scenery from the window.
 L - | 夜、二人は駅で道に迷って、タクシーでホテルに行きました。 | That night they got lost at the station and took a taxi to the hotel.
@@ -235,19 +235,19 @@ T エミの仕事 | Emi's job
 L - | 四月から、エミは市役所の受付で働いています。 | Since April, Emi has been working at city hall reception.
 L - | 毎日、住所や電話番号を丁寧に調べます。 | Every day she carefully checks addresses and phone numbers.
 L nao | 仕事はどう？質問が多い？ | How's work? Do people ask lots of questions?
-L emi | 多いよ。でも、番号の準備は私の仕事だから、頑張る。 | Lots. But getting the numbers ready is my job, so I'll do my best.
+L emi | 多いよ。メールも多い。でも、私の仕事だから、頑張る。 | Lots. Lots of emails too. But it's my job, so I'll do my best.
 L - | ナオは、エミの丁寧な仕事に驚きました。 | Nao was surprised at how careful Emi's work was.
 L emi | 来月は、市役所の予定を全部覚えるよ。 | Next month I'll learn the whole city hall schedule.
 D time | 1 | =四月 | Since when has Emi worked at city hall? | since April | since last year; since June; since yesterday
 D object | 2 | =住所 | What does Emi check every day? | addresses and phone numbers | train times; the weather; letters from abroad
-D feeling | 5 | =驚く | How did Nao feel about Emi's work? | surprised at how careful it was | bored by it; worried about it; angry about it
+D feeling | 5 | =驚く | How did Nao feel about Emi's work? | surprised at how careful it was | glad it was so easy; sorry it was so hard; amazed at how fast it was
 
 == 13-20 | school | riku aya jun | 字 間違える 違う
 T 五回書く | Write it five times
 L - | テストの後、三人は教室で答えを見ました。 | After the test, the three of them looked at the answers in the classroom.
-L riku | この問題、私の答えは正しい？ | For this question, is my answer right?
+L riku | この問題、答えは正しい？ | Is my answer to this question right?
 L aya | 違うよ。最後の字を間違えたね。 | No. You got the last character wrong.
-L jun | 私も同じ字を間違えた。 | I got the same character wrong too.
+L jun | 同じ字を間違えたよ。 | I got the same character wrong.
 L aya | いい方法があるよ。宿題の後で、五回書くこと。 | There's a good way. After your homework, write it five times.
 L - | 次の試験で、二人は頑張って、正しく書きました。 | In the next exam, the two boys tried hard and wrote it correctly.
 D object | 1 | =答え | What did they look at after the test? | the answers | their marks; a map of Japan; Jun's notebook
@@ -257,26 +257,26 @@ D number | 5 | =回 | How many times did Aya say to write it? | five times | ten
 == 12-16 | home | mika | やっと 引く 運ぶ
 T 弟の熱 | My brother's fever
 L - | 最近、ミカの弟が風邪を引きました。 | Recently, Mika's younger brother caught a cold.
-L - | 熱が高くて、お腹も痛かったです。 | He had a high fever, and his stomach hurt too.
+L - | 熱が高くて、頭も痛かったです。 | He had a high fever, and his head hurt too.
 L - | ミカは心配して、薬と水を弟の部屋に運びました。 | Mika was worried and took medicine and water to his room.
 L mika | 気分はどう？ | How are you feeling?
-L - | 弟は「少しいいよ。でも、病気は嫌だ」と言いました。 | Her brother said, "A bit better. But I hate being ill."
-L - | やっと弟の風邪は治りました。 | At last her brother's cold got better.
-D body | 2 | =お腹 | What hurt besides having a fever? | his stomach | both of his ears; his teeth; his left knee
-D object | 3 | =薬 | What did Mika take to his room? | medicine and water | a book and a game; tea and cake; a letter
+L - | 弟は「少しよくなったよ。でも、病気は嫌だ」と言いました。 | Her brother said, "I've got a bit better. But I hate being ill."
+L - | やっと弟の風邪が治りました。 | At last her brother's cold got better.
+D body | 2 | =頭 | What hurt besides having a fever? | his head | his throat; his chest; his ears
+D object | 3 | =薬 | What did Mika take to his room? | some medicine and water | some hot soup and tea; a thermometer and some juice; a cold towel and ice
 D speaker | 4 | @mika | Who asked how he was feeling? | Mika | her mother; a doctor; Aya
 
 == 14-21 | street | nao emi | 多い 木
-T お寺の祭り | The temple festival
-L - | 八月の夏休み、ナオとエミはお寺の祭りに行きました。 | In the August summer holidays, Nao and Emi went to the temple festival.
+T お寺の祭り | The spring temple festival
+L - | 四月、ナオとエミはお寺の春の祭りに行きました。 | In April, Nao and Emi went to the spring festival at a temple.
 L - | お寺の前は人が多くて、とても賑やかでした。 | In front of the temple there were lots of people, and it was very lively.
-L - | 夜、お寺の人が木の光をつけました。 | At night, people from the temple switched on the lights in the trees.
+L - | 夜、お寺の人が木の電気をつけました。 | At night, people from the temple switched on the lights in the trees.
 L emi | 素敵！写真を撮るね。 | Lovely! I'll take a photo.
-L - | 二人は祭りの音楽で踊りました。 | The two of them danced to the festival music.
+L - | 二人は木の下でお茶を飲みました。 | The two of them drank tea under the trees.
 L nao | 来年も一緒に来たいね。 | I'd like to come together again next year.
-D place | 1 | =お寺 | Where was the festival? | at a temple | in a park; by the river; at the station
-D action | 3 | =つける | What did people from the temple do at night? | switched on the lights in the trees | sang a song; closed the gates; gave out sweets
-D action | 5 | =踊る | What did Nao and Emi do to the music? | danced | sang along; clapped; went home
+D place | 1 | =お寺 | Where was the festival? | at a temple | at a shrine; in a park; by the river
+D action | 3 | =つける | What did people from the temple do at night? | switched on lights in the trees | lit lanterns along the path; rang the big temple bell; opened the gates to everyone
+D action | 5 | =木 | What did Nao and Emi do under the trees? | drank tea | danced; ate sweets; sang songs
 
 == 15-07 | restaurant | taku mari | 十月 気持ち
 T 十月の晩 | An evening in October
@@ -293,25 +293,25 @@ D speaker | 4 | @taku | Who asked "Will you marry me?" | Taku | Mari; the waiter
 == 13-17 | school | riku aya | 将来 外国 夏休み
 T 夏休みの予定 | Summer holiday plans
 L - | 最後の授業で、先生は「夏休みの予定は？」と聞きました。 | In the last class, the teacher asked, "What are your plans for the summer holidays?"
-L aya | 私は作文を書きます。将来の夢の作文です。 | I'm going to write an essay. An essay about my dream for the future.
-L riku | 私は試験の勉強をする。 | I'm going to study for exams.
-L - | 先生は「二人の意見はいいですね」と言いました。 | The teacher said, "Those are both good ideas."
+L aya | 私は八月に作文を書きます。将来の夢の作文です。 | In August I'm going to write an essay. An essay about my dream for the future.
+L riku | 私は試験の勉強をします。 | I'm going to study for exams.
+L - | 先生は「二人の予定はいいですね」と言いました。 | The teacher said, "You both have good plans."
 L aya | 先生、私は外国に留学したいです。 | Teacher, I want to study abroad.
 L - | 先生は「興味がある国に行ってください」と答えました。 | The teacher answered, "Go to a country you're interested in."
 D object | 2 | =作文 | What is Aya going to write? | an essay about her dream | a letter to Jun; a song; a diary of the holidays
-D plan | 3 | =試験 | What is Riku going to do? | study for exams | go to an island; work at a shop; learn the guitar
-D speaker | 5 | @aya | Who wants to study abroad? | Aya | Riku; Jun; the teacher
+D plan | 3 | =試験 | What is Riku going to do? | study for exams | go to summer school; join a club; get a part-time job
+D speaker | 5 | @aya | Who wants to study abroad? | Aya | Riku; Mika; the teacher
 
 == 13-22 | home | riku jun | ギター 必要 授業
 T ジュンのギター | Jun's guitar
-L - | ジュンの趣味はギターです。毎日、練習を続けています。 | Jun's hobby is the guitar. He keeps practising every day.
+L - | ジュンは音楽に興味があります。趣味はギターです。 | Jun is interested in music. His hobby is the guitar.
 L riku | ジュン、将来の夢は何？ | Jun, what's your dream for the future?
 L - | ジュンは「音楽の先生」と答えました。 | Jun answered, "A music teacher."
 L jun | 外国に留学して、音楽を勉強したい。 | I want to study music abroad.
-L riku | 興味がある勉強は、続けることが必要だね。 | If you're interested in something, you have to keep at it.
+L riku | 好きなことは、続けることが必要だね。 | If you love something, you have to keep at it.
 L - | その夜、ジュンは授業の作文にその夢を書きました。 | That night, Jun wrote about that dream in his class essay.
-D trait | 1 | =趣味 | What is Jun's hobby? | the guitar | the piano; football; painting
-D plan | 3 | =答える | What does Jun want to be? | a music teacher | a doctor; a pilot; a shop owner
+D trait | 1 | =趣味 | What is Jun's hobby? | the guitar | the piano; the violin; the drums
+D plan | 3 | =答える | What does Jun want to be? | a music teacher | a famous singer; a sound engineer; an English teacher
 D action | 6 | =作文 | What did Jun do that night? | wrote about his dream in an essay | played the guitar for Riku; called his mother; read a book about music
 
 == 11-18 | station | yuki ken | 謝る 最近 戻る
@@ -320,66 +320,66 @@ L - | 最近、ケンの兄が外国から飛行機で戻りました。 | Recen
 L - | ユキとケンは空港で兄を迎えました。 | Yuki and Ken met him at the airport.
 L - | でも、二人は四十分遅刻しました。 | But the two of them were forty minutes late.
 L - | 兄はメールで「どこ？」と連絡しました。 | His brother got in touch by email: "Where are you?"
-L - | ケンは兄に「すみません」と謝りました。 | Ken apologised to his brother: "Sorry."
+L - | ケンは兄に謝りました。 | Ken apologised to his brother.
 L - | 兄は笑って、「珍しいね」と言いました。 | His brother laughed and said, "That's unusual for you."
-D person | 1 | =兄 | Who came back from abroad? | Ken's older brother | Yuki's father; Ken's teacher; an old school friend
+D person | 1 | =兄 | Who came back from abroad? | Ken's older brother | Yuki's older sister; Ken's uncle; Yuki's father
 D duration | 3 | =分 | How late were Yuki and Ken? | forty minutes | twenty minutes; two hours; five minutes
-D means | 4 | =メール | How did his brother get in touch? | by email | by phone; through a station worker; by letter
+D means | 4 | =メール | How did his brother get in touch? | by email | with a phone call; by letter; by postcard
 
 == 15-09 | office | taku mari | メール 知らせる 連絡
 T 遅いメール | The late email
 L - | 十月、タクは飛行機で外国の会社に行きました。 | In October, Taku flew abroad to visit a company.
-L mari | 着いて、必ずメールで知らせてね。 | When you arrive, be sure to let me know by email.
+L mari | 着いたとき、必ずメールで知らせてね。 | When you arrive, be sure to let me know by email.
 L - | でも、タクからの連絡はありませんでした。 | But there was no word from Taku.
 L - | 次の朝、やっとタクからメールが届きました。 | The next morning, an email from Taku finally arrived.
 L - | タクは「連絡が遅くなって、すみません」と謝りました。 | Taku apologised: "Sorry I was late getting in touch."
 L - | 十月の最後に、タクは日本に戻って、マリが空港で迎えました。 | At the end of October, Taku came back to Japan, and Mari met him at the airport.
 D destination | 1 | =外国 | Where did Taku go in October? | to a company abroad | to a hotel in Kyoto; to his parents' house; to a festival
 D time | 4 | =届く | When did Taku's email arrive? | the next morning | that night; a week later; never
-D person | 6 | =迎える | Who met Taku at the airport? | Mari | the president; his brother; nobody
+D person | 6 | =迎える | Who met Taku at the airport? | Mari | Emi; the president; his mother
 
-== 12-21 | hospital | mika | ボール 届く 返事
-T 弟の手紙 | Letters to my brother
-L - | 先週、ミカの弟はボールで遊んで、怪我をしました。 | Last week, Mika's younger brother got hurt playing with a ball.
-L - | 弟は腕と背中が痛くて、入院しました。 | His arm and back hurt, and he went into hospital.
-L - | ミカは弟に手紙を書いて、気持ちを伝えました。 | Mika wrote him a letter to tell him how she felt.
-L - | 次の朝、弟から返事が届きました。 | The next morning a reply came from her brother.
-L - | 弟は「気分はいい。でも、病院のご飯は嫌だ」と書きました。 | Her brother wrote, "I feel fine. But I hate the hospital food."
-L mika | 残念だね。来週、ケーキを持って行くよ。 | That's a shame. I'll bring you some cake next week.
-D action | 1 | =遊ぶ | How did her brother get hurt? | playing with a ball | falling down the stairs; riding a bike; at the swimming pool
-D body | 2 | =腕 | What hurt? | his arm and his back | his neck and shoulders; his foot; his eyes
-D object | 6 | =ケーキ | What will Mika bring next week? | some cake | a new ball; a book; some fruit
+== 12-21 | home | mika | 必ず 十二月 ボール
+T 友達の葉書 | A postcard from friends
+L - | 十二月、ミカの弟の怪我は治って、病院から家に帰りました。 | In December, Mika's younger brother's injury healed, and he came home from hospital.
+L - | でも、足はまだ少し痛いです。 | But his leg still hurts a little.
+L - | 医者は「ボールの練習は必ず休んでください」と言いました。 | The doctor said, "Make sure you take a break from ball practice."
+L mika | 残念だね。でも、今は休むことが大事だよ。 | That's a shame. But resting is what matters now.
+L - | 午後、弟の友達から葉書が届きました。友達みんなが書いた葉書でした。 | In the afternoon a postcard came from his friends. All of them had written on it.
+L - | 弟はすぐ友達に返事を書いて、気持ちを伝えました。 | Her brother wrote back to his friends straight away and told them how he felt.
+D time | 1 | =十二月 | When did the injury heal? | in December | in October; in February; in June
+D person | 3 | =医者 | Who told him to take a break from ball practice? | his doctor | his coach; his teacher; the school nurse
+D object | 5 | =葉書 | What came from his friends? | a postcard | a cake; a ball; a phone call
 
 == 14-16 | street | nao emi | 冷える 晴れる 降る
 T 雪の神社 | The shrine in the snow
 L - | 冬の朝、雪が降って、とても冷えました。 | One winter morning it snowed, and it was very cold.
 L - | ナオとエミは神社の掃除に行きました。 | Nao and Emi went to clean the shrine.
 L - | 二人は落ちている紙を拾って、集めました。 | They picked up the paper lying on the ground and gathered it.
-L - | 集めた紙は全部捨てました。 | They threw away all the paper they had gathered.
+L - | 集めた紙は全部捨てました。エミは背中が少し痛くなりました。 | They threw away all the paper they had gathered. Emi's back began to hurt a little.
 L - | 昼には晴れて、神社はきれいになりました。 | By noon it had cleared up, and the shrine was clean.
 L emi | 私は昔から、この神社が大好き。 | I've always loved this shrine.
 D weather | 1 | =雪 | What was the weather like in the morning? | it snowed | it rained; it was windy; it was hot
 D place | 2 | =神社 | Where did Nao and Emi go to clean? | to the shrine | to the park; to the station; to the river bank
 D action | 3 | =拾う | What did they do with the paper on the ground? | picked it up | read it; burned it; left it there
 
-== 12-15 | home | mika | 必ず 十二月 大事
-T 友達の葉書 | Postcards from friends
-L - | 十二月、弟の怪我は治って、入院も終わりました。 | In December, her brother's injury healed, and his hospital stay ended.
-L - | でも、腕と背中はまだ少し痛いです。 | But his arm and back still hurt a little.
-L - | 医者は「練習は必ず休んでください」と言いました。 | The doctor said, "Make sure you take a break from practice."
-L mika | 残念だね。でも、今は休むことが大事だよ。 | That's a shame. But resting is what matters now.
-L - | 夜、弟の友達から葉書が届きました。みんなの気持ちを伝える葉書でした。 | That night a postcard came from his friends. It told him how they all felt.
-L - | 弟はすぐ友達に返事を書きました。 | Her brother wrote back to his friends straight away.
-D time | 1 | =十二月 | When did the injury heal? | in December | in October; in February; in June
-D person | 3 | =医者 | Who said he must rest from practice? | his doctor | his coach; Mika; his mother
-D object | 5 | =葉書 | What came from his friends? | a postcard | a cake; a ball; a phone call
+== 12-15 | hospital | mika | 届く 返事 伝える
+T 弟への手紙 | A letter to my brother
+L - | 先週、ミカの弟は公園で遊んで、怪我をしました。 | Last week, Mika's younger brother got hurt playing in the park.
+L - | 弟は足が痛くて、入院しました。 | His leg hurt, and he went into hospital.
+L - | ミカは弟に手紙を書いて、気持ちを伝えました。 | Mika wrote him a letter to tell him how she felt.
+L - | 次の朝、弟から返事が届きました。 | The next morning a reply came from her brother.
+L - | 弟は「気分はいい。でも、病院のご飯は嫌だ」と書きました。 | Her brother wrote, "I feel fine. But I hate the hospital food."
+L mika | 残念だね。来週、ケーキを持って行くよ。 | That's a shame. I'll bring you some cake next week.
+D action | 1 | =遊ぶ | How did her brother get hurt? | playing in the park | falling down the stairs; riding a bike; at the swimming pool
+D body | 2 | =足 | What hurt? | his leg | his neck and shoulders; his arm; his eyes
+D object | 6 | =ケーキ | What will Mika bring next week? | some cake | a basket of fruit; flowers; a comic
 
 == 14-19 | park | nao emi | 後
 T エミの石 | Emi's stones
 L - | 雨が降った後、公園の空気は冷えていました。 | After the rain, the air in the park was chilly.
 L - | エミの趣味は石を集めることです。 | Emi's hobby is collecting stones.
 L - | エミは池の前で、丸い石を拾いました。 | Emi picked up a round stone by the pond.
-L nao | その石、必要？ | Do you need that stone?
+L nao | その石、必要？腕が痛くなるよ。 | Do you need that stone? Your arm will start to hurt.
 L emi | 必要！昔からずっと続けている趣味だよ。 | Yes! It's a hobby I've kept up for years.
 L - | でも、エミは晴れた空を見て、石を一つ落としました。 | But Emi looked up at the clear sky and dropped a stone.
 D trait | 2 | =趣味 | What is Emi's hobby? | collecting stones | taking photos; painting; growing flowers
@@ -389,13 +389,13 @@ D speaker | 4 | @nao | Who asked if the stone was needed? | Nao | Emi; Mika; Ken
 == 11-21 | street | yuki ken | 正月 つける 変わる
 T 正月のお寺 | The temple at New Year
 L - | 正月、ユキとケンは古いお寺に行きました。 | At New Year, Yuki and Ken went to an old temple.
-L - | お寺の人が、長い階段を案内しました。 | Someone from the temple showed them up a long flight of stairs.
+L - | お寺の人が、長い階段の上まで案内しました。 | Someone from the temple led them up a long flight of stairs.
 L ken | 階段が多いね。もう三回休んだ。 | So many stairs. I've already rested three times.
 L - | 二人はちょうど七時に上に着きました。 | They reached the top at exactly seven.
 L yuki | 見て。町がとても変わったね。 | Look. The town has really changed.
 L - | お寺の人は電気をつけて、「また来てください」と言いました。 | The temple worker switched on the lights and said, "Please come again."
-D time | 1 | =正月 | When did they go to the temple? | at New Year | in the summer holidays; on Ken's birthday; at the autumn festival
-D number | 3 | =回 | How many times had Ken rested? | three times | once; a dozen times; four times
+D time | 1 | =正月 | When did they go to the temple? | at New Year | in spring; in summer; in autumn
+D number | 3 | =回 | How many times had Ken rested? | three times | twice; five times; four times
 D action | 6 | =つける | What did the temple worker do at the end? | switched on the lights | closed the gate; gave them tea; rang a bell
 
 == 15-11 | station | taku mari | 捨てる 遅刻
@@ -405,7 +405,7 @@ L - | 携帯は下に落ちて、もう動きませんでした。 | It fell to 
 L mari | 会社に遅刻する！タクの電話番号も分からない！ | I'll be late for work! And I don't know Taku's number!
 L - | マリは急いで会社に行って、タクに知らせました。 | Mari hurried to the office and told Taku.
 L taku | ずっと同じ携帯だったね。もう捨てる？ | You've had the same phone for ages. Will you throw it away now?
-L mari | 違うよ。この携帯は捨てない！ | No way. I'm not throwing this phone away!
+L mari | この携帯は捨てないよ！ | I'm not throwing this phone away!
 D place | 1 | =階段 | Where did Mari drop her phone? | on the station stairs | on the train; in a taxi; in the lift
 D object | 3 | =電話番号 | What didn't Mari know? | Taku's phone number | the time; the way to the office; her new address
 D speaker | 6 | @mari | Who said she won't throw the phone away? | Mari | Taku; Emi; a station worker
@@ -414,7 +414,7 @@ D speaker | 6 | @mari | Who said she won't throw the phone away? | Mari | Taku; 
 T 冬の神社 | The shrine in winter
 L - | 十二月の朝、空気がとても冷たかったです。 | One December morning, the air was very cold.
 L - | リクとアヤは神社に行きました。 | Riku and Aya went to the shrine.
-L aya | 寒い朝は嫌だよ。 | I hate cold mornings.
+L aya | 寒い朝は嫌だよ。腕も冷たい。 | I hate cold mornings. My arms are cold too.
 L riku | もっと動いて！ | Move around more!
 L - | 神社の前で、アヤは友達に葉書を書きました。 | In front of the shrine, Aya wrote a postcard to a friend.
 L - | 二人は温かいお茶を飲んで、お腹も温かくなりました。 | They drank hot tea, and their stomachs warmed up too.

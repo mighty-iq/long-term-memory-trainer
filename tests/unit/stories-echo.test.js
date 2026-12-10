@@ -13,6 +13,7 @@ const echoOf = (s, id, ep) => { const e = Object.assign({}, s, { id: 'st:' + id 
 // two echoes in series 11 (copies of 01-01 and 02-01) and one in series 12 (a copy of 03-01)
 const E1 = echoOf(byId('st:01-01'), '11', 1), E2 = echoOf(byId('st:02-01'), '11', 2), E3 = echoOf(byId('st:03-01'), '12', 1);
 const CE = Object.assign({}, C, { stories: main.concat([E1, E2, E3]) });
+const C0 = Object.assign({}, C, { stories: main });   // the content without any echo (built content may hold real ones)
 const now = T0 + 40 * DAY;
 // a player who met band 1 long ago (nothing young), then optionally met some words again as new items recently
 function player(youngIds) {
@@ -117,7 +118,7 @@ test('session plan: the echo closer joins the closers without displacing any of 
   for (let i = 0; i < 3; i++) s.sessions.push({ id: 'p' + i, start: now - (i + 1) * DAY, end: now - (i + 1) * DAY + 600000, n: 40 });
   const steps = (content) => M.plan.create(JSON.parse(JSON.stringify(s)), content, now, M.rng.make('plan'), { mode: 'guided', minutes: 15 })._debug.steps
     .filter((x) => x.role === 'closer').map((x) => x.id);
-  const without = steps(C), withE = steps(CE);
+  const without = steps(C0), withE = steps(CE);
   assert.ok(withE.includes('echo'), 'the closer is planned: ' + withE.join(','));
   assert.deepEqual(withE.filter((id) => id !== 'echo'), without, 'the other closers are unchanged');
   assert.equal(withE[withE.length - 1], 'echo', 'and it comes last');
