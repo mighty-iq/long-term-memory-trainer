@@ -11,7 +11,10 @@ Refs say where the answer is in the story, and the build checks it: @person (the
 options are Japanese words: the answer is the lemma, the foils are listed words of the same part of speech),
 and for type order the line field is "<answer line>><foil lines>" (the answer happens first).
 Every title and line goes through textcheck (only words of the story's band or earlier, grammar up to the band's
-stage), so coverage of known words is 100 %."""
+stage), so coverage of known words is 100 %.
+Echo stories (v1.1, data/stories/e1.txt …; checks and the re-encounter measure in echo.py): the same format, short
+scenes that bring back words met in the previous ~250 words, so a new word meets more stories within about ten days
+of intake. They carry echo: 1, have 3–6 lines and ≥ 3 details, and the prediction is optional."""
 import os
 import re
 
@@ -30,9 +33,11 @@ TYPES = {  # detail types (≥ 24 across the bank): what the question asks about
     "season": "a season", "body": "a part of the body", "reason": "why",
 }
 MAX_LINE = 32
+LINES = {False: (4, 8), True: (3, 6)}    # lines per story: main, echo
+MIN_DETAILS = {False: 6, True: 3}
 
 
-def parse(path, band):
+def parse(path, band, echo=False):
     stories, cur = [], None
     with open(path, encoding="utf-8") as fh:
         for n, raw in enumerate(fh, 1):
@@ -49,7 +54,7 @@ def parse(path, band):
                     raise BuildError("%s: story id %s" % (where, sid))
                 cur = {"series": m.group(1), "ep": int(m.group(2)), "band": band, "place": place, "who": cast.split(),
                        "targets_l": targets.split(), "title": None, "lines": [], "details": [], "predict": None,
-                       "_where": where}
+                       "echo": echo, "_where": where}
                 stories.append(cur)
             elif cur is None:
                 raise BuildError("%s: line before the first story" % where)
@@ -96,16 +101,17 @@ class Stories:
             raise BuildError("%s: unknown or ambiguous word %s" % (where, lemma))
         return ws[0]
 
-    def build(self, log):
+    def build(self, log, echo_dir=None):
         out = []
         for band in range(1, 7):
-            p = os.path.join(DATA, "stories", "b%d.txt" % band)
-            if not os.path.exists(p):
-                continue
-            if band not in self.band_end:
-                raise BuildError("stories for band %d, but the word list has no band %d" % (band, band))
-            for st in parse(p, band):
-                out.append(self.one(st))
+            for prefix, echo in (("b", False), ("e", True)):
+                p = os.path.join(echo_dir if echo and echo_dir else os.path.join(DATA, "stories"), "%s%d.txt" % (prefix, band))
+                if not os.path.exists(p):
+                    continue
+                if band not in self.band_end:
+                    raise BuildError("stories for band %d, but the word list has no band %d" % (band, band))
+                for st in parse(p, band, echo):
+                    out.append(self.one(st))
         ids = [s["id"] for s in out]
         if len(set(ids)) != len(ids):
             raise BuildError("duplicate story ids")
@@ -131,8 +137,9 @@ class Stories:
                 raise BuildError("%s: unknown person %s" % (where, p))
         if not st["title"]:
             raise BuildError("%s: no title" % where)
-        if not 4 <= len(st["lines"]) <= 8:
-            raise BuildError("%s: %d lines (4–8)" % (where, len(st["lines"])))
+        lo, hi = LINES[st["echo"]]
+        if not lo <= len(st["lines"]) <= hi:
+            raise BuildError("%s: %d lines (%d–%d)" % (where, len(st["lines"]), lo, hi))
         errs = []
         try:
             tr = self.ck.check(st["title"]["jp"], max_idx, max_stage)
@@ -169,22 +176,28 @@ class Stories:
         if len(targets) > 3:
             raise BuildError("%s: more than three targets" % where)
         details = [self.detail(st, sid, lines, d, i) for i, d in enumerate(st["details"], 1)]
-        if len(details) < 6:
-            raise BuildError("%s: %d details (≥ 6)" % (where, len(details)))
-        pr = st["predict"]
-        if not pr or len(pr["others"]) != 2:
-            raise BuildError("%s: one predict prompt with an answer and two other options" % where)
-        after = int(pr["after"])
-        if not 1 <= after < len(lines):
-            raise BuildError("%s: predict must come before the last line" % where)
-        if pr["answer"] in pr["others"] or len(set(pr["others"])) != 2:
-            raise BuildError("%s: predict options must differ" % where)
-        predict = {"q": pr["q"], "options": shuffle_det([pr["answer"]] + pr["others"], sid + ":predict"),
-                   "answer": pr["answer"], "after": lines[after - 1]["id"]}
-        return {"id": sid, "series": st["series"], "ep": st["ep"], "band": band,
-                "title": {"jp": st["title"]["jp"], "en": st["title"]["en"], "parts": tr["parts"]},
-                "place": st["place"], "who": st["who"], "lines": lines, "targets": targets, "words": words,
-                "details": details, "predict": predict, "level": max(l["level"] for l in lines)}
+        if len(details) < MIN_DETAILS[st["echo"]]:
+            raise BuildError("%s: %d details (≥ %d)" % (where, len(details), MIN_DETAILS[st["echo"]]))
+        pr, predict = st["predict"], None
+        if pr or not st["echo"]:
+            if not pr or len(pr["others"]) != 2:
+                raise BuildError("%s: one predict prompt with an answer and two other options" % where)
+            after = int(pr["after"])
+            if not 1 <= after < len(lines):
+                raise BuildError("%s: predict must come before the last line" % where)
+            if pr["answer"] in pr["others"] or len(set(pr["others"])) != 2:
+                raise BuildError("%s: predict options must differ" % where)
+            predict = {"q": pr["q"], "options": shuffle_det([pr["answer"]] + pr["others"], sid + ":predict"),
+                       "answer": pr["answer"], "after": lines[after - 1]["id"]}
+        out = {"id": sid, "series": st["series"], "ep": st["ep"], "band": band,
+               "title": {"jp": st["title"]["jp"], "en": st["title"]["en"], "parts": tr["parts"]},
+               "place": st["place"], "who": st["who"], "lines": lines, "targets": targets, "words": words,
+               "details": details, "level": max(l["level"] for l in lines)}
+        if predict:
+            out["predict"] = predict
+        if st["echo"]:
+            out["echo"] = 1
+        return out
 
     def detail(self, st, sid, lines, d, i):
         where = d["_where"]
