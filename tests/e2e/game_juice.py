@@ -192,7 +192,7 @@ async def direct(b, C, reduced):
       const r = await p; const n = el.querySelector('.jz-pts-n'); return { r, ms: performance.now() - t0, num: n ? n.textContent : null };
     }""")
     C.check(tap['r'].get('how') in ('tap', 'time') and tap['ms'] < 1500, 'the finale skips on a tap (%d ms, %s)' % (tap['ms'], tap['r'].get('how')))
-    C.check(tap['num'] == '+%d' % tap['r']['points'], 'a skipped finale shows its final number (%s)' % tap['num'])
+    C.check(tap['num'] == ('+%d' % tap['r']['points'] if tap['r']['points'] > 0 else None), 'a skipped finale shows its final number, or no "+0" (%s)' % tap['num'])
     C.check(fin['reveals'] <= 1, 'at most one card in the finale (%d)' % fin['reveals'])
     C.notes['finale' + ('_rm' if reduced else '')] = fin
     await pg.screenshot(path=str(OUT / ('game-finale-phone-night%s.png' % ('-rm' if reduced else ''))))

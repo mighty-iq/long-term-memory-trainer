@@ -226,8 +226,11 @@
         var town = h('div.jz-fin-town');
         if (M.ui.town && M.ui.town.mini) M.ui.town.mini(town, { fresh: newGot, level: tot.level });
         box.appendChild(town);
+        // a session without a recall after a gap (every first day) shows what it did build: the new words and kana met
+        var met = {}; for (var mk in state.items) { var mr = state.items[mk]; if (mr && typeof mr.first === 'number' && mr.first >= start) met[M.game.itemOf(mk)] = 1; }
+        var nMet = Object.keys(met).length;
         var num = h('span.jz-pts-n', '+0'), stats = h('div.jz-fin-stats',
-          h('p.jz-fin-stat', num, h('span.jz-pts-l', ' depth points')),
+          pts > 0 ? h('p.jz-fin-stat', num, h('span.jz-pts-l', ' depth points')) : h('p.jz-fin-stat', h('b', String(nMet)), nMet === 1 ? ' new word or kana met' : ' new words and kana met'),
           h('p.jz-fin-stat', h('b', String((M.town && M.content && M.content.words ? (function () { try { return M.town.build(state, M.content, now, {}).totals.lit; } catch (e) { return 0; } })() : 0))), ' windows lit'));
         box.appendChild(stats);
         box.appendChild(levelBar(tot, pts));
@@ -237,10 +240,11 @@
         if (card) box.appendChild(cardEl(card, true));
         var line = M.ui.companion ? M.ui.companion.pick({ level: lvUp, card: !!card, finale: true }) : null;
         if (line) box.appendChild(M.ui.companion.el(line, { small: true }));
+        if (pts <= 0) box.appendChild(h('p.jz-next', 'Depth points start when words come back after a gap: from your next day of practice.'));
         box.appendChild(h('p.jz-next', nextTime(state, now)));
         if (typeof sum.share === 'function') box.appendChild(M.ui.button('Share', function () { sum.share(); }, { cls: 'small' }));
         M.ui.clear(el); el.appendChild(box);
-        countUp(num, pts, 1400, false);
+        if (pts > 0) countUp(num, pts, 1400, false);
         var hush = quietOn || sum.mode === 'calm', cardT = null;
         if (M.sfx && !hush) { if (card) cardT = setTimeout(function () { M.sfx.card(card.rare); }, 900); else M.sfx.motif(); }
         if (sess) sess.level = tot.level;
@@ -248,7 +252,7 @@
         // a tap skips to the end state: every light on, the final numbers, no sound still to come
         var finished = false, finish = function (how) {
           if (finished) return; finished = true;
-          if (how === 'tap') { clearTimeout(cardT); num.textContent = '+' + pts; }
+          if (how === 'tap') { clearTimeout(cardT); if (pts > 0) num.textContent = '+' + pts; }
           box.classList.add('jz-fin-done');
           resolve({ shown: true, how: how, points: pts, level: tot.level, card: card ? card.id : null, quests: quests.length, lit: newGot.length, before: g0.upd });
         };
