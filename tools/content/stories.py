@@ -34,7 +34,7 @@ TYPES = {  # detail types (≥ 24 across the bank): what the question asks about
 }
 MAX_LINE = 32
 LINES = {False: (4, 8), True: (3, 6)}    # lines per story: main, echo
-MIN_DETAILS = {False: 6, True: 3}
+MIN_DETAILS = {False: 6, True: 2}    # questions per story: main, echo (echo questions right in two blind rounds are retired)
 
 
 def parse(path, band, echo=False):

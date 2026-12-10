@@ -11,7 +11,6 @@ L yuki | 私はお茶をお願いします。 | I'd like tea, please.
 L yuki | ここのお茶は安いですよ。百円です。 | The tea here is cheap, you know. It's a hundred yen.
 L - | ケンもお茶を飲みました。 | Ken had tea too.
 D speaker | 5 | @yuki | Who said the tea was cheap? | Yuki | Ken; the waiter; Mika
-D object | 3 | =水 | What did Ken ask for first? | some water | the menu; a coffee; an orange juice
 D price | 5 | =百 | How much was the tea? | 100 yen | 250 yen; 1,000 yen; 80 yen
 D action | 6 | =飲む | What did Ken do in the end? | had tea too | asked for more water; went home; ate some bread
 
@@ -24,7 +23,6 @@ L - | ミカはすぐ服を着ました。 | Mika got dressed right away.
 L - | ミカの母は「今日は週末ですよ」と言いました。 | Mika's mother said, "It's the weekend today, you know."
 L - | ミカはまた部屋で寝ました。 | Mika went back to sleep in her room.
 D time | 2 | =九 | When did Mika get up today? | at nine | at six; at seven; at eight
-D action | 4 | =着る | What did Mika do right away? | got dressed | brushed her teeth; washed her face; packed her bag
 D person | 5 | =母 | Who said it was the weekend? | Mika's mother | Mika's father; Mika's sister; Mika's brother
 D place | 6 | =部屋 | Where did Mika sleep again? | in her room | on the sofa; in her sister's room; in the living room
 
@@ -64,8 +62,6 @@ L ken | 猫も花が好きですね。 | The cat likes flowers too.
 L - | 猫は花の中で寝ました。 | The cat went to sleep among the flowers.
 D season | 1 | =春 | When did they walk in the park? | in spring | in autumn; in winter; in summer
 D animal | 4 | =猫 | What animal was under the tree? | a black cat | a white dog; a small bird; a brown rabbit
-D position | 4 | =下 | Where was the cat at first? | under a tree | on a bench; by the pond; on a wall
-D action | 6 | =寝る | What did the cat do in the end? | slept in the flowers | chased a bird; climbed a tree; played in the grass
 
 == 12-01 | home | mika | 大好き 面白い 音楽
 T 父の映画 | Dad's film
@@ -76,7 +72,6 @@ L - | ミカの母は「この映画は面白いですよ」と言いました�
 L - | ミカも一緒に見ました。 | Mika watched it with them.
 L - | 父はすぐ寝ました。 | Her father soon fell asleep.
 D object | 2 | =映画 | What does Mika's father like? | old films | old songs; new cars; long walks
-D word | 3 | ~大好き | Which word did Mika use about music? | 大好き | 嫌い; 上手; 有名
 D person | 4 | =母 | Who said the film was interesting? | her mother | her father; her brother; a friend
 D action | 6 | =寝る | What did her father do soon after? | fell asleep | laughed a lot; turned off the TV; made some tea
 
@@ -101,10 +96,8 @@ L aya | リク、忙しいですか。 | Riku, are you busy?
 L riku | はい、とても忙しいです。時間がありません。 | Yes, very busy. I don't have any time.
 L aya | 週末は休みますか。 | Will you take a rest at the weekend?
 L - | 週末、リクは友達と公園で遊びました。 | At the weekend, Riku played in the park with a friend.
-D place | 2 | =家 | Where does Riku study in the evening? | at home | at school; at a café; in a library
 D feeling | 4 | =忙しい | How did Riku say he was? | very busy | very sleepy; bored; very tired
-D place | 6 | =公園 | Where did Riku play at the weekend? | in the park | at the beach; at the pool; at a friend's house
-D companion | 6 | =友達 | Who did Riku play with? | with a friend | with his cousins; with his father; with his dog
+D speaker | 5 | @aya | Who asked about the weekend? | Aya | Riku; Jun; Ken
 
 == 11-01 | station | yuki ken | 遅い すぐ 来る
 T 遅い電車 | The late train
@@ -127,10 +120,8 @@ L - | 次の週末、友達から電話がありました。 | The next weekend,
 L mika | 元気ですか。 | How are you?
 L - | 友達の声はとても元気でした。 | Her friend's voice sounded very cheerful.
 L mika | 嬉しいです！ | I'm so happy!
-D object | 1 | =手紙 | What did Mika write? | a letter | a postcard; a poem; a diary entry
-D means | 3 | =電話 | How did the friend get in touch? | by phone | by postcard; by email; by letter
 D time | 3 | =次 | When did the friend get in touch? | the next weekend | the very next morning; a month later; that evening
-D feeling | 6 | =嬉しい | How did Mika feel? | happy | surprised; excited; relieved
+D speaker | 4 | @mika | Who asked, "How are you?" | Mika | Emi; Nao; Aya
 
 == 13-05 | school | riku aya | 上手 嫌い 時間
 T 音楽の時間 | Music class
@@ -141,7 +132,6 @@ L riku | 私は歌が嫌いです。 | I don't like singing.
 L aya | 本当ですか。リクの声もいいですよ。 | Really? Your voice is nice too, Riku.
 L - | リクも小さい声で歌いました。 | Riku sang too, in a small voice.
 D action | 1 | =歌う | What did Aya do in music class? | sang a song | played the piano; played the recorder; played the drums
-D person | 3 | =先生 | Who said Aya was good at it? | the teacher | Riku; a classmate; the head teacher
 D speaker | 4 | @riku | Who said he didn't like singing? | Riku | Aya; Jun; Ken
 D description | 6 | =小さい | How did Riku sing at the end? | in a small voice | very loudly; in English; with his eyes shut
 
@@ -167,7 +157,6 @@ L ken | 大丈夫です！ | I'm fine!
 L - | ケンは公園の椅子で少し休みました。 | Ken rested for a bit on a bench in the park.
 D transport | 2 | =自転車 | How did Yuki travel? | by bicycle | on foot; by bus; by car
 D action | 3 | =走る | What did Ken do? | ran | walked; took a bus; borrowed a bike
-D position | 6 | =椅子 | Where did Ken rest? | on a park bench | on the grass; under a tree; on some steps
 
 == 13-03 | library | riku aya | 開ける 音 外
 T 暑い図書館 | The hot library
@@ -206,7 +195,6 @@ L - | 新しいかばんは部屋にありました。 | The new bag was in her 
 D colour | 2 | =赤い | What colour was the new bag? | red | blue; black; white
 D object | 4 | =古い | Which bag did Mika pick up the next morning? | her old bag | her new red bag; her mother's bag; her school bag
 D word | 5 | ~忘れる | Which verb did Mika use? | 忘れる | 覚える; 書く; 送る
-D position | 6 | =部屋 | Where was the new bag? | in her room | in the hall; in the kitchen; in the living room
 
 == 13-02 | school | riku aya | 少し 勉強 毎日
 T 新しい先生 | The new teacher
@@ -217,7 +205,6 @@ L - | 先生は「毎日、少し読みますか」と聞きました。 | The t
 L riku | いいえ。今日から読みます！ | No. I'll start reading today!
 D person | 1 | =先生 | Who came to the class? | a new English teacher | a new student from abroad; a new music teacher; a new school nurse
 D speaker | 3 | @aya | Who said English was hard? | Aya | Riku; Jun; Mika
-D action | 4 | =聞く | What did the teacher ask? | if they read a little every day | if they did their homework every day; if they had an English dictionary; if they liked English books
 D time | 5 | =今日 | When will Riku start reading? | from today | from next week; from tomorrow; from the summer
 
 == 11-07 | restaurant | yuki ken | 歌 難しい 男
@@ -230,7 +217,6 @@ L ken | 言葉が難しいですね。 | The words are hard to understand.
 L yuki | 本当ですね。とてもいい歌です。 | It really is. It's a lovely song.
 D place | 1 | =海 | Where was the restaurant? | by the sea | by the river; in the station; on a mountain
 D person | 2 | =男 | Who sang in the restaurant? | a man | a woman; a boy; a cook
-D description | 4 | =古い | What kind of song was it? | an old Japanese song | a new pop song; a children's song; an old French song
 
 == 14-04 | cafe | nao emi | 女 見る いる
 T 同じ服 | The same clothes
@@ -241,7 +227,6 @@ L - | 隣の椅子に、エミと同じ服の女の人がいました。 | On th
 L emi | 同じ服です！ | The same clothes!
 L - | 女の人もエミの服を見ました。 | The woman looked at Emi's clothes too.
 D price | 2 | =八 | How much was the coffee? | 800 yen | 600 yen; 8,000 yen; 300 yen
-D person | 4 | =女 | Who was on the next chair? | a woman in the same clothes as Emi | a man with a big black dog; an old woman reading a book; a young man with a laptop
 D speaker | 5 | @emi | Who said "The same clothes!"? | Emi | Nao; Mika; Aya
 
 == 11-02 | station | yuki ken | 閉める ドア 次
@@ -264,7 +249,6 @@ L - | 六時に、友達が家に来ました。 | At six, her friend came to th
 L - | 友達は「この料理の名前は何ですか」と聞きました。 | Her friend asked, "What's this dish called?"
 L mika | 名前はありません！ | It doesn't have a name!
 L - | 友達は「おいしい！ありがとう」と言いました。 | Her friend said, "Delicious! Thank you."
-D food | 1 | =肉 | What was in Mika's dish? | meat and vegetables | fish and potatoes; eggs and tomatoes; tofu and noodles
 D time | 3 | =六 | When did her friend come? | at six | at five; at seven; at noon
 D speaker | 5 | @mika | Who said the dish had no name? | Mika | Aya; Emi; Nao
 
@@ -291,4 +275,3 @@ L - | 店の女の人は「このパンもどうぞ」と言いました。 | Th
 L - | エミは友達にパンの写真を送りました。 | Emi sent a friend a photo of the bread.
 D action | 1 | =ドア | What did Emi do first? | opened the café door | closed her wet umbrella; bought a morning newspaper; called Nao on the phone
 D position | 2 | =下 | Where was Nao sitting? | on a chair under the window | at the counter; outside; at a table by the kitchen
-D person | 5 | =女 | Who offered them bread? | the woman working at the café | a man sitting by the door; a friend of Emi's from work; a girl at the next table

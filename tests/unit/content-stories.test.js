@@ -71,10 +71,10 @@ test('stories: at most three targets, all in the story; words listed; words[].li
   for (const w of C.words) assert.deepEqual(w.lines, back.get(w.id) || [], w.id + ' lines');
 });
 
-test('details: at least six per story (three in an echo story), known types, three foils of the same kind, answers present in the story', () => {
+test('details: at least six per story (two in an echo story), known types, three foils of the same kind, answers present in the story', () => {
   const types = new Set();
   for (const s of C.stories) {
-    assert.ok(s.details.length >= (s.echo ? 3 : 6), s.id + ' details');
+    assert.ok(s.details.length >= (s.echo ? 2 : 6), s.id + ' details');
     const lineIx = new Map(s.lines.map((l, i) => [l.id, i]));
     s.details.forEach((d, i) => {
       assert.equal(d.id, 'sd:' + s.series + '-' + String(s.ep).padStart(2, '0') + '-' + (i + 1));
