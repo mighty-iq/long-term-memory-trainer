@@ -1,6 +1,6 @@
 # STATE (rewritten at every milestone; under 100 lines; times UTC)
 
-Updated: 2026-12-10 14:33 UTC
+Updated: 2026-12-10 14:42 UTC
 
 ## Phase
 v1.1 — phase 1 (research and plan). v1.0 is released: `main` = `build` = 3bfc039, CI green on both, GitHub Pages deployed from `main` (deployment 2026-12-08 09:46 UTC). After the plan: decision board + plan message, then stop for the owner's go.
@@ -12,12 +12,12 @@ v1.1 — phase 1 (research and plan). v1.0 is released: `main` = `build` = 3bfc0
 
 ## In progress
 - Research done: R6 UX structure, R7 game feel and IDK, R8 voices (samples in `tmp/tts-samples/`, spike in `tmp/tts-spike/`, not committed).
-- Draft plan written: `docs/dev/PLAN-v1.1.md`. Lead now builds the v1.1 decision board (source outside the repo): look previews, voice samples by ear, three sketches (block melody, block wrap + calm beat, memory-card reveal), cards, ranking, probe.
+- Draft plan written: `docs/dev/PLAN-v1.1.md`; decisions logged. Decision board v1.1 published (private; link in BRIEF.md; source outside the repo): look previews, voice samples by ear, three sketches (block melody, block wrap + calm beat, memory-card reveal), cards, ranking, probe. Plan message sent; **waiting for the owner's go** (plan gate).
 
 ## Next (lead)
-1. Read the three notes; decide; write the plan and the board; send the five-part plan message.
-2. Stop for the owner's go.
-3. Then contracts and builders (at most three at once).
+1. On the owner's reply: read the board's db doc `answers/owner` (or the pasted block), save it to BRIEF.md word for word, apply keep/drop and the two decisions to PLAN-v1.1.md, move dropped items to PLAN-v1.2.md.
+2. Write `docs/dev/CONTRACTS-3.md` (router/tabs, game engine API, juice hooks, IDK result shape, audio manifest fields) and start at most three builders (audio, shell, game).
+3. Sprint: simulate before building (target in PLAN-v1.1 §1F).
 
 ## Running subagents (notes files)
 - None.
