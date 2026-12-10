@@ -11,10 +11,10 @@ Machi: a free trainer of organic long-term memory (memories that come back by th
 - Privacy: commits as `Claude <noreply@anthropic.com>` with TZ=UTC, no session links, nothing about the owner in public files; privacy check before every push.
 
 ## Where things are
-- `docs/dev/PLAN.md` plan and milestones (after approval) · `docs/dev/STATE.md` live state · `docs/dev/DECISIONS.md` append-only decisions
+- `docs/dev/PLAN.md` v1 plan · `docs/dev/PLAN-v1.1.md` v1.1 plan · `docs/dev/PLAN-v1.2.md` backlog · `docs/dev/STATE.md` live state · `docs/dev/DECISIONS.md` append-only decisions
 - `docs/research/` research notes; `docs/research/ACCESS.md` sources not opened
-- `docs/dev/CONTRACTS.md` interfaces, schemas and file ownership; `docs/dev/REQUESTS.md` requests between owners
-- Code map: `src/manifest.json` (load order) · `src/app.html` (template) · `src/core` (util, rng, store, clock, save) · `src/engine` (fsrs, actr, facets, organic, match, ladder, intake, elo, contexts, session) · `src/content` (generated data, CC BY-SA) · `src/audio` (generated MP3 packs) · `src/ui`, `src/app`, `src/styles` (shell) · `src/ex/<exercise>` · `tools/content` (Python pipeline) · `tests/unit` (Node) · `tests/e2e` (Playwright) · `tests/sim` (simulated learners)
+- `docs/dev/CONTRACTS.md`, `CONTRACTS-2.md`, `CONTRACTS-3.md` (v1.1) interfaces, schemas and file ownership; `docs/dev/REQUESTS.md` requests between owners
+- Code map: `src/manifest.json` + `src/manifest.d/*.json` (load order) · `src/app.html` (template) · `src/core` (util, rng, store, clock, save) · `src/engine` (fsrs, actr, facets, organic, match, ladder, intake, elo, contexts, session, plan, stories, keep; v1.1 game layer: game, game-board) · `src/content` (generated data, CC BY-SA; voices.js credits) · `src/audio` (web MP3 packs) and `src/audio/compact` (single-file packs) · `src/ui` (dom, choice, feedback, audio; v1.1 juice, sfx, companion, game-ui, town) · `src/app` (router, home = Today, town-view, free = Play, you, results, runner) · `src/styles` (base tokens: Lantern Town night/day; game.css; fonts) · `src/ex/<exercise>` · `tools/content` (Python pipeline incl. voices, gates, audio) · `tools/fonts.py` · `guide/` (PDF guide, claim checker) · `tests/unit` (Node) · `tests/e2e` (Playwright) · `tests/sim` (simulated learners; echo.mjs, idk.mjs)
 
 ## Commands
 - Build: `node tools/build.mjs` → `index.html` (links src/) and `dist/machi.html` (single file); `--test` → `dist/machi-test.html` with playtest mode; `--check` fails on stale outputs.
