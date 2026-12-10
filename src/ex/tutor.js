@@ -80,7 +80,7 @@
       if (!(r && r.head && r.answers > 0) || M.exu.seen('first-end')) return;
       var h = M.ui.h;
       sheet.appendChild(h('div.ex-first', { data: { first: 'end' } },
-        h('p', h('b', 'First session done. '), 'Machi plans when each item comes back, so return whenever it suits you.'),
+        h('p', h('b', r.early ? 'That was your first session. ' : 'First session done. '), 'Machi plans when each item comes back, so return whenever it suits you.'),
         M.app.chimera.invite('Questions, ideas or results to share? Join the Chimera community on Discord')));
       M.exu.mark('first-end');
       M.store.save('first-end');
