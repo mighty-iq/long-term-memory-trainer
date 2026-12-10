@@ -205,6 +205,73 @@ async def direct(b, C, reduced):
       const r = await p; return { r, ms: performance.now() - t0 };
     }""")
     C.check(skip['r']['how'] == 'tap' and skip['ms'] < 1500, 'blockEnd skips on a tap (%d ms)' % skip['ms'])
+    # the calm beat: never an empty screen when every word is new (review P6); drifting words and glosses stay on screen
+    # at 390 px (review P5), checked over the whole drift with the longest glosses in the content
+    for kind in ('new', 'long'):
+        await pg.evaluate("""(kind) => {
+          const S = M.store.state, C = M.content;
+          M.juice.reset();
+          const now = Date.now(), fresh = C.words.filter(w => !S.items[w.id + '#mean']);
+          const gl = (w) => String([].concat(w.gloss || [])[0] || '').length;
+          const keys = (kind === 'new' ? fresh.slice(0, 8) : fresh.slice().sort((a, b) => gl(b) - gl(a)).slice(0, 6)).map(w => w.id + '#mean');
+          // 'new': met in this session, the end-of-session re-test still to come
+          if (kind === 'new') keys.forEach(k => { S.items[k] = { first: now, seen: now, fsrs: { S: 0.4, D: 5, last: now, reps: 1, lapses: 0 }, succ: [] }; });
+          const box = document.createElement('div'); box.className = 'session calm-test'; document.body.prepend(box);
+          window.__calmP = M.juice.blockEnd(box, { scored: keys.length, right: keys.length, tiers: [keys.length, 0, 0, 0, 0], keys, points: 0, seg: 'core', sid: 'calm-' + kind, ids: ['calm-' + kind + '-1'] });
+        }""", kind)
+        await pg.wait_for_selector('.calm-test .jz-calm', timeout=8000)
+        await pg.wait_for_timeout(250)
+        await pg.screenshot(path=str(OUT / ('game-calm-%s-phone%s.png' % (kind, '-rm' if reduced else ''))))
+        m = await pg.evaluate("""async () => {
+          const calm = document.querySelector('.calm-test .jz-calm'), wait = (ms) => new Promise(r => setTimeout(r, ms));
+          const o = { how: calm.getAttribute('data-calm'), words: calm.querySelectorAll('.jz-dw').length, town: calm.querySelectorAll('svg.town-mini').length,
+            head: calm.querySelector('.jz-head').textContent, W: document.documentElement.clientWidth, maxR: 0, minL: 1e9, picW: 0, inL: 1e9, inR: 1e9 };
+          const pic = calm.querySelector('.jz-calm-pic'); if (pic) o.picW = Math.round(pic.getBoundingClientRect().width);
+          for (let i = 0; i < 26; i++) {
+            const dr = calm.querySelector('.jz-drift'), box = dr ? dr.getBoundingClientRect() : null;
+            calm.querySelectorAll('.jz-dw, .jz-dw-ja, .jz-dw-en').forEach(e => { const r = e.getBoundingClientRect(); if (r.width) { o.maxR = Math.max(o.maxR, r.right); o.minL = Math.min(o.minL, r.left);
+              if (box) { o.inL = Math.min(o.inL, r.left - box.left); o.inR = Math.min(o.inR, box.right - r.right); } } });
+            await wait(150);
+          }
+          const ov = document.querySelector('.calm-test .jz-over'); if (ov) ov.click();
+          const r = await window.__calmP; document.querySelector('.calm-test').remove();
+          o.end = r.how; return o;
+        }""")
+        C.notes['calm_' + kind + ('_rm' if reduced else '')] = m
+        if kind == 'new':
+            C.check(m['how'] == 'town' and m['town'] == 1 and m['words'] == 0 and m['picW'] >= 200, 'all words new: the calm beat shows the town without words, not an empty screen: %r' % m)
+            C.check('settle' not in m['head'], 'all words new: a plain rest line (%r)' % m['head'])
+        else:
+            C.check(m['how'] == 'words' and m['words'] >= 4, 'the calm beat shows the block words (%r)' % m)
+            C.check(m['minL'] >= 0 and m['maxR'] <= m['W'], 'drifting words and glosses stay on screen at %d px (left %.1f, right %.1f)' % (m['W'], m['minL'], m['maxR']))
+            C.check(m['inL'] >= -0.5 and m['inR'] >= -0.5, 'drifting words never leave their row, whatever clips around it (margins %.1f, %.1f)' % (m['inL'], m['inR']))
+    # review P5 over 400 random word sets: at either end of the drift (static place +/- --drift) every word stays in its
+    # row (the old row without side room failed 254 of 400 sets at 390 px, worst -13.8 px)
+    st5 = await pg.evaluate("""() => {
+      const C = M.content, h = M.ui.h, rnd = M.rng.make('p5'), out = { sets: 0, worst: 1e9, bad: 0 }, host = h('div.session'); document.body.prepend(host);
+      const ws = C.words.filter(w => w.lemma || w.kana);
+      for (let s = 0; s < 400; s++) {
+        const n = 4 + (s % 3), pick = []; for (let i = 0; i < n; i++) pick.push(ws[Math.floor(rnd.next() * ws.length)]);
+        const drift = h('div.jz-drift', pick.map((w) => h('span.jz-dw', { style: { animation: 'none' } }, h('span.jz-dw-ja', { lang: 'ja' }, w.lemma || w.kana), h('span.jz-dw-en', [].concat(w.gloss || []).slice(0, 1).join('')))));
+        const ov = h('div.jz-over', h('div.jz-card.jz-calm', drift)); host.appendChild(ov);
+        const d = parseFloat(getComputedStyle(drift).getPropertyValue('--drift')) || 0, box = drift.getBoundingClientRect();
+        drift.querySelectorAll('.jz-dw').forEach(e => { const r = e.getBoundingClientRect(), m = Math.min(r.left - box.left, box.right - r.right) - d; out.worst = Math.min(out.worst, m); if (m < -0.5) out.bad++; });
+        out.sets++; ov.remove();
+      }
+      host.remove(); out.worst = +out.worst.toFixed(1); return out;
+    }""")
+    C.notes['calm_p5' + ('_rm' if reduced else '')] = st5
+    # leaving the session during a wrap (its overlay leaves the page) marks the block cut short, not run to its end
+    gone = await pg.evaluate("""async () => {
+      const S = M.store.state; M.juice.reset();
+      const keys = Object.keys(S.items).slice(0, 6), box = document.createElement('div'); document.body.prepend(box);
+      const t0 = performance.now(), p = M.juice.blockEnd(box, { scored: 6, right: 6, tiers: [6, 0, 0, 0, 0], keys, points: 0, seg: 'core', sid: 'gone', ids: ['gone-1', 'gone-2'] });
+      await new Promise(r => setTimeout(r, 300)); box.remove();
+      const r = await p, v = S.game.v11, rec = v.wrapKeys[r.id] || v.wrapOut[r.id];
+      return { how: r.how, mark: rec ? rec[2] : null, ms: Math.round(performance.now() - t0) };
+    }""")
+    C.check(gone['how'] == 'gone' and gone['mark'] == 's' and gone['ms'] < 4500, 'a wrap that left the page counts as cut short: %r' % gone)
+    C.check(st5['sets'] == 400 and st5['bad'] == 0, 'drifting words stay in their row at both ends of the drift, 400 word sets at 390 px: %r' % st5)
     if not reduced:
         xp = await pg.evaluate("""async () => {
           const S = M.store.state, v = M.game.block(S), day = M.util.dayIndex(Date.now(), new Date().getTimezoneOffset());

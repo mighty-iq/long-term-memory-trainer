@@ -146,8 +146,9 @@
         else wrapCard(ov, sum, tiers, state, started);
         ov.appendChild(skip);
         try { ov.focus({ preventScroll: true }); } catch (e) { /* focus is optional */ }
-        seq.after(WRAP_MS, function () { calmBeat(ov, sum, skip); });
-        seq.after(WRAP_MS + CALM_MS, function () { seq.end('time'); });
+        seq.after(WRAP_MS, function () { if (!ov.isConnected) seq.end('gone'); else calmBeat(ov, sum, skip); });
+        // ran to its end only if it was still on screen: an overlay that left the page or a hidden page counts as cut short
+        seq.after(WRAP_MS + CALM_MS, function () { seq.end(ov.isConnected && !document.hidden ? 'time' : 'gone'); });
       } catch (e) { err('juice.block', e); resolve({ shown: 'error' }); }
     });
   }
@@ -179,17 +180,7 @@
     card.appendChild(h('p.jz-head', head));
     if (pts > 0) { var num = h('span.jz-pts-n', '+0'); card.appendChild(h('p.jz-pts', num, h('span.jz-pts-l', ' depth points'))); countUp(num, pts, 1100, true); }
     // the block's items as windows: lit when they come back by themselves; the long-gap recalls of this block glow in
-    var lk = null; try { lk = M.game.look(state, tot ? tot.level : 1); } catch (e) { lk = null; }
-    var row = h('div.jz-wins.lt.lt-' + ((lk && lk.lantern) || 'amber'), { 'aria-hidden': 'true' }), k = 0;
-    var orgIds = M.storeSchema && M.storeSchema.organicIds ? M.storeSchema.organicIds(state) : {};
-    items.slice(0, 10).forEach(function (x) {
-      var org = !!orgIds[x.id], got = state.game && state.game.v11 && state.game.v11.got[x.id] != null;
-      var tr = tiers[x.key] || 0, cls = org ? 'o' : got ? 'e' : 'm';
-      var w = h('span.jz-win.w-' + cls + (tr >= 2 || (tr === 4) ? '.w-new' : ''));
-      if (tr >= 2) w.style.setProperty('--i', String(k++));
-      row.appendChild(w);
-    });
-    card.appendChild(row);
+    card.appendChild(winsRow(items, state, tiers, tot ? tot.level : 1));
     if (tot) card.appendChild(levelBar(tot, pts));
     if (lvUp) { var un = M.game.unlocked(tot.level).filter(function (u) { return u.level > sess.level; }).map(function (u) { return u.name; }); card.appendChild(h('p.jz-level', 'Level ' + tot.level + '!' + (un.length ? ' Unlocked: ' + un.join(', ') + '.' : ''))); sess.level = tot.level; }
     var first = false;
@@ -198,6 +189,22 @@
     var wrap = h('div.jz-wrap-row', line ? M.ui.companion.el(line, { small: true }) : null, card);
     ov.appendChild(wrap);
     if (M.sfx) { if (lvUp) M.sfx.motif(); else M.sfx.resolve(t[3] > 0 || t[4] > 0); }
+  }
+  // The block's items as windows (no words): lit when they come back by themselves, an ember when they did before; the
+  // block's long-gap recalls glow in one by one.
+  function winsRow(items, state, tiers, level) {
+    var h = M.ui.h, lk = null, k = 0;
+    try { lk = M.game.look(state, level || 1); } catch (e) { lk = null; }
+    var row = h('div.jz-wins.lt.lt-' + ((lk && lk.lantern) || 'amber'), { 'aria-hidden': 'true' });
+    var orgIds = M.storeSchema && M.storeSchema.organicIds ? M.storeSchema.organicIds(state) : {};
+    items.slice(0, 10).forEach(function (x) {
+      var org = !!orgIds[x.id], got = state.game && state.game.v11 && state.game.v11.got && state.game.v11.got[x.id] != null;
+      var tr = (tiers && tiers[x.key]) || 0, cls = org ? 'o' : got ? 'e' : 'm';
+      var w = h('span.jz-win.w-' + cls + (tr >= 2 ? '.w-new' : ''));
+      if (tr >= 2) w.style.setProperty('--i', String(k++));
+      row.appendChild(w);
+    });
+    return row;
   }
   // The calm beat shows the block's words again, except a word met in this session whose end-of-session re-test is still to
   // come: that re-test feeds the near meter, so it must not get an extra look first (review S20).
@@ -208,12 +215,21 @@
     for (var i = log.length - 1; i >= 0; i--) { var e = log[i]; if (!e || e.at < since) break; if (e.key === key && e.phase === 'close') return false; }
     return true;
   }
+  // When no word is left to show (every one is new and waits for its re-test), the beat shows the town without words and a
+  // plain rest line, never an empty screen (review P6); the windows row if the town cannot be drawn.
   function calmBeat(ov, sum, skip) {
-    var h = M.ui.h, state = st() || {};
-    var words = distinctItems(sum.keys).filter(function (x) { return !closePending(state, x.key); }).map(function (x) { return itemWord(x.key); }).filter(Boolean).slice(0, 6);
+    var h = M.ui.h, state = st() || {}, items = distinctItems(sum.keys);
+    var words = items.filter(function (x) { return !closePending(state, x.key); }).map(function (x) { return itemWord(x.key); }).filter(Boolean).slice(0, 6);
     M.ui.clear(ov);
-    var drift = h('div.jz-drift', { 'aria-hidden': 'true' }, words.map(function (w, i) { return h('span.jz-dw', { style: { '--i': String(i) } }, h('span.jz-dw-ja', { lang: 'ja' }, w.jp), w.en ? h('span.jz-dw-en', w.en) : null); }));
-    ov.appendChild(h('div.jz-card.jz-calm', h('p.jz-head', 'A few seconds of rest: Machi bets this helps the block’s words settle.'), drift));
+    if (words.length) {
+      var drift = h('div.jz-drift', { 'aria-hidden': 'true' }, words.map(function (w, i) { return h('span.jz-dw', { style: { '--i': String(i) } }, h('span.jz-dw-ja', { lang: 'ja' }, w.jp), w.en ? h('span.jz-dw-en', w.en) : null); }));
+      ov.appendChild(h('div.jz-card.jz-calm', { data: { calm: 'words' } }, h('p.jz-head', 'A few seconds of rest: Machi bets this helps the block’s words settle.'), drift));
+    } else {
+      var pic = null, how = 'town';
+      try { pic = M.ui.town && M.ui.town.mini ? M.ui.town.mini(null, {}) : null; } catch (e) { err('juice.calmTown', e); pic = null; }
+      if (!pic) { how = 'windows'; pic = winsRow(items, state, null, 1); }
+      ov.appendChild(h('div.jz-card.jz-calm', { data: { calm: how } }, h('p.jz-head', 'A few seconds of rest in your town.'), h('div.jz-calm-pic', { 'aria-hidden': 'true' }, pic)));
+    }
     ov.appendChild(skip);
   }
 

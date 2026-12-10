@@ -37,11 +37,17 @@
 .jz-skip { position: absolute; right: 8px; bottom: 8px; }
 .jz-pause .jz-line { display: block; width: 120px; height: 2px; background: var(--rule); }
 .jz-calm .jz-head { font-size: 18px; font-weight: 600; color: var(--ink-2); }
-.jz-drift { position: relative; width: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 18px; padding: 6px 0; }
-@keyframes jz-drift { 0% { opacity: 0; transform: translateX(14px); } 20% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0.85; transform: translateX(-14px); } }
-.jz-dw { display: inline-flex; flex-direction: column; align-items: center; animation: jz-drift 4000ms ease-in-out both; animation-delay: calc(var(--i, 0) * 180ms); }
-.jz-dw-ja { font-size: 26px; }
-.jz-dw-en { font-size: var(--s-label); color: var(--ink-2); }
+/* the words drift by --drift either way, so the row keeps that much room on both sides and every word stays on screen
+   (review P5: the fourth word was clipped at 390 px); a long gloss wraps inside its word's column */
+.jz-drift { --drift: 14px; position: relative; width: 100%; max-width: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 16px; padding: 6px calc(var(--drift) + 2px); }
+@keyframes jz-drift { 0% { opacity: 0; transform: translateX(var(--drift)); } 20% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0.85; transform: translateX(calc(-1 * var(--drift))); } }
+.jz-dw { display: inline-flex; flex-direction: column; align-items: center; min-width: 0; max-width: 10em; animation: jz-drift 4000ms ease-in-out both; animation-delay: calc(var(--i, 0) * 180ms); }
+.jz-dw-ja { font-size: 26px; max-width: 100%; overflow-wrap: anywhere; }
+.jz-dw-en { font-size: var(--s-label); color: var(--ink-2); max-width: 100%; overflow-wrap: anywhere; line-height: 1.25; }
+@media (max-width: 420px) { .jz-drift { --drift: 8px; gap: 8px 12px; } .jz-dw-ja { font-size: 23px; } }
+/* no word left to show (all new, re-test pending): the town without words (review P6) */
+.jz-calm-pic { width: 100%; max-width: 360px; }
+.jz-calm-pic svg.town-mini { width: 100%; }
 
 /* ---- level ---- */
 .lv-bar { width: 100%; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; font-size: 14px; }
