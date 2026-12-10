@@ -1,6 +1,6 @@
 # STATE (rewritten at every milestone; under 100 lines; times UTC)
 
-Updated: 2026-12-10 20:30 UTC
+Updated: 2026-12-10 23:08 UTC
 
 ## Phase
 v1.1 — phase 2 (build). The owner's go came 2026-12-10 15:17 UTC (goals before feedback; recommendations taken; no board answers). v1.0 stays released on `main` (3bfc039, GitHub Pages). Look and voice remain open until they become expensive to change; then Lantern Town and the mixed cast, and the owner is told.
@@ -22,16 +22,18 @@ v1.1 — phase 2 (build). The owner's go came 2026-12-10 15:17 UTC (goals before
 - Pushed 9ebc6c8; the push gate now retries the index.html commit when a builder commits during the gate (CI failed twice on a stale index.html for that reason).
 
 ## Review status
-- Round 1 (efb601f): rv11-code 1 bug/5 nits, rv11-science 5 bugs/4 risks/12 nits; all fixed by s11 and g11 (see DECISIONS 2026-12-10 19:13 and fix-round lines); Japanese review 81 rows fixed by c11; blind readers: 72 echo questions retired after two rounds, 11 new ones at chance.
-- Still open: the mid meter's never-seen-contexts count tells a new player "about 5 more sessions" (needs ~15); journey --quick misses the new `echo` closer segment until echo content is built in.
+- Round 1 (rv11-code, rv11-science on efb601f) → fix round 1 (s11, g11). Re-check on f17ba2d: C1–C7 fixed (index.html is committed by the push gate); S-rows 20/21 fixed; new risks fixed in fix round 2 (kanji readings for neural voices — a11 re-rendering; single-file echo keys; kept-word rules and meter; experiment's skipped-block bias; calm beat; mid-meter count; 44 px links; Wayfinding labels). rv11-play: 0 bugs, 2 risks (fixed), 4 nits (fixed). Japanese review: 81 rows fixed; blind readers: 72 echo questions retired.
+- Fresh players (fp11-new phone, fp11-return desktop): both played correctly within two minutes; fix round 3 (`tmp/notes/fix-round3.md`) running for their clearest confusions.
+- Sims on f17ba2d: run.mjs normal .869 / breaks .850; modes stories .871, exam .987, free .879 (targets .85/.95).
 
 ## Next (lead)
-1. When c11 reports: Japanese review of the new lines (brief `tmp/briefs/jp11-review.md`), copy c11's decisions; freeze a commit for reviews.
-2. Reviews in two batches of three (briefs `review11-common.md`, `review11-specs.md`, `fresh-player.md`): rv11-code, rv11-science, jp11 first; rv11-play and two fresh players after the render (CPU).
-3. Fix rounds by the original builders (resume by agent id with the report path), then the guide update, release candidate, release checklist page, announcement, build log and playbook.
+1. After a11 and fix round 3: final guide pass (resume guide11: check_claims flags 3.1, 4.8 Ear 70/8, 6.4 experiment rule; N1/N2 wording; offline echo text-only), full unit + browser suites + journey + sims on one commit, privacy, push.
+2. Release candidate: republish the test build (same private link), publish the release checklist page (source outside the repository), announcement `docs/announcement-v1.1.md` (1,935 characters), send the five-minute checklist to the owner; wait for the yes.
+3. On yes: merge build → main with dist/machi.html committed once, check Pages and CI; build log and playbook lessons in the project.
 
 ## Running subagents (notes files)
-- a11: content build with the final cast (5,186 clips incl. 570 echo lines; first full pass failed on 6 clips' loudness, rerun in progress; `tmp/a11/render2.log`).
+- a11: N1 re-render (neural lines get kana for multi-reading words; `tmp/a11/render6.log`), then D2.
+- s11, g11: fix round 3.
 
 ## Last verified (2026-12-04 20:18 UTC, commit 0ea1385; release checks on 3bfc039's tree)
 - Unit 386/0; every browser suite green; sims retention 0.867–0.880 at 0.85; a11y 0 violations; privacy clean; build --check OK.
