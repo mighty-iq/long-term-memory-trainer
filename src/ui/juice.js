@@ -71,7 +71,7 @@
     if (id.indexOf('w:') === 0) { var w = (C.words || []).find(function (x) { return x.id === id; }); return w ? { jp: w.lemma || w.kana, en: [].concat(w.gloss || []).slice(0, 1).join('') } : null; }
     return null;
   }
-  function distinctItems(keys) { var seen = {}, out = []; (keys || []).forEach(function (k) { var id = M.game ? M.game.itemOf(k) : k; if (!seen[id]) { seen[id] = 1; out.push({ id: id, key: k }); } }); return out; }
+  function distinctItems(keys) { var seen = {}, out = []; (keys || []).forEach(function (k) { if (typeof k !== 'string' || !k) return; var id = M.game ? M.game.itemOf(k) : k; if (!seen[id]) { seen[id] = 1; out.push({ id: id, key: k }); } }); return out; }
   function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
   function countUp(el, to, ms, sound) {
     if (!to || rm()) { el.textContent = '+' + to; return; }
@@ -121,9 +121,8 @@
         if (M.experiments && typeof M.experiments.wrapArm === 'function') { try { arm = M.experiments.wrapArm(state, id, sum, now, tz) || 'wrap'; } catch (e) { err('juice.arm', e); } }
         blockN++;
         var h = M.ui.h, ov = h('div.jz-over', { role: 'status', 'aria-live': 'polite', data: { arm: arm } });
-        el.classList.add('jz-host');
         el.appendChild(ov);
-        var seq = sequence(ov, function (how) { if (ov.parentNode) ov.parentNode.removeChild(ov); el.classList.remove('jz-host'); resolve({ shown: arm, how: how, id: id }); });
+        var seq = sequence(ov, function (how) { if (ov.parentNode) ov.parentNode.removeChild(ov); resolve({ shown: arm, how: how, id: id }); });
         var skip = h('button.btn.quiet.small.jz-skip', { type: 'button' }, 'Skip');
         if (arm === 'pause') { if (M.sfx) M.sfx.newPhrase(); pauseCard(ov); }
         else wrapCard(ov, sum, tiers, state);

@@ -17,9 +17,8 @@
 .jz-cheer-gloss { font-size: var(--s-label); color: var(--ink-2); font-weight: 400; }
 
 /* ---- block wrap, neutral pause, calm beat (an overlay over the session stage) ---- */
-.jz-host { position: relative; }
-.jz-over { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
-  padding: 16px; background: var(--paper); cursor: pointer; text-align: center; }
+.jz-over { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; width: 100%;
+  min-height: min(62vh, 460px); min-height: min(62dvh, 460px); padding: 16px 12px 56px; cursor: pointer; text-align: center; }
 .jz-card { width: 100%; max-width: 460px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .jz-wrap-row { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; max-width: 460px; }
 .jz-head { margin: 0; font-family: var(--display, var(--font)); font-size: 22px; font-weight: 700; line-height: 1.2; text-wrap: balance; }

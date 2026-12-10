@@ -1,0 +1,207 @@
+"""Game feel in a real session (CONTRACTS-3 §3): no effect on a miss or "I don't know", nothing of the game layer moves
+while a stimulus or a reveal is on screen, the answer pop stays within 400 ms, the block wrap and calm beat each within
+5 s, skip by tap and by key; then the tiers' looks, reduced motion, and the finale (at most one card, within 30 s).
+Run: timeout 1800 tools/with-browser.sh python3 tests/e2e/game_juice.py [--quick]"""
+import asyncio, json, sys, time
+from lib import open_page, ROOT, OUT, save_json
+from shell_common import install, trial, answer, reproduce
+from playwright.async_api import async_playwright
+
+# A test exercise: the demo's choice trials with the "I don't know" button (study cards as in the demo).
+IDK_EX = r"""
+(function (M) {
+  var demo = M.ex.get('demo').def;
+  function render(t, host) {
+    if (t.fmt === 'study' || !Array.isArray(t.options)) return demo.render(t, host);
+    var ui = host.ui, el = host.el, it = t.item || {};
+    var top = ui.h('div.ex-top'); el.appendChild(top);
+    top.appendChild(ui.stim(t.facet === 'kana' ? it.ch : (it.lemma || it.kana || t.answer)));
+    var ch = ui.choice({ options: t.options, idk: true,
+      onPick: function (i, ev) { ch.lock(); host.done({ correct: i === t.answerIdx, given: t.options[i], ev: ev }); },
+      onIdk: function (ev) { ch.lock(); host.done({ correct: false, idk: true, ev: ev }); } });
+    el.appendChild(ch.el);
+  }
+  var def = { title: 'Game test', tag: 'test only', render: render };
+  M.ex.ids().filter(function (id) { return ['cup-study', 'cup-test'].indexOf(id) < 0; }).forEach(function (id) { M.ex.register(id, def); });
+})(window.M);
+"""
+INIT = """window.__vib = []; try { Object.defineProperty(navigator, 'vibrate', { configurable: true, value: function (ms) { window.__vib.push(ms); return true; } }); } catch (e) {}"""
+MINE = """() => document.getAnimations().filter(a => a.playState === 'running').map(a => { const t = a.effect && a.effect.target;
+  const c = t ? String((t.className && t.className.baseVal != null) ? t.className.baseVal : t.className) : '';
+  return { c, name: a.animationName || '', d: a.effect ? a.effect.getComputedTiming().duration : null }; })"""
+GAME_CLS = ('jz-', 'w-new', 'lv-fill', 'mcard', 'cp-')
+
+class Checks:
+    def __init__(self): self.ok = 0; self.bad = []; self.notes = {}
+    def check(self, cond, what):
+        if cond: self.ok += 1
+        else: self.bad.append(what); print('FAIL', what)
+
+async def mine_running(pg):
+    return [a for a in await pg.evaluate(MINE) if any(k in a['c'] for k in GAME_CLS)]
+
+async def session_run(b, C, quick):
+    ctx, pg, errors = await open_page(b, 'phone', 'dark')
+    await ctx.add_init_script(INIT)
+    await pg.reload()
+    await pg.wait_for_selector('html[data-ready="1"]', timeout=120000)
+    if await pg.locator('#welcome-go').count():
+        await pg.click('#welcome-go')
+    await install(pg)
+    await pg.add_script_tag(content=IDK_EX)
+    await pg.evaluate("() => { M.store.setSettings({ melody: true, sfx: 0.6 }); M.app.runner.start({ minutes: 5 }); }")
+    plan = ['r', 'r', 'w', 'r', 'i', 'r', 'r', 'w', 'r', 'r', 'i', 'r'] * 8
+    wraps, k, answered, t_end = [], 0, 0, time.time() + (150 if quick else 300)
+    skip_mode = ['none', 'tap', 'key']
+    while time.time() < t_end and len(wraps) < 3:
+        # a wrap on screen?
+        if await pg.locator('.jz-over').count():
+            how = skip_mode[min(len(wraps), 2)]
+            t0 = time.time()
+            if how == 'none':
+                await pg.wait_for_selector('.jz-calm', timeout=8000)
+                t1 = time.time()
+                await pg.screenshot(path=str(OUT / 'game-calm-phone-night.png'))
+                await pg.wait_for_selector('.jz-over', state='detached', timeout=9000)
+                t2 = time.time()
+                C.check(t1 - t0 <= 5.4, 'wrap phase within 5 s (%.2f)' % (t1 - t0))
+                C.check(t2 - t1 <= 5.4, 'calm beat within 5 s (%.2f)' % (t2 - t1))
+                wraps.append({'how': how, 'wrap': round(t1 - t0, 2), 'calm': round(t2 - t1, 2)})
+            else:
+                await pg.wait_for_timeout(400)
+                if how == 'tap': await pg.click('.jz-over', position={'x': 20, 'y': 20})
+                else: await pg.keyboard.press('Enter')
+                await pg.wait_for_selector('.jz-over', state='detached', timeout=2000)
+                wraps.append({'how': how, 'gone': round(time.time() - t0, 2)})
+                C.check(time.time() - t0 < 2.5, 'skip by %s ends the wrap at once' % how)
+            continue
+        t = await trial(pg)
+        if not t or t['phase'] != 'trial':
+            await pg.wait_for_timeout(150); continue
+        # nothing of the game layer moves while the stimulus is on screen
+        run = await mine_running(pg)
+        C.check(not run, 'no game motion during a stimulus: %r' % run[:3])
+        act = plan[k % len(plan)] if t['fmt'] != 'study' else 'r'
+        k += 1
+        log0 = await pg.evaluate("() => (M.sfx ? M.sfx.log.length : 0) + ':' + window.__vib.length")
+        if act == 'i' and await pg.locator('.trial .opt-idk').count():
+            await pg.click('.trial .opt-idk')
+        else:
+            act = 'r' if act == 'i' else act
+            await answer(pg, right=(act == 'r'))
+        answered += 1
+        await pg.wait_for_timeout(180)
+        if t['fmt'] == 'study':
+            continue
+        if act in ('w', 'i'):
+            st = await pg.evaluate("""() => ({ pop: document.querySelectorAll('.opt.jz-pop, .opt.jz-t1, .opt.jz-t2, .opt.jz-t3, .opt.jz-t4').length,
+              cheer: document.querySelectorAll('.jz-cheer').length, log: (M.sfx ? M.sfx.log.length : 0) + ':' + window.__vib.length })""")
+            C.check(st['pop'] == 0 and st['cheer'] == 0, 'no visual effect after a %s' % ('miss' if act == 'w' else 'IDK'))
+            C.check(st['log'] == log0, 'no sound or vibration after a %s (%s → %s)' % ('miss' if act == 'w' else 'IDK', log0, st['log']))
+            run = await mine_running(pg)
+            C.check(not run, 'no game motion during the reveal: %r' % run[:3])
+            if act == 'i': C.notes['idk_seen'] = True
+            await pg.wait_for_timeout(300)
+            if await pg.locator('.repro').count():
+                try: await reproduce(pg, t)
+                except Exception: pass
+            try: await pg.click('.fb .fb-next', timeout=3000)
+            except Exception: pass
+        else:
+            try:
+                await pg.wait_for_selector('.opt.jz-t1, .opt.jz-t2, .opt.jz-t3, .opt.jz-t4', timeout=1500)
+                pop = await pg.evaluate("""() => { const el = document.querySelector('.opt.jz-t1, .opt.jz-t2, .opt.jz-t3, .opt.jz-t4');
+                  const an = el ? el.getAnimations() : []; return { n: an.length, max: Math.max(0, ...an.map(a => { const t = a.effect.getComputedTiming(); return (t.delay || 0) + t.duration; })), vib: window.__vib.slice(-1)[0] || null }; }""")
+                C.check(pop['max'] <= 400, 'the answer pop lasts at most 400 ms (%s)' % pop['max'])
+                C.check(pop['vib'] is None or pop['vib'] <= 15, 'vibration at most 15 ms (%s)' % pop['vib'])
+                C.notes['pop'] = pop
+            except Exception:
+                C.notes.setdefault('no_pop', 0); C.notes['no_pop'] += 1
+    C.notes['wraps'] = wraps; C.notes['answered'] = answered
+    C.check(len(wraps) >= (2 if quick else 3), 'wraps seen: %d' % len(wraps))
+    C.check(C.notes.get('idk_seen'), 'an IDK answer was tested')
+    sfx = await pg.evaluate("() => M.sfx ? M.sfx.log.filter(e => e.played && e.speech).length : -1")
+    C.check(sfx == 0, 'no effect started while speech played (%s)' % sfx)
+    C.notes['errors'] = errors[:5]
+    C.check(not [e for e in errors if 'game' in e or 'juice' in e or 'sfx' in e], 'no game-layer errors: %r' % errors[:3])
+    await ctx.close()
+
+async def direct(b, C, reduced):
+    """Tiers on a fake option and feedback panel, with and without reduced motion; the finale on a seeded player."""
+    ctx = await b.new_context(viewport={'width': 390, 'height': 844}, color_scheme='dark', reduced_motion='reduce' if reduced else 'no-preference')
+    pg = await ctx.new_page(); errors = []
+    pg.on('pageerror', lambda e: errors.append(str(e)))
+    await pg.goto((ROOT / 'dist/machi.html').as_uri())
+    await pg.wait_for_selector('html[data-ready="1"]', timeout=120000)
+    if await pg.locator('#welcome-go').count():
+        await pg.click('#welcome-go')
+    res = await pg.evaluate("""async () => {
+      const out = [];
+      for (const tier of [1, 2, 3, 4]) {
+        const z = document.createElement('div'); z.className = 'session'; z.innerHTML = '<div class="trial"><div class="choice"><button class="btn opt is-right" data-i="0">駅</button></div></div><div class="fbzone"><div class="fb"></div></div>';
+        document.body.appendChild(z);
+        const el = z.querySelector('.opt'), n0 = M.sfx.log.length;
+        M.juice.reset();
+        const ok = M.juice.verdict({ el, t: { key: 'w:0001#mean', ex: 'recall', fmt: 'choice4' }, res: { correct: true, at: Date.now() }, tier });
+        await new Promise(r => setTimeout(r, 30));
+        const an = el.getAnimations().map(a => { const t = a.effect.getComputedTiming(); return (t.delay || 0) + t.duration; });
+        out.push({ tier, ok, cls: el.className, anims: an.length, max: Math.max(0, ...an), cheer: z.querySelectorAll('.jz-cheer').length, sound: M.sfx.log.length - n0 });
+        const miss = M.juice.verdict({ el, t: { key: 'w:0001#mean' }, res: { correct: false } }) || M.juice.verdict({ el, t: { key: 'w:0001#mean' }, res: { correct: false, idk: true } });
+        out[out.length - 1].miss = miss;
+        z.remove();
+      }
+      return out;
+    }""")
+    for r in res:
+        C.check(r['ok'] and ('jz-t%d' % r['tier']) in r['cls'], 'tier %d marks the right option' % r['tier'])
+        C.check(r['max'] <= 400, 'tier %d effect within 400 ms (%s)' % (r['tier'], r['max']))
+        C.check((r['cheer'] == 1) == (r['tier'] >= 3), 'tier %d cheer only from tier 3' % r['tier'])
+        C.check(r['sound'] >= 1, 'tier %d keeps its sound' % r['tier'])
+        C.check(not r['miss'], 'a miss or IDK call does nothing (tier %d run)' % r['tier'])
+        if reduced: C.check(r['anims'] == 0, 'reduced motion: no animation (tier %d)' % r['tier'])
+    # blockEnd budget and skip without a runner; the finale on a seeded player
+    fin = await pg.evaluate("""async () => {
+      const S = M.store.state, C = M.content, DAY = 86400000, T0 = Date.now() - 50 * DAY;
+      M.store.flag('placement', true); S.profile.stage = 1;
+      for (let d = 0; d < 50; d += 2) {
+        let now = T0 + d * DAY; const rr = M.rng.make('s' + d), s = M.session.create(S, C, now, M.rng.make('p' + d), { minutes: 10, tz: 0 });
+        for (let tr, i = 0; (tr = s.next(now)) && i < 260; i++) { const rt = 1400 + Math.floor(rr.next() * 900); now += rt + 1300;
+          const res = { id: tr.id, key: tr.key, correct: rr.next() < 0.9, rtMs: rt, hint: false, ctxId: tr.ctx.id, at: now }; const b = M.game.snapshot(tr, S); s.record(res); M.game.commit(tr, res, b); }
+      }
+      // one more session "now" so the finale has this session's events
+      const start = Date.now() - 60000; let now = start; const s = M.session.create(S, C, now, M.rng.make('fin'), { minutes: 10, tz: 0 }), rr = M.rng.make('finr');
+      for (let tr, i = 0; (tr = s.next(now)) && i < 260; i++) { const rt = 1300; now += 200; const res = { id: tr.id, key: tr.key, correct: rr.next() < 0.92, rtMs: rt, hint: false, ctxId: tr.ctx.id, at: now }; const b = M.game.snapshot(tr, S); s.record(res); M.game.commit(tr, res, b); }
+      M.gameUI.markDirty();
+      const el = document.createElement('div'); el.id = 'fin'; document.body.prepend(el);
+      const t0 = performance.now(); const r = await M.juice.finale(el, { sids: [s.id], start: start - 1, mode: 'guided', counted: true });
+      return { r, ms: performance.now() - t0, reveals: el.querySelectorAll('.mcard-reveal, .mcard').length, quests: el.querySelectorAll('.jz-quest').length, html: el.textContent.slice(0, 300) };
+    }""")
+    C.check(fin['r']['shown'] and fin['ms'] <= 30000, 'finale within 30 s (%d ms)' % fin['ms'])
+    C.check(fin['reveals'] <= 1, 'at most one card in the finale (%d)' % fin['reveals'])
+    C.notes['finale' + ('_rm' if reduced else '')] = fin
+    await pg.screenshot(path=str(OUT / ('game-finale-phone-night%s.png' % ('-rm' if reduced else ''))))
+    skip = await pg.evaluate("""async () => {
+      const box = document.createElement('div'); document.body.prepend(box);
+      M.juice.reset();
+      const sum = { scored: 8, right: 7, tiers: [1, 5, 1, 1, 0], keys: Object.keys(M.store.state.items).slice(0, 8), points: 120, seg: 'core', sid: 'x', ids: ['x-1', 'x-2'] };
+      const t0 = performance.now(); const p = M.juice.blockEnd(box, sum);
+      await new Promise(r => setTimeout(r, 300)); box.querySelector('.jz-over').click();
+      const r = await p; return { r, ms: performance.now() - t0 };
+    }""")
+    C.check(skip['r']['how'] == 'tap' and skip['ms'] < 1500, 'blockEnd skips on a tap (%d ms)' % skip['ms'])
+    C.check(not errors, 'no page errors: %r' % errors[:3])
+    await ctx.close()
+
+async def main():
+    quick = '--quick' in sys.argv
+    C = Checks()
+    async with async_playwright() as p:
+        b = await p.chromium.launch()
+        await session_run(b, C, quick)
+        await direct(b, C, False)
+        await direct(b, C, True)
+        await b.close()
+    save_json('game_juice.json', {'ok': C.ok, 'bad': C.bad, 'notes': C.notes})
+    print('%d passed, %d failed' % (C.ok, len(C.bad)))
+    sys.exit(1 if C.bad else 0)
+asyncio.run(main())
