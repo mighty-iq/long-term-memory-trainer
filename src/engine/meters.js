@@ -121,7 +121,8 @@
     // autocorrelation from the whole series (baseline window, then everything after it), not from the windows alone
     const infl = S().acInflation([b, rest]);
     const r = S().compare(b, c, { better: D.better, s0: N.s != null ? N.s : (D.s0 != null ? D.s0 : null), pe: N.pe || 0, smc: N.smc, series: true, infl });
-    if (nb < P.kB) { r.read = 'unclear'; r.lo = r.hi = null; r.sessionsToClear = P.kB - nb + P.minC; r.building = true; }
+    // sessions to go count the run-in sessions not yet played too (review S14)
+    if (nb < P.kB) { r.read = 'unclear'; r.lo = r.hi = null; r.sessionsToClear = P.kB - nb + P.minC + Math.max(0, P.skip - rows.length); r.building = true; }
     return r;
   }
   const N1PICK = { n1a: (r) => r.aAdj, n1c: (r) => r.cUse, n1d: (r) => r.n1 && r.n1.nd, n1f: (r) => r.fxf, n1s: (r) => r.fxs };
