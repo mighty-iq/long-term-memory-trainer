@@ -4,8 +4,8 @@
 // until the shell offers a settings hook), and "try a check now" in playtest mode.
 (function (M) { 'use strict';
   var cache = { key: null, m: null };
-  var READ = { up: 'Up', flat: 'Flat', down: 'Down', unclear: 'Unclear' };
-  var DIST = { near: ['Near', 'Japanese you have not trained: new words kept, learning speed, recalls that turned organic.'],
+  var READ = { up: 'Up', flat: 'Flat', down: 'Down', unclear: 'Not yet' }; // 'Not yet', never 'Unclear': it reads as broken on day one (R6 §2 #6)
+  var DIST = { near: ['Near', 'Japanese you have not trained: new words kept, learning speed, words that started coming back by themselves.'],
     mid: ['Mid', 'Untrained material, the same memory processes: a new script, lookalike objects, recall in never-seen scenes.'],
     far: ['Far', 'Everyday memory: remembering to act on a cue, where things were.'] };
   function compute() {
@@ -102,15 +102,25 @@
   M.app.screens.meters = {
     render: function (root) {
       var h = M.ui.h, m = compute(), page = h('div.page.meters');
-      page.appendChild(h('header.page-head', M.app.link('home', '← Town', 'btn quiet small back'), h('h1', 'Meters')));
-      page.appendChild(h('p.mt-intro', 'Each meter compares your latest sessions or checks with your own baseline, with an interval from your own day-to-day spread (93% for meters that move every session, 98% for check rounds). It reads up or down only when two sessions agree, and mid and far read up only after near does; until then it says which way it points. The meters measure; they promise nothing, and the checks use material you never train.'));
+      page.appendChild(h('header.page-head', M.app.link('town', '\u2190 Town', 'btn quiet small back'), h('h1', 'Meters')));
+      // first, where the meters stand: not enough data yet, with how many sessions to go (R6 §2 #6)
+      var near = m && m.near, togo = near && near.read === 'unclear' && !near.lean ? near.sessionsToClear : null;
+      if (!m || togo != null) {
+        var done = m ? m.sessions || 0 : 0, need = done + (togo || 0), frac = need ? Math.min(1, done / need) : 0;
+        page.appendChild(h('section.mt-card.mt-empty', { data: { meter: 'empty' } }, h('div.mt-head', h('h2', 'Not enough data yet')),
+          h('p', togo != null ? (togo === 1 ? '1 more session' : togo + ' more sessions') + ' until your first reading. Every session you play adds to your baseline.' : 'The meters read after a few sessions.'),
+          h('div.mt-prog', { role: 'progressbar', 'aria-label': 'Sessions toward the first reading', 'aria-valuemin': '0', 'aria-valuemax': String(need || 1), 'aria-valuenow': String(done) },
+            h('span.mt-prog-fill', { style: { '--p': String(frac) } })),
+          h('p.label', done + (done === 1 ? ' session' : ' sessions') + ' so far')));
+      }
+      page.appendChild(h('details.mt-how', h('summary', 'How this works'), h('p.mt-intro', 'Each meter compares your latest sessions or checks with your own baseline, with an interval from your own day-to-day spread (93% for meters that move every session, 98% for check rounds). It reads up or down only when two sessions agree, and mid and far read up only after near does; until then it says which way it points. The meters measure; they promise nothing, and the checks use material you never train.')));
       if (!m) { page.appendChild(h('p', 'The meters could not be computed this time.')); root.appendChild(page); return null; }
       ['near', 'mid', 'far'].forEach(function (d) { page.appendChild(distCard(m, d)); });
       var o = m.organic;
-      page.appendChild(h('section.mt-card', { data: { meter: 'organic' } }, h('div.mt-head', h('h2', 'Organic recalls'), chip(o.read)),
+      page.appendChild(h('section.mt-card', { data: { meter: 'organic' } }, h('div.mt-head', h('h2', 'Came back by themselves'), chip(o.read)),
         h('p.mt-what.label', 'Memories that come back by themselves: hint-free, quick, in three or more contexts, after a week or more.'),
-        h('p.mt-big.num', String(o.count == null ? 0 : o.count), h('span.label', ' organic now')),
-        h('p.mt-sen', o.ready ? M.meters.sentence(o) : 'Speed and steadiness read once 20 items are organic.'),
+        h('p.mt-big.num', String(o.count == null ? 0 : o.count), h('span.label', ' come back by themselves now')),
+        h('p.mt-sen', o.ready ? M.meters.sentence(o) : 'Speed and steadiness read once 20 items come back by themselves.'),
         h('ul.mt-plist', ['orgL', 'orgV'].map(function (k) { return m.parts[k] ? partRow(m.parts[k]) : null; }))));
       page.appendChild(h('section.mt-card', { data: { meter: 'cti' } }, h('div.mt-head', h('h2', 'Context transfer'), chip(m.cti.read)),
         h('p.mt-what.label', 'About one review in ten comes in a scene you have never seen. This is how those recalls compare with familiar scenes, now against your start.'),
@@ -118,13 +128,13 @@
       var cc = checksCard(m); if (cc) page.appendChild(cc);
       var tc = tryCard(); if (tc) page.appendChild(tc);
       page.appendChild(exportCard());
-      page.appendChild(h('footer.page-foot', h('nav.links', M.app.link('pool', 'Pooling page'), M.app.link('settings', 'Settings'), M.app.chimera.link('Chimera Discord'))));
+      page.appendChild(h('footer.page-foot', h('nav.links', M.app.link('pool', 'Pooling page'), M.app.link('settings', 'Memory checks (You \u203a Training)'), M.app.chimera.link('Chimera Discord'))));
       root.appendChild(page);
       return null;
     },
-    onBack: function () { M.app.go('home', null, { fromPop: true }); }
+    onBack: function () { M.app.go('town', null, { fromPop: true }); }
   };
-  // ---- Home panel ----
+  // ---- Town panel (the meters strip) ----
   if (M.app.home && M.app.home.panel) M.app.home.panel('meters', { order: 40, render: function (el, ctx) {
     if (!(ctx.state.sessions || []).length) return;
     var m = compute(); if (!m) return;

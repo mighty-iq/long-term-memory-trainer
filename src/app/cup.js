@@ -61,7 +61,7 @@
       var cupR = M.cup.retestSpec(st, M.content, now); cupR.week = due; var rr = M.cup.record(st, due);
       cupR.tier = rr.tier; cupR.seed = 'cup/' + due + '/' + ((M.content.meta && M.content.meta.version) || '0') + '/' + rr.tier;
       el.appendChild(h('p', h('b', 'Weekly Cup, three days on. '), 'Recall the six fresh words from ' + due + ' without seeing them again first.'));
-      el.appendChild(M.ui.button('Recall them', start(cupR), { cls: 'small primary', data: { act: 'cup-retest' } }));
+      el.appendChild(M.ui.button('Recall them', start(cupR), { cls: 'small', data: { act: 'cup-retest' } }));
       return;
     }
     if (!r || !r.playedAt) {
@@ -69,8 +69,10 @@
       var mins = Math.max(1, Math.round(sp.parts.reduce(function (a, p) { return a + (p.ms || 0); }, 0) / 60000));
       var what = [twin ? 'a Twins round' : null, story ? 'a short story with a few questions' : null, 'six fresh words'].filter(Boolean);
       var list = what.length > 1 ? what.slice(0, -1).join(', ') + ' and ' + what[what.length - 1] : what[0];
-      el.appendChild(h('p', h('b', 'Weekly Cup ' + sp.week + ' · tier ' + sp.tier + '. '), 'The same set for everyone at your tier this week: ' + list + ', about ' + mins + ' minutes in all. ' + (twin ? 'The Twins round is a run of quick questions, and the type of question changes partway. ' : '') + 'The words come back three days later.'));
-      el.appendChild(M.ui.button('Play the Cup', start(sp), { cls: 'small primary', data: { act: 'cup-play' } }));
+      // a card: title, length, one-line promise, one button (R6 §2 #20)
+      el.appendChild(h('h3', 'Weekly Cup \u00b7 tier ' + sp.tier, h('span.label', ' \u00b7 about ' + mins + ' min')));
+      el.appendChild(h('p', 'The same set for everyone at your tier this week: ' + list + '. The words come back three days later.' + (twin ? ' In the Twins round the kind of question changes partway.' : '')));
+      el.appendChild(M.ui.button('Play the Cup', start(sp), { cls: 'small', data: { act: 'cup-play' } }));
       return;
     }
     el.appendChild(h('p', h('b', 'Your Cup ' + sp.week + ': '), resultLine(r) + (r.retestAt ? '.' : '. Your fresh words come back three days after you played.')));

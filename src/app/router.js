@@ -1,9 +1,25 @@
-// App frame and router. Routing lives in memory; the hash is only a guarded mirror (#home, #prefs, …), because in a
+// App frame and router. Routing lives in memory; the hash is only a guarded mirror (#today, #training, …), because in a
 // sandboxed preview history calls throw and an <a href="#…"> would navigate the frame away. One click listener
-// handles every in-app link (a[data-go]). At most one history entry is pushed (leaving Home), so Back takes one tap.
+// handles every in-app link (a[data-go]). At most one history entry is pushed (leaving Today), so Back takes one tap.
+// v1.1 (CONTRACTS-3 §5; R6 §3.1): four tabs, Today, Town, Play and You, in a bar at the bottom of phones and a rail on
+// the left from 900 px; hidden inside a session, placement and results, and until the first session is finished (day
+// one has no navigation to learn). Screen names stay v1's (home = Today, free = Play, settings = You > Training) so
+// links and tests keep working; today, play and training are aliases, and current() returns the screen's own name.
 (function (M) { 'use strict';
-  var screens = {}, cur = null, curName = null, cleanup = null, listeners = [], pushed = false, frame = null;
-  var HASH = { home: 'home', settings: 'prefs', sources: 'sources', session: 'session', results: 'results' };
+  var screens = {}, cur = null, curName = null, cleanup = null, listeners = [], pushed = false, frame = null, lastTab = 'today';
+  var ALIAS = { today: 'home', play: 'free', training: 'settings', prefs: 'settings' };
+  var HASH = { home: 'today', free: 'play', settings: 'training', you: 'you', town: 'town', sources: 'sources', session: 'session', results: 'results' };
+  var NO_TABS = { session: 1, placement: 1, results: 1 };
+  // the tab each screen belongs to; a screen reached from several tabs (cues, moments) keeps the tab it was opened from
+  var TAB_OF = { home: 'today', town: 'town', meters: 'town', free: 'play', you: 'you', settings: 'you', look: 'you', backup: 'you', experiments: 'you', pool: 'you', sources: 'you' };
+  var ICON = {
+    today: ['M3 19h18', 'M7.5 19a4.5 4.5 0 0 1 9 0', 'M12 5v2.5', 'M5.2 9.2l1.7 1.7', 'M18.8 9.2l-1.7 1.7'],
+    town: ['M2.5 20h19', 'M4 20v-8.5l4.5-3.5 4.5 3.5V20', 'M13 20v-6l4-3 4 3v6', 'M7.5 20v-4h2v4'],
+    play: ['M8 5.5v13l10.5-6.5z'],
+    you: ['M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 'M4.5 20.5c1.4-3.6 4.2-5.5 7.5-5.5s6.1 1.9 7.5 5.5']
+  };
+  var TABS = [{ id: 'today', go: 'home', label: 'Today' }, { id: 'town', go: 'town', label: 'Town' }, { id: 'play', go: 'free', label: 'Play' }, { id: 'you', go: 'you', label: 'You' }];
+  function resolve(name) { return ALIAS[name] || name; }
 
   function mirror(name, push) {
     try {
@@ -19,14 +35,45 @@
     M.ui.clear(app);
     var banners = h('div.banners#banners', { role: 'region', 'aria-label': 'Notices' });
     var main = h('main.screen#screen', { tabindex: '-1' });
-    app.appendChild(banners); app.appendChild(main);
-    frame = { app: app, banners: banners, main: main };
+    var tabs = h('nav.tabs#tabs', { 'aria-label': 'Main' }, TABS.map(function (t) {
+      return h('a.tab', { href: '#' + (HASH[t.go] || t.go), data: { go: t.go, tab: t.id } },
+        M.ui.svg('svg', { class: 'tab-ic', viewBox: '0 0 24 24', 'aria-hidden': 'true', focusable: 'false' }, ICON[t.id].map(function (d) { return M.ui.svg('path', { d: d }); })),
+        h('span.tab-l', t.label));
+    }));
+    app.appendChild(banners); app.appendChild(main); app.appendChild(tabs);
+    frame = { app: app, banners: banners, main: main, tabs: tabs };
     return frame;
+  }
+
+  // ---- tabs ----
+  // Day one has no tabs: they appear once a session is finished (or were shown before on this record).
+  function tabsUnlocked() {
+    var st = M.store && M.store.state;
+    if (!st) return false;
+    if ((st.sessions || []).length) return true;
+    var v = st.game && st.game.v11;
+    return !!(v && v.seenTabs);
+  }
+  function renderTabs() {
+    var f = ensureFrame(), on = !!curName && !NO_TABS[curName] && tabsUnlocked();
+    var tab = TAB_OF[curName] || lastTab;
+    if (TAB_OF[curName]) lastTab = TAB_OF[curName];
+    f.tabs.hidden = !on;
+    document.documentElement.classList.toggle('has-tabs', on);
+    Array.prototype.forEach.call(f.tabs.children, function (a) {
+      if (a.getAttribute('data-tab') === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+    // the first time the tabs show, remember it (state.game.v11.seenTabs, CONTRACTS-3 §4)
+    if (on) {
+      var st = M.store && M.store.state, v = st && st.game && st.game.v11;
+      if (v && !v.seenTabs) { v.seenTabs = Date.now(); try { M.store.save('tabs'); } catch (e) { /* not saved: fine */ } }
+    }
   }
 
   // go(name, params, { replace, fromPop })
   function go(name, params, o) {
     o = o || {};
+    name = resolve(name);
     var s = screens[name];
     if (!s) { M.errors && M.errors.add('router', 'unknown screen ' + name); name = 'home'; s = screens.home; }
     if (cur && cur.canLeave && !o.force && cur.canLeave(name) === false) return false;
@@ -49,6 +96,7 @@
     }
     try { window.scrollTo(0, 0); } catch (e) { /* ignore */ }
     if (!o.keepFocus) M.ui.focus(f.main);
+    renderTabs();
     listeners.forEach(function (fn) { try { fn(name, from); } catch (e) { /* ignore */ } });
     renderBanners();
     return true;
@@ -118,6 +166,8 @@
   M.app.flushBanners = function () { if (bannersLater) { bannersLater = false; renderBanners(); } };
   M.app.frame = ensureFrame;
   M.app.startRouter = start;
-  // In-app link: <a href="#prefs" data-go="settings">
-  M.app.link = function (name, label, cls) { return M.ui.h('a' + M.ui.cls(cls), { href: '#' + (HASH[name] || name), data: { go: name } }, label); };
+  M.app.tabs = { unlocked: tabsUnlocked, refresh: renderTabs, visible: function () { return !!frame && !frame.tabs.hidden; }, of: function (n) { return TAB_OF[resolve(n)] || null; } };
+  M.app.resolve = resolve;
+  // In-app link: <a href="#training" data-go="settings">
+  M.app.link = function (name, label, cls) { var n = resolve(name); return M.ui.h('a' + M.ui.cls(cls), { href: '#' + (HASH[n] || n), data: { go: n } }, label); };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

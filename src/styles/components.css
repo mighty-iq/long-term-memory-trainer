@@ -127,11 +127,15 @@
 .chimera-light a { white-space: nowrap; min-height: var(--tap); display: inline-flex; align-items: center; }
 .light-x { min-width: var(--tap); min-height: var(--tap); border: 0; background: transparent; font-size: 24px; line-height: 1; cursor: pointer; color: var(--ink-2); border-radius: 10px; }
 html.has-light .screen { padding-bottom: 96px; }
+/* with the tab bar, the light card sits above it and never over a control (R6 §2 #17) */
+html.has-tabs .chimera-light { bottom: calc(66px + env(safe-area-inset-bottom)); }
+html.has-tabs.has-light .screen { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
+@media (min-width: 900px), (orientation: landscape) and (max-height: 520px) { html.has-tabs .chimera-light { bottom: max(12px, env(safe-area-inset-bottom)); } html.has-tabs.has-light .screen { padding-bottom: 96px; } }
 .invite { margin: 0; font-size: 15px; color: var(--ink-2); }
 
 /* Playtest */
 .pt-note { position: fixed; z-index: 45; top: max(6px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right)); background: var(--paper); border-style: dashed; }
-html.pt .stop, html.pt .home-head, html.pt .page-head { padding-right: 78px; }
+html.pt .stop, html.pt .today-head, html.pt .page-head { padding-right: 78px; }
 html.pt [data-screen="results"] .results { padding-top: 50px; }
 .pt-text { width: 100%; min-height: 96px; padding: 10px; border: 1.5px solid var(--ink); border-radius: 10px; background: var(--paper); color: var(--ink); font-size: 16px; resize: vertical; }
 .pt-row { display: flex; flex-direction: column; gap: 6px; padding: 6px 0; border-top: 1px solid var(--rule); }

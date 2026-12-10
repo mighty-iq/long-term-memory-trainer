@@ -1,28 +1,56 @@
-// Free play (PLAN §5): the player picks what to play. Reviews that are due come first, then a full planned session,
-// then every exercise segment registered for Free play with its title and one line (M.plan.list('free')).
+// Play (v1.1; CONTRACTS-3 §5; R6 §2 #5): the player picks what to play. One recommended row first (reviews that are
+// due, else a full session) with the only filled button; then every exercise registered for Free play
+// (M.plan.listFor), grouped by what it trains, with a plain name, one line, its length and the exercise's own name as a
+// tag; then the Weekly Cup. An exercise that cannot run yet says why. The screen keeps its v1 name 'free' ('play' is
+// an alias).
 (function (M) { 'use strict';
-  function card(title, blurb, label, onGo, data, notYet) {
+  function minLabel(ms) { var m = Math.max(1, Math.round(ms / 60000)); return 'about ' + m + ' min'; }
+  function card(o) {
     var h = M.ui.h;
-    var b = M.ui.button(label, onGo, { cls: 'small primary', data: data || null });
-    if (notYet) { b.disabled = true; b.setAttribute('aria-disabled', 'true'); }
-    return h('li.free-card' + (notYet ? '.not-yet' : ''), h('div.free-t', h('b', title), blurb ? h('span.muted', blurb) : null,
-      notYet ? h('span.label', 'Not yet: it opens as you meet more words, or when something to practise is due.') : null), b);
+    var b = M.ui.button(o.label || 'Play', o.onGo, { cls: 'small' + (o.primary ? ' primary' : ''), data: { pick: o.id }, aria: (o.label || 'Play') + ': ' + o.title });
+    if (o.notYet) { b.disabled = true; b.setAttribute('aria-disabled', 'true'); }
+    return h('li.free-card' + (o.notYet ? '.not-yet' : '') + (o.primary ? '.is-rec' : ''), { data: { card: o.id } },
+      h('div.free-t', h('b', o.title, o.tag ? h('span.free-tag', o.tag) : null), o.line ? h('span.muted', o.line) : null,
+        h('span.label.free-len', o.notYet ? 'Not yet: it opens as you meet more words, or when something to practise is due.' : o.len || '')), b);
   }
   M.app.screens.free = {
     render: function (root) {
-      var h = M.ui.h, page = h('div.page.free');
-      page.appendChild(h('header.page-head', M.app.link('home', '← Town', 'btn quiet small back'), h('h1', 'Free play')));
-      page.appendChild(h('p.muted', 'Pick what to play. Due reviews come first, because recalling them now is what keeps them.'));
-      var list = h('ul.free-list');
-      var due = M.store.totals(Date.now()).due;
+      var h = M.ui.h, page = h('div.page.free'), now = Date.now(), set = M.store.settings();
+      var P = (M.plain && M.plain.play) || {}, G = (M.plain && M.plain.playGroups) || [];
+      page.appendChild(h('header.page-head', h('h1', 'Play')));
+      page.appendChild(h('p.muted', 'Pick what to play. Reviews that are due come first: recalling them now is what keeps them.'));
+      var due = M.store.totals(now).due;
       var go = function (pick, mode) { return function () { M.app.runner.start({ mode: mode || 'free', pick: pick }); }; };
-      if (due > 0) list.appendChild(card('Due reviews', due + (due === 1 ? ' item is' : ' items are') + ' ready for a deep recall. Nothing new.', 'Recall them', go('review'), { pick: 'review' }));
-      list.appendChild(card('A planned session', 'Reviews, new words and one memory module, as Guided plans it.', 'Start', go(null, 'guided'), { pick: 'guided' }));
-      var segs = M.plan && M.plan.listFor ? M.plan.listFor(M.store.state, M.content, Date.now(), new Date().getTimezoneOffset(), 'free') : (M.plan && M.plan.list ? M.plan.list('free') : []);
-      segs.forEach(function (s) { list.appendChild(card(s.title, s.blurb, 'Play', go(s.id), { pick: s.id }, s.ok === false)); });
-      page.appendChild(list);
+      var segs = M.plan && M.plan.listFor ? M.plan.listFor(M.store.state, M.content, now, new Date().getTimezoneOffset(), 'free') : (M.plan && M.plan.list ? M.plan.list('free') : []);
+      var byId = {}; segs.forEach(function (s) { byId[s.id] = s; });
+      var rows = {
+        review: due > 0 ? { id: 'review', title: (P.review || [])[0] || 'Due reviews', line: due + (due === 1 ? ' item is' : ' items are') + ' ready for a recall now. Nothing new.', len: minLabel(set.minutes * 60000), onGo: go('review'), label: 'Recall them' } : null,
+        guided: { id: 'guided', title: (P.guided || [])[0] || 'A full session', line: (P.guided || [])[1] || 'Reviews, new words and one memory module, as Guided plans it.', len: set.minutes + ' min', onGo: go(null, 'guided'), label: 'Start' }
+      };
+      segs.forEach(function (s) {
+        var d = M.plan.segments && M.plan.segments[s.id], ms = Math.min(set.minutes * 60000, (d && d.maxMs) || set.minutes * 60000);
+        var plain = P[s.id];
+        rows[s.id] = { id: s.id, title: plain ? plain[0] : s.title, tag: plain ? s.title : null, line: plain ? plain[1] : s.blurb, len: minLabel(ms), onGo: go(s.id), notYet: s.ok === false };
+      });
+      // the recommended row: due reviews, else a full session
+      var rec = rows.review || rows.guided;
+      rec.primary = true;
+      var top = h('section.free-rec', { 'aria-label': 'Recommended now' }, h('h2.free-h', 'Recommended now'), h('ul.free-list', card(rec)));
+      page.appendChild(top);
+      var used = {}; used[rec.id] = 1;
+      G.forEach(function (g) {
+        var items = g[2].filter(function (id) { return rows[id] && !used[id]; });
+        if (!items.length) return;
+        items.forEach(function (id) { used[id] = 1; });
+        page.appendChild(h('section.free-group', { data: { group: g[0] } }, h('h2.free-h', g[1]), h('ul.free-list', items.map(function (id) { return card(rows[id]); }))));
+      });
+      var more = Object.keys(rows).filter(function (id) { return rows[id] && !used[id]; });
+      if (more.length) page.appendChild(h('section.free-group', { data: { group: 'more' } }, h('h2.free-h', 'More'), h('ul.free-list', more.map(function (id) { return card(rows[id]); }))));
       if (!segs.length) page.appendChild(h('p.label', 'More exercises appear here as Machi grows.'));
-      page.appendChild(h('footer.page-foot', h('nav.links', M.app.link('settings', 'Change mode'), M.app.chimera.link('Chimera Discord'))));
+      // the Weekly Cup (its own card renders nothing before the first session)
+      var cup = M.app.home.renderPanels(M.app.home.ctx(), { only: ['cup'], label: 'Weekly Cup' });
+      if (cup) page.appendChild(h('section.free-group.free-cup', { data: { group: 'cup' } }, h('h2.free-h', 'Weekly Cup'), cup));
+      page.appendChild(h('p.label.free-foot', 'Free play is also a mode: set it in ', M.app.link('settings', 'You › Training'), ', and Start opens this page.'));
       root.appendChild(page);
       return null;
     }

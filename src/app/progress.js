@@ -43,7 +43,7 @@
       var st = all[id];
       if (st.phase === 'ready') {
         var box = h('div.xp-ready', h('p', h('b', 'An experiment result is ready. '), id === 'sp' ? 'Crammed or spaced: which of your words kept better?' : 'Changing scenes or one steady scene: which words came back in a brand-new scene?'));
-        var b = M.ui.button('Show my result', function () { var r = doReveal(id); M.ui.clear(box); if (r) box.appendChild(revealBox(id, r)); }, { cls: 'small primary', data: { act: 'xp-' + id } });
+        var b = M.ui.button('Show my result', function () { var r = doReveal(id); M.ui.clear(box); if (r) box.appendChild(revealBox(id, r)); }, { cls: 'small', data: { act: 'xp-' + id } });
         box.appendChild(b);
         el.appendChild(box);
       } else if (st.phase === 'revealed' && st.revealedAt && now - st.revealedAt < 7 * DAY) el.appendChild(revealBox(id, st));
@@ -66,7 +66,7 @@
       'The next session starts with what you most likely kept, then catches up on the rest, a little at a time.'));
   } });
 
-  M.app.home.panel('sleep-bridge', { order: 30, render: function (el) {
+  M.app.home.panel('sleep-bridge', { order: 60, render: function (el) { // a note: after the action cards on Today
     var s = M.store.state, now = Date.now(), hr = hour(), h = M.ui.h;
     if (!Object.keys(s.items || {}).length || isBreak(s, now)) return;
     var today = M.util.dayIndex(now, tz());

@@ -52,5 +52,24 @@
     gateIdk: 'Don’t know one? Tap “I don’t know”: a lucky guess would start you in lessons that are too hard.',
     checkIdk: 'Not sure? Tap “I don’t know” rather than guess: it keeps your start honest.'
   };
-  M.plain = { change: change, line: line, words: WORDS };
+  // Play: plain names and one line per exercise (the exercise's own name stays as a small tag, so the intros, results
+  // and the guide still match). Unknown ids fall back to the segment's own title and blurb.
+  var PLAY = {
+    review: ['Reviews that are due', 'Only what is ready for a recall now. Nothing new.'],
+    guided: ['A full session', 'Reviews, new words and one memory exercise, planned for you.'],
+    ear: ['Hear the difference', 'One word of a close pair plays; tap which it was. Long vowels, small っ, ん and pitch.'],
+    story: ['A short story', 'Read and listen to a story made of words you know, then a quick check.'],
+    twins: ['Similar pairs', 'Tell apart kana, kanji and words that are easy to mix up.'],
+    flow: ['Speed round', 'Quick answers on what you already know well: kana, verb forms and particles.'],
+    wayfind: ['Find your way', 'Learn a route through a Japanese town by its signs, then walk it from memory.'],
+    drift: ['Calm recall', 'Words come to mind at your own pace, a story to listen to, nothing timed.']
+  };
+  var PLAY_GROUPS = [
+    ['words', 'Words and kana', ['review', 'guided']],
+    ['sounds', 'Sounds', ['ear']],
+    ['reading', 'Reading and stories', ['story']],
+    ['pairs', 'Similar pairs and speed', ['twins', 'flow']],
+    ['world', 'Real-world recall', ['wayfind', 'drift']]
+  ];
+  M.plain = { change: change, line: line, words: WORDS, play: PLAY, playGroups: PLAY_GROUPS };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

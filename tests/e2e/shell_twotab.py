@@ -72,7 +72,7 @@ async def main():
             c.ok(tot_a["sessions"] == 2 and tot_b["sessions"] == 2, "session totals rebuilt, not added")
             await A.click('.res-back'); await B.click('.res-back')
             # reset in A: B stops writing and says so
-            await A.click('a[data-go="settings"]'); await A.click('[data-act="reset"]'); await A.click('[data-act="reset-confirm"]')
+            await A.click('#tabs a[data-go="you"]'); await A.click('.you a[data-go="backup"]'); await A.click('[data-act="reset"]'); await A.click('[data-act="reset-confirm"]')
             await B.wait_for_function("() => M.store.mode === 'memory'", timeout=5000)
             c.ok(await B.evaluate("M.store.reason") == "reset-elsewhere", "B: reset in another tab → memory mode")
             c.ok(await B.locator('.banner[data-reason="reset-elsewhere"]').count() == 1, "B: banner asks to reload")
