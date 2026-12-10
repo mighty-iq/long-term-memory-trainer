@@ -18,6 +18,7 @@
     card: ['新しいカードだよ！', 'A new card!', 'smile'],
     rest: ['ひと休みしよう', 'Let’s take a breather.', 'calm'],
     bye: ['おつかれさま！', 'Good work today!', 'smile'],
+    sofar: ['ここまでおつかれさま！', 'Thanks for practising this far!', 'smile'],
     next: ['また今度ね！', 'See you next time!', 'wink'],
     hello: ['よろしくね！', 'Nice to meet you!', 'smile']
   };
@@ -73,7 +74,7 @@
     if (ev.t2) return 'kept';
     if (ev.pairs) return 'apart';
     if (ev.card) return 'card';
-    if (ev.finale) return 'bye';
+    if (ev.finale) return ev.early ? 'sofar' : 'bye';
     if (ev.first) return 'hello';
     if (ev.right >= 3) return ev.n % 2 ? 'nice' : 'onward';
     return null;

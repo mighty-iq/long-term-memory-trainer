@@ -191,20 +191,24 @@
     if (M.sfx) { if (lvUp) M.sfx.motif(); else M.sfx.resolve(t[3] > 0 || t[4] > 0); }
   }
   // The block's items as windows (no words): lit when they come back by themselves, an ember when they did before; the
-  // block's long-gap recalls glow in one by one.
+  // block's long-gap recalls glow in one by one. A window still dark always comes with the line that says what lights it,
+  // so a new player's dark row does not read as failure (fresh-player run, fix round 3).
   function winsRow(items, state, tiers, level) {
-    var h = M.ui.h, lk = null, k = 0;
+    var h = M.ui.h, lk = null, k = 0, dark = 0;
     try { lk = M.game.look(state, level || 1); } catch (e) { lk = null; }
     var row = h('div.jz-wins.lt.lt-' + ((lk && lk.lantern) || 'amber'), { 'aria-hidden': 'true' });
     var orgIds = M.storeSchema && M.storeSchema.organicIds ? M.storeSchema.organicIds(state) : {};
-    items.slice(0, 10).forEach(function (x) {
+    var shown = items.slice(0, 10), word = shown.some(function (x) { return x.id.indexOf('w:') === 0; });
+    shown.forEach(function (x) {
       var org = !!orgIds[x.id], got = state.game && state.game.v11 && state.game.v11.got && state.game.v11.got[x.id] != null;
       var tr = (tiers && tiers[x.key]) || 0, cls = org ? 'o' : got ? 'e' : 'm';
+      if (cls === 'm') dark++;
       var w = h('span.jz-win.w-' + cls + (tr >= 2 ? '.w-new' : ''));
       if (tr >= 2) w.style.setProperty('--i', String(k++));
       row.appendChild(w);
     });
-    return row;
+    if (!dark) return row;
+    return h('div.jz-wins-box', row, h('p.jz-wins-cap', { 'aria-hidden': 'true' }, 'A window lights up when its ' + (word ? 'word' : 'kana') + ' comes back by itself on a later day.'));
   }
   // The calm beat shows the block's words again, except a word met in this session whose end-of-session re-test is still to
   // come: that re-test feeds the near meter, so it must not get an extra look first (review S20).
@@ -296,7 +300,8 @@
         if (lvUp) { var un = M.game.unlocked(tot.level).filter(function (u) { return u.level > lvFrom; }).map(function (u) { return u.name; }); box.appendChild(h('p.jz-level', 'Level ' + tot.level + '!' + (un.length ? ' Unlocked: ' + un.join(', ') + '.' : ''))); }
         quests.forEach(function (q) { box.appendChild(h('p.jz-quest', '✓ Quest done: ' + q.text)); });
         if (card) box.appendChild(cardEl(card, true));
-        var line = M.ui.companion ? M.ui.companion.pick({ level: lvUp, card: !!card, finale: true }) : null;
+        // the line fits how the session ended: a session ended early gets no "good work today" over "Session ended early"
+        var line = M.ui.companion ? M.ui.companion.pick({ level: lvUp, card: !!card, finale: true, early: !!sum.early }) : null;
         if (line) box.appendChild(M.ui.companion.el(line, { small: true }));
         if (tot.points <= 0 && !calm) box.appendChild(h('p.jz-next', 'Depth points start when words come back after a gap: from your next day of practice.'));
         box.appendChild(h('p.jz-next', nextTime(state, now)));

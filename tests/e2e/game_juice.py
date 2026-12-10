@@ -271,6 +271,37 @@ async def direct(b, C, reduced):
       return { how: r.how, mark: rec ? rec[2] : null, ms: Math.round(performance.now() - t0) };
     }""")
     C.check(gone['how'] == 'gone' and gone['mark'] == 's' and gone['ms'] < 4500, 'a wrap that left the page counts as cut short: %r' % gone)
+    # fix round 3 (fresh players): dark windows in the wrap always come with the line that says what lights them; the
+    # finale of a session ended early has no "Good work today!"
+    cap = await pg.evaluate("""async () => {
+      const S = M.store.state, C = M.content, wait = (ms) => new Promise(r => setTimeout(r, ms)), out = {};
+      const org = Object.keys(M.storeSchema.organicIds(S)).slice(0, 6).map(id => id + (id.indexOf('k:') === 0 ? '#kana' : '#mean'));
+      const fresh = C.words.filter(w => !S.items[w.id + '#mean']).slice(0, 6).map(w => w.id + '#mean');
+      for (const [name, keys] of [['dark', fresh], ['lit', org]]) {
+        if (!keys.length) { out[name] = null; continue; }
+        for (let i = 1; i <= 8; i++) {
+          M.juice.reset();
+          const box = document.createElement('div'); document.body.prepend(box);
+          const p = M.juice.blockEnd(box, { scored: keys.length, right: keys.length, tiers: [keys.length, 0, 0, 0, 0], keys, points: 0, seg: 'core', sid: 'cap-' + name, ids: ['cap-' + name + '-' + i] });
+          await wait(200);
+          const ov = box.querySelector('.jz-over'), c = box.querySelector('.jz-wins-cap'), arm = ov ? ov.getAttribute('data-arm') : null;
+          out[name] = { arm, wins: box.querySelectorAll('.jz-win').length, dark: box.querySelectorAll('.jz-win.w-m').length, cap: c ? c.textContent : null };
+          if (ov) ov.click(); await p; box.remove();
+          if (arm === 'wrap') break;
+        }
+      }
+      const el = document.createElement('div'); document.body.prepend(el);
+      const f = M.juice.finale(el, { sids: [], start: Date.now() - 1000, mode: 'guided', counted: true, early: true });
+      await wait(60); const cp = el.querySelector('.cp'); out.early = cp ? [cp.getAttribute('data-line'), cp.textContent] : null;
+      const fb = el.querySelector('.jz-fin'); if (fb) fb.click(); await f; el.remove();
+      return out;
+    }""")
+    C.notes['wrap_caption' + ('_rm' if reduced else '')] = cap
+    d = cap['dark']
+    C.check(d and d['arm'] == 'wrap' and d['dark'] >= 1 and d['cap'] and 'lights up when its word comes back by itself' in d['cap'], 'dark windows in the wrap come with what lights them: %r' % d)
+    if cap['lit']:
+        C.check(cap['lit']['arm'] != 'wrap' or cap['lit']['dark'] > 0 or cap['lit']['cap'] is None, 'no caption when every window is lit: %r' % cap['lit'])
+    C.check(cap['early'] and cap['early'][0] == 'sofar' and 'Good work today' not in cap['early'][1], 'a session ended early: the companion fits the case (%r)' % cap['early'])
     C.check(st5['sets'] == 400 and st5['bad'] == 0, 'drifting words stay in their row at both ends of the drift, 400 word sets at 390 px: %r' % st5)
     if not reduced:
         xp = await pg.evaluate("""async () => {

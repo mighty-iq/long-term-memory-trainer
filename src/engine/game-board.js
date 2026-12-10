@@ -67,14 +67,16 @@
   const GAPS = [21, 7, 3, 1];
   const scopeOf = (id) => (G.isWord(id) ? 'words' : G.isKana(id) ? 'kana' : null);
   const noun = (scope, n) => (scope === 'kana' ? 'kana' : n === 1 ? 'word' : 'words');
-  const gapText = (g) => (g >= 21 ? 'three weeks or more' : g >= 7 ? 'a week or more' : g > 1 ? g + ' days or more' : 'a day or more');
+  const gapText = (g) => (g >= 21 ? 'three weeks' : g >= 7 ? 'a week' : g > 1 ? g + ' days' : 'a day');
+  // A quest counts from the moment it appears, and its words say so ("5 more"): a quest offered at the end of a session
+  // must not read as if that session's words should have counted (fresh-player run, fix round 3).
   function text(q) {
     const n = q.target;
-    if (q.kind === 'back') return 'Bring back ' + n + ' ' + noun(q.scope, n) + ' after ' + gapText(q.gap);
-    if (q.kind === 'organic') return n + ' ' + noun(q.scope, n) + (n === 1 && q.scope !== 'kana' ? ' comes back by itself' : ' come back by themselves');
-    if (q.kind === 'pair') return 'Tell apart ' + n + ' similar ' + (n === 1 ? 'pair' : 'pairs') + ' you mixed up';
+    if (q.kind === 'back') return 'Bring back ' + n + ' more ' + noun(q.scope, n) + ' after at least ' + gapText(q.gap);
+    if (q.kind === 'organic') return n + ' more ' + noun(q.scope, n) + (n === 1 ? ' comes back by itself' : ' come back by themselves');
+    if (q.kind === 'pair') return 'Tell apart ' + n + ' more similar ' + (n === 1 ? 'pair' : 'pairs') + ' you mixed up';
     if (q.kind === 'story') return 'Finish a new story';
-    if (q.kind === 'meet') return 'Meet ' + n + ' new ' + noun(q.scope, n);
+    if (q.kind === 'meet') return 'Meet ' + n + ' more new ' + noun(q.scope, n);
     return '';
   }
   const WHY = {

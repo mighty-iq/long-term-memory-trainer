@@ -158,7 +158,10 @@ test('quests: up to three different kinds from the plan’s needs; progress only
   assert.equal(new Set(slots.map((s) => s.kind)).size, slots.length, 'different kinds');
   const back = slots.find((s) => s.kind === 'back');
   assert.equal(G.quests.progress(st, back), 0, 'earlier recalls do not count');
-  assert.ok(/^Bring back \d+ (words|kana) after /.test(G.quests.text(back)));
+  assert.ok(/^Bring back \d+ more (words|kana) after at least (a day|\d+ days|a week|three weeks)$/.test(G.quests.text(back)), G.quests.text(back));
+  // every quest counts from the moment it appears, and its words say so (fresh-player run: "Meet 5 new kana 0/5" right after 7 were met)
+  assert.deepEqual([{ kind: 'meet', scope: 'kana', target: 5 }, { kind: 'meet', scope: 'words', target: 1 }, { kind: 'organic', scope: 'kana', target: 1 }, { kind: 'organic', scope: 'words', target: 2 }, { kind: 'pair', target: 3 }, { kind: 'back', scope: 'words', gap: 21, target: 4 }].map(G.quests.text),
+    ['Meet 5 more new kana', 'Meet 1 more new word', '1 more kana comes back by itself', '2 more words come back by themselves', 'Tell apart 3 more similar pairs you mixed up', 'Bring back 4 more words after at least three weeks']);
   // never expire: much later, the same slots are still there
   G.quests.check(st, content, now + 60 * DAY);
   assert.ok(st.game.v11.quests.slots.some((s) => s.id === back.id));
