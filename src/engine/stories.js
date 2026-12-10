@@ -230,16 +230,16 @@
   }
   // Quick check right after the story (O2 Q2): up to two target words (meaning, in their line) and one detail of a type
   // that is already open (never a type held back for the Sparks first-ask probe).
-  function checkTrials(story, content, rng, open) {
-    const ix = index(content), out = [];
-    const words = rng.shuffle((story.targets || []).filter((id) => ix.words[id] && (ix.words[id].gloss || []).length)).slice(0, params.checkWords);
+  function checkTrials(story, content, rng, open, n) {
+    const ix = index(content), out = [], nw = n ? n.checkWords : params.checkWords, nd = n ? n.checkDetails : params.checkDetails;
+    const words = rng.shuffle((story.targets || []).filter((id) => ix.words[id] && (ix.words[id].gloss || []).length)).slice(0, nw);
     for (const wid of words) {
       const w = ix.words[wid], o = meaningOptions(w, content, rng.fork('ck:' + wid), params.wordOpts), line = firstLineWith(story, wid);
       out.push(Object.assign({ ex: 'story', fmt: 'choice' + o.options.length, step: 'check', ck: 'word', story: story.id, word: wid, line: line ? line.id : null,
         q: 'What does the marked word mean?' }, o));
     }
     const okType = (t) => !open || open.indexOf(t) >= 0;
-    const ds = rng.shuffle((story.details || []).filter((d) => okType(d.type) && Array.isArray(d.foils) && d.foils.length >= 2)).slice(0, params.checkDetails);
+    const ds = rng.shuffle((story.details || []).filter((d) => okType(d.type) && Array.isArray(d.foils) && d.foils.length >= 2)).slice(0, nd);
     for (const d of ds) {
       const o = shuffled(d.answer, d.foils.slice(0, 3), rng.fork('ckd:' + d.id));
       out.push(Object.assign({ ex: 'story', fmt: 'choice' + o.options.length, step: 'check', ck: 'detail', story: story.id, did: d.id, dtype: d.type, ja: d.lang === 'ja', q: d.q }, o));
@@ -250,12 +250,14 @@
   const OPEN_CUP = () => (M.sparks && M.sparks.OPEN0 ? M.sparks.OPEN0.slice() : null);
 
   // ---- the segment ----
-  function createSegment(ctx) {
+  // forced (the echo closer): { story, kind, check: { checkWords, checkDetails }, title }
+  function createSegment(ctx, budget, forced) {
     const fixed = ctx.fixed || null, content = ctx.content, state = ctx.state;
     // the Weekly Cup draws everything from its seed, so every device gets the same trials
-    const rng = fixed ? M.rng.make(String(fixed.seed) + '|story') : ctx.rng.fork('story');
+    const rng = fixed ? M.rng.make(String(fixed.seed) + '|story') : ctx.rng.fork(forced ? 'echo' : 'story');
     let story = null, kind = 'new';
     if (fixed) { story = fixedStory(content, fixed); kind = 'cup'; }
+    else if (forced) { story = forced.story; kind = forced.kind; }
     else { const c = pick(state, content, ctx.now, { salt: ctx.day }); if (c) { story = c.story; kind = c.kind; } }
     if (!story) return null;
     const kn = fixed ? null : known(state);
@@ -275,7 +277,7 @@
           // the check only after a story read to its end (never about lines the player did not see)
           if (out.done) {
             const open = fixed ? OPEN_CUP() : openTypes(state);
-            const ck = checkTrials(story, content, rng.fork('check'), open);
+            const ck = checkTrials(story, content, rng.fork('check'), open, forced && forced.check);
             ck.forEach((x) => queue.push(x));
             // the Weekly Cup's story comes with its sparks: the same seeded questions for everyone, open types only
             if (fixed && M.sparks && M.sparks.fixedQuestions) {
@@ -301,7 +303,7 @@
         const title = story.title && story.title.en ? '“' + story.title.en + '”' : story.id;
         if (tally.read) lines.push((tally.read.done ? (kind === 'reread' ? 'Read again: ' : 'Read: ') : 'Started: ') + title + (tally.read.done ? '' : ' (' + tally.read.seen + ' of ' + tally.read.lines + ' lines)'));
         if (tally.n) lines.push('Quick check: ' + tally.correct + ' of ' + tally.n);
-        return { title: 'Story', lines, n: tally.n, correct: tally.correct };
+        return { title: (forced && forced.title) || 'Story', lines, n: tally.n, correct: tally.correct };
       }
     };
   }
@@ -322,6 +324,21 @@
     cup: true   // the Weekly Cup may run it with ctx.fixed (a seeded story, its check and two sparks; nothing written)
   });
 
-  M.stories = { params, index, tokens, known, coverage, hist, completed, noteRead, noteCheck, radioNote, wordStats, candidates, pick, fixedStory,
+  // The echo closer (PLAN-v1.1 §1G; added after the player-level sim, tests/sim/echo.mjs): at the end of a Guided or
+  // Stories-first session, one fresh echo with one quick word check (≤ 1 min), only when a fresh echo exists. It has its
+  // own room after the other closers (M.plan: extraCloser), so it never takes the place of Sparks, Moments or Forecast.
+  function echoPick(state, content, now, salt) { return candidates(state, content, now, { salt }).filter((c) => c.kind === 'echo')[0] || null; }
+  function createEcho(ctx, budget) {
+    const c = ctx.fixed ? null : echoPick(ctx.state, ctx.content, ctx.now, ctx.day);
+    return c ? createSegment(ctx, budget, { story: c.story, kind: 'echo', check: params.echoClose, title: 'Short story' }) : null;
+  }
+  if (M.plan && M.plan.register) M.plan.register('echo', {
+    role: 'closer', title: 'Short story', blurb: 'A short story with words you met in the last few days.', ex: ['story'],
+    modes: { guided: 0.5, stories: 0.5 }, minMs: 30000, maxMs: 60000, grace: 15000, extraCloser: true,
+    eligible: (ctx) => (!ctx.fixed && echoPick(ctx.state, ctx.content, ctx.now, ctx.day) ? 1 : 0), create: createEcho,
+    audio: (ctx) => { const c = ctx.fixed ? null : echoPick(ctx.state, ctx.content, ctx.now, ctx.day); return c ? (c.story.lines || []).map((l) => l.audio).filter(Boolean) : []; }
+  });
+
+  M.stories = { params, index, tokens, known, coverage, hist, completed, noteRead, noteCheck, radioNote, wordStats, candidates, pick, fixedStory, echoPick,
     meaningOptions, readTrial, checkTrials, firstLineWith, createSegment, eligible, audio };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

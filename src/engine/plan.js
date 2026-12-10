@@ -152,9 +152,9 @@
     if (mode === 'guided' || mode === 'stories' || mode === 'calm') {
       let cu = 0;
       for (const c of candidates('closer', mode, ctxFor).sort((a, b) => b.w - a.w || (a.id < b.id ? -1 : 1))) {
-        const ms = bound(c.def, T * params.closerShare);
-        if (cu + ms > T * params.closersMax || T - used - ms < (usesCore ? params.coreMinMs : 0)) continue;
-        closers.push(seg(c.id, 'closer', ms)); cu += ms; used += ms;
+        const ms = bound(c.def, T * params.closerShare), own = !!c.def.extraCloser;   // the echo closer has its own room (≤ 1 min)
+        if ((!own && cu + ms > T * params.closersMax) || T - used - ms < (usesCore ? params.coreMinMs : 0)) continue;
+        closers.push(seg(c.id, 'closer', ms)); if (!own) cu += ms; used += ms;
       }
     }
     const rest = Math.max(0, T - used), closeShare = 1 - M.session.params.closeStart;

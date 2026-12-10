@@ -3,6 +3,9 @@
 // story per segment, and never the Weekly Cup's story. Echoes here are copies of real band-1 stories marked echo: 1, so the
 // test does not depend on the built content having echoes yet.
 load('tests/unit/organic-helpers.js');
+// the session core, for the plan test at the end (organic-helpers loads the plan and the organic engines only)
+for (const f of ['src/engine/actr.js', 'src/engine/facets.js', 'src/engine/organic.js', 'src/engine/ladder.js', 'src/engine/intake.js', 'src/engine/elo.js',
+  'src/engine/contexts.js', 'src/engine/teach.js', 'src/engine/options.js', 'src/engine/trials.js', 'src/engine/session.js']) load(f);
 const { DAY, T0, C, blank, know, ctx, drive } = M.orgT, S = M.stories;
 const main = C.stories.filter((s) => !s.echo);
 const byId = (id) => main.find((s) => s.id === id);
@@ -85,4 +88,37 @@ test('one story per segment: the story segment reads exactly one story (the main
 test('the Weekly Cup never picks an echo', () => {
   const allEcho = Object.assign({}, C, { stories: main.concat([E1, E2, E3]) });
   for (let k = 0; k < 60; k++) for (const tier of [1, 2, 3, 4]) assert.ok(!S.fixedStory(allEcho, { seed: 'w' + k, tier }).echo);
+});
+
+// The echo closer (added after tests/sim/echo.mjs measured the player-level share): one fresh echo at the end of a Guided
+// or Stories-first session, one quick word check, ≤ 1 min, in its own room so it never takes another closer's place.
+test('echo closer: registered for Guided and Stories first, ≤ 1 min, only when a fresh echo exists', () => {
+  const d = M.plan.segments.echo;
+  assert.ok(d && d.role === 'closer' && d.extraCloser && d.maxMs <= 60000);
+  assert.deepEqual(Object.keys(d.modes).sort(), ['guided', 'stories']);
+  assert.equal(d.eligible(ctx(player(), now, 'e0', { content: CE })), 0, 'no fresh echo: not eligible');
+  assert.equal(d.eligible(ctx(player(E1.words.slice(0, 6)), now, 'e1', { content: CE })), 1);
+  assert.equal(d.eligible(ctx(player(E1.words.slice(0, 6)), now, 'e2', { content: CE, fixed: { seed: 1, tier: 2 } })), 0, 'never in the Cup');
+});
+
+test('echo closer: reads exactly one fresh echo (even when a main episode is waiting) with one word check and no detail', () => {
+  const s = player(E1.words.slice(0, 6));
+  const seg = M.plan.segments.echo.create(ctx(s, now, 'ec', { content: CE }), 60000);
+  const ts = drive(seg, now, (t) => (t.step === 'read' ? { out: { seen: 99, done: true } } : { correct: true }));
+  const reads = ts.filter((t) => t.step === 'read'), checks = ts.filter((t) => t.step === 'check');
+  assert.equal(reads.length, 1); assert.equal(reads[0].story, E1.id); assert.equal(reads[0].kind, 'echo');
+  assert.deepEqual(checks.map((t) => t.ck), ['word']);
+  assert.equal(seg.summary().title, 'Short story');
+  assert.ok(S.completed(s, E1.id) && !S.candidates(s, CE, now).some((x) => x.story.id === E1.id), 'read once, then gone');
+});
+
+test('session plan: the echo closer joins the closers without displacing any of them', () => {
+  const s = player(E1.words.concat(E2.words));
+  for (let i = 0; i < 3; i++) s.sessions.push({ id: 'p' + i, start: now - (i + 1) * DAY, end: now - (i + 1) * DAY + 600000, n: 40 });
+  const steps = (content) => M.plan.create(JSON.parse(JSON.stringify(s)), content, now, M.rng.make('plan'), { mode: 'guided', minutes: 15 })._debug.steps
+    .filter((x) => x.role === 'closer').map((x) => x.id);
+  const without = steps(C), withE = steps(CE);
+  assert.ok(withE.includes('echo'), 'the closer is planned: ' + withE.join(','));
+  assert.deepEqual(withE.filter((id) => id !== 'echo'), without, 'the other closers are unchanged');
+  assert.equal(withE[withE.length - 1], 'echo', 'and it comes last');
 });
