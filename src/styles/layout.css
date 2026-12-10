@@ -81,6 +81,13 @@ html.has-tabs { scroll-padding-bottom: 84px; } /* a focused control never ends u
 /* links that stand on their own (a source's name, a footer link, a link closing a note): 44 px targets (R6; review P2) */
 .tap-link, .src-name a, .page-foot p a { display: inline-flex; align-items: center; min-height: var(--tap); }
 .pool-how summary, .mt-opts summary { cursor: pointer; min-height: var(--tap); display: flex; align-items: center; color: var(--ink-2); }
+/* a Stakes block's header stays on every trial of the block; on a short screen it gives way to the feedback once the
+   answer is in, so the next step stays in view (fix round 3) */
+@media (max-height: 700px) { .stk-ahead.is-done { display: none; } }
+/* the meters strip on Town: a reading and one plain line per meter (fix round 3) */
+.mt-hlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.mt-hlist .mt-hp { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+.mt-hwhat { flex-basis: 100%; font-size: 14px; line-height: 1.35; color: var(--ink-2); }
 .ver { margin: 0; }
 /* the four readouts (Town) */
 .ro { display: flex; flex-direction: column; gap: 2px; padding: 10px 10px 8px; border-left: 1px solid var(--rule); }

@@ -131,7 +131,7 @@
       var h = M.ui.h, s = M.store.settings();
       var page = h('div.page.experiments');
       page.appendChild(head('Your experiments', ['you', 'You']));
-      page.appendChild(M.app.settingsUI.field('Three tests on your own words', 'Machi tests three ideas on your own words. In your first weeks: spaced against crammed practice, and changing scenes against one steady scene. As you play: whether a celebration or a quiet pause of the same length at the end of a block brings more of the block\u2019s words and kana back on a later day. You see your own numbers, and Machi keeps its default unless the other side wins clearly.',
+      page.appendChild(M.app.settingsUI.field('Three tests on your own words', 'Machi tests three ideas on your own words. In your first weeks: spaced against crammed practice, and changing scenes against one steady scene. As you play: whether a celebration or a quiet pause of the same length at the end of a block brings more of the block\u2019s words and kana back on a later day. You see your own numbers. Machi keeps its usual way unless the other way works clearly better for you.',
         sw('xp-switch', s.experiments !== false, 'Run my experiments', function (v) { M.store.setSettings({ experiments: v }); M.app.go('experiments', null, { replace: true, keepFocus: true }); })));
       var st = M.app.home.renderPanels(M.app.home.ctx(), { only: ['experiments'], label: 'Experiment status' });
       page.appendChild(st || h('p.muted', s.experiments === false ? 'Experiments are off.' : 'Nothing to show yet: the first result comes about a week after your first new words.'));

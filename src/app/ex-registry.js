@@ -19,6 +19,8 @@
     var st = { done: false, hint: false, onsetT: null, late: false, first: null, voided: false, onsetReq: null };
     var el = env.el;
     function stamp() {
+      // env.onStamp: the shell's last touch to the trial's own screen (the Stakes header), before the onset frame
+      if (env.onStamp && !el.classList.contains('is-prac')) { try { env.onStamp(el); } catch (e) { if (M.errors) M.errors.add('ex.onStamp', e.message); } }
       if (st.onsetReq) st.onsetReq.cancel();
       st.onsetT = null; st.first = null;
       st.onsetReq = M.ui.onset(el, function (t, info) { st.onsetT = t; st.late = !!info.late; });

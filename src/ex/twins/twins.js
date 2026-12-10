@@ -14,7 +14,6 @@
     '.trial .choice.n3 .opt { min-height: 64px; }',
     '.trial .choice.n3 .opt-text { font-size: 18px; font-weight: 600; }',
     '.tw-demo { display: flex; flex-direction: column; gap: 10px; }',
-    '.tw-demo .choice .opt { pointer-events: none; }',
     '.tw-demo .opt.is-right { border-color: var(--tide-ink); box-shadow: inset 0 0 0 2px var(--tide-ink); }',
     '.tw-steps { margin: 0; font-size: 13px; color: var(--ink-3); text-align: center; }',
     '@media (orientation: landscape) and (max-height: 520px) { .trial .choice.n3 .opt { min-height: 48px; } .tw-cue .tw-kind { display: none; } }'].join('\n');
@@ -119,7 +118,8 @@
     var go = function () {
       draw(t, host.el, host, function (res) {
         host.el.classList.add('ex-answered');
-        var show = { answer: t.tw === 'osn' ? NAMES[t.answer] : t.answer, detail: t.tw === 'osn' ? osnDetail(t) : twinDetail(t) };
+        // a call names the answer as the answer ("It was: Similar"), so after a miss it never reads as an echo of the tap
+        var show = { answer: t.tw === 'osn' ? (res.correct ? NAMES[t.answer] : 'It was: ' + NAMES[t.answer]) : t.answer, detail: t.tw === 'osn' ? osnDetail(t) : twinDetail(t) };
         if (res.timeout) show.detail = 'Time was up. ' + show.detail;
         host.done(res.idk ? M.ui.idkResult({ ev: res.ev, show: show }) : { correct: res.correct, given: res.given, ev: res.ev, show: show });
         if (t.tw === 'pair' && t.item && t.item.audio && t.kind !== 'kanji' && (t.cue || {}).type !== 'audio') M.exu.play(host, t.item.audio, null);

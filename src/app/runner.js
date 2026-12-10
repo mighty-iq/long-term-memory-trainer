@@ -56,7 +56,7 @@
     interrupted = null;
     R = { run: run, engine: engine, rng: rng, clock: M.clock.create(), trial: null, ctl: null, phase: 'idle', touched: [], exCount: {}, rated: {},
       lastEx: null, timer: null, fb: null, ui: null, ended: false, totals0: M.store.totals(now), offDlg: null, base: run.activeMs || 0,
-      capMs: left * 60000 + CAP_GRACE_MS, loading: true, cueTap: false, block: null, quiet: null, lastGame: null, pendingGo: null };
+      capMs: left * 60000 + CAP_GRACE_MS, loading: true, cueTap: false, block: null, quiet: null, lastGame: null, pendingGo: null, stakeRun: { n: 0, of: 0 } };
     R.clock.add(run.activeMs).start();
     juice('reset');
     setQuiet(run.mode === 'calm');
@@ -248,7 +248,9 @@
     var def = M.ex.get(t.ex);
     var skip = function () { R.phase = 'idle'; nextTrial(); };
     if (!def) { M.ex.missing(t, el, skip); return; }
-    R.ctl = M.ex.host(t, { el: el, content: M.content, rng: R.rng.fork('t' + t.id), onDone: onAnswer });
+    // a Stakes run's header on every trial of the run, drawn on the trial's own screen (not over a practice round)
+    var stakeHead = function (box) { if (M.exStakes && M.exStakes.header) { var s = stepNow(); M.exStakes.header(t, box, R.stakeRun, !s || s.core); } };
+    R.ctl = M.ex.host(t, { el: el, content: M.content, rng: R.rng.fork('t' + t.id), onDone: onAnswer, onStamp: stakeHead });
     try { def.render(t, R.ctl.host); }
     catch (e) { M.errors.add('ex.render', (t.ex || '?') + ': ' + e.message); M.ui.clear(el); M.ex.missing(t, el, skip); return; }
     R.ctl.stamp();
@@ -259,6 +261,8 @@
     var t = R.trial, run = R.run;
     if (res.idk) meta.idk = true; // the host built it: never correct, no response time, no given answer
     R.phase = 'answered';
+    // a Stakes header gives way to the feedback on a short screen (layout.css)
+    var sh = stage() && stage().querySelector('.stk-ahead'); if (sh) sh.classList.add('is-done');
     if (R.cueTap) res.cueTap = true;
     var g = gameTrial(t), before = g ? game('snapshot', t) : null;
     try { R.engine.record(res, meta); } catch (e) { M.errors.add('session.record', e.message); }

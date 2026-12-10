@@ -50,6 +50,15 @@ async def play(b, c, vp, scheme, kb):
                 tag = await page.evaluate("() => (document.querySelector('.ex-prac-tag') || {}).textContent || ''")
                 if tag.startswith("How Twins works"):
                     demoN += 1
+                if demoN == 2 and tag.startswith("How Twins works"):
+                    # fix round 3: a demo's marked answer takes the tap and moves on like Next; another option only marks itself
+                    await page.click('.tw-demo .opt:not(.is-right)')
+                    same = await page.evaluate("() => (document.querySelector('.ex-prac-tag') || {}).textContent || ''")
+                    c.ok(same == tag and await page.locator('.tw-demo .opt.is-wrong').count() == 1, f"{vp}: a demo's other option marks itself and stays ({same!r})")
+                    await page.click('.tw-demo .opt.is-right')
+                    after = await page.evaluate("() => (document.querySelector('.ex-prac-tag') || {}).textContent || ''")
+                    c.ok(after != tag and "How Twins works" in after, f"{vp}: tapping the demo's answer moves on ({tag!r} → {after!r})")
+                    continue
                 await page.click('[data-prac="continue"]')
             elif s["choice"]:
                 pracN += 1

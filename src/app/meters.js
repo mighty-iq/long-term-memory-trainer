@@ -5,9 +5,10 @@
 (function (M) { 'use strict';
   var cache = { key: null, m: null };
   var READ = { up: 'Up', flat: 'Flat', down: 'Down', unclear: 'Not yet' }; // 'Not yet', never 'Unclear': it reads as broken on day one (R6 §2 #6)
-  var DIST = { near: ['Near', 'Japanese: how well new words stay (in training, and in a check on words you never train), how fast you recall them, and how fast and steady your recalls of words that come back by themselves are.'],
-    mid: ['Mid', 'Untrained material, the same memory processes: a new script, objects that look alike, recall in never-seen scenes.'],
-    far: ['Far', 'Everyday memory: remembering to act on a cue, where things were.'] };
+  // [name, what it measures (Meters page), the same in a few plain words (Town's strip; fix round 3)]
+  var DIST = { near: ['Near', 'Japanese: how well new words stay (in training, and in a check on words you never train), how fast you recall them, and how fast and steady your recalls of words that come back by themselves are.', 'The Japanese you train here.'],
+    mid: ['Mid', 'Memory for things you never train here: learning a new script, telling similar objects apart, and recalling words in scenes you have not seen.', 'Memory for things you never train here.'],
+    far: ['Far', 'Everyday memory: remembering to do something when its cue comes up, and remembering where things were.', 'Everyday memory: acting on a cue, where things were.'] };
   function compute() {
     var st = M.store.state, now = Date.now(), key = (st.sessions || []).length + ':' + (st.log || []).length + ':' + Object.keys(st.probes || {}).length;
     if (cache.key === key && cache.m && now - cache.m.at < 600000) return cache.m;
@@ -138,8 +139,9 @@
   if (M.app.home && M.app.home.panel) M.app.home.panel('meters', { order: 40, render: function (el, ctx) {
     if (!(ctx.state.sessions || []).length) return;
     var m = compute(); if (!m) return;
-    var h = M.ui.h, bit = function (d) { var r = m[d]; return h('span.mt-hp', h('b', DIST[d][0]), ' ', chip(r.read)); };
-    el.appendChild(h('div.mt-home', h('p.label', 'Meters'), h('p.mt-hrow', bit('near'), bit('mid'), bit('far')), M.app.link('meters', 'Open meters', 'btn small quiet')));
+    // each meter with its reading and one plain line on what it measures
+    var h = M.ui.h, bit = function (d) { var r = m[d]; return h('li.mt-hp', h('b', DIST[d][0]), ' ', chip(r.read), h('span.mt-hwhat', DIST[d][2])); };
+    el.appendChild(h('div.mt-home', h('p.label', 'Meters'), h('ul.mt-hlist', bit('near'), bit('mid'), bit('far')), M.app.link('meters', 'Open meters', 'btn small quiet')));
   } });
   // ---- after each session: capture the organic reading; say once when a meter first reads up ----
   if (M.app.results && M.app.results.extras) M.app.results.extras.push(function (sheet) {
