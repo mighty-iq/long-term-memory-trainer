@@ -124,9 +124,10 @@ test('a similar pair told apart: once per pair, only when its miss weight clears
   assert.equal(st.game.v11.rare['w:0002'], T0 + 61 * DAY);
 });
 
-test('levels: 50·L·(L−1) points; looks unlock only cosmetic options, limited by the level', () => {
-  assert.deepEqual([0, 99, 100, 299, 300, 600, 1000].map((p) => G.levelFor(p).level), [1, 1, 2, 2, 3, 4, 5]);
-  assert.equal(G.levelFor(4500).level, 10);
+test('levels: 100·(L−1)² + 8·(L−1)³ points; looks unlock only cosmetic options, limited by the level', () => {
+  assert.deepEqual([0, 107, 108, 463, 464, 1115, 1116, 2112].map((p) => G.levelFor(p).level), [1, 1, 2, 2, 3, 3, 4, 5]);
+  assert.equal(G.levelFor(G.levelBase(10)).level, 10); assert.equal(G.levelFor(G.levelBase(10) - 1).level, 9);
+  assert.equal(G.levelBase(30), 100 * 29 * 29 + 8 * 29 * 29 * 29);
   assert.ok(G.UNLOCKS.every((u) => ['lantern', 'sky', 'roof'].indexOf(u.kind) >= 0 && u.level >= 2));
   const st = fresh();
   assert.equal(G.setLook(st, 'sky', 'snow', 5, T0), false, 'locked at level 5');

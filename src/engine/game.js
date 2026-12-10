@@ -14,7 +14,7 @@
 (function (M) { 'use strict';
   const DAY = 86400000;
   const params = { minGapDays: 0.25, perDoubling: 10, organicPts: 50, pairPts: 15, tier2: 7, tier3: 21, rareDays: 60,
-    levelStep: 50, slots: 3, doneKeep: 200, ledgerMax: 1200, ledgerFold: 400, matchMs: 1500 };
+    lvA: 100, lvB: 8, slots: 3, doneKeep: 200, ledgerMax: 1200, ledgerFold: 400, matchMs: 1500 };
   // Levels unlock town looks only: nothing in the learning plan is gated (CONTRACTS-3 §4). The first entry of each kind is
   // the free default.
   const LOOKS = {
@@ -203,10 +203,14 @@
   }
 
   // ---------- totals, levels, looks ----------
-  const levelBase = (L) => params.levelStep * L * (L - 1);
+  // Points needed for level L: 100·(L−1)² + 8·(L−1)³. Calibrated on simulated daily 10-minute players (real content, the
+  // session engine, 85% right): level 2 with the first recalls on day two, 4 after a week, 9 after three weeks, 18 after
+  // two months, about 30 after five months.
+  const levelBase = (L) => { const x = Math.max(0, L - 1); return params.lvA * x * x + params.lvB * x * x * x; };
   function levelFor(pts) {
     const p = Math.max(0, num(pts, 0));
-    const L = Math.max(1, Math.floor((1 + Math.sqrt(1 + (4 * p) / params.levelStep)) / 2 + 1e-9));
+    let L = 1;
+    while (L < 999 && levelBase(L + 1) <= p) L++;
     return { level: L, base: levelBase(L), next: levelBase(L + 1) };
   }
   // totals(state, o) → { points, level, base, next, into, need, got, words, tw, ledger, live } (o.running: the session in
