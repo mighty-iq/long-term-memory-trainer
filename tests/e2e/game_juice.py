@@ -205,6 +205,22 @@ async def direct(b, C, reduced):
       const r = await p; return { r, ms: performance.now() - t0 };
     }""")
     C.check(skip['r']['how'] == 'tap' and skip['ms'] < 1500, 'blockEnd skips on a tap (%d ms)' % skip['ms'])
+    if not reduced:
+        xp = await pg.evaluate("""async () => {
+          const S = M.store.state, v = M.game.block(S), day = M.util.dayIndex(Date.now(), new Date().getTimezoneOffset());
+          v.wxStart = day - 2; v.wrapArm = { a: 'wrap', b: 'pause', c: 'wrap' }; v.wrapOut = { a: [3, 2], b: [2, 1] }; v.wrapKeys = { c: [day, ['w:0001#mean']] };
+          M.app.go('experiments'); await new Promise(r => setTimeout(r, 300));
+          const run = document.querySelector('.xp-wx'); const running = run ? run.getAttribute('data-phase') + ' | ' + run.textContent : null;
+          v.wxStart = day - 40; v.wrapOut = { a: [30, 24], b: [30, 18] }; v.wrapKeys = {};
+          M.app.go('experiments', null, { replace: true }); await new Promise(r => setTimeout(r, 300));
+          const rd = document.querySelector('.xp-wx'); const ready = rd ? rd.getAttribute('data-phase') : null;
+          const b = document.querySelector('[data-act="xp-wx"]'); if (b) b.click(); await new Promise(r => setTimeout(r, 200));
+          const res = document.querySelector('.xp-wx .xp-result'); return { running, ready, result: res ? res.textContent : null, winner: (S.game.xp && S.game.xp.winner) ? S.game.xp.winner.wx : null };
+        }""")
+        C.check(xp['running'] and xp['running'].startswith('running') and 'after a celebration' in xp['running'], 'the celebration experiment shows its running counts: %r' % (xp['running'] or '')[:120])
+        C.check(xp['ready'] == 'ready' and xp['result'] and 'celebration' in xp['result'] and xp['winner'] == 'wrap', 'the celebration experiment reveals its result: %r' % xp)
+        await pg.screenshot(path=str(OUT / 'game-xp-wx-phone-night.png'))
+        C.notes['xp'] = xp
     C.check(not errors, 'no page errors: %r' % errors[:3])
     await ctx.close()
 

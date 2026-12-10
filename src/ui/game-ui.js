@@ -111,9 +111,43 @@
     return put(el, box);
   }
 
+  // ---------- the celebration experiment (src/engine/experiments.js 'wx') on You › Your experiments and at results ----------
+  function tz() { return new Date().getTimezoneOffset(); }
+  function wxBox(st) {
+    var h = M.ui.h, L = M.experiments.LABELS.wx;
+    return h('div.xp-result', { data: { xp: 'wx' } }, h('p', h('b', L.name + ': '), M.experiments.text('wx', st)),
+      M.app && M.app.chimera && M.app.chimera.invite ? M.app.chimera.invite('Compare your result with others in the Chimera community on Discord') : null);
+  }
+  function wxReveal() { var st = M.experiments.reveal(M.store.state, 'wx', Date.now(), tz()); if (st) M.store.save('xp-reveal'); return st; }
+  function wxPanel(page) {
+    if (!M.experiments || !M.experiments.LABELS || M.store.settings().experiments === false) return;
+    var h = M.ui.h, st = M.experiments.status(M.store.state, Date.now(), tz()).wx, L = M.experiments.LABELS.wx;
+    if (!st || st.phase === 'off') return;
+    var box = h('div.xp-wx', { data: { phase: st.phase } });
+    if (st.phase === 'revealed') box.appendChild(wxBox(st));
+    else if (st.phase === 'ready') {
+      box.appendChild(h('p', h('b', 'An experiment result is ready. '), L.ready));
+      box.appendChild(M.ui.button('Show my result', function () { var r = wxReveal(); M.ui.clear(box); if (r) box.appendChild(wxBox(r)); }, { cls: 'small primary', data: { act: 'xp-wx' } }));
+    } else {
+      var a = st.arms;
+      box.appendChild(h('p', h('b', L.name + ' is running. '), L.running + ' So far ' + plural(a.wrap.n, 'word', 'words') + ' were checked the next day after a celebration and ' + a.pause.n + ' after a pause; the result shows once each side has ' + M.experiments.params.minReveal + '.'));
+    }
+    page.appendChild(box);
+  }
+  if (M.app) {
+    M.app.you = M.app.you || {};
+    (M.app.you.experiments = M.app.you.experiments || []).push(wxPanel);
+    if (M.app.results && Array.isArray(M.app.results.extras)) M.app.results.extras.push(function (sheet, r) {
+      if (!M.experiments || !M.experiments.LABELS || !r || !r.answers || M.store.settings().experiments === false) return;
+      if (M.experiments.status(M.store.state, Date.now(), tz()).wx.phase !== 'ready') return;
+      var st = wxReveal();
+      if (st) sheet.appendChild(wxBox(st));
+    });
+  }
+
   M.ui = M.ui || {};
   M.ui.level = { chip: chip, looks: looks };
   M.ui.quests = { card: questCard, board: board };
   M.ui.cards = { grid: grid };
-  M.gameUI = { ensure: ensure, markDirty: function () { dirty = true; }, running: running };
+  M.gameUI = { ensure: ensure, markDirty: function () { dirty = true; }, running: running, wxPanel: wxPanel };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));
