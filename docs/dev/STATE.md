@@ -1,9 +1,9 @@
 # STATE (rewritten at every milestone; under 100 lines; times UTC)
 
-Updated: 2026-12-10 14:42 UTC
+Updated: 2026-12-10 15:21 UTC
 
 ## Phase
-v1.1 — phase 1 (research and plan). v1.0 is released: `main` = `build` = 3bfc039, CI green on both, GitHub Pages deployed from `main` (deployment 2026-12-08 09:46 UTC). After the plan: decision board + plan message, then stop for the owner's go.
+v1.1 — phase 2 (build). The owner's go came 2026-12-10 15:17 UTC (goals before feedback; recommendations taken; no board answers). v1.0 stays released on `main` (3bfc039, GitHub Pages). Look and voice remain open until they become expensive to change; then Lantern Town and the mixed cast, and the owner is told.
 
 ## v1.1 scope (from the owner's request of 2026-12-10, paraphrased; words in BRIEF.md)
 - Community feedback after the release: the voice audio sounds bad; the kana reading check needs an "I don't know" button; the overall app is liked.
@@ -12,15 +12,16 @@ v1.1 — phase 1 (research and plan). v1.0 is released: `main` = `build` = 3bfc0
 
 ## In progress
 - Research done: R6 UX structure, R7 game feel and IDK, R8 voices (samples in `tmp/tts-samples/`, spike in `tmp/tts-spike/`, not committed).
-- Draft plan written: `docs/dev/PLAN-v1.1.md`; decisions logged. Decision board v1.1 published (private; link in BRIEF.md; source outside the repo): look previews, voice samples by ear, three sketches (block melody, block wrap + calm beat, memory-card reveal), cards, ranking, probe. Plan message sent; **waiting for the owner's go** (plan gate).
+- Plan approved: `docs/dev/PLAN-v1.1.md` (with the goals-first rule §0). Contracts: `docs/dev/CONTRACTS-3.md`. Decision board v1.1 published (private; link in BRIEF.md); no answers yet.
+- Builders (briefs in `tmp/briefs/build-common.md` + `s11.md`, `g11.md`, `a11.md`; progress notes `tmp/notes/<owner>-progress.md`): s11 shell, navigation and IDK; g11 game layer and look; a11 voices and audio.
 
 ## Next (lead)
-1. On the owner's reply: read the board's db doc `answers/owner` (or the pasted block), save it to BRIEF.md word for word, apply keep/drop and the two decisions to PLAN-v1.1.md, move dropped items to PLAN-v1.2.md.
-2. Write `docs/dev/CONTRACTS-3.md` (router/tabs, game engine API, juice hooks, IDK result shape, audio manifest fields) and start at most three builders (audio, shell, game).
-3. Sprint: simulate before building (target in PLAN-v1.1 §1F).
+1. Poll the board db (`answers/owner`) and REQUESTS.md; settle interface requests; copy builders' decision lines to DECISIONS.md; push at milestones.
+2. Sprint: simulate before building (target in PLAN-v1.1 §1F) while builders work (Node sims, no browser).
+3. First playable test build with playtest mode to the owner as soon as IDK + tabs + juice run together; then content (story echoes, keep-this-word) and reviews.
 
 ## Running subagents (notes files)
-- None.
+- s11, g11, a11 (started 2026-12-10 ~15:40 UTC) → `tmp/notes/s11-progress.md`, `g11-progress.md`, `a11-progress.md`.
 
 ## Last verified (2026-12-04 20:18 UTC, commit 0ea1385; release checks on 3bfc039's tree)
 - Unit 386/0; every browser suite green; sims retention 0.867–0.880 at 0.85; a11y 0 violations; privacy clean; build --check OK.

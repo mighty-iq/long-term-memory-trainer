@@ -1,8 +1,12 @@
-# Machi v1.1 — plan (draft, waiting for the owner's go)
+# Machi v1.1 — plan (approved 2026-12-10 15:17 UTC)
 
-Written 2026-12-10 14:30 UTC. Research: `docs/research/R6-ux-structure.md` (UX rules, audit, information architecture), `R7-game-feel.md` (game feel, rewards and learning, "I don't know"), `R8-japanese-tts.md` (voices, encoding, licences). Deferred items: `PLAN-v1.2.md`. After the go this file becomes the approved plan; the milestone list at the end is the checklist.
+Written 2026-12-10 14:30 UTC; approved by the owner's go at 15:17 UTC with the recommendations (no board answers yet; the look and voice stay open until they become expensive to change, then the recommendation is taken and the owner is told). Research: `docs/research/R6-ux-structure.md` (UX rules, audit, information architecture), `R7-game-feel.md` (game feel, rewards and learning, "I don't know"), `R8-japanese-tts.md` (voices, encoding, licences). Deferred items: `PLAN-v1.2.md`. After the go this file becomes the approved plan; the milestone list at the end is the checklist.
 
-## 0. Concept
+## 0. Priorities
+
+The project's goals come first (the standing bar: fun, fast progress, plateau-breaking, transfer by portfolio, progression modes, measurement, a two-minute start). Community feedback is input, not a requirement: an item enters v1.1 only where it serves those goals, in the form the evidence supports. The three community points pass that test: better speech serves learning and transfer (talker variety, natural input) as well as fun; "I don't know" serves honest scheduling and cleaner placement (R7 §7.1), which is why it goes everywhere it helps and nowhere it would cost learning or measurement; the liked engine stays. Where a request and a goal pull apart, the goal wins and the plan says why (example: accent-exact voices stay on words and pitch drills even if a neural voice sounds nicer there).
+
+## 0b. Concept
 
 v1.1 keeps Machi's engine (spaced, context-shifting recall; stories; untrained probes) and changes how it feels, sounds and reads. The game layer pays only for memory that lasts: a right answer glows for a moment, the big celebrations come between blocks and at the end of a session, and the town's windows light up as words start coming back by themselves, so the reward and the measurement are the same picture. Nothing punishes a miss or a missed day. A real multi-voice cast replaces the single synthetic voice, and the screens follow the standard usability rules: four tabs, one main button per screen, a visible goal in every session, plain words.
 
