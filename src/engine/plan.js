@@ -316,6 +316,7 @@
         correct: study ? true : !!res.correct, near: !!res.near, rtMs: res.rtMs == null ? null : res.rtMs, hint: !!res.hint, at: res.at };
       if (res.conf != null) e.conf = res.conf;
       if (res.cueTap) e.cueTap = 1;
+      if (res.idk) e.idk = 1; // "I don't know" (CONTRACTS-3 §2)
       if (ns) e.ns = 1;
       if (st && st.fixed) e.fixed = 1;
       state.log.push(e);
@@ -345,8 +346,8 @@
         if (st.kind !== 'seg' || !st.src) continue;
         const s = guard(() => (st.src.summary ? st.src.summary() : null), null, st.id + '.summary', err) || {};
         const row = { id: st.id, role: st.role, title: s.title || st.def.title || st.id, lines: Array.isArray(s.lines) ? s.lines.slice(0, 6) : [], n: s.n || 0, correct: s.correct || 0, ms: st.ms || 0 };
-        // per-answer marks (1 right, 0 wrong, in order: the Weekly Cup's share grid) and the planned count, when given
-        if (Array.isArray(s.marks)) row.marks = s.marks.slice(0, 200).map((m) => (m ? 1 : 0));
+        // per-answer marks (1 right, 0 wrong, 2 "I don't know", in order: the Weekly Cup's share grid) and the planned count, when given
+        if (Array.isArray(s.marks)) row.marks = s.marks.slice(0, 200).map((m) => (m === 2 ? 2 : m ? 1 : 0));
         if (typeof s.of === 'number') row.of = s.of;
         if (s.phase) row.phase = s.phase;
         segs.push(row);

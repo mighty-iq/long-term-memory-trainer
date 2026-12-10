@@ -4,10 +4,15 @@
 // an error). The focal-cue button shows while a trial has cueBtn; captions show what each clip says (test builds and a
 // hidden setting). Pause on request or when the page is hidden; save on every answer and keep a sessionStorage mirror;
 // an interrupted session is recovered once at boot. Active time comes from the one clock (M.clock).
+// v1.1 (CONTRACTS-3 §3, §5): the bar line reads "Step n of m · x min left" from the plan; answers are grouped in blocks
+// (a plan-step change, or 10 scored answers in a core step) and the game layer is called through guarded hooks: M.game
+// (snapshot, tier, commit) per answer, M.juice.verdict on a right answer, M.juice.blockEnd between blocks (the clock
+// paused with reason 'wrap' until it resolves; none in Calm, Exam, the Cup, Drift or probes), M.juice.reset at start.
 (function (M) { 'use strict';
   var R = null;            // the running session
   var interrupted = null;  // a run from this tab that was cut off (offered on Home)
   var AUTO_NEXT_MS = 1200, CAP_GRACE_MS = 150000, LOADING_NOTE_MS = 400;
+  var BLOCK_MAX = 10, WRAP_MIN = 4, WRAP_CAP_MS = 12000; // a block: ≤ 10 scored answers in a core step; a wrap needs ≥ 4
   var DIAG = {
     'long-vowel': 'Long vowel: the length changes the word.', sokuon: 'Small っ: a short stop before the consonant.',
     n: 'ん: check the n.', dakuten: 'Voicing marks: か and が are different sounds.',
@@ -51,8 +56,10 @@
     interrupted = null;
     R = { run: run, engine: engine, rng: rng, clock: M.clock.create(), trial: null, ctl: null, phase: 'idle', touched: [], exCount: {}, rated: {},
       lastEx: null, timer: null, fb: null, ui: null, ended: false, totals0: M.store.totals(now), offDlg: null, base: run.activeMs || 0,
-      capMs: left * 60000 + CAP_GRACE_MS, loading: true, cueTap: false };
+      capMs: left * 60000 + CAP_GRACE_MS, loading: true, cueTap: false, block: null, quiet: null, lastGame: null, pendingGo: null };
     R.clock.add(run.activeMs).start();
+    juice('reset');
+    setQuiet(run.mode === 'calm');
     R.offDlg = M.ui.dialog.onChange(function (n) {
       if (!R) return;
       if (n) { R.clock.pause('modal'); if (R.phase === 'trial' && R.ctl) R.ctl.host.voidRt(); } // a sheet over an open trial spoils its RT
@@ -75,14 +82,94 @@
   function stage() { return R && R.ui ? R.ui.stage : null; }
   // The first trial, once: after the screen exists and the audio is in.
   function kick() { if (R && R.ui && !R.loading && !R.kicked && !R.ended) { R.kicked = true; nextTrial(); } }
-  // the bar counts scored answers only (not study cards or memory-check steps); run.n keeps counting every step
+  // the pause sheet counts scored answers only (not study cards or memory-check steps); run.n keeps counting every step
   function scoredN() { return R.run.scored == null ? R.run.n : R.run.scored; }
+  // Where the plan is: { i, n, id, role, core } for the step issuing trials now (steps it skipped do not count), or null.
+  function stepNow() {
+    var E = R && R.engine;
+    if (!E) return null;
+    if (typeof E.where === 'function') { try { return E.where(); } catch (e) { return null; } }
+    var steps = E._debug && E._debug.steps;
+    if (!Array.isArray(steps) || !steps.length) return null;
+    var live = [], cur = -1;
+    steps.forEach(function (st) {
+      if (st.started && st.done && !st.ms) return; // skipped: no room left, or nothing to play
+      live.push(st);
+      if (cur < 0 && st.started && !st.done) cur = live.length - 1;
+    });
+    if (cur < 0) return null;
+    var x = live[cur];
+    return { i: cur, n: live.length, id: x.kind === 'core' ? 'core:' + x.part : x.id, role: x.role, core: x.kind === 'core' };
+  }
+  function minutesLeft() {
+    var left = R.run.minutes * 60000 - R.clock.read();
+    return left >= 60000 ? Math.ceil(left / 60000) + ' min left' : left > 0 ? 'under a minute left' : 'almost done';
+  }
+  // The goal in view (R6 §2 #8): a bar toward the planned minutes and "Step n of m · x min left".
   function progress() {
     if (!R || !R.ui) return;
     var f = Math.min(1, R.clock.read() / (R.run.minutes * 60000));
     R.ui.bar.style.setProperty('--p', String(f));
-    var sc = scoredN(), chk = R.trial && R.trial.ex === 'probe' && R.phase === 'trial';
-    R.ui.count.textContent = chk ? 'Memory check: not scored' : (sc === 0 && R.trial && R.trial.ex === 'wayfind' && R.phase === 'trial') ? 'Corners count when the route ends' : sc + (sc === 1 ? ' answer' : ' answers');
+    R.ui.bar.setAttribute('aria-valuenow', String(Math.round(f * 100)));
+    var chk = R.trial && R.trial.ex === 'probe' && R.phase === 'trial', sc = scoredN(), step = stepNow();
+    var text = chk ? 'Memory check: not scored' : (sc === 0 && R.trial && R.trial.ex === 'wayfind' && R.phase === 'trial') ? 'Corners count when the route ends'
+      : (step && step.n > 1 ? 'Step ' + (step.i + 1) + ' of ' + step.n + ' \u00b7 ' : '') + minutesLeft();
+    R.ui.count.textContent = text;
+    R.ui.bar.setAttribute('aria-valuetext', text);
+  }
+
+  // ---- the game layer (g11): every call guarded; nothing here may stop a session ----
+  function juice(fn) {
+    if (!M.juice || typeof M.juice[fn] !== 'function') return undefined;
+    try { return M.juice[fn].apply(M.juice, Array.prototype.slice.call(arguments, 1)); } catch (e) { M.errors.add('juice.' + fn, e.message); return undefined; }
+  }
+  function game(fn) {
+    if (!M.game || typeof M.game[fn] !== 'function') return undefined;
+    try { return M.game[fn].apply(M.game, Array.prototype.slice.call(arguments, 1)); } catch (e) { M.errors.add('game.' + fn, e.message); return undefined; }
+  }
+  function setQuiet(q) { q = !!q; if (R.quiet === q) return; R.quiet = q; juice('quiet', q); }
+  // answers the game layer sees: not study cards, memory checks or Sparks (CONTRACTS-3 §3: no juice, no points there)
+  function gameTrial(t) { return !!t && t.fmt !== 'study' && t.ex !== 'probe' && t.ex !== 'spark'; }
+  function noWraps() { var m = R.run.mode; return m === 'calm' || m === 'cup' || m === 'exam'; }
+  function newBlock(key, info) {
+    return { key: key, seg: info ? info.id : null, core: !!(info && info.core), scored: 0, right: 0, tiers: [0, 0, 0, 0, 0], keys: [], points: 0, ids: [], drift: false };
+  }
+  // Before a trial shows: has the block ended (a plan-step change, or 10 scored answers in a core step: never inside a
+  // segment's own sequence such as a story or a Twins stream)? Then the wrap, if the block earned one, and go on.
+  function blockCheck(t, go) {
+    var info = stepNow(), key = info ? info.i + ':' + info.id : 'seg:' + (t.seg || t.ex || '?');
+    setQuiet(R.run.mode === 'calm' || (info && info.id === 'drift') || t.ex === 'drift');
+    var b = R.block;
+    if (!b) { R.block = newBlock(key, info); go(); return; }
+    var change = b.key !== key, full = !change && b.core && b.scored >= BLOCK_MAX;
+    if (!change && !full) { go(); return; }
+    R.block = newBlock(key, info);
+    wrap(b, go);
+  }
+  function wrap(b, go) {
+    var ok = b.scored >= WRAP_MIN && !noWraps() && !b.drift && b.seg !== 'drift' && M.juice && typeof M.juice.blockEnd === 'function';
+    if (!ok) { go(); return; }
+    var st = stage(), mine = R, settled = false, cap = null;
+    if (R.fb) { R.fb.remove(); R.fb = null; }
+    if (M.ui.captions) M.ui.captions.clear();
+    M.ui.clear(st);
+    var box = M.ui.h('div.wrap-stage', { data: { wrap: b.seg || '' } });
+    st.appendChild(box);
+    R.phase = 'wrap'; R.trial = null;
+    R.clock.pause('wrap');
+    var fin = function () {
+      if (settled) return;
+      settled = true; clearTimeout(cap);
+      if (R !== mine || R.ended) return;
+      R.clock.resume('wrap');
+      R.phase = 'idle';
+      if (R.paused) { R.pendingGo = go; return; } // the player paused during the wrap: the next trial waits for Resume
+      go();
+    };
+    cap = setTimeout(fin, WRAP_CAP_MS); // never stuck: a wrap that does not resolve ends anyway
+    var sum = { scored: b.scored, right: b.right, tiers: b.tiers.slice(), keys: b.keys.slice(), points: b.points, seg: b.seg, sid: R.engine && R.engine.id || null, ids: b.ids.slice() };
+    var p = juice('blockEnd', box, sum);
+    if (p && typeof p.then === 'function') p.then(fin, fin); else fin();
   }
 
   function nextTrial() {
@@ -94,12 +181,15 @@
     var t = null;
     try { t = R.engine.next(Date.now(), active); } catch (e) { M.errors.add('session.next', e.message); }
     if (!t) return finish(false);
-    if (R.lastEx && t.ex !== R.lastEx && (R.exCount[R.lastEx] || 0) >= 3 && !R.rated[R.lastEx] && M.app.playtest.on()) {
-      var ex = R.lastEx; R.rated[ex] = true;
-      M.app.playtest.rate(ex, exTitle(ex), function () { show(t); });
-      return;
-    }
-    show(t);
+    blockCheck(t, function () {
+      if (!R || R.ended) return;
+      if (R.lastEx && t.ex !== R.lastEx && (R.exCount[R.lastEx] || 0) >= 3 && !R.rated[R.lastEx] && M.app.playtest.on()) {
+        var ex = R.lastEx; R.rated[ex] = true;
+        M.app.playtest.rate(ex, exTitle(ex), function () { show(t); });
+        return;
+      }
+      show(t);
+    });
   }
   function exTitle(id) { var d = M.ex.get(id); return d ? d.title : id; }
 
@@ -157,31 +247,32 @@
     var skip = function () { R.phase = 'idle'; nextTrial(); };
     if (!def) { M.ex.missing(t, el, skip); return; }
     R.ctl = M.ex.host(t, { el: el, content: M.content, rng: R.rng.fork('t' + t.id), onDone: onAnswer });
-    carryIdk(R.ctl.host);
     try { def.render(t, R.ctl.host); }
     catch (e) { M.errors.add('ex.render', (t.ex || '?') + ': ' + e.message); M.ui.clear(el); M.ex.missing(t, el, skip); return; }
     R.ctl.stamp();
   }
 
-  // "I don't know" (CONTRACTS-3 §2): the host builds the result from a fixed list of fields, so the flag the exercise
-  // passes to host.done is carried here and put back on the result and meta: never correct, no response time, no given
-  // answer. (A shim while src/app/ex-registry.js has no v1.1 owner; harmless once the host carries idk itself.)
-  function carryIdk(host) {
-    var done0 = host.done;
-    host.done = function (res) {
-      var mine = R;
-      if (mine) mine.idkNext = !host.isDone() && !!(res && res.idk);
-      try { return done0.apply(this, arguments); } finally { if (mine) mine.idkNext = false; }
-    };
-  }
   function onAnswer(res, meta) {
     if (!R || R.ended) return;
     var t = R.trial, run = R.run;
-    if (R.idkNext || res.idk) { res.idk = true; res.correct = false; res.near = false; res.diag = null; res.rtMs = null; meta.idk = true; meta.given = null; meta.voided = true; }
-    R.idkNext = false;
+    if (res.idk) meta.idk = true; // the host built it: never correct, no response time, no given answer
     R.phase = 'answered';
     if (R.cueTap) res.cueTap = true;
+    var g = gameTrial(t), before = g ? game('snapshot', t) : null;
     try { R.engine.record(res, meta); } catch (e) { M.errors.add('session.record', e.message); }
+    var tier = 0, pts = 0;
+    if (g) {
+      var gt = game('tier', t, res, before);
+      tier = typeof gt === 'number' ? Math.max(0, Math.min(4, gt | 0)) : res.correct ? 1 : 0;
+      pts = +game('commit', t, res, before) || 0;
+    }
+    R.lastGame = { t: t, tier: tier, before: before, pts: pts };
+    var b = R.block;
+    if (b) {
+      b.points += pts;
+      if (t.ex === 'drift') b.drift = true;
+      if (g && !meta.skipFeedback && !t.skipFeedback) { b.scored++; if (res.correct) b.right++; b.tiers[tier]++; b.keys.push(t.key); b.ids.push(t.id); }
+    }
     run.n++; if (t.fmt !== 'study' && t.ex !== 'probe') run.scored = (run.scored == null ? 0 : run.scored) + 1;
     if (t.fmt !== 'study' && res.correct) run.correct++; if (t.isNew) run.newN++;
     run.last = Date.now(); run.activeMs = R.clock.read();
@@ -223,6 +314,13 @@
       o.next = { label: 'Next', onClick: advance };
       R.fb = M.ui.feedback(R.ui.fb, o);
       R.fb.focusNext();
+      // the answer pop (g11): after the verdict and the is-right mark are painted, on the answer, never the stimulus
+      var lg = R.lastGame;
+      if (lg && lg.t === t && gameTrial(t) && M.juice && typeof M.juice.verdict === 'function') {
+        var payload = { el: right || null, t: t, res: res, tier: lg.tier, before: lg.before };
+        var later = function () { if (R && R.phase === 'feedback' && R.trial === t) juice('verdict', payload); };
+        if (typeof requestAnimationFrame === 'function') requestAnimationFrame(function () { requestAnimationFrame(later); }); else setTimeout(later, 16);
+      }
       R.timer = setTimeout(function () { if (R && R.phase === 'feedback' && !R.clock.paused()) advance(); }, AUTO_NEXT_MS);
       R.fb.el.addEventListener('pointerdown', function () { clearTimeout(R.timer); });
       return;
@@ -291,6 +389,7 @@
     R.clock.resume('user');
     if (R.ui) R.ui.stage.parentNode.classList.remove('paused');
     if (R.phase === 'feedback' && R.fb) R.fb.focusNext();
+    if (R.pendingGo) { var go = R.pendingGo; R.pendingGo = null; go(); }
   }
   function onVisibility() {
     if (!R || R.ended) return;
@@ -408,6 +507,8 @@
     activeMs: function () { return R ? R.clock.read() : 0; },
     engine: function () { return R ? R.engine : null; },
     where: function () { return R && R.trial ? { n: R.run.n, ex: R.trial.ex, fmt: R.trial.fmt, phase: R.phase } : null; },
+    step: function () { return R ? stepNow() : null; },
+    block: function () { return R && R.block ? Object.assign({}, R.block) : null; },
     _R: function () { return R; }
   };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

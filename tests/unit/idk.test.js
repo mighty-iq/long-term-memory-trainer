@@ -71,7 +71,11 @@ test('core: an IDK is a miss for FSRS (grade 1) and ACT-R, with no response time
   assert.ok(!(rec.succ || []).some((x) => x[0] === a.now), 'no success row');
   assert.deepEqual(rec.fsrs, b.st.items[b.tr.key].fsrs, 'FSRS state as after a wrong pick');
   assert.deepEqual(rec.actr, b.st.items[b.tr.key].actr, 'ACT-R: observe(false, null), as after a wrong pick');
-  if (le.idk != null) assert.equal(le.idk, 1, 'IDK flag on the log row once session.js writes it');
+  assert.equal(le.idk, 1, 'IDK flag on the log row');
+  assert.equal(b.st.log[b.st.log.length - 1].idk, undefined, 'no flag on a wrong pick');
+  // Elo: the IDK took the no-floor step, so theta fell less than after the wrong pick
+  const sk = Object.keys(a.st.profile.elo || {})[0];
+  assert.ok(sk && a.st.profile.elo[sk].theta > b.st.profile.elo[sk].theta, 'Elo theta after IDK > after a wrong pick');
 });
 test('Twins: an IDK raises the pair\'s miss weight like a miss; a right answer lowers it', () => {
   for (const f of ['meta', 'kana', 'words', 'kanji', 'sents', 'world', 'pseudo', 'audio-index']) load('src/content/' + f + '.js');
@@ -104,4 +108,23 @@ test('Weekly Cup: an IDK scores 0, is stored as mark 2 and shows as a neutral sq
   const r2 = C.save(st2, sp, { segs: [{ id: 'cup-words', n: 6, correct: 4, marks: [1, 1, 0, 1, 1, 1], of: 6 }] }, T);
   assert.equal(r2.parts.words.marks, null);
   assert.ok(C.share(st2, sp.week).indexOf('●●●●○○ 4/6') >= 0);
+});
+test('plan: a segment IDK is logged with idk: 1 and its share mark 2 survives the summary; Twins keeps Cup marks', () => {
+  for (const f of ['meta', 'kana', 'words', 'kanji', 'sents', 'world', 'pseudo', 'audio-index']) load('src/content/' + f + '.js');
+  const content = M.content, T = Date.UTC(2026, 11, 4, 10, 0, 0);
+  const st = { items: {}, log: [], sessions: [{ id: 'a', end: T - 86400000 }], profile: { id: 'cupper', settings: {} }, game: {} };
+  content.words.slice(0, 60).forEach((w) => { st.items[w.id + '#mean'] = { fsrs: { S: 3, D: 5, last: T - 86400000, reps: 2, lapses: 0 }, succ: [], upd: 1 }; });
+  const sp = C.spec(st, content, T), p = M.plan.create(st, content, T, M.rng.make('cup-idk'), { mode: 'cup', cup: sp, minutes: 6 });
+  let now = T, k = 0;
+  for (let t; (t = p.next(now, now - T)); ) {
+    now += 3000;
+    const idk = t.fmt !== 'study' && k++ % 3 === 1;
+    p.record(idk ? { id: t.id, key: t.key, correct: false, idk: true, near: false, rtMs: null, hint: false, at: now } : { id: t.id, key: t.key, correct: true, near: false, rtMs: 1500, hint: false, at: now });
+  }
+  const sum = p.summary(), rows = st.log.filter((e) => e.idk === 1);
+  assert.ok(rows.length >= 3 && rows.every((e) => e.correct === false), 'IDK rows logged as misses with idk: 1');
+  const segs = sum.segs.filter((s) => Array.isArray(s.marks));
+  assert.ok(segs.length >= 1, 'marks kept');
+  for (const s of segs) { assert.ok(s.marks.indexOf(2) >= 0, s.id + ' keeps mark 2'); assert.equal(s.marks.filter((m) => m === 1).length, s.correct, s.id + ' ones = score'); }
+  if (M.plan.segments.twins) assert.ok(segs.some((s) => s.id === 'twins'), 'Twins (fixed) has marks');
 });

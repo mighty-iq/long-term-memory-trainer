@@ -347,7 +347,7 @@
         ev = M.ladder.update(M.trials.ladderFor(state, p.facet, tr.item).lad, correct, o.used);
         if (ev) sum.events.push(Object.assign({ key, skill: o.skill, at }, ev));
         const el = (state.profile.elo = state.profile.elo || {}), sk = (el[o.skill] = el[o.skill] || { theta: 0, n: 0 });
-        const u = M.elo.update(sk.theta, rec.d || 0, correct, sk.n, M.ladder.nOptions(tr.fmt) || 1);
+        const u = M.elo.update(sk.theta, rec.d || 0, correct, sk.n, M.ladder.nOptions(tr.fmt) || 1, !!res.idk); // IDK: no guessing floor (CONTRACTS-3 §2)
         sk.theta = u.theta; sk.n++; rec.d = u.d;
         sum.n++; if (correct) sum.correct++;
         if (tr.retest) { sum.retest.n++; if (correct) sum.retest.correct++; }
@@ -359,6 +359,7 @@
       if (tr.ctx && tr.ctx.line) le.ln = tr.ctx.sent; // a story line shown as this trial's frame (story-detail questions can skip it)
       if (res.conf != null) le.conf = res.conf;
       if (res.cueTap) le.cueTap = 1;
+      if (res.idk) le.idk = 1; // "I don't know" (CONTRACTS-3 §2): a miss without a response time
       if (firstRelearn) Object.assign(le, firstRelearn);
       if (xo) le.xo = 1;
       state.log.push(le);
