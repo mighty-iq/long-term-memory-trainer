@@ -12,10 +12,18 @@ test('near meter: sessions to go = run-in + baseline + first current window, fal
     seen.push(L.parts.n1d.sessionsToClear);
     assert.equal(L.parts.n1d.building, true, 'building after ' + n);
     assert.equal(L.parts.n1d.sessionsToClear, full - n, 'after ' + n + ' sessions');
-    rows.push({ n1: { nd: 0.5 + 0.05 * Math.sin(n) } });
+    // the near meter's count is the soonest of its parts: here the same (review S14's example: 12 after the first)
+    assert.equal(L.near.sessionsToClear, full - n, 'near after ' + n + ' sessions');
+    rows.push({ n1: { nd: 0.5 + 0.05 * Math.sin(n) }, orgN: 3 });
   }
   assert.equal(seen[0], full, 'a new player: ' + seen[0]);
-  // the parts without a run-in (the came-back-by-itself meter) do not add one
+  // the came-back-by-itself parts have no rows before 20 items come back by themselves: no count, a plain sentence
   const org = M.meters.look(st, [], {}).parts.orgL;
-  assert.equal(org.sessionsToClear, P.kB + P.minC);
+  assert.equal(org.sessionsToClear, null);
+  assert.equal(M.meters.sentence(org), 'Building your baseline: it starts once 20 items come back by themselves.');
+  // from 20 on (or a v1 row without the count), each session can add a row and they count as before, with no run-in
+  for (const orgN of [24, undefined]) {
+    const o2 = M.meters.look(st, [{ n1: { nd: 0.5 }, orgN }], {}).parts.orgL;
+    assert.equal(o2.sessionsToClear, P.kB + P.minC, 'orgN ' + orgN);
+  }
 });

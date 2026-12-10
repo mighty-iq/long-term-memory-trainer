@@ -1,6 +1,6 @@
 // Today (v1.1; CONTRACTS-3 §5; R6 §3): what to do now. A greeting line, the level chip and a glimpse of the town
 // (g11's components, each guarded), one Start button with its minutes (or "Continue" when a session was cut off), then
-// at most three cards: the quest card and M.app.home.panel registrations, ranked. Panels that report progress live
+// at most three cards: M.app.home.panel registrations and the quest card, ranked. Panels that report progress live
 // elsewhere: the meters and calibration on Town, experiments on You. The screen keeps its v1 name 'home' ('today' is
 // an alias). Start goes through M.app.onboard(start) when placement registers it.
 (function (M) { 'use strict';
@@ -12,11 +12,13 @@
   // panel(id, { order, render(el, ctx) }) — ctx = { state, totals, now, tz, settings }; an empty panel is not shown
   function panel(id, def) { if (!id || !def || typeof def.render !== 'function') throw new Error('M.app.home.panel needs an id and render(el, ctx)'); panels[id] = Object.assign({ id: id, order: 50 }, def); return panels[id]; }
   function ctxNow() { var now = Date.now(); return { state: M.store.state, totals: M.store.totals(now), now: now, tz: new Date().getTimezoneOffset(), settings: M.store.settings() }; }
-  // renderPanels(ctx, { only: [ids], where: 'today'|'town'|'you'|'head', max }) → a section of non-empty panels, or null.
+  // renderPanels(ctx, { only: [ids], where: 'today'|'town'|'you'|'head', max, extra: [{ el, order }] }) → a section of
+  // non-empty panels (and extra cards ranked with them), or null.
   // With max (Today's three cards; R6's "try today": the Cup, plant cues or note a moment, log a pop-up word), a card
   // that asks for something now (a primary button: play the Cup, plant the cues, note today's moment) comes first, then
   // a tool with a button of its own (the pop log), then one that only reports (cues planted, a moment noted); within
   // each kind, by order.
+  function rankOf(el) { return el.querySelector('.btn.primary, .primary') ? 0 : el.querySelector('button.btn') ? 1 : 2; }
   function renderPanels(ctx, o) {
     o = o || {};
     var h = M.ui.h, box = h('section.home-panels', { 'aria-label': o.label || 'Try today' }), where = o.where || 'today', cards = [];
@@ -24,9 +26,10 @@
       if (o.only ? o.only.indexOf(p.id) < 0 : (ELSEWHERE[p.id] || 'today') !== where) return;
       var el = h('div.hpanel', { data: { panel: p.id } });
       try { p.render(el, ctx || ctxNow()); } catch (e) { if (M.errors) M.errors.add('home.panel', p.id + ': ' + e.message); return; }
-      if (el.childNodes.length) cards.push({ el: el, rank: el.querySelector('.btn.primary, .primary') ? 0 : el.querySelector('button.btn') ? 1 : 2 });
+      if (el.childNodes.length) cards.push({ el: el, rank: rankOf(el), order: p.order, i: cards.length });
     });
-    if (o.max) cards = [0, 1, 2].reduce(function (a, r) { return a.concat(cards.filter(function (c) { return c.rank === r; })); }, []).slice(0, o.max);
+    (o.extra || []).forEach(function (x) { if (x && x.el) cards.push({ el: x.el, rank: rankOf(x.el), order: x.order == null ? 50 : x.order, i: cards.length }); });
+    if (o.max) cards = cards.slice().sort(function (a, b) { return a.rank - b.rank || a.order - b.order || a.i - b.i; }).slice(0, o.max);
     cards.forEach(function (c) { box.appendChild(c.el); });
     return box.childNodes.length ? box : null;
   }
@@ -89,13 +92,12 @@
       // the welcome back after a break: under Start, so Start stays in view on a sideways phone
       var note = first ? null : renderPanels({ state: st, totals: t, now: now, tz: tz, settings: set }, { where: 'head', label: 'Welcome back' });
       if (note) { note.classList.add('today-note'); page.appendChild(note); }
-      // at most three cards in all (R6 §3.1; review S15): once the tabs are open the quest card holds one of the three,
-      // and the panels (the Cup, cues, moments, the pop log …) share the rest by rank
+      // at most three cards in all (R6 §3.1; review S15): once the tabs are open the quest card competes for them as a
+      // tool after the pop log (the quest board stays on Town), so a waiting action or the pop log is never pushed off
       if (!first) {
         var q = tabs ? part(M.ui.quests && M.ui.quests.card, 'today-quest') : null;
-        var cards = renderPanels({ state: st, totals: t, now: now, tz: tz, settings: set }, { where: 'today', max: MAX_CARDS - (q ? 1 : 0) });
+        var cards = renderPanels({ state: st, totals: t, now: now, tz: tz, settings: set }, { where: 'today', max: MAX_CARDS, extra: q ? [{ el: q, order: 50 }] : null });
         if (cards) page.appendChild(cards);
-        if (q) page.appendChild(q);
       }
       // once, when the tabs first appear: where everything went
       if (tabs && !M.store.hasFlag('tabs-hint')) {

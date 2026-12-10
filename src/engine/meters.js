@@ -195,6 +195,10 @@
     const orgRows = [null, null].concat(rows.filter((r) => r.org && (r.orgN == null || r.orgN >= 20))); // no run-in needed
     parts.orgL = seriesPart(state, 'orgL', orgRows, (r) => r && r.org.lat);
     parts.orgV = seriesPart(state, 'orgV', orgRows, (r) => r && r.org.cv);
+    // before 20 items come back by themselves these parts get no rows at all, so a count of sessions would understate
+    // the wait (review S14: the near meter's "N more sessions" is the soonest of its parts)
+    const orgNow = rows.length ? rows[rows.length - 1].orgN : 0;
+    if (orgRows.length === 2 && orgNow != null && orgNow < 20) for (const id of ['orgL', 'orgV']) Object.assign(parts[id], { sessionsToClear: null, waitOrg: 20 });
     for (const id in slow) parts[id] = slow[id];
     parts.cti = ctiPart(rows);
     for (const id in parts) Object.assign(parts[id], { id, label: DEF[id].label, unit: DEF[id].unit, better: DEF[id].better, dist: DEF[id].d, group: DEF[id].g });
@@ -250,6 +254,7 @@
     if (r.lean && r.id === 'mid') return 'Pointing ' + r.lean + ': it reads ' + r.lean + ' once the near meter does.';
     if (r.lean && r.id === 'far') return 'Pointing ' + r.lean + ': it reads ' + r.lean + ' once the mid meter does.';
     if (r.lean) return 'Pointing ' + r.lean + ': it reads ' + r.lean + ' once its distance as a whole does.';
+    if (r.building && r.sessionsToClear == null && r.waitOrg) return 'Building your baseline: it starts once ' + r.waitOrg + ' items come back by themselves.';
     if (r.building) return 'Building your baseline: ' + r.sessionsToClear + ' more sessions with this measure until a first reading.';
     if (r.sessionsToClear != null) return 'Unclear so far: about ' + r.sessionsToClear + ' more sessions until it reads clearly' + (r.burstsToClear ? ' (' + r.burstsToClear + ' more burst' + (r.burstsToClear > 1 ? 's' : '') + ' of checks)' : '') + '.';
     if (r.waitDays != null) return 'Waiting for the next round of checks (in about ' + r.waitDays + ' days).';

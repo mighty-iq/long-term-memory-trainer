@@ -81,11 +81,16 @@ async def veteran(browser, vp, scheme):
     check(await page.evaluate(COVER) == [], f"{tag}: Today: nothing covers a control {await page.evaluate(COVER)}")
     filled = await page.evaluate("() => Array.from(document.querySelectorAll('#screen .btn.primary')).filter(b => getComputedStyle(b).backgroundColor !== getComputedStyle(document.body).backgroundColor).map(b => b.textContent.trim().slice(0, 20))")
     check(len(filled) == 1, f"{tag}: Today has one filled button {filled}")
-    # at most three cards in all, the quest card included (review S15); the panels fill what the quest card leaves
+    # at most three cards in all, the quest card included (review S15): it competes as a tool after the pop log, so the
+    # three are the first by rank (an action waiting, a tool, a report) of the panels and the quest card
     cards = await page.locator('.today .home-panels:not(.today-note) > .hpanel, .today .today-quest').count()
     avail = await page.evaluate("() => { const s = M.app.home.renderPanels(M.app.home.ctx(), { where: 'today' }); return s ? s.children.length : 0; }")
-    quest = await page.locator('.today .today-quest').count()
-    check(cards <= 3 and cards == min(3, avail + quest), f"{tag}: at most three cards on Today, the quest card included ({cards}; {avail} panels + {quest} quest)")
+    quest = await page.evaluate("() => !!(M.ui.quests && M.ui.quests.card) && M.app.tabs.unlocked()")
+    check(cards <= 3 and cards == min(3, avail + (1 if quest else 0)), f"{tag}: at most three cards on Today, the quest card included ({cards}; {avail} panels + quest {quest})")
+    order = await page.evaluate("() => Array.from(document.querySelectorAll('.today .home-panels:not(.today-note) > *')).map(e => e.matches('.today-quest') ? 'quest' : e.getAttribute('data-panel'))")
+    pops = await page.evaluate("() => { const s = M.app.home.renderPanels(M.app.home.ctx(), { only: ['pops'] }); return !!s; }")
+    acts = await page.evaluate("() => { const s = M.app.home.renderPanels(M.app.home.ctx(), { where: 'today' }); return s ? Array.from(s.children).filter(e => e.querySelector('.btn.primary, .primary')).length : 0; }")
+    check(not pops or acts >= 3 or "pops" in order, f"{tag}: the pop log keeps its place before the quest card ({order}; {acts} actions)")
     await shot(page, tag + "-today")
     start = await page.evaluate("() => { const b = document.getElementById('start').getBoundingClientRect(), t = document.getElementById('tabs').getBoundingClientRect(); return { top: b.top, bottom: b.bottom, h: innerHeight, bar: t.top > innerHeight / 2 ? t.top : innerHeight }; }")
     check(start["bottom"] <= start["bar"] and start["top"] >= 0, f"{tag}: Start in view, clear of the bar {start}")
