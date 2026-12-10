@@ -7,7 +7,7 @@ Written 2026-12-10 by research agent r6. Extends R5 (app patterns, gamification)
 1. Add a persistent bottom tab bar with four labelled destinations: **Today, Town, Play, You** (side rail on wide screens). Today replaces the long Home page. Hide the bar only during a session, placement and the Cup (modal-like flows, which Apple's guidance allows).
 2. Make Today a short screen with one primary action. Everything that now competes under the Start button (Weekly Cup, Meters chips, Plant cues, Moments, pop log, Welcome back text) becomes a single "Try today" list of at most three small cards, with the Cup first on the day it is available.
 3. Give the session a visible goal: a progress bar that fills towards the planned minutes, plus a "Session complete" screen whose primary button is above the fold.
-4. Rewrite copy to a stated voice: second person, short sentences, no engine words ("stake score", "lookalike" as a noun, "organic" without a gloss on first use, "tier", "CV", "surveyed"). Ban list in section 4.5.
+4. Rewrite copy to a stated voice: second person, short sentences, no engine words ("stake score", "lookalike" as a noun, "organic" without a gloss on first use, "tier", "CV", "surveyed"). Ban list in section 3.5.
 5. Do the cheap fixes the v1 fresh-player runs found and the fresh audit confirms: "I don't know" on every forced-choice item (community request), captions on scored audio items, stale feedback line, progress counts in Drift, one primary button per screen.
 
 Evidence is of two kinds: published rules (section 1, with how much I read) and what I saw in the app (section 2). My own reasoning is marked "(my reasoning)".
@@ -71,7 +71,7 @@ Method: built `dist/machi.html`, ran the fresh-player driver at 390x844 (fresh s
 | 16 | Cues / Moments / pop log (v1 note fp-c; code read) | Pop-log button is disabled until a chip is chosen with no reason; "Japanese welcome" placeholder; "kept back as a baseline" tag unexplained; Moments intro dense | Error prevention, plain language | Enable and label "Log a pop-up word"; one-sentence why; rephrase |
 | 17 | Overlays (v1 note fp-c) | Chimera toast and the caption box overlap content/controls | WCAG 2.4.11, Gestalt | Reserve a bottom safe zone; toast sits above the tab bar and never over a control |
 | 18 | Welcome dialog (seen) | Good: one screen, one primary, Discord link secondary. The tagline and welcome both repeat "memories that come back by themselves" | Consistency, minimalist | Keep; shorten the line once |
-| 19 | Terms (seen across screens) | "organic", "deep recalls", "secured", "surveyed", "tier", "stake score", "tide line" appear unglossed | Match real world | Glossary rule in 4.5; first use gets a one-line gloss and a "What is this?" link |
+| 19 | Terms (seen across screens) | "organic", "deep recalls", "secured", "surveyed", "tier", "stake score", "tide line" appear unglossed | Match real world | Glossary rule in 3.5; first use gets a one-line gloss and a "What is this?" link |
 | 20 | Cup (seen on Home, v1 notes) | Presented as a paragraph; unclear what it asks of me or why | Visibility, Hick | Card: title, "6 min", one-line promise, one button |
 
 ## 3. Proposed information architecture (v1.1)
