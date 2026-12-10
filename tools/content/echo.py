@@ -11,6 +11,8 @@ Usage (content venv, docs/dev/CONTENT.md), from the repository root:
   ... --blind PATH             # questions and options only, answers hidden and options sorted (for blind readers)
   ... --clips PATH             # clip list for the audio pipeline (key, speaker, text, reading)
   ... --min-share X            # fail unless every band in --bands reaches this share of words with ≥ 3 stories
+  ... --emit DIR               # write stories.js (all stories) and lines.json (words[].lines) into DIR, for tests
+                                 on a scratch copy before the real build
 
 The measure (docs/dev/CONTENT.md, "Re-encounters"): a story unlocks at the teaching position of its latest word; it
 counts for a word at position p when the word is in it and p ≤ unlock ≤ p + 250 (about ten days at 25 new words a
@@ -226,6 +228,7 @@ def main():
     ap.add_argument("--clips")
     ap.add_argument("--bands", default="1,2,3")
     ap.add_argument("--min-share", type=float)
+    ap.add_argument("--emit")
     args = ap.parse_args()
     import stories as stories_mod
     try:
@@ -266,6 +269,15 @@ def main():
         write_blind(args.blind, echoes)
     if args.clips:
         write_clips(args.clips, echoes)
+    if args.emit:
+        import json
+        from common import js_module
+        from emit import HEAD, deep_public
+        os.makedirs(args.emit, exist_ok=True)
+        with open(os.path.join(args.emit, "stories.js"), "w", encoding="utf-8") as fh:
+            fh.write(js_module(HEAD, [("content.stories", deep_public(allst))]))
+        with open(os.path.join(args.emit, "lines.json"), "w", encoding="utf-8") as fh:
+            json.dump({w["id"]: w.get("lines", []) for w in words}, fh, ensure_ascii=False)
     if errs or fails:
         print("ECHO CHECK FAILED:\n  " + "\n  ".join(errs + fails))
         sys.exit(1)

@@ -33,7 +33,9 @@ test('stories: at least ten per band present, three series with recurring cast, 
     assert.ok(places.has(s.place), s.id + ' place');
     assert.ok(s.who.length >= 1 && s.who.every((p) => people.has(p)), s.id + ' cast');
     assert.ok(s.title && s.title.jp && s.title.en && s.title.parts, s.id + ' title');
-    assert.ok(s.lines.length >= 4 && s.lines.length <= 8, s.id + ' 4–8 lines');
+    // echo stories (v1.1, tools/content/echo.py): short scenes, 3–6 lines; main stories 4–8
+    if (s.echo) assert.ok(s.echo === 1 && s.lines.length >= 3 && s.lines.length <= 6, s.id + ' echo: 3–6 lines');
+    else assert.ok(s.lines.length >= 4 && s.lines.length <= 8, s.id + ' 4–8 lines');
   }
   assert.equal(C.meta.counts.stories, C.stories.length);
 });
@@ -69,10 +71,10 @@ test('stories: at most three targets, all in the story; words listed; words[].li
   for (const w of C.words) assert.deepEqual(w.lines, back.get(w.id) || [], w.id + ' lines');
 });
 
-test('details: at least six per story, known types, three foils of the same kind, answers present in the story', () => {
+test('details: at least six per story (three in an echo story), known types, three foils of the same kind, answers present in the story', () => {
   const types = new Set();
   for (const s of C.stories) {
-    assert.ok(s.details.length >= 6, s.id + ' details');
+    assert.ok(s.details.length >= (s.echo ? 3 : 6), s.id + ' details');
     const lineIx = new Map(s.lines.map((l, i) => [l.id, i]));
     s.details.forEach((d, i) => {
       assert.equal(d.id, 'sd:' + s.series + '-' + String(s.ep).padStart(2, '0') + '-' + (i + 1));
@@ -101,6 +103,7 @@ test('details: at least six per story, known types, three foils of the same kind
       }
     });
     const pr = s.predict;
+    if (!pr && s.echo) continue; // an echo story's prediction is optional
     assert.equal(pr.options.length, 3, s.id + ' predict options');
     assert.ok(pr.options.includes(pr.answer) && new Set(pr.options).size === 3, s.id + ' predict answer among options');
     assert.ok(lineIx.has(pr.after) && lineIx.get(pr.after) < s.lines.length - 1, s.id + ' predict before the last line');
@@ -124,5 +127,28 @@ test('details: option length gives the answer away no more than chance (longest 
   assert.ok(L / n <= 0.32 && S / n <= 0.32, 'answer longest ' + (L / n).toFixed(3) + ', shortest ' + (S / n).toFixed(3));
   for (const [t, b] of Object.entries(by)) {
     if (b.n >= 5) assert.ok(b.l / b.n <= 0.45 && b.s / b.n <= 0.45, t + ': longest ' + (b.l / b.n).toFixed(2) + ', shortest ' + (b.s / b.n).toFixed(2));
+  }
+});
+
+// Re-encounters (docs/dev/CONTENT.md, PLAN-v1.1 §1G): a story unlocks at the teaching position of its latest word and
+// counts for a word at position p when the word is in it and p ≤ unlock ≤ p + 250 (about ten days at 25 new words a
+// day). v1 reached three or more such stories for 27 of 1,500 words; the echo stories aim at half of bands 1–3.
+test('echo stories: series 11–15, unlock in their own band, and at least half of each of bands 1–3 meet three stories', () => {
+  const echoes = C.stories.filter((s) => s.echo);
+  if (!echoes.length) return; // before the content build that adds them
+  const unlock = (s) => Math.max(...s.words.map((w) => wordIdx.get(w)));
+  for (const s of echoes) {
+    assert.ok(['11', '12', '13', '14', '15'].includes(s.series), s.id + ' echo series');
+    assert.equal(C.words[unlock(s)].band, s.band, s.id + ' unlocks in its own band');
+  }
+  const cnt = new Array(C.words.length).fill(0);
+  for (const s of C.stories) {
+    const u = unlock(s);
+    for (const w of s.words) { const p = wordIdx.get(w); if (p <= u && u <= p + 250) cnt[p]++; }
+  }
+  for (const b of [1, 2, 3]) {
+    const ix = C.words.map((w, i) => i).filter((i) => C.words[i].band === b);
+    const share = ix.filter((i) => cnt[i] >= 3).length / ix.length;
+    assert.ok(share >= 0.5, 'band ' + b + ': ' + share.toFixed(3) + ' of words meet three or more stories within 250 words');
   }
 });
