@@ -82,3 +82,30 @@
 - 2026-12-10 16:37 UTC — g11: Quests start chased when offered (acceptedAt = from); the player picks by swapping (free, no expiry). Fewer taps; one main action per screen.
 - 2026-12-10 16:37 UTC — g11: Cards: words only (got ∩ w:), stable finish by hash, rare finish when a recall bridged 60+ days (stored in v11.rare, union).
 - 2026-12-10 16:37 UTC — g11: Theme setting migrates: auto -> night (v1's untouched default), dark -> night, light -> day.
+- 2026-12-10 17:45 UTC — s11: Today's three cards: action waiting (primary button) > tool (own button, the pop log) > report only, then by order; follows R6's "try today" (Cup, plant cues or note a moment, pop log); tests read hidden panels through M.app.home.renderPanels({ only }).
+- 2026-12-10 17:45 UTC — s11: Exercise lengths in intros and on Play come from M.plain.span(id) (the segment's own minMs/maxMs) so the numbers match the code.
+- 2026-12-10 17:45 UTC — s11: The live region (#live) is pinned top/left and only cleared when it exists: it had added 1 px of scroll on sideways phones.
+- 2026-12-10 17:45 UTC — s11: Fresh-player check (fp_driver, 2026-12-10 ~17:30 UTC): newcomer 390x844 correct first scored answer after 10 taps, ~37 s wall time incl. tool latency; 1366x768 ~20 s by keyboard; veteran at 1366x768 finds Ear, Story, Twins, Flow, Wayfinding, Drift, full session and Cup on Play.
+- 2026-12-10 17:45 UTC — s11: Tabs hidden on results too (the session's end screen with its own pinned next step; tabs return on Today).
+- 2026-12-10 17:45 UTC — s11: Panels: welcome-back becomes a note under Today's greeting (not a card); sleep-bridge order 30 -> 60 so action cards (Cup, cues, pops, moments) win the three slots; meters + stakes on Town, experiments on You.
+- 2026-12-10 17:45 UTC — s11: Cards never show a filled button (CSS on .home-panels), so each screen keeps one filled button whoever renders the card.
+- 2026-12-10 17:45 UTC — s11: Cup "tier" -> "group" in plain words with its word range (R6 bans "tier"; "level" now means the game level).
+- 2026-12-10 17:45 UTC — s11: Results' three numbers: new, kept (3+ days), by themselves; answers and active time move under See details; plateau changes stay visible.
+- 2026-12-10 17:45 UTC — s11: Meters chip 'Unclear' -> 'Not yet'; empty state with sessions to go from near.sessionsToClear.
+- 2026-12-10 17:45 UTC — s11: Day one has no tabs (contract); You is still reachable by route for importing a backup (sandbox test uses it); Today keeps a permanent Chimera link in its footer.
+- 2026-12-10 17:45 UTC — s11: Captions moved into the session flow under the bar (never over a control); study cards centred in portrait (lower-centre band), answer trials stay top-aligned so feedback never moves them.
+- 2026-12-10 17:45 UTC — s11: Shell copy scan (tests/e2e/shell_strings.py): prose literals in src/app + src/ui, object keys skipped, playtest.js exempt (owner's report).
+- 2026-12-10 17:45 UTC — s11: Blocks: identity = the plan step (index + id) so inline trials (Stakes, cue) stay in the core's block; 10-answer cut only in core steps (a segment's own sequence, e.g. a Twins stream or a story, is never split); wrap needs >= 4 counted answers (not study, probe, spark, skipFeedback).
+- 2026-12-10 17:45 UTC — s11: Wrap safety: a 12 s cap ends a blockEnd promise that never resolves; a pause during a wrap holds the next trial until Resume.
+- 2026-12-10 17:45 UTC — s11: Step count from the plan's steps minus the ones it skipped (started, done, no time); "Step n of m" only when m > 1; minutes left = ceil of the planned minus active time, then "under a minute left", then "almost done".
+- 2026-12-10 17:45 UTC — s11: Game hooks skip study cards, probes and Sparks (CONTRACTS-3 §3: no juice, no points there); verdict juice two animation frames after the feedback (painted first).
+- 2026-12-10 17:45 UTC — s11: IDK also on Recall and kana typed formats (tiles, romaji, letter tiles) and on kana sound buttons, via M.ui.idkButton: "the same everywhere" (R7 §7.3); typed guesses rarely succeed by luck, so the gain is a clean way out plus the "Here it is" reveal.
+- 2026-12-10 17:45 UTC — s11: No IDK on Twins old/similar/new stream trials: "New" already means "I do not recall seeing it"; the stream is a forced recognition call under a deadline whose stats compare like with like.
+- 2026-12-10 17:45 UTC — s11: No IDK on Drift's "Cannot write it" (a pop that came to mind, not a recall answer) and probe N2's Don't know (probes stay fixed).
+- 2026-12-10 17:45 UTC — s11: IDK shown in practice rounds too (same layout as the scored trial); tapping it there ends the practice with "Here it is: X".
+- 2026-12-10 17:45 UTC — s11: Story check (after a story) and cue link ("Which word did you link?") get IDK: practice recall, not predictions; the reader's predict/guess steps do not.
+- 2026-12-10 17:45 UTC — s11: Gate result: h/k = { n, ok, w, idk, seen }, early 'h'|'k'|null, rows [[kanaId, 'ok'|'no'|'idk', ms]]; done = all items or an early decided end; k = null when katakana never ran (skipped after a hiragana fail or out of time).
+- 2026-12-10 17:45 UTC — s11: Placement result line shows "ok of seen" for a part that ended early (never an IDK count).
+- 2026-12-10 17:45 UTC — s11: Cup marks: 1 right, 0 wrong, 2 IDK; share grid ● ○ □; marks kept only when their 1s equal the score (a plan summary that flattens 2 into 1 falls back to counts, never shows an IDK as right).
+- 2026-12-10 17:45 UTC — s11: Reproduce prompt: "Counted as a miss. Enter it once:" becomes "Now pick it yourself:" / "Now enter it yourself:" (R6 §3.5), for misses too; Twins' own prompt keeps its text without the "Counted as a miss." prefix.
+- 2026-12-10 17:45 UTC — s11: Elo: update(theta, d, correct, n, k, idk) — idk forces correct=false, k=1.
