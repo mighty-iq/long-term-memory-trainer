@@ -205,14 +205,16 @@ build flagged, and an empty column for the reviewer. Things to look at first:
 - Speech rescues (the `build_note` column): the text is right; the audio was rendered from kana there.
 - Speaking rate: at speed 0.9 sentences run at 3.8–9.6 morae/s (mean 7.6). `SPEED` in `audio.py` changes all.
 
-## Re-encounters (open)
+## Re-encounters
 
-The brief asks that a new word, after its anchor, appear in at least three other stories over the following
-~10 days of a typical intake. Measured with ten stories per band (a story counts when it unlocks within 250 words
-of the word, about ten days at 25 new words a day): 404 of 1,500 words appear in at least one such story, 27 in
-three or more; 551 appear in some story. Adding the other sentences that use a word lifts "three or more" to 162.
-Meeting the target for every word would take roughly 4,500 word-story encounters, about four times the bank;
-see REQUESTS for the options.
+The brief asks that a new word, after its anchor, appear in at least three other stories over the following ~10 days of a
+typical intake. tools/content/echo.py measures it: a story unlocks at the teaching position of its latest word and counts
+for a word at position p when the word is in it and p ≤ unlock ≤ p + 250 (about ten days at 25 new words a day). v1's 62
+stories reached at least one such story for 404 of 1,500 words and three or more for 27. v1.1 adds 97 echo stories
+(tools/content/data/stories/e1–e3.txt; series 11–15 with the casts of 01–05; 3–6 lines, ≥ 3 details, no prediction;
+episodes in unlock order; echo: 1; 570 lines, 327 details): words with three or more such stories, band 1 23 → 132
+(52.8 %), band 2 2 → 133 (53.2 %), band 3 1 → 133 (53.2 %). tests/unit/content-stories.test.js keeps every band 1–3 at
+50 % or more. This is a content measure; how many stories a player actually reads depends on the session plan.
 
 ## Schema notes beyond CONTRACTS
 
