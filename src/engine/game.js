@@ -86,7 +86,7 @@
     }
     return b;
   }
-  const quietRes = (t, res) => !res || !res.correct || res.idk || !t || t.fmt === 'study' || t.fixed || t.ex === 'probe' || t.ex === 'spark';
+  const quietRes = (t, res) => !res || !res.correct || res.idk || !t || t.fmt === 'study' || t.ex === 'probe' || t.ex === 'spark';
   // detect(t, res, before) → { gap, gapPts, organic, pair, pts }: the memory events this answer made (after record()).
   function detect(t, res, before) {
     const out = { gap: null, gapPts: 0, organic: false, pair: false, pts: 0 };

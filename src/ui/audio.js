@@ -92,35 +92,34 @@
     finish('');
   }
   // ---- deferral (v1.1, review S6): on a right answer the runner opens a short window (M.audio.defer(ms)) so the answer
-  // pop and the melody note sound before the exercise replays the answer's clip. A play() asked for inside the window
-  // waits and starts when it ends (the latest request wins; busy() stays false meanwhile); a tap or key ends the window
-  // at once, so moving on quickly behaves as before; stop() drops the waiting clip.
-  var deferUntil = 0, deferTimer = null, pend = null, inputHooked = false;
+  // pop and the melody note sound before the exercise replays the answer's clip. A clip still playing when the window
+  // opens ends there (the replay would have cut it anyway), so busy() is false in the window; a play() asked for inside it
+  // waits and starts when it ends (the latest request wins). The window belongs to the trial on screen: when that trial has
+  // left (the player moved on), the waiting clip is dropped and a new trial's own clip plays at once. stop() drops it too.
+  var deferUntil = 0, deferTimer = null, pend = null, deferEl = null;
   function nowMs() { return typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now(); }
+  function closeWindow() { clearTimeout(deferTimer); deferTimer = null; deferUntil = 0; var el = deferEl; deferEl = null; return el; }
   function flushDeferred() {
-    clearTimeout(deferTimer); deferTimer = null; deferUntil = 0;
-    var p = pend; pend = null;
-    if (p) playNow(p.key, p.opts).then(p.resolve, function () { p.resolve(false); });
+    var el = closeWindow(), p = pend;
+    pend = null;
+    if (!p) return;
+    if (el && !el.isConnected) { p.resolve(false); return; }
+    playNow(p.key, p.opts).then(p.resolve, function () { p.resolve(false); });
   }
   function defer(ms) {
     var until = nowMs() + Math.max(0, +ms || 0);
     if (until <= deferUntil) return;
-    // a clip still playing (a prompt) ends here, as the answer's replay would have cut it anyway: busy() is false in the window
     if (playing && !pend) { playToken++; if (cur) { try { cur.onended = null; cur.stop(0); } catch (e) { /* already stopped */ } cur = null; } finish(''); }
+    if (!deferUntil && typeof document !== 'undefined') deferEl = document.querySelector('.trial');
     deferUntil = until;
     clearTimeout(deferTimer);
     deferTimer = setTimeout(flushDeferred, Math.max(0, Math.ceil(deferUntil - nowMs())));
-    if (!inputHooked && typeof document !== 'undefined') {
-      inputHooked = true;
-      var onInput = function () { if (deferUntil) flushDeferred(); };
-      document.addEventListener('pointerdown', onInput, true);
-      document.addEventListener('keydown', onInput, true);
-    }
   }
   function deferring() { return deferUntil > 0 && nowMs() < deferUntil; }
   // play(key, { rate }) -> Promise<boolean>: true when the clip played to its end.
   function play(key, opts) {
     if (deferring()) {
+      if (deferEl && !deferEl.isConnected) { closeWindow(); if (pend) { var old = pend; pend = null; old.resolve(false); } return playNow(key, opts); }
       if (pend) pend.resolve(false);
       return new Promise(function (resolve) { pend = { key: key, opts: opts, resolve: resolve }; });
     }

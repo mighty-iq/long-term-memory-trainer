@@ -53,7 +53,7 @@
       var tier = Math.max(1, Math.min(4, o.tier | 0 || 1));
       // the pop and its note come before the answer's clip (review S6): the runner opened a short window at the verdict;
       // it is extended here so the effect has its full 400 ms before speech starts
-      if (M.audio && typeof M.audio.defer === 'function') M.audio.defer(POP_MS);
+      if (M.audio && typeof M.audio.defer === 'function') M.audio.defer(POP_MS + 60);
       if (sess) sess.tiers[tier]++;
       if (blk && t.key) blk.tiers[t.key] = Math.max(blk.tiers[t.key] || 0, tier);
       var el = o.el;
