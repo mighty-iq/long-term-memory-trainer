@@ -1,6 +1,6 @@
 // Today (v1.1; CONTRACTS-3 §5; R6 §3): what to do now. A greeting line, the level chip and a glimpse of the town
 // (g11's components, each guarded), one Start button with its minutes (or "Continue" when a session was cut off), then
-// at most three cards from M.app.home.panel registrations plus the quest card. Panels that report progress live
+// at most three cards: the quest card and M.app.home.panel registrations, ranked. Panels that report progress live
 // elsewhere: the meters and calibration on Town, experiments on You. The screen keeps its v1 name 'home' ('today' is
 // an alias). Start goes through M.app.onboard(start) when placement registers it.
 (function (M) { 'use strict';
@@ -89,11 +89,13 @@
       // the welcome back after a break: under Start, so Start stays in view on a sideways phone
       var note = first ? null : renderPanels({ state: st, totals: t, now: now, tz: tz, settings: set }, { where: 'head', label: 'Welcome back' });
       if (note) { note.classList.add('today-note'); page.appendChild(note); }
-      // at most three cards (the Cup, cues, moments, a welcome back …) and the quest card
+      // at most three cards in all (R6 §3.1; review S15): once the tabs are open the quest card holds one of the three,
+      // and the panels (the Cup, cues, moments, the pop log …) share the rest by rank
       if (!first) {
-        var cards = renderPanels({ state: st, totals: t, now: now, tz: tz, settings: set }, { where: 'today', max: MAX_CARDS });
+        var q = tabs ? part(M.ui.quests && M.ui.quests.card, 'today-quest') : null;
+        var cards = renderPanels({ state: st, totals: t, now: now, tz: tz, settings: set }, { where: 'today', max: MAX_CARDS - (q ? 1 : 0) });
         if (cards) page.appendChild(cards);
-        if (tabs) { var q = part(M.ui.quests && M.ui.quests.card, 'today-quest'); if (q) page.appendChild(q); }
+        if (q) page.appendChild(q);
       }
       // once, when the tabs first appear: where everything went
       if (tabs && !M.store.hasFlag('tabs-hint')) {

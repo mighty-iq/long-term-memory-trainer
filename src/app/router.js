@@ -1,12 +1,15 @@
 // App frame and router. Routing lives in memory; the hash is only a guarded mirror (#today, #training, …), because in a
 // sandboxed preview history calls throw and an <a href="#…"> would navigate the frame away. One click listener
-// handles every in-app link (a[data-go]). At most one history entry is pushed (leaving Today), so Back takes one tap.
+// handles every in-app link (a[data-go]). History holds Today's entry and, while any other screen shows, exactly one
+// entry above it: Back from a tab or a page goes one step up (a page to its parent, a tab to Today), and going to Today
+// by a tab or a link pops that entry, so Back on Today always leaves in one tap (review C6).
 // v1.1 (CONTRACTS-3 §5; R6 §3.1): four tabs, Today, Town, Play and You, in a bar at the bottom of phones and a rail on
 // the left from 900 px; hidden inside a session, placement and results, and until the first session is finished (day
 // one has no navigation to learn). Screen names stay v1's (home = Today, free = Play, settings = You > Training) so
 // links and tests keep working; today, play and training are aliases, and current() returns the screen's own name.
 (function (M) { 'use strict';
   var screens = {}, cur = null, curName = null, cleanup = null, listeners = [], pushed = false, frame = null, lastTab = 'today';
+  var popping = false, popTimer = null; // our own history.back() is on its way (its popstate is not a Back)
   var ALIAS = { today: 'home', play: 'free', training: 'settings', prefs: 'settings' };
   var HASH = { home: 'today', free: 'play', settings: 'training', you: 'you', town: 'town', sources: 'sources', session: 'session', results: 'results' };
   var NO_TABS = { session: 1, placement: 1, results: 1 };
@@ -27,6 +30,19 @@
       if (push) { history.pushState({ machi: name }, '', url); pushed = true; }
       else history.replaceState({ machi: name }, '', url);
     } catch (e) { /* sandboxed preview: memory only */ }
+  }
+  // the history step for a screen change made in the app: Today pops the entry above it (or renames its own); any other
+  // screen pushes the one entry above Today, or renames it when it is already there
+  function step(name) {
+    if (name !== 'home') { mirror(name, !pushed); return; }
+    if (!pushed) { mirror('home', false); return; }
+    pushed = false;
+    try {
+      popping = true; clearTimeout(popTimer);
+      // a popstate that never comes (the frame's host moved the history) must not swallow a later Back
+      popTimer = setTimeout(function () { popping = false; }, 1000);
+      history.back();
+    } catch (e) { popping = false; mirror('home', false); }
   }
 
   function ensureFrame() {
@@ -86,8 +102,7 @@
     f.main.setAttribute('data-screen', name);
     f.app.setAttribute('data-screen', name);
     document.documentElement.setAttribute('data-screen', name);
-    if (!o.fromPop) mirror(name, name !== 'home' && from === 'home' && !pushed);
-    if (name === 'home') pushed = false;
+    if (!o.fromPop) step(name);
     try { cleanup = s.render(f.main, params || {}) || null; }
     catch (e) {
       M.errors && M.errors.add('screen-render', name + ': ' + e.message);
@@ -102,11 +117,21 @@
     return true;
   }
 
+  // Back's step up for a screen without its own: a page under a tab goes to the tab's root (Training and Sources to You,
+  // as their on-screen back links say), a tab's root to Today, a session's results and placement to Today, and a page
+  // opened from several tabs (cues, moments) to the tab it was opened from
+  var BACK_HOME = { results: 1, session: 1, placement: 1 };
+  function parent(name) {
+    var t = TAB_OF[name] || (BACK_HOME[name] ? 'today' : lastTab), r = (ROOT[t] || ROOT.today)[0];
+    return r === name ? 'home' : r;
+  }
   function onPop() {
+    pushed = false; // the entry above Today is gone
+    if (popping) { popping = false; clearTimeout(popTimer); if (curName !== 'home') mirror(curName, true); return; } // our own step to Today; a screen opened meanwhile gets its entry back
     if (curName === 'home') return;
-    if (cur && cur.onBack) { cur.onBack(); return; }
-    go('home', null, { fromPop: true });
-    pushed = false;
+    if (cur && cur.onBack) cur.onBack(); else go(parent(curName), null, { fromPop: true });
+    // one step up: a page's parent, or a screen that stays (a paused session) sits on the entry above Today again
+    if (curName !== 'home') mirror(curName, true); else mirror('home', false);
   }
 
   // ---- lasting notices (storage modes, one-time notices) ----

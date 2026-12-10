@@ -81,8 +81,11 @@ async def veteran(browser, vp, scheme):
     check(await page.evaluate(COVER) == [], f"{tag}: Today: nothing covers a control {await page.evaluate(COVER)}")
     filled = await page.evaluate("() => Array.from(document.querySelectorAll('#screen .btn.primary')).filter(b => getComputedStyle(b).backgroundColor !== getComputedStyle(document.body).backgroundColor).map(b => b.textContent.trim().slice(0, 20))")
     check(len(filled) == 1, f"{tag}: Today has one filled button {filled}")
-    cards = await page.locator('.today .home-panels:not(.today-note) > .hpanel').count()
-    check(cards <= 3, f"{tag}: at most three cards on Today ({cards})")
+    # at most three cards in all, the quest card included (review S15); the panels fill what the quest card leaves
+    cards = await page.locator('.today .home-panels:not(.today-note) > .hpanel, .today .today-quest').count()
+    avail = await page.evaluate("() => { const s = M.app.home.renderPanels(M.app.home.ctx(), { where: 'today' }); return s ? s.children.length : 0; }")
+    quest = await page.locator('.today .today-quest').count()
+    check(cards <= 3 and cards == min(3, avail + quest), f"{tag}: at most three cards on Today, the quest card included ({cards}; {avail} panels + {quest} quest)")
     await shot(page, tag + "-today")
     start = await page.evaluate("() => { const b = document.getElementById('start').getBoundingClientRect(), t = document.getElementById('tabs').getBoundingClientRect(); return { top: b.top, bottom: b.bottom, h: innerHeight, bar: t.top > innerHeight / 2 ? t.top : innerHeight }; }")
     check(start["bottom"] <= start["bar"] and start["top"] >= 0, f"{tag}: Start in view, clear of the bar {start}")
@@ -104,6 +107,13 @@ async def veteran(browser, vp, scheme):
         check(t and [i["go"] for i in t["items"] if i["cur"]] == ["you"], f"{tag}: {go} marks the You tab")
         check(await page.evaluate(NOHS), f"{tag}: {go} has no sideways scroll")
         await shot(page, f"{tag}-you-{go}")
+    # the experiments row covers all three tests behind the one switch: a ready celebration result shows (review S11)
+    xp = await page.evaluate("""() => { const real = M.experiments.status; M.experiments.status = () => ({ sp: { phase: 'revealed' }, sc: { phase: 'revealed' }, wx: { phase: 'ready' } });
+      try { M.app.go('you'); const r = document.querySelector('.you a[data-go="experiments"]'); return r ? r.textContent : null; } finally { M.experiments.status = real; } }""")
+    check(xp and "A result is ready" in xp, f"{tag}: You's experiments row shows a ready celebration result ({xp})")
+    await page.evaluate("() => M.app.go('experiments')")
+    xh = await page.locator('.experiments').text_content()
+    check("Three tests on your own words" in xh and "celebration" in xh, f"{tag}: Experiments names the three tests")
     # Play: one filled button, grouped, every free-play exercise listed
     await page.evaluate("() => M.app.go('play')")
     # filled = looks filled: a card's buttons keep the class (an action is waiting) but are drawn outlined
@@ -139,10 +149,72 @@ async def veteran(browser, vp, scheme):
     check(not [e for e in errors if "favicon" not in e], f"{tag}: no page errors {errors[:3]}")
     await ctx.close()
 
+async def back_steps(browser):
+    """Back (review C6): while a screen other than Today shows, history holds one entry above Today's. Back goes one
+    step up (a page to its parent, a tab to Today), a running session pauses and stays, and Back on Today leaves the
+    app in one tap, also after Today → Town → Today by tabs (no dead tap)."""
+    tag = "back"
+    ctx = await browser.new_context(viewport=VIEWPORTS["phone"], color_scheme="dark", has_touch=True)
+    await ctx.add_init_script(SHIFT)
+    page = await ctx.new_page()
+    page.set_default_timeout(90000)
+    errors = []
+    page.on("pageerror", lambda e: errors.append("pageerror: " + str(e)))
+    # a page before the app, so leaving the app is visible
+    await page.goto("data:text/html,<p>before</p>")
+    await page.goto(app_url(), timeout=120000)
+    await page.wait_for_function("document.documentElement.getAttribute('data-ready') === '1'", timeout=120000)
+    if await page.locator('#welcome-go').count():
+        await page.click('#welcome-go')
+    await setup(page, words=300, sessions=6, read=["st:01-01"], flags=["ex:rule"])
+    await page.evaluate("() => M.app.go('home', null, { replace: true })")
+    async def at(name):
+        try:
+            await page.wait_for_function(f"() => M.app.current() === '{name}'", timeout=8000)
+            return True
+        except Exception:
+            return False
+    async def tab(go):
+        await page.click(f'#tabs a[data-go="{go}"]')
+        await page.wait_for_timeout(250)
+    async def back():
+        await page.go_back()
+        await page.wait_for_timeout(250)
+    l0 = await page.evaluate("history.length")
+    # a page to its parent, then the tab to Today
+    await tab("town"); await page.click('.townv a[data-go="meters"]'); await at("meters")
+    check(await page.evaluate("history.length") == l0 + 1, f"{tag}: one entry above Today on a page")
+    await back(); check(await at("town"), f"{tag}: Back on Meters goes to Town")
+    await back(); check(await at("home"), f"{tag}: Back on Town goes to Today")
+    await tab("you"); await page.click('.you a[data-go="settings"]'); await at("settings")
+    await back(); check(await at("you"), f"{tag}: Back on Training goes to You")
+    await back(); check(await at("home"), f"{tag}: Back on You goes to Today")
+    # tabs among themselves: one Back to Today
+    await tab("town"); await tab("free"); await tab("you")
+    await back(); check(await at("home"), f"{tag}: Back after Town, Play, You goes to Today")
+    # a running session: Back pauses and stays; the next step after it still works
+    await page.evaluate("() => M.app.runner.start()"); await at("session")
+    await back()
+    check(await page.evaluate("() => M.app.current() === 'session' && !!M.app.runner._R() && M.app.runner._R().paused"), f"{tag}: Back in a session pauses it and stays")
+    await back()
+    check(await page.evaluate("() => M.app.current() === 'session'"), f"{tag}: a second Back in a session stays too")
+    await page.evaluate("() => M.app.runner.finish(true)"); await at("results")
+    await page.click('.res-back'); check(await at("home"), f"{tag}: results' next step goes to Today")
+    # the review's case: Today → Town → Today by tabs, then Town again; Back → Today, and Back on Today leaves
+    await tab("town"); await tab("home"); check(await at("home"), f"{tag}: Today tab from Town")
+    check(await page.evaluate("history.length") <= l0 + 1, f"{tag}: no entry piles up")
+    await tab("town"); await back(); check(await at("home"), f"{tag}: Back on Town goes to Today after a round trip")
+    await page.go_back()
+    await page.wait_for_timeout(400)
+    check(page.url.startswith("data:"), f"{tag}: Back on Today leaves the app in one tap ({page.url[:40]})")
+    check(not errors, f"{tag}: no page errors {errors[:3]}")
+    await ctx.close()
+
 async def main():
     async with async_playwright() as p:
         browser = await p.chromium.launch()
         try:
+            await back_steps(browser)
             for vp, scheme in [("phone", "dark"), ("desktop", "light")]:
                 await first_day(browser, vp, scheme)
             for vp, scheme in [("phone", "dark"), ("phone", "light"), ("narrow", "dark"), ("sideways", "light"), ("desktop", "dark")]:

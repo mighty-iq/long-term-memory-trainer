@@ -24,12 +24,13 @@
     if (!M.experiments) return null;
     try {
       var all = M.experiments.status(M.store.state, Date.now(), new Date().getTimezoneOffset());
-      var ph = ['sp', 'sc'].map(function (id) { return all[id] && all[id].phase; });
+      // all three tests behind the one switch: spacing, scenes and the celebration test (review S11)
+      var ph = ['sp', 'sc', 'wx'].map(function (id) { return all[id] && all[id].phase; });
       if (ph.indexOf('ready') >= 0) return 'A result is ready';
       if (ph.indexOf('running') >= 0 || ph.indexOf('waiting') >= 0) return 'Running on your own words';
       if (ph.indexOf('revealed') >= 0) return 'Results in';
     } catch (e) { return null; }
-    return 'Two tests on your own words in your first weeks';
+    return 'Three tests on your own words';
   }
 
   M.app.screens.you = {
@@ -130,7 +131,7 @@
       var h = M.ui.h, s = M.store.settings();
       var page = h('div.page.experiments');
       page.appendChild(head('Your experiments', ['you', 'You']));
-      page.appendChild(M.app.settingsUI.field('Two tests on your own words', 'In your first weeks Machi tests two ideas on your own words: spaced against crammed practice, and changing scenes against one steady scene. You see your own numbers, then everything moves to what worked better.',
+      page.appendChild(M.app.settingsUI.field('Three tests on your own words', 'Machi tests three ideas on your own words. In your first weeks: spaced against crammed practice, and changing scenes against one steady scene. As you play: whether a celebration or a quiet pause of the same length at the end of a block brings more of the block\u2019s words and kana back on a later day. You see your own numbers, then everything moves to what worked better.',
         sw('xp-switch', s.experiments !== false, 'Run my experiments', function (v) { M.store.setSettings({ experiments: v }); M.app.go('experiments', null, { replace: true, keepFocus: true }); })));
       var st = M.app.home.renderPanels(M.app.home.ctx(), { only: ['experiments'], label: 'Experiment status' });
       page.appendChild(st || h('p.muted', s.experiments === false ? 'Experiments are off.' : 'Nothing to show yet: the first result comes about a week after your first new words.'));

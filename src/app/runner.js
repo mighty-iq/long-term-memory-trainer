@@ -497,7 +497,8 @@
       };
     },
     canLeave: function (to) { if (R && !R.ended && to !== 'results') { pause('leave'); return false; } return true; },
-    onBack: function () { if (R && !R.ended) { pause('back'); try { history.pushState({ machi: 'session' }, '', '#session'); } catch (e) { /* ignore */ } } else M.app.go('home', null, { fromPop: true }); }
+    // Back in a running session pauses it; the router gives the session its history entry back
+    onBack: function () { if (R && !R.ended) pause('back'); else M.app.go('home', null, { fromPop: true }); }
   };
 
   M.app.runner = {
