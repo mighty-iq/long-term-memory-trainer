@@ -261,7 +261,7 @@ const claims = [
  ['3.7', 'on a test set of 40 sentences nearly as often as the accent-exact voice does (at most 10 points below it)', String.raw`grab("tools/content/audio.py", /\n    n = (\d+)\n    test = /) + "," + grab("tools/content/audio.py", /control_pass_rate"\] - ([\d.]+)\)/)`, '40,0.10', ['tools/content/audio.py', 'bar = max(0.80, out["control_pass_rate"] - 0.10)']],
  ['3.7', "for sentences, the lowest tenth of each voice's scores", String.raw`grab("tools/content/gates.py", /ACCENT_PCT = (\d+)/)`, '10', ['tools/content/gates.py', 'ACCENT_PCT = 10']],
  ['3.7', 'Tohoku F01 for sentences, Mei for story lines', String.raw`/Route\(nv, clip\.speed, 0\.0, "mei"/.test(src("tools/content/audio.py")) && /len\(pool\)\], clip\.speed, 0\.0, "f01n"/.test(src("tools/content/audio.py"))`, true, ['tools/content/audio.py', 'return Route(nv, clip.speed, 0.0, "mei"']],
- ['3.7', 'loudness-matched to −16 LUFS, with peaks at or below −1.5 dB', String.raw`[/TARGET_LUFS = (-?[\d.]+)/, /CEILING_DB = (-?[\d.]+)/, /HP_HZ = ([\d.]+)/].map((re) => grab("tools/content/audio.py", re)).join()`, '-16.0,-1.5,70.0', ['tools/content/audio.py', 'TARGET_LUFS = -16.0']],
+ ['3.7', 'has the rumble below 70 Hz filtered out, and is loudness-matched to −16 LUFS, with peaks at or below −1.5 dB', String.raw`[/TARGET_LUFS = (-?[\d.]+)/, /CEILING_DB = (-?[\d.]+)/, /HP_HZ = ([\d.]+)/].map((re) => grab("tools/content/audio.py", re)).join()`, '-16.0,-1.5,70.0', ['tools/content/audio.py', 'TARGET_LUFS = -16.0']],
  ['3.7', 'sentences and story lines at 48 kbps, words and kana at 40 kbps', String.raw`grab("tools/content/audio.py", /"web": \{"word": \(\d+, (\d+), None\), "sent": \(\d+, (\d+), None\)\}/, 2) + "," + grab("tools/content/audio.py", /"web": \{"word": \(\d+, (\d+), None\)/)`, '48,40', ['tools/content/audio.py', '"web": {"word": (24000, 40, None), "sent": (32000, 48, None)}'], 'a11 may still change the compact (single-file) bitrates; the website ones are named here'],
  ['3.7', 'so that it stays under 30 MiB', String.raw`grab("tools/build.mjs", /> (\d+) \* 1048576/)`, '30', ['tools/build.mjs', '30 * 1048576']],
  // 4.9 story echoes and keep this word
@@ -273,6 +273,9 @@ const claims = [
  ['4.9', 'it is read once and never pushes a main episode aside', '1', 1, ['src/engine/stories.js', 'an echo never ranks above']],
  ['4.9', 'A kept word joins the front of your next batch of new words as an ordinary first meeting', '1', 1, ['src/engine/teach.js', 'words the player kept from a story come first']],
  ['4.9', "The Weekly Cup's story has no Keep button", String.raw`/t\.kind === 'cup'/.test(src("src/ex/story/story.js"))`, true, ['src/ex/story/story.js', "t.kind === 'cup'"]],
+ ['4.9', 'closes a Guided or Stories-first session in 30 to 60 seconds with one word question', '[M.plan.segments.echo.minMs / 1000, M.plan.segments.echo.maxMs / 1000, M.stories.params.echoClose.checkWords, Object.keys(M.plan.segments.echo.modes).sort().join("+")].join()', '30,60,1,guided+stories', ['src/engine/stories.js', "modes: { guided: 0.5, stories: 0.5 }, minMs: 30000"]],
+ ['5.6', 'running only while you are at 85% or better', 'M.flow.params.gate', 0.85, ['src/engine/flow.js', 'gate: 0.85']],
+ ['4.10', 'It appears after 20 answers on each side', 'M.sparks.params.creepMin', 20, ['src/engine/sparks.js', 'creepMin: 20']],
  // 5 Lantern Town and the game
  ['5.1', 'an ember if it came back by itself before', '1', 1, ['src/engine/town.js', "'e' ember (it came back by itself"]],
  ['5.1', 'and then a lamp burns at its door', '1', 1, ['src/ui/town.js', "if (b.rooted) { hg.appendChild(sv('circle'"]],
@@ -303,9 +306,10 @@ const claims = [
  ['6.3', 'stays at Not yet', '1', 1, ['src/app/meters.js', "unclear: 'Not yet'"]],
  ['6.3', 'the first burst opens 21 days after the last baseline run, and its runs spread over up to two weeks', '[M.probes.params.burstEvery, M.probes.params.burstLen].join()', '21,14', ['src/engine/probes.js', 'burstEvery: 21, burstLen: 14']],
  ['6.4', 'Three within-person tests', 'Object.keys(M.experiments.LABELS).length', 3, ['src/engine/experiments.js', 'const LABELS = {']],
- ['6.4', 'For four weeks from your first block', 'M.experiments.params.wxDays / 7', 4, ['src/engine/experiments.js', 'wxDays: 28']],
- ['6.4', 'its first scored attempt on a later day within three days', 'M.experiments.params.wxLag', 3, ['src/engine/experiments.js', 'wxLag: 3']],
- ['6.4', 'once each side has at least 6 words', 'M.experiments.params.minReveal', 6, ['src/engine/experiments.js', 'minReveal: 6']],
+ ['6.4', 'its outcome is the share of its words and kana you recall at their first scored attempt on a later day, up to three days on', 'M.experiments.params.wxLag', 3, ['src/engine/experiments.js', 'wxLag: 3'], 'the celebration experiment was being reworked when the guide was written (uncommitted in src/engine/experiments.js at 19:21 UTC: blocks as the unit, 20 per arm, a permutation test); rerun after its commit'],
+ ['6.4', 'A block whose wrap or pause you skipped is left out', '1', 1, ['src/engine/experiments.js', 'blocks cut short by a tap or key are left out'], 'the celebration experiment was being reworked when the guide was written (uncommitted in src/engine/experiments.js at 19:21 UTC: blocks as the unit, 20 per arm, a permutation test); rerun after its commit'],
+ ['6.4', 'the result is ready once each kind has 20 such blocks, and a one-sided permutation test on the block means decides at p < .05', String.raw`[M.experiments.params.wxBlocks, M.experiments.params.clearP, /function permTest/.test(src("src/engine/experiments.js"))].join()`, '20,0.05,true', ['src/engine/experiments.js', 'wxBlocks: 20'], 'the celebration experiment was being reworked when the guide was written (uncommitted in src/engine/experiments.js at 19:21 UTC: blocks as the unit, 20 per arm, a permutation test); rerun after its commit'],
+ ['6.4', 'for the celebration test, 20 blocks per arm and the permutation test above', 'M.experiments.params.wxBlocks', 20, ['src/engine/experiments.js', 'wxBlocks: 20'], 'the celebration experiment was being reworked when the guide was written (uncommitted in src/engine/experiments.js at 19:21 UTC: blocks as the unit, 20 per arm, a permutation test); rerun after its commit'],
  ['6.4', 'If the quiet pause wins clearly, your blocks end with a quiet pause from then on', '1', 1, ['src/engine/experiments.js', 'your blocks now end with a quiet pause']],
  ['7.1', 'the three-day recall stays open until day 8', 'M.cup.params.retestUntil', 8, ['src/engine/cup.js', 'retestUntil: 8']],
 
@@ -382,10 +386,11 @@ const evidence = [
  ['3.6', 'd = 0.54, and 0.36 in a replication', R7, 'replication d = 0.36'],
  ['3.6', 'more for items closer in time to the reward and more with rest afterwards', R7, 'longer rest after the reward strengthened the effect'],
  ['3.6', '17% of exits came right after a reward was earned', R7, '17% of exits came right after a reward was earned'],
- ['3.7', 'in our tests on 18 pitch pairs, its pitch contours matched the intended word no better than chance', R8, 'they behave at chance on this proxy'],
+ ['3.7', 'in our tests on 18 pitch pairs its pitch contours matched the intended word no better than chance', R8, 'they behave at chance on this proxy'],
  ['4.9', '23, 2 and 1 of the 250 words in bands 1, 2 and 3', CONTENT, 'band 2 2 → 133 (53.2 %), band 3 1 → 133'],
  ['4.9', 'with the echoes, 132, 133 and 133, about 53% of each band', CONTENT, '(53.2 %)'],
  ['4.9', 'about ten days at 25 new words a day', CONTENT, 'about ten days at 25 new words a day'],
+ ['4.9', 'when it becomes readable within the next 250 words of teaching', CONTENT, 'p ≤ unlock ≤ p + 250'],
  ['5.3', 'level 2 when the first recalls arrive on day two, about level 4 after a week, 9 after three weeks, 18 after two months and about 30 after five months', GAME, 'level 2 with the first recalls on day two, 4 after a week, 9 after three weeks, 18 after'],
  ['5.6', 'raised the quantity of work in an online task but not its quality', R7, 'Quantity rose'],
  ['5.6', 'g = .38 against .11', R7, '2D agents .38 vs 3D .11'],
@@ -398,7 +403,7 @@ const evidence = [
  ['5.6', 'linked to competition and social comparison', R7, 'linked to competition and social comparison'],
  ['5.6', 'loot boxes, daily rewards, playing by appointment, variable rewards, completing a collection', R7, 'complete the collection, variable rewards'],
  ['6.3', 'a task of about 40 seconds with invented symbols', 'docs/dev/DECISIONS.md', 'Sprint (invented symbols, ~40 s per session'],
- ['6.3', 'only 35% of simulated improvers', 'docs/dev/DECISIONS.md', '35 % at 30 items (~3 min per session)'],
+ ['6.3', 'Even at about three minutes a session it read a real gain as up by day 21 for only 35% of simulated improvers', 'docs/dev/DECISIONS.md', 'as "up" by day 21 at 4–8 items per session, 35 % at 30 items (~3 min per session)'],
  ['6.3', 'raised false readings to 20–25%', 'docs/dev/DECISIONS.md', 'lenient rule already at 20–25 % false'],
 ];
 let evOk = 0; const evBad = [];
@@ -453,9 +458,9 @@ const EXIT = bad.length || evBad.length ? 1 : 0;
 
 // Audit (not a failure): numbers in the guide body that no claim phrase covers, for review.
 if (process.argv.includes('--audit')) {
-  const body = gtxt.slice(gtxt.indexOf('Machi trains organic memory'), gtxt.indexOf('Every study the guide cites'));
+  const body = gtxt.slice(gtxt.indexOf('Machi trains organic memory'), gtxt.indexOf('Every study and source the guide cites'));
   const covered = new Array(body.length).fill(false);
-  const phrases = claims.flatMap((c) => c[1].split('...').map((x) => x.trim())).concat(evidence.map((e) => e[1]));
+  const phrases = claims.flatMap((c) => c[1].split('...').map((x) => x.trim())).concat(evidence.map((e) => e[1]), pending.map((x) => x[1]));
   for (const ph of phrases) { let i = -1; while ((i = body.indexOf(ph.replace(/\s+/g, ' '), i + 1)) >= 0) for (let k = i; k < i + ph.length; k++) covered[k] = true; }
   const re = /\d[\d,.–%]*/g; let m; const out = [];
   while ((m = re.exec(body))) if (!covered[m.index]) out.push(m[0] + '  …' + body.slice(Math.max(0, m.index - 40), m.index + 40).replace(/\n/g, ' '));
