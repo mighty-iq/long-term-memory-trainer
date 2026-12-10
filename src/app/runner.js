@@ -103,16 +103,17 @@
   }
   function minutesLeft() {
     var left = R.run.minutes * 60000 - R.clock.read();
-    return left >= 60000 ? Math.ceil(left / 60000) + ' min left' : left > 0 ? 'under a minute left' : 'almost done';
+    return left >= 60000 ? Math.ceil(left / 60000) + ' min left' : left > 0 ? 'last minute' : 'almost done';
   }
-  // The goal in view (R6 §2 #8): a bar toward the planned minutes and "Step n of m · x min left".
+  // The goal in view (R6 §2 #8): a bar toward the planned minutes and "Step n of m · x min left". Every line fits the
+  // label's width on a 360 px phone (about 22 characters; review P3), so nothing is cut off.
   function progress() {
     if (!R || !R.ui) return;
     var f = Math.min(1, R.clock.read() / (R.run.minutes * 60000));
     R.ui.bar.style.setProperty('--p', String(f));
     R.ui.bar.setAttribute('aria-valuenow', String(Math.round(f * 100)));
     var chk = R.trial && R.trial.ex === 'probe' && R.phase === 'trial', sc = scoredN(), step = stepNow();
-    var text = chk ? 'Memory check: not scored' : (sc === 0 && R.trial && R.trial.ex === 'wayfind' && R.phase === 'trial') ? 'Corners count when the route ends'
+    var text = chk ? 'Memory check: not scored' : (sc === 0 && R.trial && R.trial.ex === 'wayfind' && R.phase === 'trial') ? 'Scored at the route\u2019s end'
       : (step && step.n > 1 ? 'Step ' + (step.i + 1) + ' of ' + step.n + ' \u00b7 ' : '') + minutesLeft();
     R.ui.count.textContent = text;
     R.ui.bar.setAttribute('aria-valuetext', text);

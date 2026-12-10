@@ -78,6 +78,9 @@ html.has-tabs { scroll-padding-bottom: 84px; } /* a focused control never ends u
 .today-foot a { display: inline-flex; align-items: center; min-height: var(--tap); }
 .links { display: flex; flex-wrap: wrap; gap: 4px 18px; }
 .links a { display: inline-flex; align-items: center; min-height: var(--tap); }
+/* links that stand on their own (a source's name, a footer link, a link closing a note): 44 px targets (R6; review P2) */
+.tap-link, .src-name a, .page-foot p a { display: inline-flex; align-items: center; min-height: var(--tap); }
+.pool-how summary, .mt-opts summary { cursor: pointer; min-height: var(--tap); display: flex; align-items: center; color: var(--ink-2); }
 .ver { margin: 0; }
 /* the four readouts (Town) */
 .ro { display: flex; flex-direction: column; gap: 2px; padding: 10px 10px 8px; border-left: 1px solid var(--rule); }

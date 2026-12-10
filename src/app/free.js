@@ -52,7 +52,8 @@
       // the Weekly Cup (its own card renders nothing before the first session)
       var cup = M.app.home.renderPanels(M.app.home.ctx(), { only: ['cup'], label: 'Weekly Cup' });
       if (cup) page.appendChild(h('section.free-group.free-cup', { data: { group: 'cup' } }, h('h2.free-h', 'Weekly Cup'), cup));
-      page.appendChild(h('p.label.free-foot', 'Free play is also a mode: set it in ', M.app.link('settings', 'You › Training'), ', and Start opens this page.'));
+      // the link on a line of its own: a 44 px target (review P2)
+      page.appendChild(h('div.free-foot', h('p.label', 'Free play is also a mode: with it on, Start opens this page.'), M.app.link('settings', 'Set it in You › Training', 'tap-link')));
       root.appendChild(page);
       return null;
     }

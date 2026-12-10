@@ -91,7 +91,7 @@
       h('details.mt-opts', h('summary', 'Add more (all off)'), sw('dates', 'Calendar dates'), sw('tz', 'Time zone'), sw('locale', 'Language setting'), sw('ua', 'Browser and device')),
       h('div.row', M.ui.button('Export for pooling', function () { exportPool(msg, opt); }, { cls: 'primary', data: { act: 'pool-export' } }), M.app.link('pool', 'Pool several exports', 'btn quiet')),
       msg,
-      h('p.label.mt-chimera', 'Pool with others in the Chimera community on Discord: ', M.ui.ext('https://discord.gg/chmr', 'discord.gg/chmr')));
+      h('p.label.mt-chimera', 'Pool with others in the Chimera community on Discord: ', M.ui.ext('https://discord.gg/chmr', 'discord.gg/chmr', 'tap-link')));
   }
   function tryCard() {
     if (!(M.app.playtest && M.app.playtest.on())) return null;

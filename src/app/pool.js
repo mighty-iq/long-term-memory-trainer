@@ -46,7 +46,7 @@
         });
         out.appendChild(rows.length ? h('ul.pl-parts', rows) : h('p.muted', 'No finished baseline runs in these exports yet.'));
         var reads = Object.keys(P.reads).map(function (k) { var c = P.reads[k]; return h('li', h('b', k), ' up ' + c.up + ' · flat ' + c.flat + ' · down ' + c.down + ' · unclear ' + c.unclear); });
-        out.appendChild(h('details', h('summary', 'How the meters read across people'), h('ul', reads)));
+        out.appendChild(h('details.pool-how', h('summary', 'How the meters read across people'), h('ul', reads)));
         var N = M.pool.norms(P, 10), k = Object.keys(N.parts).length, has = !!(M.store.state.probes && M.store.state.probes.norms);
         out.appendChild(h('div.pl-norms', h('p.label', k ? k + ' parts have ten or more people: your meters can read with these SDs, practice gains and step sizes instead of the built-in guesses. Practice gains from pooled players include their training, so they make your readings stricter.' : 'Norms need ten or more people per part.'),
           h('div.row', k ? M.ui.button('Use these norms for my meters', function () { var st = M.store.state; st.probes = st.probes || {}; st.probes.norms = Object.assign(N, { upd: Date.now() }); M.store.save('norms'); show(); }, { cls: 'small', data: { act: 'norms' } }) : null,

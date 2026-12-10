@@ -136,11 +136,25 @@ async def veteran(browser, vp, scheme):
     for al, want in [("today", "home"), ("training", "settings")]:
         await page.evaluate(f"() => M.app.go('{al}')")
         check(await page.evaluate("M.app.current()") == want, f"{tag}: alias {al} → {want}")
+    # every link, button and disclosure on the tab pages and their pages is a 44 px target (review P2)
+    small = {}
+    for name in ["home", "town", "free", "you", "settings", "look", "backup", "experiments", "sources", "meters", "pool"]:
+        await page.evaluate(f"() => M.app.go('{name}')")
+        s = await page.evaluate("""() => Array.from(document.querySelectorAll('#screen a, #screen button, #screen summary')).filter(e => { const r = e.getBoundingClientRect(); return r.width && r.height && r.height < 43.5; })
+          .map(e => (e.textContent || '').trim().slice(0, 30) + ' ' + Math.round(e.getBoundingClientRect().height))""")
+        if s: small[name] = s[:3]
+    check(not small, f"{tag}: every link and button is at least 44 px tall {small}")
     # a session hides the tabs; results too; Today brings them back
     await page.evaluate("() => M.app.go('home')")
     await page.click('#start')
     await page.wait_for_function("() => M.app.current() === 'session'")
     check(await page.evaluate(TABS) is None, f"{tag}: no tabs in a session")
+    # the bar line's longest forms fit its width, so nothing is cut off (review P3)
+    cut = await page.evaluate("""() => { const c = document.querySelector('.scount'), keep = c.textContent, out = [];
+      for (const t of ['Step 10 of 12 \\u00b7 14 min left', 'Step 3 of 4 \\u00b7 last minute', 'Step 3 of 4 \\u00b7 almost done', 'Scored at the route\\u2019s end', 'Memory check: not scored']) {
+        c.textContent = t; if (c.scrollWidth > c.clientWidth + 1) out.push(t); }
+      c.textContent = keep; return out; }""")
+    check(cut == [], f"{tag}: the bar line is never cut off {cut}")
     await page.wait_for_timeout(400)
     await page.evaluate("() => M.app.runner.finish(true)")
     await page.wait_for_function("() => M.app.current() === 'results'")
