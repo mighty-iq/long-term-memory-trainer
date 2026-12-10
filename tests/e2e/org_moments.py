@@ -38,10 +38,12 @@ async def run(b, c, vp, scheme):
     c.ok(lst == [SECRET], f"{tag}: the note is saved ({lst})")
     log = await page.evaluate("() => JSON.stringify(M.store.state.log.filter(e => e.seg === 'moment-note'))")
     c.ok(SECRET not in log and "会った" not in log, f"{tag}: the log never holds the text")
-    # Home panel
+    # Home panel (v1.1: Today shows at most three cards, and a card with something to do comes before one that only
+    # reports, so a noted moment may yield its place; the panel itself is checked through the panel API)
     await page.evaluate("() => M.app.go('home')")
-    await page.wait_for_selector('[data-panel="moments"]')
-    pt = await page.locator('[data-panel="moments"]').text_content()
+    n = await page.locator('.today .home-panels > .hpanel').count()
+    c.ok(n <= 3, f"{tag}: Today shows at most three cards ({n})")
+    pt = await page.evaluate("() => { const s = M.app.home.renderPanels(M.app.home.ctx(), { only: ['moments'] }); return s ? s.textContent : ''; }")
     c.ok("noted" in pt and "1 moment" in pt, f"{tag}: the Home panel shows today's moment and the count ({pt})")
     # not offered again today; a skip records nothing
     c.ok(not await page.evaluate("() => M.moments.wantNote(M.store.state, Date.now(), new Date().getTimezoneOffset())"), f"{tag}: one note a day")

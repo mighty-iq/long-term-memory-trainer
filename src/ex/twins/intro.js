@@ -87,7 +87,7 @@
     function rule() {
       var head = frame('Before your first scored answer', 'Mixed-up pairs are what Twins trains, so the answers sit close together on purpose.');
       var box = h('div.ex-prac-end');
-      box.appendChild(h('p.ex-rule', 'From here on answers count. Get most right and the pairs get harder to tell apart; after misses, Machi eases off, and it tells you each change and why. Pairs also appear inside your reviews.'));
+      box.appendChild(h('p.ex-rule', (M.plain && M.plain.span && M.plain.span('twins') ? 'A round takes ' + M.plain.span('twins') + '. ' : '') + 'From here on answers count. Get most right and the pairs get harder to tell apart; after misses, Machi eases off, and it tells you each change and why. Pairs also appear inside your reviews.'));
       box.appendChild(nextBtn('Start', function () { U.mark('twins-intro'); el.classList.remove('is-prac'); el.removeAttribute('data-prac-ans'); onDone(); }));
       el.appendChild(box);
     }

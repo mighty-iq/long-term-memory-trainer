@@ -32,10 +32,10 @@ async def run(browser, vp, scheme):
     ctx, page, errors = await open_app(browser, vp, scheme)
     await setup(page)
     await page.evaluate(HISTORY)
-    await page.evaluate("() => M.app.go('home')")
+    await page.evaluate("() => M.app.go('town')")  # v1.1: the meters strip lives on the Town tab
     await page.wait_for_timeout(200)
     hp = await page.locator('.hpanel[data-panel="meters"] .mt-chip').count()
-    check(hp == 3, f"{tag}: Home panel shows three readings ({hp})")
+    check(hp == 3, f"{tag}: Town's meters strip shows three readings ({hp})")
     await page.screenshot(path=str(OUT / f"msr-home-{tag}.png"), full_page=True)
     await page.click('.hpanel[data-panel="meters"] a, .hpanel[data-panel="meters"] [data-go]')
     await page.wait_for_selector('.meters')

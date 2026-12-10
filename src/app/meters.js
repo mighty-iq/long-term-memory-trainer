@@ -107,7 +107,7 @@
       var near = m && m.near, togo = near && near.read === 'unclear' && !near.lean ? near.sessionsToClear : null;
       if (!m || togo != null) {
         var done = m ? m.sessions || 0 : 0, need = done + (togo || 0), frac = need ? Math.min(1, done / need) : 0;
-        page.appendChild(h('section.mt-card.mt-empty', { data: { meter: 'empty' } }, h('div.mt-head', h('h2', 'Not enough data yet')),
+        page.appendChild(h('section.mt-card.mt-empty', { data: { state: 'empty' } }, h('div.mt-head', h('h2', 'Not enough data yet')),
           h('p', togo != null ? (togo === 1 ? '1 more session' : togo + ' more sessions') + ' until your first reading. Every session you play adds to your baseline.' : 'The meters read after a few sessions.'),
           h('div.mt-prog', { role: 'progressbar', 'aria-label': 'Sessions toward the first reading', 'aria-valuemin': '0', 'aria-valuemax': String(need || 1), 'aria-valuenow': String(done) },
             h('span.mt-prog-fill', { style: { '--p': String(frac) } })),

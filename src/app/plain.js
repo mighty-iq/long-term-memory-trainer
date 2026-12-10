@@ -71,5 +71,14 @@
     ['pairs', 'Similar pairs and speed', ['twins', 'flow']],
     ['world', 'Real-world recall', ['wayfind', 'drift']]
   ];
-  M.plain = { change: change, line: line, words: WORDS, play: PLAY, playGroups: PLAY_GROUPS };
+  // An exercise's length in plain words from its own plan bounds (so the intro's number matches the code):
+  // span('flow') → '1 to 2½ minutes'. Null when the exercise is not registered.
+  function half(x) { var w = Math.floor(x), f = x - w; return (w ? String(w) : '') + (f >= 0.25 ? '\u00bd' : '') || '\u00bd'; }
+  function span(id) {
+    var d = M.plan && M.plan.segments && M.plan.segments[id];
+    if (!d || !(d.minMs > 0) || !(d.maxMs > 0)) return null;
+    var a = Math.round(d.minMs / 30000) / 2, b = Math.round(d.maxMs / 30000) / 2;
+    return (a === b ? 'about ' + half(a) : half(a) + ' to ' + half(b)) + ' minutes';
+  }
+  M.plain = { change: change, line: line, words: WORDS, play: PLAY, playGroups: PLAY_GROUPS, span: span };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

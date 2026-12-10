@@ -70,6 +70,9 @@
       sheet.appendChild(h('h1.res-head', r.head));
       if (r.sub) sheet.appendChild(h('p.muted', r.sub));
       if (r.early && r.answers > 0) sheet.appendChild(h('p.muted.res-early', 'Every answer up to here is saved.'));
+      // a memory check that was not finished does not count: say so where it can be seen (R6 §2 #14)
+      var unfinished = (r.segs || []).some(function (x) { return /^probe-/.test(x.id) && x.lines.some(function (l) { return /^No check was finished/.test(l); }); });
+      if (unfinished) sheet.appendChild(h('p.muted.res-check', { data: { check: 'unfinished' } }, 'The memory check was not finished, so it does not count this time; it comes back another day.'));
       // three headline numbers, all about memory (never practice accuracy)
       if (r.mode !== 'cup') {
         sheet.appendChild(h('dl.res-three',

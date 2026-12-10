@@ -81,7 +81,7 @@
     var go = M.ui.button(pr.length ? 'Try two' : 'Start', function () { if (pr.length) practice(0); else finish(); }, { cls: 'primary big', data: { prac: 'continue' } });
     function finish() { U.mark('ear-intro'); el.classList.remove('is-prac'); onDone(); }
     el.appendChild(h('div.ea-card', h('p.ex-prac-tag.label', 'Ear · how it works'),
-      h('p', 'Ear trains your hearing for the sounds Japanese cares about: long vowels, small っ, ん and pitch. You hear one word of a close pair and tap which it was.'),
+      h('p', 'Ear trains your hearing for the sounds Japanese cares about: long vowels, small っ, ん and pitch. You hear one word of a close pair and tap which it was.' + (M.plain && M.plain.span && M.plain.span('ear') ? ' A round takes ' + M.plain.span('ear') + '.' : '')),
       h('p', 'Clips come in different speeds, so you learn the sound itself and not one recording. After some answers you say the word aloud and judge whether it matched. Machi tells you whenever it changes speed and why.'), go));
     U.focusSoon(go);
     function practice(i) {

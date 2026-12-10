@@ -36,11 +36,17 @@
       actions: [{ label: 'Close', kind: 'primary' }] });
   }
 
+  function depthRow() {
+    var pts = null;
+    try { pts = M.game && M.game.totals ? M.game.totals(M.store.state).points : null; } catch (e) { pts = null; }
+    return pts == null ? null : ['Depth points', String(pts), 'Points for memories: a word back after a gap (more for longer gaps), a word that comes back by itself, a similar pair told apart.'];
+  }
   // Personal bests and the longer readouts (moved from v1's Home, behind one disclosure).
   function readouts(r) {
     var h = M.ui.h, rows = [
       ['Recalled after a month away', String(r.survivors), 'Items you recalled after a month or more without seeing them.'],
-      ['Depth gained', String(Math.round(r.depth)), 'Grows with every recall, more for longer gaps and harder items.'],
+      // one depth number on screen: the game's depth points (g11), the same total as the wraps, the finale and the level chip
+      depthRow(),
       ['Forgotten by the next day', r.forgetting == null ? 'after 10 next-day recalls' : pct(r.forgetting), 'Share of new items not recalled at their first next-day review.'],
       ['Recall in new scenes', r.transfer == null ? 'after 10 recalls in new scenes' : pct(Math.min(1.5, r.transfer)), 'Recall in never-seen scenes against familiar ones (100% = just as good).']
     ];
@@ -57,7 +63,7 @@
     if (bests.length) box.appendChild(h('dl.tv-best', bests.map(function (b) { return h('div', h('dt', b[0]), h('dd.num', b[1])); })));
     else box.appendChild(h('p.muted', 'Your bests appear after your first long gaps: the longest gap a word survived, the most long-gap recalls in one session.'));
     box.appendChild(h('details.ro-all', h('summary', { 'aria-label': 'All readouts: show or hide the list' }, 'All readouts'),
-      h('dl.ro-list', rows.map(function (x) { return h('div', h('dt', x[0]), h('dd', h('b.num', x[1]), h('span.muted', ' ' + x[2]))); }))));
+      h('dl.ro-list', rows.filter(Boolean).map(function (x) { return h('div', h('dt', x[0]), h('dd', h('b.num', x[1]), h('span.muted', ' ' + x[2]))); }))));
     return box;
   }
 

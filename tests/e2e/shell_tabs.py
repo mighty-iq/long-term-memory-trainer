@@ -79,6 +79,10 @@ async def veteran(browser, vp, scheme):
         rail = W >= 900 or (W > H and H <= 520)
         check((t["x"] <= 1 and t["h"] > H * 0.8) if rail else (t["y"] + t["h"] >= H - 1 and t["w"] >= W - 1), f"{tag}: {'rail on the left' if rail else 'bar at the bottom'} {t['x']},{t['y']} {t['w']}x{t['h']}")
     check(await page.evaluate(COVER) == [], f"{tag}: Today: nothing covers a control {await page.evaluate(COVER)}")
+    filled = await page.evaluate("() => Array.from(document.querySelectorAll('#screen .btn.primary')).filter(b => getComputedStyle(b).backgroundColor !== getComputedStyle(document.body).backgroundColor).map(b => b.textContent.trim().slice(0, 20))")
+    check(len(filled) == 1, f"{tag}: Today has one filled button {filled}")
+    cards = await page.locator('.today .home-panels:not(.today-note) > .hpanel').count()
+    check(cards <= 3, f"{tag}: at most three cards on Today ({cards})")
     await shot(page, tag + "-today")
     start = await page.evaluate("() => { const b = document.getElementById('start').getBoundingClientRect(), t = document.getElementById('tabs').getBoundingClientRect(); return { top: b.top, bottom: b.bottom, h: innerHeight, bar: t.top > innerHeight / 2 ? t.top : innerHeight }; }")
     check(start["bottom"] <= start["bar"] and start["top"] >= 0, f"{tag}: Start in view, clear of the bar {start}")
@@ -102,7 +106,8 @@ async def veteran(browser, vp, scheme):
         await shot(page, f"{tag}-you-{go}")
     # Play: one filled button, grouped, every free-play exercise listed
     await page.evaluate("() => M.app.go('play')")
-    info = await page.evaluate("""() => ({ cur: M.app.current(), filled: document.querySelectorAll('.free .btn.primary').length,
+    # filled = looks filled: a card's buttons keep the class (an action is waiting) but are drawn outlined
+    info = await page.evaluate("""() => ({ cur: M.app.current(), filled: Array.from(document.querySelectorAll('.free .btn.primary')).filter(b => getComputedStyle(b).backgroundColor !== getComputedStyle(document.body).backgroundColor).length,
       picks: Array.from(document.querySelectorAll('.free-card [data-pick]')).map(e => e.getAttribute('data-pick')),
       want: (M.plan.listFor(M.store.state, M.content, Date.now(), 0, 'free') || []).map(s => s.id) })""")
     check(info["cur"] == "free" and info["filled"] == 1, f"{tag}: play alias opens Play with one filled button ({info['filled']})")

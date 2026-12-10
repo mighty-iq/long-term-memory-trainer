@@ -84,6 +84,8 @@
 .sent-en { padding: 0 14px 12px; color: var(--ink-2); font-size: 15px; margin: 0; }
 @media (orientation: landscape) and (max-height: 520px) { .place { height: 52px; } .sent { font-size: 20px; line-height: 1.75; } }
 
+/* the verdicts' live region: pinned to the top, so the 1 px element never adds height to the page */
+#live { top: 0; left: 0; }
 /* Feedback */
 .fb { border-top: 2px solid var(--ink); padding-top: 10px; display: flex; flex-direction: column; gap: 6px; background: var(--paper); }
 .fb-head { display: flex; gap: 8px; align-items: center; font-weight: 600; font-size: 18px; }

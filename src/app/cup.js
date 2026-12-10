@@ -63,7 +63,7 @@
       var cupR = M.cup.retestSpec(st, M.content, now); cupR.week = due; var rr = M.cup.record(st, due);
       cupR.tier = rr.tier; cupR.seed = 'cup/' + due + '/' + ((M.content.meta && M.content.meta.version) || '0') + '/' + rr.tier;
       el.appendChild(h('p', h('b', 'Weekly Cup, three days on. '), 'Recall the six fresh words from ' + due + ' without seeing them again first.'));
-      el.appendChild(M.ui.button('Recall them', start(cupR), { cls: 'small', data: { act: 'cup-retest' } }));
+      el.appendChild(M.ui.button('Recall them', start(cupR), { cls: 'small primary', data: { act: 'cup-retest' } }));
       return;
     }
     if (!r || !r.playedAt) {
@@ -74,7 +74,7 @@
       // a card: title, length, one-line promise, one button (R6 §2 #20)
       el.appendChild(h('h3', 'Weekly Cup \u00b7 group ' + sp.tier, h('span.label', ' \u00b7 about ' + mins + ' min')));
       el.appendChild(h('p', 'The same set for everyone in your group this week (' + GROUP[sp.tier] + '): ' + list + '. The words come back three days later.' + (twin ? ' In the Twins round the kind of question changes partway.' : '')));
-      el.appendChild(M.ui.button('Play the Cup', start(sp), { cls: 'small', data: { act: 'cup-play' } }));
+      el.appendChild(M.ui.button('Play the Cup', start(sp), { cls: 'small primary', data: { act: 'cup-play' } }));
       return;
     }
     el.appendChild(h('p', h('b', 'Your Cup ' + sp.week + ': '), resultLine(r) + (r.retestAt ? '.' : '. Your fresh words come back three days after you played.')));

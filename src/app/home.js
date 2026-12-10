@@ -12,17 +12,22 @@
   // panel(id, { order, render(el, ctx) }) — ctx = { state, totals, now, tz, settings }; an empty panel is not shown
   function panel(id, def) { if (!id || !def || typeof def.render !== 'function') throw new Error('M.app.home.panel needs an id and render(el, ctx)'); panels[id] = Object.assign({ id: id, order: 50 }, def); return panels[id]; }
   function ctxNow() { var now = Date.now(); return { state: M.store.state, totals: M.store.totals(now), now: now, tz: new Date().getTimezoneOffset(), settings: M.store.settings() }; }
-  // renderPanels(ctx, { only: [ids], where: 'today'|'town'|'you', max }) → a section of non-empty panels, or null
+  // renderPanels(ctx, { only: [ids], where: 'today'|'town'|'you'|'head', max }) → a section of non-empty panels, or null.
+  // With max (Today's three cards; R6's "try today": the Cup, plant cues or note a moment, log a pop-up word), a card
+  // that asks for something now (a primary button: play the Cup, plant the cues, note today's moment) comes first, then
+  // a tool with a button of its own (the pop log), then one that only reports (cues planted, a moment noted); within
+  // each kind, by order.
   function renderPanels(ctx, o) {
     o = o || {};
-    var h = M.ui.h, box = h('section.home-panels', { 'aria-label': o.label || 'Try today' }), n = 0, where = o.where || 'today';
+    var h = M.ui.h, box = h('section.home-panels', { 'aria-label': o.label || 'Try today' }), where = o.where || 'today', cards = [];
     Object.keys(panels).map(function (k) { return panels[k]; }).sort(function (a, b) { return a.order - b.order || (a.id < b.id ? -1 : 1); }).forEach(function (p) {
       if (o.only ? o.only.indexOf(p.id) < 0 : (ELSEWHERE[p.id] || 'today') !== where) return;
-      if (o.max && n >= o.max) return;
       var el = h('div.hpanel', { data: { panel: p.id } });
       try { p.render(el, ctx || ctxNow()); } catch (e) { if (M.errors) M.errors.add('home.panel', p.id + ': ' + e.message); return; }
-      if (el.childNodes.length) { box.appendChild(el); n++; }
+      if (el.childNodes.length) cards.push({ el: el, rank: el.querySelector('.btn.primary, .primary') ? 0 : el.querySelector('button.btn') ? 1 : 2 });
     });
+    if (o.max) cards = [0, 1, 2].reduce(function (a, r) { return a.concat(cards.filter(function (c) { return c.rank === r; })); }, []).slice(0, o.max);
+    cards.forEach(function (c) { box.appendChild(c.el); });
     return box.childNodes.length ? box : null;
   }
   // Start from Today: through the onboarding hook (placement) when one is registered.
@@ -58,8 +63,7 @@
         h('div.today-hi', h('p.brand-row', h('span.brand-name', 'Machi'), h('span.brand-ja', { lang: 'ja' }, '町')),
           h('h1.today-greet', greeting(new Date(now).getHours()) + '.'), h('p.today-line', line)),
         tabs ? part(M.ui.level && M.ui.level.chip, 'today-chip') : null));
-      var note = first ? null : renderPanels({ state: st, totals: t, now: now, tz: tz, settings: set }, { where: 'head', label: 'Welcome back' });
-      if (note) { note.classList.add('today-note'); page.appendChild(note); }
+
       // the town: a glimpse of the neighbourhood; on day one a single card instead of an empty plan (R6 §2 #3)
       if (first) page.appendChild(h('section.today-town.town-first', h('p', h('b', 'Your town grows as you learn. '), 'Every word you meet becomes a window in it, and the windows light up when words start coming back by themselves.')));
       else page.appendChild(part(M.ui.town && M.ui.town.mini, 'today-town', h('p.muted', t.met + ' items met so far.')));
@@ -82,6 +86,9 @@
         else if (first) act.appendChild(h('p.label.note', 'No test first: the first items are taught as you go.'));
       }
       page.appendChild(act);
+      // the welcome back after a break: under Start, so Start stays in view on a sideways phone
+      var note = first ? null : renderPanels({ state: st, totals: t, now: now, tz: tz, settings: set }, { where: 'head', label: 'Welcome back' });
+      if (note) { note.classList.add('today-note'); page.appendChild(note); }
       // at most three cards (the Cup, cues, moments, a welcome back …) and the quest card
       if (!first) {
         var cards = renderPanels({ state: st, totals: t, now: now, tz: tz, settings: set }, { where: 'today', max: MAX_CARDS });
