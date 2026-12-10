@@ -155,8 +155,11 @@
     // with that difference's own sampling variance in the interval
     let shift = 0, var2 = 0;
     if (b[2] && c[2]) { const fb = (b[3] + 0.5) / (b[2] + 1), fc = (c[3] + 0.5) / (c[2] + 1); shift = fc - fb; var2 = fb * (1 - fb) / b[2] + fc * (1 - fc) / c[2]; }
-    const r = S().props([b[0], b[1]], [c[0], c[1]], { perSession: per, min: 10, series: true, shift, var2 });
+    const MIN = 10, r = S().props([b[0], b[1]], [c[0], c[1]], { perSession: per, min: MIN, series: true, shift, var2 });
     r.base = idx(b); r.value = idx(c); r.unitNote = 'never-seen minus familiar';
+    // while the baseline window fills, the current window has no sessions yet: the count is the run-in left, the
+    // baseline sessions left and the current window's first items (fix round 2: "about 5" for a new player needs ~15)
+    if (use.length < P.kB && r.read === 'unclear') Object.assign(r, { building: true, sessionsToClear: Math.max(0, P.skip - rows.length) + (P.kB - use.length) + Math.ceil(Math.max(0, MIN - c[0]) / per) });
     return r;
   }
   function sparksPart(state) {
