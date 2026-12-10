@@ -350,7 +350,7 @@
       settings: function () { return rt.state.profile.settings; },
       setSettings: function (patch) {
         var s = rt.state.profile.settings, changed = false;
-        for (var k in patch) if (SC.OK_SETTINGS[k] && SC.OK_SETTINGS[k](patch[k]) && s[k] !== patch[k]) { s[k] = patch[k]; changed = true; }
+        for (var k in patch) { var v = SC.fixSetting ? SC.fixSetting(k, patch[k]) : patch[k]; if (SC.OK_SETTINGS[k] && SC.OK_SETTINGS[k](v) && s[k] !== v) { s[k] = v; changed = true; } }
         if (changed) { rt.state.profile.settingsUpd = rt.now(); save('settings'); emit('settings', s); }
         return changed;
       },

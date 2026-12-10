@@ -30,7 +30,7 @@ test('migration: an unversioned early save moves forward to the current schema',
   assert.equal(m.state.schema, S.SCHEMA);
   assert.ok(m.state.items['w:1#mean']);
   assert.equal(m.state.profile.settings.minutes, 10);
-  assert.equal(m.state.profile.settings.theme, 'dark');
+  assert.equal(m.state.profile.settings.theme, 'night', 'v1.1: a stored legacy dark theme is the night theme');
   assert.equal(m.state.profile.settings.retention, 0.85, 'missing settings get defaults');
   assert.deepEqual(m.state.log, []);
 });
@@ -43,7 +43,7 @@ test('migration: bad setting values fall back to defaults; broken records are dr
   const m = S.migrate(JSON.parse(JSON.stringify(s)), T0);
   assert.equal(m.state.profile.settings.minutes, 15);
   assert.equal(m.state.profile.settings.retention, 0.85);
-  assert.equal(m.state.profile.settings.theme, 'auto');
+  assert.equal(m.state.profile.settings.theme, 'night');
   assert.equal(m.state.profile.settings.romaji, 'off');
   assert.equal(m.state.profile.settings.playtest, false);
   assert.deepEqual(Object.keys(m.state.items).sort(), ['broken', 'ok']);
@@ -231,7 +231,7 @@ test('settings: only valid values are stored, with their own timestamp', () => {
   const fs = fakeStorage(); const A = inst(fs, 'aaa');
   clock = T0 + 500;
   assert.equal(A.setSettings({ minutes: 20, theme: 'nope', retention: 0.9 }), true);
-  assert.equal(A.settings().minutes, 20); assert.equal(A.settings().theme, 'auto'); assert.equal(A.settings().retention, 0.9);
+  assert.equal(A.settings().minutes, 20); assert.equal(A.settings().theme, 'night'); assert.equal(A.settings().retention, 0.9);
   assert.equal(A.state.profile.settingsUpd, T0 + 500);
   assert.equal(S.readFrom(fs).profile.settings.minutes, 20);
 });
