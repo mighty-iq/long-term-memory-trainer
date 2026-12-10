@@ -140,12 +140,16 @@
     const a = st.arms, r = st.result, pc = (x) => x.ok + ' of ' + x.n;
     const why = r.enough ? 'a gap this size could still be chance' : 'Machi switches only when at least ' + params.clearN + ' words a side show a gap that chance alone would give less than 1 time in ' + Math.round(1 / params.clearP);
     if (id === 'wx') {
-      const pct = (x) => Math.round(x * 100) + '%', blocks = (n) => n + (n === 1 ? ' block' : ' blocks');
-      const lead = 'On a later day (up to three days on) you recalled ' + pct(r.pDef) + ' of a block’s words and kana after a celebration (' + blocks(r.nDef) + ') and ' + pct(r.pOther) + ' after a quiet pause (' + blocks(r.nOther) + ').';
-      const whyB = r.enough ? 'a gap this size could still be chance' : 'Machi switches only when at least ' + params.wxBlocks + ' blocks a side show a gap that chance alone would give less than 1 time in ' + Math.round(1 / params.clearP);
-      if (r.winner === 'pause') return lead + ' In your data the quiet pause came out ahead clearly, so your blocks now end with a quiet pause. Your points still count and show at the end of each session.';
-      if (r.pDef > r.pOther) return lead + (r.clear ? ' Celebrations came out ahead in your data, so your blocks keep their celebrations.' : ' Celebrations came out ahead, though a gap this size could still be chance. Your blocks keep their celebrations.');
-      if (r.pOther > r.pDef) return lead + ' The quiet pause came out ahead, but ' + whyB + ', so your blocks keep their celebrations.';
+      const pct = (x) => Math.round(x * 100) + '%', blocks = (n) => n + (n === 1 ? ' block' : ' blocks'), many = (n, one, more) => n + ' ' + (n === 1 ? one : more);
+      const cw = r.cutDef | 0, cp = r.cutOther | 0, cut = cw + cp > 0, it = r.itt || {};
+      // review R2: both analyses and how many blocks each arm had cut short are on screen
+      const lead = (cut ? 'In the blocks that ran to their end, you recalled ' : 'On a later day (up to three days on) you recalled ') + pct(r.pDef) + ' of a block’s words and kana' + (cut ? ' on a later day (up to three days on)' : '') + ' after a celebration (' + blocks(r.nDef) + ') and ' + pct(r.pOther) + ' after a quiet pause (' + blocks(r.nOther) + ').'
+        + (cut ? ' You cut short ' + many(cw, 'celebration', 'celebrations') + ' and ' + many(cp, 'pause', 'pauses') + '; counting those too, as they ended, gives ' + pct(it.pDef) + ' and ' + pct(it.pOther) + '.' : '');
+      const both = cut ? ', with and without the blocks you cut short' : '', notBoth = 'not clearly once the blocks you cut short count too';
+      const whyB = r.enough ? 'a gap this size could still be chance' : 'Machi switches only when at least ' + params.wxBlocks + ' blocks a side that ran to their end show a gap that chance alone would give less than 1 time in ' + Math.round(1 / params.clearP) + both;
+      if (r.winner === 'pause') return lead + ' In your data the quiet pause came out ahead clearly' + both + ', so your blocks now end with a quiet pause. Your points still count and show at the end of each session.';
+      if (r.pDef > r.pOther) return lead + (r.clear ? ' Celebrations came out ahead in your data' + both + ', so your blocks keep their celebrations.' : ' Celebrations came out ahead, though ' + (r.split === 'wrap' ? notBoth : 'a gap this size could still be chance') + '. Your blocks keep their celebrations.');
+      if (r.pOther > r.pDef) return lead + ' The quiet pause came out ahead, but ' + (r.split === 'pause' ? notBoth : whyB) + ', so your blocks keep their celebrations.';
       return lead + ' Too close to call, so your blocks keep their celebrations.';
     }
     const sp = id === 'sp';
@@ -163,12 +167,13 @@
   }
 
   // ---------- block wraps: celebration or a quiet pause of the same length ----------
-  // The block is the unit (its arm is randomised). A block counts when its wrap or pause and its calm beat ran to their
-  // end (a tap or key that cut them short leaves it out, so both arms rest alike) and at least one of its items had a
-  // scored attempt on a later day, up to three days on; its outcome is the share of those items recalled. Ready once both
-  // arms have wxBlocks such blocks (never by elapsed days); arms keep being assigned until the result is revealed, then
-  // every block takes the winner. Test: one-sided permutation test on the block means (wxPerm relabellings with a seed
-  // taken from the data, so the same data always give the same answer), p < clearP.
+  // The block is the unit (its arm is randomised). A block has an outcome when at least one of its items had a scored
+  // attempt on a later day, up to three days on: the share of those items recalled. Two analyses: the blocks whose wrap
+  // or pause and calm beat ran to their end (both arms rested alike), and every block as it ended (the arms as
+  // randomised); a result counts as clear only when both agree (review R2). Ready once both arms have wxBlocks blocks that
+  // ran to their end (never by elapsed days); arms keep being assigned until the result is revealed, then every block
+  // takes the winner. Test: one-sided permutation test on the block means (wxPerm relabellings with a seed taken from the
+  // data, so the same data always give the same answer), p < clearP.
   const wxBlock = (state) => (M.game && typeof M.game.block === 'function' ? M.game.block(state) : null);
   // wrapArm(state, blockId, summary, now, tz) → 'wrap' | 'pause'; assigns and records an eligible block (mutates
   // state.game.v11). After the reveal: the winner; with experiments off: the default.
@@ -233,19 +238,23 @@
     if (n) v.upd = Math.max(v.upd || 0, now);
     return n;
   }
-  // The blocks per arm: list (shares of blocks that count), n, mean, wait (outcome still to come), skipped (cut short),
-  // empty (no item came back within the window), unknown (no end recorded).
+  // The blocks per arm: list (shares of the blocks that ran to their end: the per-protocol analysis), itt (shares of every
+  // block with an outcome, however it ended: the intention-to-treat analysis; review R2), n, mean, nItt, meanItt, wait
+  // (outcome still to come), skipped (cut short by a tap or key), unknown (no end recorded: left or closed during it),
+  // cut (skipped + unknown, harvested blocks only), empty (ran to its end, but no item came back within the window).
   function wrapBlocks(state) {
     const v = state.game && state.game.v11, t = {};
-    ['wrap', 'pause'].forEach((a) => { t[a] = { list: [], n: 0, mean: null, wait: 0, skipped: 0, empty: 0, unknown: 0 }; });
+    ['wrap', 'pause'].forEach((a) => { t[a] = { list: [], itt: [], n: 0, mean: null, nItt: 0, meanItt: null, wait: 0, skipped: 0, empty: 0, unknown: 0, cut: 0 }; });
     if (!v) return t;
     for (const id in v.wrapOut || {}) {
       const a = t[(v.wrapArm || {})[id]], o = v.wrapOut[id];
       if (!a || !Array.isArray(o)) continue;
+      if (o[0] > 0) a.itt.push(o[1] / o[0]);
       if (o[2] === 's') a.skipped++; else if (o[2] !== 't') a.unknown++; else if (!(o[0] > 0)) a.empty++; else a.list.push(o[1] / o[0]);
     }
     for (const id in v.wrapKeys || {}) { const a = t[(v.wrapArm || {})[id]]; if (a) a.wait++; }
-    ['wrap', 'pause'].forEach((a) => { const L = t[a].list; t[a].n = L.length; t[a].mean = L.length ? L.reduce((x, y) => x + y, 0) / L.length : null; });
+    const avg = (L) => (L.length ? L.reduce((x, y) => x + y, 0) / L.length : null);
+    ['wrap', 'pause'].forEach((a) => { const x = t[a]; x.n = x.list.length; x.mean = avg(x.list); x.nItt = x.itt.length; x.meanItt = avg(x.itt); x.cut = x.skipped + x.unknown; });
     return t;
   }
   // wrapTally (kept for callers of the first version): item counts over the blocks that count.
@@ -255,37 +264,54 @@
     for (const id in v.wrapOut || {}) { const a = t[(v.wrapArm || {})[id]], o = v.wrapOut[id]; if (a && Array.isArray(o) && o[2] === 't') { a.n += o[0]; a.ok += o[1]; } }
     return t;
   }
+  const imul = Math.imul, floor = Math.floor; // local: a global lookup per draw is slow in a vm context (unit tests)
   function seeded(str) {
     let h = (M.util.hash(str) >>> 0) || 1;
-    return () => { h = (h + 0x6D2B79F5) >>> 0; let x = h; x = Math.imul(x ^ (x >>> 15), x | 1); x ^= x + Math.imul(x ^ (x >>> 7), x | 61); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+    return () => { h = (h + 0x6D2B79F5) >>> 0; let x = h; x = imul(x ^ (x >>> 15), x | 1); x ^= x + imul(x ^ (x >>> 7), x | 61); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
   }
   const meanOf = (a) => a.reduce((x, y) => x + y, 0) / a.length;
   // One-sided permutation test: the chance, with the arms' labels shuffled, that b's mean beats a's by at least as much.
+  // Each relabelling draws the smaller group at random from the pooled values (a partial shuffle in place: every draw is a
+  // uniform random split whatever order the pool was left in); the other group is the rest.
   function permTest(a, b, N, seed) {
-    const all = a.concat(b), na = a.length, obs = meanOf(b) - meanOf(a), rnd = seeded(seed);
-    let ge = 0;
+    const x = a.concat(b), na = a.length, nb = b.length, len = x.length, m = Math.min(na, nb), obs = meanOf(b) - meanOf(a), rnd = seeded(seed);
+    let tot = 0, ge = 0;
+    for (let j = 0; j < len; j++) tot += x[j];
     for (let i = 0; i < N; i++) {
-      const x = all.slice();
-      for (let j = x.length - 1; j > 0; j--) { const k = Math.floor(rnd() * (j + 1)), tmp = x[j]; x[j] = x[k]; x[k] = tmp; }
-      let sa = 0, sb = 0;
-      for (let j = 0; j < x.length; j++) { if (j < na) sa += x[j]; else sb += x[j]; }
-      if (sb / (x.length - na) - sa / na >= obs - 1e-12) ge++;
+      let s = 0;
+      for (let j = 0; j < m; j++) { const k = j + floor(rnd() * (len - j)), tmp = x[j]; x[j] = x[k]; x[k] = tmp; s += x[j]; }
+      const sa = na <= nb ? s : tot - s, sb = tot - sa;
+      if (sb / nb - sa / na >= obs - 1e-9) ge++;
     }
     return (ge + 1) / (N + 1);
   }
   const permCache = {};
+  // Two analyses must agree (review R2): the blocks that ran to their end (A, B: both arms rested alike) and every block
+  // with an outcome, counted as it ended (IA, IB: the arms as randomised, so skipping that depends on the arm cannot pick
+  // calmer blocks for one side). Ready with wxBlocks blocks a side that ran to their end. The pause wins only when both
+  // give p < clearP; celebrations "came out ahead clearly" likewise. p is the larger of the two.
   function decideBlocks(arms) {
     const A = arms.wrap.list, B = arms.pause.list;
     if (!A.length || !B.length) return null;
-    const sig = A.map((x) => x.toFixed(4)).join(',') + '|' + B.map((x) => x.toFixed(4)).join(',');
-    if (permCache[sig]) return permCache[sig];
+    const IA = arms.wrap.itt && arms.wrap.itt.length ? arms.wrap.itt : A, IB = arms.pause.itt && arms.pause.itt.length ? arms.pause.itt : B;
+    const key = (L) => L.map((x) => x.toFixed(4)).join(',');
+    const sig = key(A) + '|' + key(B), sigI = key(IA) + '|' + key(IB), ck = sig + '#' + sigI;
+    if (permCache[ck]) return permCache[ck];
     const enough = A.length >= params.wxBlocks && B.length >= params.wxBlocks;
-    const pSwitch = permTest(A, B, params.wxPerm, 'wx>' + sig), pDefault = permTest(B, A, params.wxPerm, 'wx<' + sig);
-    const sw = enough && pSwitch < params.clearP;
-    const r = { winner: sw ? 'pause' : 'wrap', clear: enough && (sw || pDefault < params.clearP), enough, p: sw ? pSwitch : pDefault, pDef: meanOf(A), pOther: meanOf(B), nDef: A.length, nOther: B.length };
+    const pp = { sw: permTest(A, B, params.wxPerm, 'wx>' + sig), def: permTest(B, A, params.wxPerm, 'wx<' + sig) };
+    const it = sigI === sig ? pp : { sw: permTest(IA, IB, params.wxPerm, 'wxi>' + sigI), def: permTest(IB, IA, params.wxPerm, 'wxi<' + sigI) };
+    const sw = enough && pp.sw < params.clearP && it.sw < params.clearP, defClear = enough && pp.def < params.clearP && it.def < params.clearP;
+    const r = {
+      winner: sw ? 'pause' : 'wrap', clear: sw || defClear, enough, p: sw ? Math.max(pp.sw, it.sw) : Math.max(pp.def, it.def),
+      pDef: meanOf(A), pOther: meanOf(B), nDef: A.length, nOther: B.length,
+      // one analysis alone passed the bar: 'pause' or 'wrap' (the readout says the other did not agree)
+      split: enough && !sw && pp.sw < params.clearP ? 'pause' : enough && !defClear && pp.def < params.clearP ? 'wrap' : null,
+      itt: { pDef: meanOf(IA), pOther: meanOf(IB), nDef: IA.length, nOther: IB.length, pSwitch: it.sw, pDefault: it.def },
+      pSwitch: pp.sw, pDefault: pp.def, cutDef: arms.wrap.cut | 0, cutOther: arms.pause.cut | 0
+    };
     const keys = Object.keys(permCache);
     if (keys.length > 50) delete permCache[keys[0]];
-    permCache[sig] = r;
+    permCache[ck] = r;
     return r;
   }
   function wxStatus(state, g) {

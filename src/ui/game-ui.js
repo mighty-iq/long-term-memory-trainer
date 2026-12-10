@@ -129,8 +129,10 @@
       box.appendChild(h('p', h('b', 'An experiment result is ready. '), L.ready));
       box.appendChild(M.ui.button('Show my result', function () { var r = wxReveal(); M.ui.clear(box); if (r) box.appendChild(wxBox(r)); }, { cls: 'small primary', data: { act: 'xp-wx' } }));
     } else {
-      var a = st.arms, need = st.need || M.experiments.params.wxBlocks;
-      box.appendChild(h('p', h('b', L.name + ' is running. '), L.running + ' So far ' + plural(a.wrap.n, 'block', 'blocks') + ' after a celebration and ' + a.pause.n + ' after a pause have a result; it shows once each side has ' + need + '. Blocks you skip through are left out.'));
+      var a = st.arms, need = st.need || M.experiments.params.wxBlocks, cw = a.wrap.cut | 0, cp = a.pause.cut | 0;
+      // review R2: blocks cut short are checked both ways, and their count per arm is on screen
+      var cut = cw + cp ? ' You cut short ' + plural(cw, 'celebration', 'celebrations') + ' and ' + plural(cp, 'pause', 'pauses') + ' so far.' : '';
+      box.appendChild(h('p', h('b', L.name + ' is running. '), L.running + ' So far ' + plural(a.wrap.n, 'block', 'blocks') + ' after a celebration and ' + a.pause.n + ' after a pause ran to their end and have a result; it shows once each side has ' + need + '.' + cut + ' Machi checks the result with and without blocks cut short, and switches only when both agree.'));
     }
     page.appendChild(box);
   }
