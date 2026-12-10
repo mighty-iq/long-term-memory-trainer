@@ -1,0 +1,3 @@
+{
+  "engine": ["src/engine/game.js", "src/engine/game-board.js"]
+}
