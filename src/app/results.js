@@ -23,7 +23,13 @@
     });
     // the headline is delayed retention, never practice accuracy (PLAN §5); new organic memories come next to it
     var newN = run.newN || 0, head, subs = [];
-    var orgGain = Math.max(0, (t1.organic || 0) - (t0.organic || 0)), secGain = Math.max(0, (t1.secured || 0) - (t0.secured || 0));
+    // first times from the game's record of first comebacks (v11.got: item → when it first came back by itself; the
+    // finale reads the same set), so an item that regains the status, or one lost elsewhere, does not change the count
+    // (review S12); without that record, the net change as in v1
+    var got = st.game && st.game.v11 && st.game.v11.got, start = typeof run.start === 'number' ? run.start : Infinity;
+    var orgGain = got && typeof got === 'object' ? Object.keys(got).filter(function (id) { return typeof got[id] === 'number' && got[id] >= start; }).length
+      : Math.max(0, (t1.organic || 0) - (t0.organic || 0));
+    var secGain = Math.max(0, (t1.secured || 0) - (t0.secured || 0));
     if (y.n) head = 'Yesterday’s words: ' + y.ok + ' of ' + y.n + ' came back today';
     else if (older.n) head = 'Words from earlier sessions: ' + older.ok + ' of ' + older.n + ' came back today';
     else if (newN) head = newN + ' new ' + (newN === 1 ? 'item' : 'items') + ' met. Tomorrow shows what stayed';
