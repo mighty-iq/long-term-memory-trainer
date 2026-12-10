@@ -56,9 +56,9 @@ Why these choices (from the notes):
 - Lantern Town: evening in the player's memory town; every word that comes back by itself lights a window; night by default with a day theme. Palettes and type per R7 §5 with contrast ≥ 4.7:1; display type from OFL fonts self-hosted from npm, Japanese display text subset at build time; learning items stay in legible Gothic and Mincho faces (Scene shift). Alternatives on the board: Pocket Quest (pixel RPG), Signal Lab (lab instrument).
 - Accept: phone and desktop screenshots of every screen in both themes reviewed; axe 0 violations; reduced motion honoured; fonts carry their licence files; size budget kept.
 
-### F. A faster personal readout (standing measurement rule)
-- v1's near meter shows a 0.4 SD gain within 21 days for only 10–18 % of simulated improvers. v1.1 adds **Sprint**: about 40 seconds per session learning a few invented symbols (`src/engine/glyphs.js` style, a fresh set every time), recalled at the end of the session; it reads learning speed on material never trained, with a personal-best line between sessions. On by default, off in Settings. No juice or points inside it.
-- Accept: simulated before it is built; target a 0.4 SD gain reading "up" by day 21 for at least half of simulated improvers with false "up" for non-learners at or below v1's level; if the sims cannot reach it, the plan comes back to the owner with the numbers.
+### F. A faster personal readout (standing measurement rule) — Sprint dropped after simulation
+- Sprint (invented symbols, ~40 s per session, recalled at the session end) was simulated before building (`tests/sim/sprint_quick.py`, 2026-12-10 15:24 UTC): a 0.4 SD gain read "up" by day 21 for only 16–21 % of simulated improvers at 4–8 items per session, 35 % at 30 items (about 3 minutes per session), 48 % in the most favourable case, while even a lenient two-look rule gave 20–25 % false "up" over 8 weeks. It cannot meet the target at an acceptable cost, so it is out of v1.1.
+- v1.1 instead makes the wait honest and visible (meters: "not enough data yet: n more sessions", the expected first reading around week 6 for a daily player). Measurement sensitivity moves to v1.2 with two directions to simulate: a longer fixed delay for the first recall of new words (more information per item where forgetting rates differ) and a person-level rate-of-forgetting estimate from all training trials.
 
 ### G. Content
 - Story echoes: short extra stories so a new word meets at least three other stories within about ten days (v1: 27 of 1,500 words); bands 1–3 first; every new line gets an independent native-level review.
@@ -104,7 +104,7 @@ Guide PDF updated (new screens, rewards and why, voices and credits; the claim c
 - [ ] M2 Tabs, Today/Town/Play/You, progress bar, results, copy scan
 - [ ] M3 Voice pipeline and gates; first re-rendered bands
 - [ ] M4 Game engine + juice layer + look; first playable test build sent to the owner
-- [ ] M5 Sprint (after sims) and content (echoes, keep-this-word)
+- [ ] M5 Content (echoes, keep-this-word); Sprint dropped after simulation (§1F)
 - [ ] M6 Full re-render, integration, journey and sims
 - [ ] M7 Reviews, fresh players, fixes
 - [ ] M8 Guide, announcement, release checklist; the owner's yes

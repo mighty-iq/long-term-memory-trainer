@@ -14,3 +14,4 @@ Items deferred during the v1 and v1.1 builds, each with the reason and where it 
 - A "keep this word" button for words first met in a story (adds it to the player's items).
 - Sentence-level Ear pairs (same carrier, one contrast) for the word-vs-sentence dimension.
 - Story re-encounter density: rewrite the anchors of bands 2–6 so each also uses one or two words of the previous ~250 (about 1,900 more encounters at the same audio size), and text-only "echo" stories, so a new word meets ≥ 3 other stories within ~10 days (v1 reaches that for 27 of 1,500 words).
+- **Measurement sensitivity** (from v1.1 §1F, 2026-12-10 15:24 UTC): a 40-second Sprint block could not make a 0.4 SD gain readable by day 21 (simulated 16–21 % of improvers; target 50 %). Simulate a longer fixed delay for new words' first recall and a person-level rate-of-forgetting estimate from all training trials, with false "up" held at v1's level.
