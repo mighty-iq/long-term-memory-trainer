@@ -6,7 +6,7 @@
 (function (M) { 'use strict';
   // The scoring rule, as the engine grades (M.fsrs.grade): wrong → again; hint, near miss or very slow → hard; right → good.
   var RULE = 'From here on, answers count. Right: the item waits longer before it comes back. ' +
-    'A hint, a near miss or a long pause: it comes back sooner. A miss: you enter the answer once and meet it again soon.';
+    'A hint, a near miss or a long pause: it comes back sooner. A miss, or \u201cI don\u2019t know\u201d: you see the answer, give it once yourself and meet it again soon.';
   var cur = null;
   var api = { RULE: RULE, lastSlot: null };
 

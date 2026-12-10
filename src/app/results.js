@@ -28,7 +28,9 @@
     else if (older.n) head = 'Words from earlier sessions: ' + older.ok + ' of ' + older.n + ' came back today';
     else if (newN) head = newN + ' new ' + (newN === 1 ? 'item' : 'items') + ' met. Tomorrow shows what stayed';
     else head = run.n ? 'Session saved' : 'No answers this time';
-    if (run.mode === 'cup' && run.cup) head = 'Weekly Cup ' + run.cup.week + (run.cup.parts.some(function (p) { return p.phase === 'test3'; }) ? ': three days on' : ' played');
+    // a Cup ended before its fresh words were all recalled is not stored and stays open to play this week (M.cup.complete)
+    var cupDone = !(M.cup && M.cup.complete) || M.cup.complete(sum);
+    if (run.mode === 'cup' && run.cup) head = 'Weekly Cup ' + run.cup.week + (!cupDone ? ' not finished: it stays open to play this week' : run.cup.parts.some(function (p) { return p.phase === 'test3'; }) ? ': three days on' : ' played');
     if (y.n && older.n) subs.push('From earlier sessions: ' + older.ok + ' of ' + older.n);
     if (orgGain > 0 && (y.n || older.n)) subs.push(orgGain + (orgGain === 1 ? ' word came back by itself for the first time' : ' words came back by themselves for the first time'));
     var sub = subs.length ? subs.join(' · ') : null;

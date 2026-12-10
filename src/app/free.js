@@ -28,9 +28,11 @@
         guided: { id: 'guided', title: (P.guided || [])[0] || 'A full session', line: (P.guided || [])[1] || 'Reviews, new words and one memory module, as Guided plans it.', len: set.minutes + ' min', onGo: go(null, 'guided'), label: 'Start' }
       };
       segs.forEach(function (s) {
-        var d = M.plan.segments && M.plan.segments[s.id], ms = Math.min(set.minutes * 60000, (d && d.maxMs) || set.minutes * 60000);
+        // the same length the exercise's intro names (its plan bounds), or the session's minutes when it can run longer
+        var d = M.plan.segments && M.plan.segments[s.id], T = set.minutes * 60000, span = M.plain && M.plain.span ? M.plain.span(s.id) : null;
+        var len = d && d.maxMs && d.maxMs < T && span ? span : minLabel(Math.min(T, (d && d.maxMs) || T));
         var plain = P[s.id];
-        rows[s.id] = { id: s.id, title: plain ? plain[0] : s.title, tag: plain ? s.title : null, line: plain ? plain[1] : s.blurb, len: minLabel(ms), onGo: go(s.id), notYet: s.ok === false };
+        rows[s.id] = { id: s.id, title: plain ? plain[0] : s.title, tag: plain ? s.title : null, line: plain ? plain[1] : s.blurb, len: len, onGo: go(s.id), notYet: s.ok === false };
       });
       // the recommended row: due reviews, else a full session
       var rec = rows.review || rows.guided;
