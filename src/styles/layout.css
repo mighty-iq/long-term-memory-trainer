@@ -321,8 +321,6 @@ html.has-tabs { scroll-padding-bottom: 84px; } /* a focused control never ends u
 .ro-all summary::-webkit-details-marker { display: none; }
 .ro-all summary::after { content: "\25BE"; margin-left: auto; }
 .ro-all[open] summary::after { content: "\25B4"; }
-/* test builds: the story's line list keeps clear of the caption */
-.session:has(.caption:not([hidden])) .sr-lines { padding-bottom: 36px; }
 /* Meters: the empty state first (sessions to go, a bar), the method one tap away */
 .mt-prog { height: 8px; border-radius: 999px; background: var(--rule); overflow: hidden; }
 .mt-prog-fill { display: block; height: 100%; width: calc(var(--p, 0) * 100%); background: var(--tide); }
@@ -330,3 +328,12 @@ html.has-tabs { scroll-padding-bottom: 84px; } /* a focused control never ends u
 .mt-how summary { cursor: pointer; min-height: var(--tap); display: flex; align-items: center; color: var(--ink-2); }
 .mt-how .mt-intro { margin: 0 0 8px; color: var(--ink-2); font-size: 15px; }
 .today-note .hpanel { border: 0; border-left: 3px solid var(--tide); border-radius: 0; padding: 4px 0 4px 12px; }
+/* Captions (a setting in You › Look and sound; on in test builds): one line under the session bar, in the flow, so it
+   never covers an answer control or Next (R6 §2 #17) */
+.session > .stop { order: 0; }
+.session > .caption { order: 1; position: static; align-self: center; max-width: 100%; margin: 2px 0 0; }
+.session > .stage { order: 2; }
+.session > .fbzone { order: 3; }
+/* a study card's one action (Said it, Got it) sits in the lower-centre band of a phone, not under empty space; answer
+   trials stay top-aligned so the feedback never moves them (R6 §2 #9) */
+@media (orientation: portrait) { .stage > .trial[data-fmt="study"] { margin-block: auto; } }

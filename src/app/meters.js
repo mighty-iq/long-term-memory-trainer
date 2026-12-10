@@ -6,7 +6,7 @@
   var cache = { key: null, m: null };
   var READ = { up: 'Up', flat: 'Flat', down: 'Down', unclear: 'Not yet' }; // 'Not yet', never 'Unclear': it reads as broken on day one (R6 §2 #6)
   var DIST = { near: ['Near', 'Japanese you have not trained: new words kept, learning speed, words that started coming back by themselves.'],
-    mid: ['Mid', 'Untrained material, the same memory processes: a new script, lookalike objects, recall in never-seen scenes.'],
+    mid: ['Mid', 'Untrained material, the same memory processes: a new script, objects that look alike, recall in never-seen scenes.'],
     far: ['Far', 'Everyday memory: remembering to act on a cue, where things were.'] };
   function compute() {
     var st = M.store.state, now = Date.now(), key = (st.sessions || []).length + ':' + (st.log || []).length + ':' + Object.keys(st.probes || {}).length;

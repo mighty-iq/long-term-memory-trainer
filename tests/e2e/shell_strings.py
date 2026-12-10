@@ -1,14 +1,25 @@
-"""No streak-like element ships (standing rule; CONTRACTS-2 §7): no streaks, "in a row", "don't break", freezes, hearts
-or lives, coins or gems, leagues or leaderboards in the app's own code and page — every script the manifest and its
-fragments list under src/app, src/ui, src/engine, src/core and src/ex, plus src/app.html. Content data is left out (an
-English gloss may say "heart"). Comments are stripped; strings and code are searched. No browser needed:
-python3 tests/e2e/shell_strings.py"""
+"""No streak-like element ships (standing rule; CONTRACTS-2 §7, CONTRACTS-3 §0): no streaks, "in a row", "don't
+break", freezes, hearts or lives, energy, combos, countdowns, coins or gems, leagues or leaderboards in the app's own code
+and page — every script the manifest and its fragments list under src/app, src/ui, src/engine, src/core and src/ex,
+plus src/app.html. Content data is left out (an English gloss may say "heart"). Comments are stripped; strings and code
+are searched.
+v1.1 copy rules (R6 §3.5; PLAN-v1.1 §1C): the player-facing prose of the shell (string literals with a space in
+src/app and src/ui; object keys are left out, since plain.js maps engine phrases to plain ones) uses none of the
+engine words: lookalike(s), stake score, organic, secured, deep recall, surveyed, tier, calibration, median, CV,
+"Enter it once", "Counted as a miss". No browser needed: python3 tests/e2e/shell_strings.py"""
 import json, re, sys, pathlib
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 ROOTS = ("src/app/", "src/ui/", "src/engine/", "src/core/", "src/ex/")
 # the game elements as they appear in such apps (plural hearts and coins: a gloss may say "heart" for 心)
 BAD = [r"\bstreaks?\b", r"in a row", r"\bdon'?t break\b|\bdo not break\b", r"\bfreezes?\b", r"\bhearts\b", r"\blives left\b|\bextra lives?\b",
-       r"\bcoins\b", r"\bgems\b", r"\bleagues?\b", r"\bleaderboards?\b"]
+       r"\bcoins\b", r"\bgems\b", r"\bleagues?\b", r"\bleaderboards?\b", r"\benergy\b", r"\bcombos?\b", r"\bcount ?down\b"]
+# engine words that the shell's player-facing prose never uses (R6 §3.5), with the plain words to use instead
+BAN = [(r"\blook-?alikes?\b", "similar pair(s)"), (r"\bstake scores?\b", "confidence score"), (r"\borganic\b", "comes back by itself"),
+       (r"\bsecured\b", "kept for 3+ days"), (r"\bdeep recalls?\b", "long-gap recall"), (r"\bsurveyed\b", "visited"), (r"\btiers?\b", "group"),
+       (r"\bcalibration\b", "how well your confidence matched"), (r"\bmedian\b", "(say it plainly)"), (r"\bCV\b", "(say it plainly)"),
+       (r"enter it once", "Now enter it yourself"), (r"counted as a miss", "(the verdict says it)")]
+SHELL = ("src/app/", "src/ui/")
+EXEMPT = ("src/app/playtest.js",)  # the playtest report goes to the owner and keeps its technical terms (frame timings)
 
 def strip(src):
     out, i, n, q = [], 0, len(src), None
@@ -39,8 +50,30 @@ def files():
         out += [f for g in groups for f in fr.get(g, [])]
     return [f for f in out if f.startswith(ROOTS)]
 
+def prose(src):
+    """String literals of comment-stripped source that read as player text: a space inside, not an object key."""
+    out, i, n = [], 0, len(src)
+    while i < n:
+        c = src[i]
+        if c in "\"'`":
+            j, buf = i + 1, []
+            while j < n and src[j] != c:
+                if src[j] == "\\":
+                    buf.append(src[j:j + 2]); j += 2; continue
+                buf.append(src[j]); j += 1
+            text = "".join(buf)
+            k = j + 1
+            while k < n and src[k] in " \t":
+                k += 1
+            if " " in text and re.search(r"[A-Za-z]", text) and not (k < n and src[k] == ":"):
+                out.append((src.count("\n", 0, i) + 1, text))
+            i = j + 1; continue
+        i += 1
+    return out
+
 def main():
     fails = []
+    assert [t for _, t in prose("var a = { 'deep recall': 'x y', b: 'secured items' };")] == ["x y", "secured items"]
     assert "https://x.y" in strip("var a = 'https://x.y'; // a streak") and "streak" not in strip("// a streak\nx")
     fl = files()
     if len(fl) < 40:
@@ -52,6 +85,11 @@ def main():
             for pat in BAD:
                 if re.search(pat, line, re.I):
                     fails.append("%s:%d %s :: %s" % (f, i + 1, pat, line.strip()[:110]))
+    for f in [x for x in fl if x.startswith(SHELL) and x not in EXEMPT]:
+        for ln, text in prose(strip((ROOT / f).read_text(encoding="utf-8"))):
+            for pat, use in BAN:
+                if re.search(pat, text, re.I):
+                    fails.append("%s:%d copy %r -> use %s :: %s" % (f, ln, pat, use, text[:100]))
     for x in fails:
         print("FAIL", x)
     print("shell_strings: %d files, %d failed" % (len(fl) + 1, len(fails)))

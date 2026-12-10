@@ -237,6 +237,7 @@
     flushSave();
     R.trial = t; R.phase = 'trial'; R.lastEx = t.ex; R.cueTap = false;
     if (M.ui.captions) M.ui.captions.clear();
+    if (M.ui.announce && M.ui.announce.clear) M.ui.announce.clear();
     cueShow(t);
     var st = stage(), h = M.ui.h;
     M.ui.clear(st);

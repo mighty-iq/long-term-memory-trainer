@@ -5,10 +5,10 @@
 (function (M) { 'use strict';
   var WHAT = {
     'closer lookalikes': 'more similar pairs',
-    'a longer gap before the lure': 'a longer wait before a look-alike comes back',
+    'a longer gap before the lure': 'a longer wait before a similar one comes back',
     'a shorter answer window': 'a little less time to answer',
     'easier lookalikes': 'easier pairs',
-    'a shorter gap': 'a shorter wait before a look-alike comes back',
+    'a shorter gap': 'a shorter wait before a similar one comes back',
     'a longer answer window': 'more time to answer',
     'harder answer format': 'a harder way to answer, with less help',
     'easier answer format': 'an easier way to answer, with more help',

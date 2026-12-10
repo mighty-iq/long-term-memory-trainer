@@ -45,6 +45,8 @@
     };
   }
 
+  // A new item clears the last verdict, so it never reads as the answer to the next item (R6 §2 #12).
+  announce.clear = function () { var el = liveRegion(); el.textContent = ''; };
   M.ui = M.ui || {};
   M.ui.feedback = feedback;
   M.ui.announce = announce;

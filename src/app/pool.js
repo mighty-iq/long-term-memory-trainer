@@ -32,7 +32,7 @@
         var recs = loaded.slice();
         if (mine.checked) { try { recs.push(M.pool.record(M.store.state, { now: Date.now(), tz: new Date().getTimezoneOffset() })); } catch (e) { M.errors.add('pool.mine', e.message); } }
         var P = M.pool.merge(recs);
-        out.appendChild(h('p.pl-n', h('b.num', String(P.n)), ' ' + (P.n === 1 ? 'person' : 'people') + (P.days.median != null ? ' · median ' + P.days.median + ' days of play' : '')));
+        out.appendChild(h('p.pl-n', h('b.num', String(P.n)), ' ' + (P.n === 1 ? 'person' : 'people') + (P.days.median != null ? ' · half played ' + P.days.median + ' days or more' : '')));
         if (loaded.length) out.appendChild(h('ul.pl-list', loaded.map(function (r, i) {
           return h('li', h('span', (r.nick ? r.nick + ' · ' : '') + r.id.slice(0, 6) + ' · day ' + r.days + ' · ' + r.probes.length + ' check runs'), M.ui.button('Remove', function () { loaded.splice(i, 1); show(); }, { cls: 'small quiet' }));
         })));

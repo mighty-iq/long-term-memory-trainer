@@ -124,7 +124,7 @@
   function share(state, wk) {
     const r = rec(state, wk);
     if (!r) return null;
-    const lines = ['Machi Weekly Cup ' + wk + ' · tier ' + r.tier];
+    const lines = ['Machi Weekly Cup ' + wk + ' · group ' + r.tier];
     ['twins', 'story', 'words', 'words3'].forEach((p) => {
       const x = r.parts[p]; if (!x) return;
       const grid = x.marks && x.marks.length === x.n ? x.marks.map(SQUARE).join('') : '●'.repeat(x.ok) + '○'.repeat(Math.max(0, x.n - x.ok));

@@ -49,7 +49,7 @@ async def main():
             keysA = set(await A.evaluate("Object.keys(M.store.state.items)"))
             keysB = set(await B.evaluate("Object.keys(M.store.state.items)"))
             c.ok(keysA <= keysB, f"B merged A's records via the storage event ({len(keysA)} in A, {len(keysB)} in B)")
-            c.ok(await B.evaluate("M.app.current()") == "home" and int(await B.inner_text('.ro[data-k=\"met\"] .ro-num')) > 0, "B's Home redraws with the merged counts")
+            c.ok(await B.evaluate("M.app.current()") == "home" and await B.locator('.today:not(.is-first)').count() == 1 and await B.evaluate("M.store.totals(Date.now()).met") > 0, "B's Today redraws with the merged records")
             # both train at the same time
             await B.click('#start'); await answers(B, 5); await answers(A, 5)
             stored = await A.evaluate("M.store.readFrom(localStorage)")
