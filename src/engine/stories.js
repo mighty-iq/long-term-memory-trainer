@@ -8,7 +8,10 @@
 //   Targets (≤ 3) may be unknown: a multiple-choice gloss on their first appearance, their definitions after the
 //   story, and a check right after it (a check after a story +28.8 points next day, O2 W8).
 // The exercise (src/ex/story) writes what happened into trial.out before host.done: { seen, done, pred:{i}, gl, en, mc }.
-// Weekly Cup (ctx.fixed): one story by seed among the bands the tier reaches; checks by seed; nothing is written.
+// Weekly Cup (ctx.fixed): one story by seed among the bands the tier reaches (never an echo); checks by seed; nothing is written.
+// Echo stories (echo: 1, series 11–15; PLAN-v1.1 §1G): offered only while fresh (≥ echoYoungMin of their words met within
+// youngDays; a stale one is passed over and never holds up its series), never re-read, no series bonus, and ranked after
+// every new main episode, so an echo never pushes a main episode aside; one story per segment as for any story.
 (function (M) { 'use strict';
   const DAY = 86400000;
   const params = {
@@ -17,7 +20,11 @@
     dueLo: 0.5, dueHi: 0.92,                 // predicted recall of a word "near its review date" (O2 Q6, my inference there)
     youngDays: 10,                           // words met within this many days: anchor-then-vary re-encounters
     wNew: 1, wReread: 0.35, wDue: 0.25, wYoung: 0.15, wSeries: 0.5,
-    checkWords: 2, checkDetails: 1, wordOpts: 4, mcGlossOpts: 3, ckKeep: 8
+    checkWords: 2, checkDetails: 1, wordOpts: 4, mcGlossOpts: 3, ckKeep: 8,
+    // echo stories (echo: 1, series 11–15; PLAN-v1.1 §1G): offered only while fresh (at least this many of their words
+    // met within youngDays), never re-read, no series bonus, ranked after every new main episode
+    echoYoungMin: 3,
+    echoClose: { checkWords: 1, checkDetails: 0 }   // the echo closer's quick check (≤ 1 min in all)
   };
   const PUNCT = /^[\s、。！？!?,.「」『』（）()…・〜ー―"'：:；;]+$/;
   const tokCache = new WeakMap(), ixCache = new WeakMap();
@@ -134,9 +141,19 @@
     const thr = opts.listen ? params.coverListen : params.coverRead;
     for (const sid of Object.keys(ix.series).sort()) {
       const eps = ix.series[sid];
-      const begun = eps.some((s) => completed(state, s.id));
+      const begun = eps.some((s) => !s.echo && completed(state, s.id));   // the series bonus is for main series only
       for (let e = 0; e < eps.length; e++) {
         const s = eps[e], h = hist(state, s.id);
+        if (s.echo) {
+          // an echo is read once and only while fresh: one whose words were met long ago (or are not met yet) is passed
+          // over, so it never holds up the later echoes of its series
+          if (h && h.done > 0) continue;
+          const ws = wordStats(state, s, now);
+          if (ws.young < params.echoYoungMin) continue;
+          const c = coverage(s, kn);
+          if (c.cov >= thr && c.newTargets.length <= params.maxTargets) out.push({ story: s, kind: 'echo', cov: c.cov, c, due: ws.due, young: ws.young, score: params.wNew + params.wDue * ws.due + params.wYoung * ws.young });
+          break;
+        }
         if (h && h.done > 0) {
           const gap = params.rereadGaps[Math.min(h.done, params.rereadGaps.length) - 1];
           if (typeof h.last === 'number' && now - h.last >= gap * DAY) {
@@ -154,9 +171,13 @@
         break;
       }
     }
-    // best first; ties by a stable hash so the order does not follow the content's file order
+    // best first; ties by a stable hash so the order does not follow the content's file order; an echo never ranks above
+    // a new main episode (echoes bring words back, they never push the series aside)
     const tie = (s) => (M.util.hash(s.id + '|' + (opts.salt || '')) % 1000) / 1e6;
-    out.sort((a, b) => (b.score + tie(b.story)) - (a.score + tie(a.story)));
+    const news = out.filter((x) => x.kind === 'new').map((x) => x.score + tie(x.story));
+    const cap = news.length ? Math.min.apply(null, news) - 1e-6 : Infinity;
+    const key = (x) => (x.kind === 'echo' ? Math.min(x.score + tie(x.story), cap) : x.score + tie(x.story));
+    out.sort((a, b) => (key(b) - key(a)) || ((b.score + tie(b.story)) - (a.score + tie(a.story))));
     return out;
   }
   function pick(state, content, now, opts) { return candidates(state, content, now, opts)[0] || null; }
@@ -164,7 +185,7 @@
   // Weekly Cup: one story for everyone at a tier, chosen by the seed. Tiers follow words known (1: < 50, 2: < 250,
   // 3: < 750, 4: more; src/engine/cup.js), so the story's band reaches tier − 1 (band 1 for tiers 1 and 2).
   function fixedStory(content, fixed) {
-    const all = (content.stories || []).slice().sort((a, b) => (a.id < b.id ? -1 : 1));
+    const all = (content.stories || []).filter((s) => !s.echo).sort((a, b) => (a.id < b.id ? -1 : 1));   // full stories only
     if (!all.length || !fixed) return null;
     const tier = Math.max(1, Number(fixed.tier) || 1), maxBand = Math.max(1, tier - 1);
     let pool = all.filter((s) => (s.band || 1) <= maxBand);
