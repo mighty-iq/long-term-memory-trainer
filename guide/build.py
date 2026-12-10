@@ -14,6 +14,19 @@ def content_version():
     m = json.loads((ROOT / "src/manifest.json").read_text())
     return m.get("version", "0")
 
+def sync_refs():
+    """Rewrite the reference list in parts/10a-refs.html from refs.json (one source for keys, texts, links and read
+    levels). Returns the number of references."""
+    refs = json.loads((G / "refs.json").read_text(encoding="utf-8"))
+    part = G / "parts" / "10a-refs.html"
+    t = part.read_text(encoding="utf-8")
+    a, b = t.index('<ol class="refs">'), t.index("</ol>", t.index('<ol class="refs">'))
+    items = ['<li id="r-%s">%s <a class="rl" href="%s">%s</a><span class="read">%s</span></li>' % (r["key"], r["text"], r["url"], html.escape(r["url"], quote=False), r["read"]) for r in refs]
+    new = t[:a] + '<ol class="refs">\n' + "\n".join(items) + "\n" + t[b:]
+    if new != t:
+        part.write_text(new, encoding="utf-8")
+    return len(refs)
+
 def assemble(pages=None, built=None):
     text = "".join(p.read_text(encoding="utf-8") for p in PARTS)
     items = []
@@ -22,7 +35,7 @@ def assemble(pages=None, built=None):
         label = re.sub(r"<span class=\"no\">(.*?)</span>", r"\1 ", inner)
         label = re.sub(r"<[^>]+>", "", label).strip()
         items.append((int(lvl), i, html.unescape(label) if False else label))
-    toc = ['<section class="toc"><h1 id="contents" style="border-top:3pt solid #1B2129">Contents</h1><ol>']
+    toc = ['<section class="toc"><h1 id="contents" style="border-top:3pt solid #1E2140">Contents</h1><ol>']
     for lvl, i, label in items:
         pg = (pages or {}).get(i, "")
         toc.append(f'<li class="l{lvl}"><a href="#{i}"><span class="t">{label}</span><span class="pg">{pg}</span></a></li>')
@@ -95,12 +108,19 @@ def check_links(htmltext):
     if unused: print("references not cited in the text:", unused)
     return ext
 
+def check_figs(htmltext):
+    missing = [s for s in re.findall(r'<img [^>]*src="([^"]+)"', htmltext) if not (G / s).exists()]
+    if missing:
+        sys.exit("missing figures (run: TZ=UTC python3 guide/figures.py): %s" % missing)
+
 def main():
+    nrefs = sync_refs()
     built_dt = datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0)
     built = built_dt.strftime("%Y-%m-%d %H:%M")
     text, items = assemble(None, built)
     OUT_HTML.write_text(text, encoding="utf-8")
     check_links(text)
+    check_figs(text)
     render(OUT_HTML, OUT_PDF)
     pages, n1 = page_map(OUT_PDF, items)
     text, items = assemble(pages, built)
@@ -112,7 +132,7 @@ def main():
         pages2, n2 = page_map(OUT_PDF, items)
     set_meta(OUT_PDF, built_dt)
     missing = [i for _, i, _ in items if i not in pages2]
-    print(f"pages: {n2}; headings located: {len(pages2)}/{len(items)}; missing: {missing}")
+    print(f"pages: {n2}; headings located: {len(pages2)}/{len(items)}; missing: {missing}; references: {nrefs}")
 
 if __name__ == "__main__":
     main()
