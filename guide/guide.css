@@ -59,7 +59,7 @@ code, .mono { font-family: "DejaVu Sans Mono", monospace; font-size: 8.4pt; back
 .box p:last-child, .box ul:last-child { margin-bottom: 0; }
 /* exercise cards */
 .ex { break-inside: auto; margin: 0 0 4mm; }
-.ex > h2 { margin-top: 5mm; border-bottom: .6pt solid var(--ink); padding-bottom: 1mm; display: flex; align-items: baseline; gap: 3mm; }
+.ex > h2 { margin-top: 4mm; border-bottom: .6pt solid var(--ink); padding-bottom: 1mm; display: flex; align-items: baseline; gap: 3mm; }
 .ex > h2 .ja { font-size: 10pt; color: var(--red); font-weight: 400; }
 .tag { display: inline-block; font: 600 7.8pt Barlow; letter-spacing: .03em; padding: .6mm 2mm; border: .6pt solid var(--tide); color: var(--tide-d); border-radius: 1mm; background: #fff; margin: 0 0 2mm; }
 .tag.new { border-color: var(--red); color: var(--red); }
