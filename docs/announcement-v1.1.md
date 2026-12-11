@@ -7,7 +7,7 @@ Thanks for all the feedback on v1. What's new:
 **Sound**
 • A cast of computer voices: several neural voices read the sentences and stories, and each story character keeps its own voice
 • Words, kana and pitch drills stay on a voice with exact pitch accent
-• Studies found that hearing words from many talkers helps learners, so the cast is part of the training, not just polish
+• Studies found that hearing new words from different talkers helps second-language learners, so the cast is part of the training, not just polish
 
 **Game**
 • Right answers glow and play a note; each block builds a little tune that never resets on a miss
