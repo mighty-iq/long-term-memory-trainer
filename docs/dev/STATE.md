@@ -1,9 +1,9 @@
 # STATE (rewritten at every milestone; under 100 lines; times UTC)
 
-Updated: 2026-12-11 01:35 UTC
+Updated: 2026-12-11 01:50 UTC
 
 ## Phase
-v1.1 — phase 3 (review, fix, release). Release candidate built from 6ca0713 and sent to the owner as a private test build with a release checklist page (links in BRIEF.md). Waiting for the owner's yes to merge `build` into `main`. v1.0 stays live on `main` (3bfc039, GitHub Pages).
+v1.1 — phase 3 (review, fix, release). Release candidate pushed (`build` = 925ee17; app code as of 6ca0713) and sent to the owner as a private test build with a release checklist page (links in BRIEF.md). Waiting for the owner's yes to merge `build` into `main`. v1.0 stays live on `main` (3bfc039, GitHub Pages).
 
 ## v1.1 scope (from the owner's request of 2026-12-10, paraphrased; words in BRIEF.md)
 - Community feedback after v1.0: the voice audio sounded bad; the kana reading check needs an "I don't know" button; the app is liked overall.
@@ -24,14 +24,14 @@ v1.1 — phase 3 (review, fix, release). Release candidate built from 6ca0713 an
 - Fresh players (phone newcomer, desktop returner): both played correctly within two minutes; fix round 3 handled their confusions.
 - Deferred to v1.2 (PLAN-v1.2.md): first-session variety (four-word loop), echo stories for a short window, Cup replay, measurement sensitivity.
 
-## Last verified (clean worktree of e1b8c0d, 2026-12-11 00:20–01:40 UTC)
+## Last verified (clean worktree of e1b8c0d, 2026-12-11 00:20–01:36 UTC; table in VERIFICATION-v1.1.md)
 - Build and --check OK (single file 28.42 MB); unit 458/0; every browser suite green except journey --quick, which failed only on the echo segment and passes on 6d631cd.
 - 6ca0713 on top: shell_strings 123 files, 0 failed; Look and sound screenshots checked on phone and desktop; guide claims re-run OK.
-- Sims and the privacy check: see the next update (running at the time of writing).
+- Sims: normal .869, breaks .850; guided .869, calm .867, stories .871, exam .987 (target .95), free .879; IDK .868 vs .867 (+7.1 % reviews). Privacy clean (301 commits). Push gate on 925ee17: unit 458/0.
 
 ## Next (lead)
-1. Finish the verification run (sims, privacy) and push `build` through the push gate.
-2. Owner: five-minute checklist page, the RC test build and the announcement text; wait for the yes.
+1. Owner: five-minute checklist page, the RC test build, the announcement text and image (sent 01:5x); wait for the yes.
+2. CI on 925ee17 (running at 01:50).
 3. On yes: merge build → main with dist/machi.html committed once; check CI and Pages; update the build log and the project status note.
 
 ## Running subagents (notes files)
@@ -47,4 +47,4 @@ v1.1 — phase 3 (review, fix, release). Release candidate built from 6ca0713 an
 - The Pages API is refused through the proxy; the deployments list is readable.
 - Committing the single file or audio re-renders on `build` bloats the history: the single file is committed once, at release.
 - `git commit -- <path>` in the shared tree commits other agents' uncommitted hunks in that file; one active editor per file.
-- A stale staged index.html (an older build) sat in the shared index once; unstage it before any commit without paths.
+- The push gate moves `build` with update-ref, which left the shared index holding the old index.html (it looked staged); the gate now resets that entry after the move.
