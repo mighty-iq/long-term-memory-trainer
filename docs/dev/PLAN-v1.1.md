@@ -22,7 +22,7 @@ Why these choices (from the notes):
 ### A. Voice and sound (community: "the audio sounds bad")
 - Default cast (owner chooses by ear on the board): kana, words, Ear pairs and probe words stay on Open JTalk with dictionary pitch accent, voiced by **Tohoku F01** (CC BY 4.0; four speaking styles) and Mei (CC BY 3.0); sentences and story lines move to **Supertonic 3** neural voices (model licence BigScience OpenRAIL-M; output not claimed by the licensor; credited as machine-generated). Each recurring story character keeps one voice; Scene-shift sentence frames rotate voices (talker variety).
 - Gates in the build: every neural clip passes an open-vocabulary recogniser round trip (Whisper small, from npm, hash-pinned); every cast voice passes a per-voice gate; neural sentence clips are compared with the Open JTalk accent pattern and the worst fall back to the accent-exact voice; a clip that fails any gate falls back too. Licence ledger and credits are generated from the manifest (R8 §3).
-- Encoding: −16 LUFS (−1.5 dB ceiling), 70 Hz high-pass. Website packs: 48 kbps for sentences and stories (32 kHz for neural), 32–40 kbps for words. The offline single file keeps every clip at compact bitrates to stay ≤ 30 MiB (R8 §5).
+- Encoding: −16 LUFS (−1.5 dB ceiling), 70 Hz high-pass. Website packs: 48 kbps for sentences and stories (32 kHz for neural), 32–40 kbps for words. The offline single file keeps every clip except the echo story lines at compact bitrates to stay ≤ 30 MiB (R8 §5).
 - Sound effects: synthesised in Web Audio (no recorded assets), one pentatonic scale, ducked under speech and never started while a Japanese clip plays, own volume slider; 10–15 ms vibration on success where the browser supports it (not iPhone Safari).
 - Accept: all gates pass on the release build; loudness within ±1 LU; single file ≤ 30 MiB; owner's ear check on the release checklist.
 
@@ -74,7 +74,7 @@ Guide PDF updated (new screens, rewards and why, voices and credits; the claim c
 - Dropped: per-trial points, combos that break, hearts or lives, timers as pressure, leaderboards, daily rewards, confetti on every tap, loot boxes (R7 §4). "I don't know" stays out of First meeting, Stakes, Sparks and probes, for the reasons in B.
 
 ## 3. Defaults chosen where the brief is silent
-- Offline file: every clip at compact quality (≤ 30 MiB); the website streams the higher-quality packs.
+- Offline file: every clip at compact quality except the echo story lines, which play as text there (≤ 30 MiB); the website streams the higher-quality packs.
 - Night theme by default; a day theme in You; reduced motion honoured.
 - Vibration on success only, where supported.
 - v1 saves migrate forward; depth points and cards are computed from each player's own history.
