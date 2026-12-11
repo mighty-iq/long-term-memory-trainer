@@ -1,9 +1,21 @@
 [
  {
-  "key": "selfref",
-  "text": "An online paradigm for exploring the self-reference effect (2017). <i>PLOS ONE</i>.",
-  "url": "https://doi.org/10.1371/journal.pone.0176611",
-  "read": "full text"
+  "key": "hig",
+  "text": "Apple. Human Interface Guidelines: Tab bars.",
+  "url": "https://developer.apple.com/design/human-interface-guidelines/tab-bars",
+  "read": "documentation (full page)"
+ },
+ {
+  "key": "baldiga",
+  "text": "Baldiga (2014). Gender differences in willingness to guess. <i>Management Science, 60</i>(2), 434–448.",
+  "url": "https://www.gap.hks.harvard.edu/gender-differences-willingness-guess",
+  "read": "a research summary"
+ },
+ {
+  "key": "barasch",
+  "text": "Barasch, A., &amp; Silverman, J. On or off track: How (broken) streaks affect consumer decisions. <i>Journal of Consumer Research</i>.",
+  "url": "https://knowledge.insead.edu/marketing/consumer-streaks-are-motivating-key-keeping-them-alive",
+  "read": "a secondary report (INSEAD summary)"
  },
  {
   "key": "bartl",
@@ -16,6 +28,18 @@
   "text": "Benada, M., &amp; Van Opstal, F. (2026). Prediction errors improve declarative learning but not the salience of individual words. <i>Collabra: Psychology, 12</i>(1), 164379.",
   "url": "https://pure.uva.nl/ws/files/333335433/2026_BenadaVanOpstal_Collabra.pdf",
   "read": "full text"
+ },
+ {
+  "key": "braun18",
+  "text": "Braun, Wimmer &amp; Shohamy (2018). Retroactive and graded prioritization of memory by reward. <i>Nature Communications</i>.",
+  "url": "https://www.nature.com/articles/s41467-018-07280-0",
+  "read": "full text"
+ },
+ {
+  "key": "brekelmans",
+  "text": "Brekelmans, G., Lavan, N., Saito, H., Clayards, M., &amp; Wonnacott, E. (2022). Does high variability training improve the learning of non-native phoneme contrasts over low variability training? A replication. <i>Journal of Memory and Language, 126</i>, 104352.",
+  "url": "https://doi.org/10.1016/j.jml.2022.104352",
+  "read": "abstract only"
  },
  {
   "key": "brod",
@@ -42,16 +66,34 @@
   "read": "full text"
  },
  {
+  "key": "castroalonso21",
+  "text": "Castro-Alonso, Wong, Adesope &amp; Paas (2021). Effectiveness of multimedia pedagogical agents predicted by diverse theories: A meta-analysis. <i>Educational Psychology Review</i>.",
+  "url": "https://doi.org/10.1007/s10648-020-09587-1",
+  "read": "abstract only"
+ },
+ {
   "key": "cepeda",
   "text": "Cepeda, N. J., Pashler, H., Vul, E., Wixted, J. T., &amp; Rohrer, D. (2006). Distributed practice in verbal recall tasks: A review and quantitative synthesis. <i>Psychological Bulletin, 132</i>(3).",
   "url": "https://escholarship.org/content/qt3rr6q10c/qt3rr6q10c.pdf",
   "read": "full text (first 65%)"
  },
  {
+  "key": "chan24",
+  "text": "Chan, Davis, Yurtsever &amp; Myers (2024). The magnitude of the testing effect is independent of retrieval practice performance. <i>Journal of Experimental Psychology: General</i>.",
+  "url": "https://par.nsf.gov/servlets/purl/10511813",
+  "read": "full text (first 100k of 145k characters)"
+ },
+ {
   "key": "chen26",
   "text": "Chen, S., Miller, R. T., &amp; Ke, S. (2026). The effect of contextual diversity on L1 and L2 word learning: A systematic review and meta-analysis. <i>Applied Psycholinguistics, 47</i>, e26.",
   "url": "https://www.cambridge.org/core/product/56CB12725024BBE5DD57F374008F193D/core-reader",
   "read": "full text via a fetch summary (about 60%)"
+ },
+ {
+  "key": "clark16",
+  "text": "Clark, Tanner-Smith &amp; Killingsworth (2016). Digital games, design, and learning: A systematic review and meta-analysis. <i>Review of Educational Research, 86</i>(1).",
+  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4748544",
+  "read": "full text (first 100k of 186k characters)"
  },
  {
   "key": "clemenson",
@@ -102,6 +144,18 @@
   "read": "full text"
  },
  {
+  "key": "gladstone25",
+  "text": "Gladstone, Schroeder, Heidig et al. (2025). Do pedagogical agents enhance student motivation? <i>Educational Psychology Review</i>.",
+  "url": "https://link.springer.com/article/10.1007/s10648-025-10050-2",
+  "read": "full text (first 100k of 102k characters)"
+ },
+ {
+  "key": "hicks19",
+  "text": "Hicks, Gerling, Richardson, Pike, Burman &amp; Dickinson (2019). Understanding the effects of gamification and juiciness on players. <i>IEEE Conference on Games 2019</i>.",
+  "url": "https://core.ac.uk/download/228131996.pdf",
+  "read": "full text"
+ },
+ {
   "key": "hirata24",
   "text": "Hirata, Y., Friedman, E., Kaicher, C., &amp; Kelly, S. D. (2024). Multimodal training on L2 Japanese pitch accent: Learning outcomes, neural correlates and subjective assessments. <i>Language and Cognition, 16</i>(4), 1718–1755.",
   "url": "https://cambridge.org/core/services/aop-cambridge-core/content/view/AB2195C963F348823C8175220F9F9EA1/S1866980824000243a.pdf/multimodal_training_on_l2_japanese_pitch_accent_learning_outcomes_neural_correlates_and_subjective_assessments.pdf",
@@ -114,9 +168,21 @@
   "read": "full text via a fetch summary (about 95%)"
  },
  {
+  "key": "idkvst",
+  "text": "The I don’t know option in the Vocabulary Size Test. <i>TESOL Quarterly</i> (authors and year are not shown on the catalogue page we read).",
+  "url": "https://metatoc.com/papers/21412-the-i-don-t-know-option-in-the-vocabulary-size-test",
+  "read": "abstract only"
+ },
+ {
   "key": "imundo",
   "text": "Imundo, M. N., Pan, S. C., Bjork, E. L., &amp; Bjork, R. A. (2021). Where and how to learn: The interactive benefits of contextual variation, restudying, and retrieval practice for learning. <i>Quarterly Journal of Experimental Psychology</i>.",
   "url": "https://journals.sagepub.com/doi/10.1177/1747021820968483",
+  "read": "full text"
+ },
+ {
+  "key": "kao24",
+  "text": "Kao, Ballou, Gerling, Breitsohl &amp; Deterding (2024). How does juicy game feedback motivate? Testing curiosity, competence, and effectance. <i>CHI ’24</i>.",
+  "url": "https://doi.org/10.1145/3613904.3642656",
   "read": "full text"
  },
  {
@@ -124,6 +190,12 @@
   "text": "Kim, S. K., &amp; Webb, S. (2022). The effects of spaced practice on second language learning: A meta-analysis. <i>Language Learning, 72</i>(1), 269–319.",
   "url": "https://doi.org/10.1111/lang.12479",
   "read": "abstract only"
+ },
+ {
+  "key": "kivetz06",
+  "text": "Kivetz, Urminsky &amp; Zheng (2006). The goal-gradient hypothesis resurrected. <i>Journal of Marketing Research</i>.",
+  "url": "https://business.columbia.edu/sites/default/files-efs/pubfiles/1200/goalgradient.pdf",
+  "read": "full text (first 100k of 108k characters)"
  },
  {
   "key": "kvav",
@@ -141,6 +213,12 @@
   "key": "mace23",
   "text": "Mace, J. H., &amp; Kruchten, E. A. (2023). Semantic-to-autobiographical memory priming causes involuntary autobiographical memory production: The effects of single and multiple prime presentations. <i>Memory &amp; Cognition, 51</i>, 115–128.",
   "url": "https://link.springer.com/content/pdf/10.3758/s13421-022-01342-x.pdf",
+  "read": "full text"
+ },
+ {
+  "key": "marsh12",
+  "text": "Marsh, Lozito, Umanath, Bjork &amp; Bjork (2012). Using verification feedback to correct errors made on a multiple-choice test. <i>Memory</i>.",
+  "url": "https://bjorklab.psych.ucla.edu/wp-content/uploads/sites/13/2016/07/Marsh_Lozito_Umanath_Bjork_Bjork2012.pdf",
   "read": "full text"
  },
  {
@@ -162,6 +240,12 @@
   "read": "full text"
  },
  {
+  "key": "mekler17",
+  "text": "Mekler, Brühlmann, Tuch &amp; Opwis (2017). Towards understanding the effects of individual gamification elements on intrinsic motivation and performance. <i>Computers in Human Behavior</i>.",
+  "url": "https://glassmanlab.seas.harvard.edu/annotated_works/mekler17.pdf",
+  "read": "full text"
+ },
+ {
   "key": "middlebrooks",
   "text": "Middlebrooks, C. D., Murayama, K., &amp; Castel, A. D. (2017). Test expectancy and memory for important information. <i>Journal of Experimental Psychology: Learning, Memory, and Cognition, 43</i>(6), 972–985.",
   "url": "https://castel.psych.ucla.edu/wp-content/uploads/sites/111/2019/09/Middlebrooks-Murayama-Castel-2017.pdf",
@@ -174,10 +258,52 @@
   "read": "full text (preprint)"
  },
  {
+  "key": "mogavi22",
+  "text": "Mogavi, R. H., et al. (2022). When gamification spoils your learning: A qualitative case study of gamification misuse in a language-learning app. <i>L@S ’22</i>.",
+  "url": "https://arxiv.org/pdf/2203.16175",
+  "read": "full text (first 100k of 102k characters)"
+ },
+ {
+  "key": "murayama14",
+  "text": "Murayama &amp; Kitagami (2014). Consolidation power of extrinsic rewards: Reward cues enhance long-term memory for irrelevant past events. <i>Journal of Experimental Psychology: General</i>.",
+  "url": "https://core.ac.uk/download/18330264.pdf",
+  "read": "full text"
+ },
+ {
+  "key": "nngnav",
+  "text": "Nielsen Norman Group. Mobile navigation patterns (article).",
+  "url": "https://www.nngroup.com/articles/mobile-navigation-patterns/",
+  "read": "documentation (a fetch summary)"
+ },
+ {
+  "key": "nngpd",
+  "text": "Nielsen Norman Group. Progressive disclosure (article).",
+  "url": "https://www.nngroup.com/articles/progressive-disclosure/",
+  "read": "documentation (a fetch summary)"
+ },
+ {
+  "key": "nngheur",
+  "text": "Nielsen Norman Group. Ten usability heuristics for user interface design (article).",
+  "url": "https://www.nngroup.com/articles/ten-usability-heuristics/",
+  "read": "documentation (a fetch summary)"
+ },
+ {
+  "key": "niknejad24",
+  "text": "Niknejad, Mildner, Zargham, Putze &amp; Malaka (2024). Level up or game over: Exploring how dark patterns shape mobile games. <i>MUM ’24</i>.",
+  "url": "https://arxiv.org/pdf/2412.05039",
+  "read": "full text"
+ },
+ {
   "key": "ondrej",
   "text": "Ondřej, J. (2025). The method of loci in the context of psychological research: A systematic review and meta-analysis. <i>British Journal of Psychology, 116</i>(4), 930–986.",
   "url": "https://doi.org/10.1111/bjop.12799",
   "read": "full text (about 60%)"
+ },
+ {
+  "key": "selfref",
+  "text": "An online paradigm for exploring the self-reference effect (2017). <i>PLOS ONE</i>.",
+  "url": "https://doi.org/10.1371/journal.pone.0176611",
+  "read": "full text"
  },
  {
   "key": "fsrs",
@@ -192,6 +318,12 @@
   "read": "full text"
  },
  {
+  "key": "pashler05",
+  "text": "Pashler, Cepeda, Wixted &amp; Rohrer (2005). When does feedback facilitate learning of words? <i>Journal of Experimental Psychology: Learning, Memory, and Cognition</i>.",
+  "url": "https://www.yorku.ca/ncepeda/publications/PCWR2005.pdf",
+  "read": "full text"
+ },
+ {
   "key": "pelanek",
   "text": "Pelánek, R. (2016). Applications of the Elo rating system in adaptive educational systems. <i>Computers &amp; Education, 98</i>.",
   "url": "https://www.fi.muni.cz/~xpelanek/publications/CAE-elo.pdf",
@@ -201,6 +333,12 @@
   "key": "popov",
   "text": "Popov, V., &amp; Dames, H. (2023). Intent matters: Resolving the intentional versus incidental learning paradox in episodic long-term memory. <i>Journal of Experimental Psychology: General, 152</i>(1).",
   "url": "https://venpopov.com/papers/popov-dames-intent-matters-jepg2023.pdf",
+  "read": "full text"
+ },
+ {
+  "key": "ratinho26",
+  "text": "Ratinho, Figueiredo, Estêvão et al. (2026). Gamification on mathematics engagement and motivation in secondary school and higher education: A systematic review and meta-analysis. <i>Educational Psychology Review, 38</i>, 16.",
+  "url": "https://link.springer.com/article/10.1007/s10648-025-10108-1",
   "read": "full text"
  },
  {
@@ -268,6 +406,12 @@
   "text": "Stamenova, V., et al. (2014). Training recollection in healthy older adults: Clear improvements on the training task, but little evidence of transfer. <i>Frontiers in Human Neuroscience, 8</i>, 898.",
   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4235376",
   "read": "full text"
+ },
+ {
+  "key": "stoeckel21",
+  "text": "Stoeckel, T., McLean, S., &amp; Nation, P. (2021). Limitations of size and levels tests of written receptive vocabulary knowledge. <i>Studies in Second Language Acquisition, 43</i>, 181–203.",
+  "url": "https://www.cambridge.org/core/journals/studies-in-second-language-acquisition/article/limitations-of-size-and-levels-tests-of-written-receptive-vocabulary-knowledge/00A2861F34D3AE984AB2D61AF50F482F",
+  "read": "abstract only"
  },
  {
   "key": "suzuki25",

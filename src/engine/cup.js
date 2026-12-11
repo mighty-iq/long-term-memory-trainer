@@ -5,7 +5,7 @@
 // fresh words: six words just past the tier, learned now and recalled again three or more days later. Results are
 // stored per week; the share text shows tier, week and scores as a grid with the Discord link, never answers. Pure.
 (function (M) { 'use strict';
-  const DAY = 86400000;
+  const DAY = 86400000, MARK_IDK = 2;
   const params = { words: 6, retestDays: 3, retestUntil: 8, tiers: [50, 250, 750], twinsMs: 100000, wordsMs: 120000, storyMs: 150000, link: 'https://discord.gg/chmr' };
   // ISO week of a UTC time: '2026-W49'
   function week(now) {
@@ -73,7 +73,8 @@
     let k = 0, n = 0, ok = 0; const marks = [];
     return {
       next() { return k < trials.length ? Object.assign({}, trials[k++]) : null; },
-      record(res) { const t = trials[k - 1]; if (t && t.fmt !== 'study') { n++; if (res.correct) ok++; marks.push(res.correct ? 1 : 0); } return null; },
+      // marks: 1 right, 0 wrong, 2 "I don't know" (scores 0; a neutral square in the share grid)
+      record(res) { const t = trials[k - 1]; if (t && t.fmt !== 'study') { n++; if (res.correct && !res.idk) ok++; marks.push(res.idk ? MARK_IDK : res.correct ? 1 : 0); } return null; },
       summary() { return { title: phase === 'learn' ? 'Fresh words' : 'Fresh words, three days on', lines: n ? [ok + ' of ' + n + ' recalled'] : [], n, correct: ok, marks: marks.slice(), phase, of: set.items.length }; }
     };
   }
@@ -97,7 +98,9 @@
     for (const s of (summary && summary.segs) || []) {
       const part = s.id === 'cup-words' ? (retest ? 'words3' : 'words') : s.id;
       if (!s.n) continue;
-      r.parts[part] = { n: s.n, ok: s.correct, marks: Array.isArray(s.marks) && s.marks.length === s.n ? s.marks.slice() : null };
+      // marks are kept only when they agree with the score (a summary that flattened "I don't know" into 1 would show ●)
+      const ones = Array.isArray(s.marks) ? s.marks.filter((m) => m === 1).length : -1;
+      r.parts[part] = { n: s.n, ok: s.correct, marks: Array.isArray(s.marks) && s.marks.length === s.n && ones === s.correct ? s.marks.slice() : null };
     }
     if (!retest) r.playedAt = r.playedAt || now; else r.retestAt = now;
     r.upd = now;
@@ -114,18 +117,21 @@
     return null;
   }
   const NAMES = { twins: 'Twins', words: 'Fresh words', words3: 'Three days on', story: 'Story' };
-  // The share text: tier, week, a grid of ● (right) and ○ per part, the Discord link. No answers, no words.
+  // One answer's square in the share grid: ● right, ○ not right, □ "I don't know" (neutral: never ✕, never counted).
+  const SQUARE = (m) => (m === MARK_IDK ? '\u25A1' : m ? '\u25CF' : '\u25CB');
+  // The share text: tier, week, a grid of ● (right), ○ (not right) and □ ("I don't know") per part, the Discord link.
+  // No answers, no words.
   function share(state, wk) {
     const r = rec(state, wk);
     if (!r) return null;
-    const lines = ['Machi Weekly Cup ' + wk + ' · tier ' + r.tier];
+    const lines = ['Machi Weekly Cup ' + wk + ' · group ' + r.tier];
     ['twins', 'story', 'words', 'words3'].forEach((p) => {
       const x = r.parts[p]; if (!x) return;
-      const grid = x.marks && x.marks.length === x.n ? x.marks.map((m) => (m ? '●' : '○')).join('') : '●'.repeat(x.ok) + '○'.repeat(Math.max(0, x.n - x.ok));
+      const grid = x.marks && x.marks.length === x.n ? x.marks.map(SQUARE).join('') : '●'.repeat(x.ok) + '○'.repeat(Math.max(0, x.n - x.ok));
       lines.push(NAMES[p] + ' ' + grid + ' ' + x.ok + '/' + x.n);
     });
-    lines.push('Same set for everyone at this tier this week. Play along with the Chimera community: ' + params.link);
+    lines.push('Same set for everyone in this group this week. Play along with the Chimera community: ' + params.link);
     return lines.join('\n');
   }
-  M.cup = { params, week, tierOf, spec, retestSpec, words, save, complete, retestDue, share, record: rec };
+  M.cup = { params, week, tierOf, spec, retestSpec, words, save, complete, retestDue, share, square: SQUARE, MARK_IDK, record: rec };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

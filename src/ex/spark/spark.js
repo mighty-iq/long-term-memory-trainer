@@ -89,7 +89,7 @@
       if (confBox && confBox.parentNode) confBox.parentNode.removeChild(confBox);
       M.exSpark._cur = null;
       host.done({ correct: ok, conf: conf, ev: pickEv, given: t.options[picked],
-        show: { answer: t.answer, sub: 'You said ' + pct(conf) + '% · stake score ' + stakeScore(conf, ok).toFixed(2), detail: source(t, content) } });
+        show: { answer: t.answer, sub: 'You said ' + pct(conf) + '% · confidence score ' + stakeScore(conf, ok).toFixed(2), detail: source(t, content) } });
     }
   }
   M.exSpark = { render: render, source: source, CONF: CONF, _cur: null };

@@ -6,7 +6,7 @@
 (function (M) { 'use strict';
   // The scoring rule, as the engine grades (M.fsrs.grade): wrong → again; hint, near miss or very slow → hard; right → good.
   var RULE = 'From here on, answers count. Right: the item waits longer before it comes back. ' +
-    'A hint, a near miss or a long pause: it comes back sooner. A miss: you enter the answer once and meet it again soon.';
+    'A hint, a near miss or a long pause: it comes back sooner. A miss, or \u201cI don\u2019t know\u201d: you see the answer, give it once yourself and meet it again soon.';
   var cur = null;
   var api = { RULE: RULE, lastSlot: null };
 
@@ -41,7 +41,7 @@
       Array.prototype.slice.call(head.children).forEach(function (c) { if (!c.classList.contains('ex-prac-tag')) head.removeChild(c); });
       el.classList.add('ex-solo');
       var box = h('div.ex-prac-end', { role: 'status' });
-      if (spec) box.appendChild(h('p.ex-prac-verdict', res && res.correct ? '✓ That’s it.' : 'That one was not it: the answer was “' + spec.answer + '”. Now you know how it works.'));
+      if (spec) box.appendChild(h('p.ex-prac-verdict', res && res.correct ? '✓ That’s it.' : res && res.idk ? 'Here it is: “' + spec.answer + '”. When you do not know one, that button shows it to you.' : 'That one was not it: the answer was “' + spec.answer + '”. Now you know how it works.'));
       if (showRule) box.appendChild(h('p.ex-rule', RULE));
       else box.appendChild(h('p.ex-prac-next', 'Next: one that counts.'));
       var go = M.ui.button(showRule ? 'Got it' : 'Continue', cont, { cls: 'primary big', data: { prac: 'continue' } });
@@ -80,7 +80,7 @@
       if (!(r && r.head && r.answers > 0) || M.exu.seen('first-end')) return;
       var h = M.ui.h;
       sheet.appendChild(h('div.ex-first', { data: { first: 'end' } },
-        h('p', h('b', 'First session done. '), 'Machi plans when each item comes back, so return whenever it suits you.'),
+        h('p', h('b', r.early ? 'That was your first session. ' : 'First session done. '), 'Machi plans when each item comes back, so return whenever it suits you.'),
         M.app.chimera.invite('Questions, ideas or results to share? Join the Chimera community on Discord')));
       M.exu.mark('first-end');
       M.store.save('first-end');

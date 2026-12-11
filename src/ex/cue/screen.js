@@ -25,7 +25,7 @@
   function render(root) {
     var h = M.ui.h, st = M.store.state, now = Date.now(), W = wordsById(), C = M.cues;
     var page = h('div.page.cu-page');
-    page.appendChild(h('header.page-head', M.app.link('home', '← Town', 'btn quiet small back'), h('h1', 'Cues')));
+    page.appendChild(h('header.page-head', M.app.backLink ? M.app.backLink() : M.app.link('home', '← Today', 'btn quiet small back'), h('h1', 'Cues')));
     var rec = C.weekRec(st, now, tz()), offer = rec ? null : C.plantOffer(st, M.content, now, tz());
     if (rec) {
       page.appendChild(h('p.muted', 'This week\'s cues. When the moment comes, the word may come to mind by itself; if it does, log it on Home.'));

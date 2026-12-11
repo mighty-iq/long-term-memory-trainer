@@ -109,6 +109,8 @@
     if (first) el.appendChild(U.caption('One more tap, for a reason: when you tie a new word to your own life, it stays in memory better. There is no right answer.'));
     el.appendChild(h('div.ex-top', h('div.mt-small', U.word(it, { cls: 'mt-small-ja' }), h('span.mt-small-en', (it.gloss || [])[0] || ''))));
     el.appendChild(h('p.mt-self-q', tpl.q));
+    // why the question is asked, every time (fix round 3: "When did you last …?" puzzled a new player)
+    if (!first) el.appendChild(h('p.label.mt-self-why', 'Asked because a word tied to your own life stays better. Any answer is fine.'));
     var done = false;
     function finish(i, ev) {
       if (done) return;

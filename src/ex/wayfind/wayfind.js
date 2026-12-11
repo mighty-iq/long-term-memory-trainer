@@ -106,7 +106,7 @@
       el.appendChild(h('div.wf-side', h('p.label.pb-tag', tag), h('p.wf-q', text), b));
       M.exu.focusSoon(b);
     }
-    card(MAP().draw(r, { route: true, goal: true }), 'Wayfinding · how it works · 1 of 2', 'A route through a Japanese town: from ● to the flag. Learn where it turns and the signs at those corners; the time bar shows how long the map stays.', 'Next', function () {
+    card(MAP().draw(r, { route: true, goal: true }), 'Wayfinding · how it works · 1 of 2', 'A route through a Japanese town: from ● to the flag. Learn where it turns and the signs at those corners; the time bar shows how long the map stays.' + (M.plain && M.plain.span && M.plain.span('wayfind') ? ' A walk takes ' + M.plain.span('wayfind') + '.' : ''), 'Next', function () {
       card(MAP().draw(r, { trackUp: true, at: r.start, dir: r.dir0 }), 'Wayfinding · how it works · 2 of 2', 'Then you walk it from memory. The map turns so you always face up (the arrow). At each signed corner on the way pick ← left, ↑ straight or → right. Try this one; a hint lights up if you wait.', 'Try it', function () {
         M.ui.clear(el);
         walk(t, host, { guided: true, onEnd: function (ans) {

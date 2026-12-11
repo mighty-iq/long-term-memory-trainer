@@ -1,6 +1,6 @@
-// Settings: how to train (modes, with the Exam set-up), session length, retention target with projected minutes per
-// day, theme, romaji crutch, playtest switch, backup export/import (and the Moments switch once Moments exist), and
-// reset with a two-step in-app confirmation. Also M.app.exportBackup (used by the "not saved" banner).
+// You › Training (the v1 Settings screen, split in v1.1): how to train (modes, with the Exam set-up), session length,
+// retention target with projected minutes per day, romaji crutch, memory checks (extras), playtest switch. Also the
+// backup helpers (M.app.exportBackup, used by the "not saved" banner, and M.app.backup for You › Backup).
 (function (M) { 'use strict';
   function seg(name, label, opts, value, onPick) {
     var h = M.ui.h, group = h('div.seg', { role: 'radiogroup', 'aria-label': label, data: { name: name } });
@@ -48,14 +48,19 @@
   }
 
   M.app.exportBackup = exportBackup;
-  // M.app.settings.extras.push(fn(page)): other owners add fields before the Reset zone (CONTRACTS-2 §6)
+  M.app.backup = { exportBackup: exportBackup, importText: importText, showText: showText };
+  M.app.settingsUI = { seg: seg, field: field };
+  // M.app.settings.extras.push(fn(page)): other owners add fields at the end of Training (CONTRACTS-2 §6)
   M.app.settings = Object.assign(M.app.settings || {}, { extras: (M.app.settings && M.app.settings.extras) || [] });
+  // You › Training (v1.1: Settings split one level deep, R6 §2 #7): how to train (modes with the Exam set-up), session
+  // length, how much to keep, romaji help, memory checks (extras) and playtest mode. Look, sound, backup and experiments
+  // have their own pages under You (src/app/you.js).
   M.app.screens.settings = {
     render: function (root) {
       var h = M.ui.h, s = M.store.settings(), B = window.MACHI_BUILD || {};
-      var put = function (k) { return function (v) { var p = {}; p[k] = v; M.store.setSettings(p); if (k === 'theme') M.app.applyTheme(v); }; };
+      var put = function (k) { return function (v) { var p = {}; p[k] = v; M.store.setSettings(p); }; };
       var page = h('div.page.settings');
-      page.appendChild(h('header.page-head', M.app.link('home', '← Town', 'btn quiet small back'), h('h1', 'Settings')));
+      page.appendChild(h('header.page-head', M.app.link('you', '\u2190 You', 'btn quiet small back'), h('h1', 'Training')));
       var examSlot = h('div.exam-slot');
       var showExam = function (mode) { M.ui.clear(examSlot); if (mode === 'exam') examSlot.appendChild(M.app.modesUI.examPanel()); };
       page.appendChild(field('How to train', 'One record, five ways to use it. You can switch at any time.', h('div', M.app.modesUI.modeField(showExam), examSlot)));
@@ -71,54 +76,14 @@
       page.appendChild(field('How much to keep', 'The share of items you should still recall when each review comes due. Higher keeps more and asks for more reviews: the minutes are the reviews your own items will need a day over the next month, at your pace.',
         h('div', seg('retention', 'Retention target', M.app.modesUI.retentionOptions(), s.retention, function (v) { put('retention')(v); nowLine(v); }), retNow)));
       nowLine(s.retention);
-      page.appendChild(field('Look', null, seg('theme', 'Theme', [{ v: 'auto', l: 'Auto' }, { v: 'light', l: 'Day sheet' }, { v: 'dark', l: 'Night survey' }], s.theme, put('theme'))));
       page.appendChild(field('Romaji help', 'Romaji under new kana during your first week, then it fades. You can keep it or switch it off.',
         seg('romaji', 'Romaji help', [{ v: 'fade', l: 'Fade out' }, { v: 'on', l: 'Always' }, { v: 'off', l: 'Never' }], s.romaji, put('romaji'))));
-      var xs = h('input#xp-switch', { type: 'checkbox', checked: s.experiments !== false });
-      xs.addEventListener('change', function () { M.store.setSettings({ experiments: xs.checked }); });
-      page.appendChild(field('Your experiments', 'In your first weeks Machi tests two ideas on your own words: spaced against crammed practice, and changing scenes against one steady scene. You see your own numbers, then everything moves to what worked better.',
-        h('label.switch', xs, h('span', 'Run my experiments'))));
+      (M.app.settings.extras || []).forEach(function (fn) { try { fn(page); } catch (e) { if (M.errors) M.errors.add('settings.extra', e.message); } });
       var pt = h('input#pt-switch', { type: 'checkbox', checked: !!(s.playtest || B.test), disabled: !!B.test });
       pt.addEventListener('change', function () { M.store.setSettings({ playtest: pt.checked }); M.app.go('settings', null, { replace: true }); });
       page.appendChild(field('Playtest mode', B.test ? 'On in this test build.' : 'Ratings after each exercise, a note button on every screen and a report to copy. Off by default.',
         h('label.switch', pt, h('span', 'Playtest mode'))));
       if (M.app.playtest.on()) page.appendChild(h('div.row', M.app.playtest.button()));
-
-      var msg = h('p.label.msg', { role: 'status' });
-      var file = h('input.hidden', { type: 'file', accept: '.json,application/json,text/plain', 'aria-label': 'Choose a backup file' });
-      file.addEventListener('change', function () {
-        var f = file.files && file.files[0];
-        if (!f) return;
-        var rd = new FileReader();
-        rd.onload = function () { importText(String(rd.result || ''), msg); };
-        rd.onerror = function () { msg.textContent = 'That file could not be read.'; };
-        rd.readAsText(f);
-        file.value = '';
-      });
-      var paste = h('textarea.pt-text', { rows: 3, 'aria-label': 'Paste backup text', placeholder: 'Paste backup text here' });
-      var backup = h('div.field', h('h3', 'Backup'), h('p.label', 'Your progress lives only on this device. A backup moves it to another device or keeps it safe; importing merges, it never wipes.'),
-        h('div.row', M.ui.button('Export backup', function () { exportBackup(msg); }, { cls: 'small', data: { act: 'export' } }),
-          M.ui.button('Import backup', function () { file.click(); }, { cls: 'small', data: { act: 'import' } })),
-        file, msg,
-        h('details.paste', h('summary', 'Paste a backup instead'), paste, M.ui.button('Import pasted text', function () { importText(paste.value, msg); }, { cls: 'small' })));
-      if (M.moments) {
-        var mo = h('input#moments-switch', { type: 'checkbox', checked: !!s.momentsInBackup });
-        mo.addEventListener('change', function () { M.store.setSettings({ momentsInBackup: mo.checked }); });
-        backup.appendChild(h('label.switch', mo, h('span', 'Include my Moments notes in backups (they never go into shared exports)')));
-      }
-      page.appendChild(backup);
-
-      var danger = h('div.field.danger', h('h3', 'Reset'));
-      var step2 = h('div.confirm.hidden', h('p', 'This deletes all progress on this device. Export a backup first if you might want it back.'),
-        h('div.row', M.ui.button('Cancel', function () { step2.classList.add('hidden'); step1.classList.remove('hidden'); }, { cls: 'small' }),
-          M.ui.button('Delete everything', function () { M.store.reset(); M.app.applyTheme('auto'); M.app.go('home'); }, { cls: 'small primary', data: { act: 'reset-confirm' } })));
-      var step1 = M.ui.button('Reset progress…', function () { step1.classList.add('hidden'); step2.classList.remove('hidden'); }, { cls: 'small', data: { act: 'reset' } });
-      danger.appendChild(step1); danger.appendChild(step2);
-      (M.app.settings.extras || []).forEach(function (fn) { try { fn(page); } catch (e) { if (M.errors) M.errors.add('settings.extra', e.message); } });
-      page.appendChild(danger);
-
-      page.appendChild(h('footer.page-foot', h('nav.links', M.app.link('sources', 'Sources and licences'), M.app.chimera.link('Chimera Discord')),
-        h('p.label', 'Machi ' + (B.version || '') + (B.test ? ' · test build' : '') + ' · storage: ' + (M.store.mode === 'local' ? 'on this device' : 'not saved (' + (M.store.reason || '') + ')'))));
       root.appendChild(page);
       return null;
     }

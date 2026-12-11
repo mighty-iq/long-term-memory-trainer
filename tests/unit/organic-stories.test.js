@@ -32,8 +32,8 @@ test('coverage: unknown non-target words and untaught grammar count; targets and
 
 test('choice: first episodes only, in series order; coverage ≥ 98 %; the next episode after a finished one', () => {
   const s = know(blank(), 250, T0, { stage: 2 }), now = T0 + 3 * DAY;
-  let c = S.candidates(s, C, now);
-  const series = new Set(C.stories.filter((x) => x.band === 1).map((x) => x.series));
+  let c = S.candidates(s, C, now).filter((x) => !x.story.echo);
+  const series = new Set(C.stories.filter((x) => x.band === 1 && !x.echo).map((x) => x.series));
   assert.equal(c.length, series.size, 'one candidate per band-1 series');
   assert.ok(c.every((x) => x.story.ep === 1 && x.kind === 'new' && x.cov >= 0.98));
   const first = c[0].story;

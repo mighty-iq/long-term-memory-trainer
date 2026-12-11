@@ -15,13 +15,13 @@
     n1d: { d: 'near', g: 'n1', label: 'New words recalled the next day', unit: 'pct', better: 1, s0: 0.15, w: 0 },
     n1f: { d: 'near', g: 'n1', label: 'New words recalled 30 s after meeting them (the same delay every session)', unit: 'pct', better: 1, s0: 0.15, w: 0.4 },
     n1s: { d: 'near', g: 'n1', label: 'Speed of those recalls', unit: 'logms', better: -1, s0: 0.12, w: 0.3 },
-    orgL: { d: 'near', g: 'organic', label: 'Speed of organic recalls', unit: 'ms', better: -1, s0: 250, w: 0.5 },
-    orgV: { d: 'near', g: 'organic', label: 'Steadiness of organic recalls (CV)', unit: 'cv', better: -1, s0: 0.08, w: 0.5 },
+    orgL: { d: 'near', g: 'organic', label: 'Speed of recalls of words that come back by themselves', unit: 'ms', better: -1, s0: 250, w: 0.5 },
+    orgV: { d: 'near', g: 'organic', label: 'Steadiness of those recalls (spread of the times)', unit: 'cv', better: -1, s0: 0.08, w: 0.5 },
     n2d1: { d: 'near', g: 'n2', label: 'Unreviewed words after a day', unit: 'pct', better: 1, s0: 0.12, w: 0.5, probe: 'n2', part: 't1' },
     n2d7: { d: 'near', g: 'n2', label: 'Unreviewed words after a week', unit: 'pct', better: 1, s0: 0.12, w: 0.5, probe: 'n2', part: 't7' },
     m1a: { d: 'mid', g: 'm1', label: 'Forgetting rate on a new script (α)', unit: 'alpha', better: -1, s0: 0.04, w: 0.5, probe: 'm1', part: 'main' },
     m1t: { d: 'mid', g: 'm1', label: 'New-script signs after a day', unit: 'pct', better: 1, s0: 0.2, w: 0.5, probe: 'm1', part: 't1' },
-    m2: { d: 'mid', g: 'm2', label: 'Telling lookalikes apart (lure score)', unit: 'pts', better: 1, s0: 0.12, w: 1, probe: 'm2', part: 'main' },
+    m2: { d: 'mid', g: 'm2', label: 'Telling similar objects apart (lure score)', unit: 'pts', better: 1, s0: 0.12, w: 1, probe: 'm2', part: 'main' },
     cti: { d: 'mid', g: 'cti', label: 'Recall in never-seen scenes against familiar ones', unit: 'pct', better: 1, w: 1 },
     spk: { d: 'mid', g: 'spk', label: 'Details nobody asked you to keep (first-ask sparks)', unit: 'pct', better: 1, w: 0.5 },
     f1h: { d: 'far', g: 'f1', label: 'Remembering to act on a sign (hits minus false taps)', unit: 'pts', better: 1, s0: 0.2, w: 0.5, probe: 'f1', part: 'main' },
@@ -121,7 +121,8 @@
     // autocorrelation from the whole series (baseline window, then everything after it), not from the windows alone
     const infl = S().acInflation([b, rest]);
     const r = S().compare(b, c, { better: D.better, s0: N.s != null ? N.s : (D.s0 != null ? D.s0 : null), pe: N.pe || 0, smc: N.smc, series: true, infl });
-    if (nb < P.kB) { r.read = 'unclear'; r.lo = r.hi = null; r.sessionsToClear = P.kB - nb + P.minC; r.building = true; }
+    // sessions to go count the run-in sessions not yet played too (review S14)
+    if (nb < P.kB) { r.read = 'unclear'; r.lo = r.hi = null; r.sessionsToClear = P.kB - nb + P.minC + Math.max(0, P.skip - rows.length); r.building = true; }
     return r;
   }
   const N1PICK = { n1a: (r) => r.aAdj, n1c: (r) => r.cUse, n1d: (r) => r.n1 && r.n1.nd, n1f: (r) => r.fxf, n1s: (r) => r.fxs };
@@ -154,8 +155,11 @@
     // with that difference's own sampling variance in the interval
     let shift = 0, var2 = 0;
     if (b[2] && c[2]) { const fb = (b[3] + 0.5) / (b[2] + 1), fc = (c[3] + 0.5) / (c[2] + 1); shift = fc - fb; var2 = fb * (1 - fb) / b[2] + fc * (1 - fc) / c[2]; }
-    const r = S().props([b[0], b[1]], [c[0], c[1]], { perSession: per, min: 10, series: true, shift, var2 });
+    const MIN = 10, r = S().props([b[0], b[1]], [c[0], c[1]], { perSession: per, min: MIN, series: true, shift, var2 });
     r.base = idx(b); r.value = idx(c); r.unitNote = 'never-seen minus familiar';
+    // while the baseline window fills, the current window has no sessions yet: the count is the run-in left, the
+    // baseline sessions left and the current window's first items (fix round 2: "about 5" for a new player needs ~15)
+    if (use.length < P.kB && r.read === 'unclear') Object.assign(r, { building: true, sessionsToClear: Math.max(0, P.skip - rows.length) + (P.kB - use.length) + Math.ceil(Math.max(0, MIN - c[0]) / per) });
     return r;
   }
   function sparksPart(state) {
@@ -194,6 +198,10 @@
     const orgRows = [null, null].concat(rows.filter((r) => r.org && (r.orgN == null || r.orgN >= 20))); // no run-in needed
     parts.orgL = seriesPart(state, 'orgL', orgRows, (r) => r && r.org.lat);
     parts.orgV = seriesPart(state, 'orgV', orgRows, (r) => r && r.org.cv);
+    // before 20 items come back by themselves these parts get no rows at all, so a count of sessions would understate
+    // the wait (review S14: the near meter's "N more sessions" is the soonest of its parts)
+    const orgNow = rows.length ? rows[rows.length - 1].orgN : 0;
+    if (orgRows.length === 2 && orgNow != null && orgNow < 20) for (const id of ['orgL', 'orgV']) Object.assign(parts[id], { sessionsToClear: null, waitOrg: 20 });
     for (const id in slow) parts[id] = slow[id];
     parts.cti = ctiPart(rows);
     for (const id in parts) Object.assign(parts[id], { id, label: DEF[id].label, unit: DEF[id].unit, better: DEF[id].better, dist: DEF[id].d, group: DEF[id].g });
@@ -249,6 +257,7 @@
     if (r.lean && r.id === 'mid') return 'Pointing ' + r.lean + ': it reads ' + r.lean + ' once the near meter does.';
     if (r.lean && r.id === 'far') return 'Pointing ' + r.lean + ': it reads ' + r.lean + ' once the mid meter does.';
     if (r.lean) return 'Pointing ' + r.lean + ': it reads ' + r.lean + ' once its distance as a whole does.';
+    if (r.building && r.sessionsToClear == null && r.waitOrg) return 'Building your baseline: it starts once ' + r.waitOrg + ' items come back by themselves.';
     if (r.building) return 'Building your baseline: ' + r.sessionsToClear + ' more sessions with this measure until a first reading.';
     if (r.sessionsToClear != null) return 'Unclear so far: about ' + r.sessionsToClear + ' more sessions until it reads clearly' + (r.burstsToClear ? ' (' + r.burstsToClear + ' more burst' + (r.burstsToClear > 1 ? 's' : '') + ' of checks)' : '') + '.';
     if (r.waitDays != null) return 'Waiting for the next round of checks (in about ' + r.waitDays + ' days).';

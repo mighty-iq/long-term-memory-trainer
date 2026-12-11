@@ -46,6 +46,9 @@
     var ch = M.ui.choice({ options: t.options, label: 'Answer options', onPick: function (i, ev) {
       if (fin) return; fin = true; clearTimeout(timer); if (clk) clk.stop(); ch.lock();
       done({ correct: i === t.answerIdx, idx: i, given: t.options[i], ev: ev, ctl: ch });
+    }, idk: true, onIdk: function (ev) {
+      if (fin) return; fin = true; clearTimeout(timer); if (clk) clk.stop(); ch.lock();
+      done(M.ui.idkResult({ idx: -1, ev: ev, ctl: ch }));
     } });
     M.exu.longOpts(ch.el, t.options);
     el.appendChild(ch.el);
@@ -62,8 +65,8 @@
     M.ui.clear(el); el.classList.add('is-prac');
     var go = M.ui.button('Start the round', function () { U.mark('flow-intro'); el.classList.remove('is-prac'); onDone(); }, { cls: 'primary big', data: { prac: 'continue' } });
     el.appendChild(h('div.fl-card', h('p.ex-prac-tag.label', 'Flow · how it works'),
-      h('p', 'Flow trains speed on things you already know well: kana, verb forms and particles. It is a short round, once in a while.'),
-      h('p', 'The first 3 answers are untimed. When you are right ' + Math.round(S.params.gate * 100) + '% or more over your last ' + S.params.gateWin + ' answers, a clock appears, set from your own median time. A bar shows how much time is left, and a tap after time is up counts as a miss.'),
+      h('p', 'Flow trains speed on things you already know well: kana, verb forms and particles. ' + (M.plain && M.plain.span && M.plain.span('flow') ? 'A round takes ' + M.plain.span('flow') + ', once in a while.' : 'It is a short round, once in a while.')),
+      h('p', 'The first 3 answers are untimed. When you are right ' + Math.round(S.params.gate * 100) + '% or more over your last ' + S.params.gateWin + ' answers, a clock appears, set from your own usual time. A bar shows how much time is left, and a tap after time is up counts as a miss.'),
       h('p', 'Below ' + Math.round(S.params.gate * 100) + '% there is no clock: accuracy comes first. Machi tells you whenever the clock changes and why.'), go));
     U.focusSoon(go);
   }
@@ -81,7 +84,7 @@
         if (t.fl === 'form') { show.detail = formDetail(t, host.content); }
         else if (t.fl === 'particle') { show.detail = 'The particle in this sentence is ' + t.answer + '.'; }
         if (res.timeout) show.detail = 'Time was up. ' + (show.detail || '');
-        host.done({ correct: res.correct, given: res.given, ev: res.ev, show: show });
+        host.done(res.idk ? M.ui.idkResult({ ev: res.ev, show: show }) : { correct: res.correct, given: res.given, ev: res.ev, show: show });
       });
     };
     if (!M.exu.seen('flow-intro')) { card(host, function () { M.ui.clear(host.el); go(); host.restamp(); }); return; }

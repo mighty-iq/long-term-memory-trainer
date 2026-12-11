@@ -28,11 +28,14 @@
     var h = M.ui.h;
     host.el.appendChild(wordBlock(t));
     host.el.appendChild(h('p.ex-ask', 'What does it mean?'));
-    var ch = M.ui.choice({ options: t.options, label: 'Meaning', onPick: function (i, ev) { ch.lock(); host.done({ correct: i === t.answerIdx, ev: ev, given: t.options[i] }); } });
+    var ch = M.ui.choice({ options: t.options, label: 'Meaning', onPick: function (i, ev) { ch.lock(); host.done({ correct: i === t.answerIdx, ev: ev, given: t.options[i] }); },
+      idk: true, onIdk: function (ev) { ch.lock(); host.done(M.ui.idkResult({ ev: ev })); } });
     host.el.appendChild(ch.el);
   } });
 
   function tz() { return new Date().getTimezoneOffset(); }
+  // the Cup's groups by words known (M.cup.params.tiers: 50, 250, 750), in plain words
+  var GROUP = { 1: 'under 50 words', 2: '50 to 250 words', 3: '250 to 750 words', 4: '750 words or more' };
   function shareBox(wk) {
     var h = M.ui.h, msg = h('p.label.msg', { role: 'status' });
     var b = M.ui.button('Copy my Cup card', function () {
@@ -68,7 +71,9 @@
       var mins = Math.max(1, Math.round(sp.parts.reduce(function (a, p) { return a + (p.ms || 0); }, 0) / 60000));
       var what = [twin ? 'a Twins round' : null, story ? 'a short story with a few questions' : null, 'six fresh words'].filter(Boolean);
       var list = what.length > 1 ? what.slice(0, -1).join(', ') + ' and ' + what[what.length - 1] : what[0];
-      el.appendChild(h('p', h('b', 'Weekly Cup ' + sp.week + ' · tier ' + sp.tier + '. '), 'The same set for everyone at your tier this week: ' + list + ', about ' + mins + ' minutes in all. ' + (twin ? 'The Twins round is a run of quick questions, and the type of question changes partway. ' : '') + 'The words come back three days later.'));
+      // a card: title, length, one-line promise, one button (R6 §2 #20)
+      el.appendChild(h('h3', 'Weekly Cup \u00b7 group ' + sp.tier, h('span.label', ' \u00b7 about ' + mins + ' min')));
+      el.appendChild(h('p', 'The same set for everyone in your group this week (' + GROUP[sp.tier] + '): ' + list + '. The words come back three days later.' + (twin ? ' In the Twins round the kind of question changes partway.' : '')));
       el.appendChild(M.ui.button('Play the Cup', start(sp), { cls: 'small primary', data: { act: 'cup-play' } }));
       return;
     }
@@ -80,7 +85,7 @@
     if (!r || r.mode !== 'cup' || !M.cup) return;
     var h = M.ui.h, wk = r.cupWeek, rec = wk ? M.cup.record(M.store.state, wk) : null;
     if (!rec) return;
-    sheet.appendChild(h('div.cup-res', h('p', h('b', 'Weekly Cup ' + wk + ' · tier ' + rec.tier + ': '), resultLine(rec)), shareBox(wk),
+    sheet.appendChild(h('div.cup-res', h('p', h('b', 'Weekly Cup ' + wk + ' \u00b7 group ' + rec.tier + ': '), resultLine(rec)), shareBox(wk),
       M.app.chimera.invite('Compare your Cup with the Chimera community on Discord')));
   });
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

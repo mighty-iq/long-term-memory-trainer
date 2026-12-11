@@ -10,6 +10,8 @@
     '.stk-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }',
     '.stk-row .btn { min-height: 56px; font-size: 19px; font-weight: 600; border: 1.5px solid var(--ink); background: var(--paper); color: var(--ink); }',
     '.stk-hint { margin: 0; text-align: center; font-size: 13px; color: var(--ink-3); }',
+    '.stk-more summary { cursor: pointer; min-height: var(--tap); display: flex; align-items: center; color: var(--ink-2); font-size: 14px; }',
+
     '.stk-card { display: flex; flex-direction: column; gap: 10px; }',
     '.stk-card p { margin: 0; }', '.stk-text, .stk-side { display: flex; flex-direction: column; gap: 10px; }', '.stk-small { font-size: 14px; color: var(--ink-2); }',
     '.stk-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }',
@@ -28,7 +30,7 @@
 
   var pct = function (c) { return Math.round(c * 100); };
   function sub(existing, conf, correct) {
-    var s = 'You said ' + pct(conf) + '%: stake score ' + M.stakes.score(conf, correct).toFixed(2);
+    var s = 'You said ' + pct(conf) + '%: confidence score ' + M.stakes.score(conf, correct).toFixed(2);
     return existing ? existing + ' · ' + s : s;
   }
 
@@ -38,14 +40,16 @@
     if (ctl && ctl.el) ctl.el.style.display = 'none';
     var row = h('div.stk-row', { role: 'group', 'aria-label': 'How sure are you?' });
     var box = h('div.stk-ask', { data: { stake: '1' } },
-      h('p.stk-tag', 'Stakes · ' + (t.stakeN || 1) + ' of ' + (t.stakeOf || 6)),
+      el.querySelector('.stk-ahead') ? null : h('p.stk-tag', 'Stakes · ' + (t.stakeN || 1) + ' of ' + (t.stakeOf || 6)),
       h('p.stk-given', 'Your answer: ', h('b', String(res.given == null ? '' : res.given))),
       h('p.stk-q', 'How sure are you?'), row,
-      h('p.stk-hint', 'First button: just guessing. Score = 1 − (confidence − result)². Honest wins.'));
+      h('p.stk-hint', 'First button: just guessing. Saying what you really feel scores best.'));
     function pick(c) {
       if (done) return; done = true;
       if (keyOff) document.removeEventListener('keydown', keyOff);
       if (box.parentNode) box.parentNode.removeChild(box);
+      // the header stays, without the step it announced
+      var ah = el.querySelector('.stk-ahead'); if (ah) ah.textContent = 'Stakes \u00b7 ' + (t.stakeN || 1) + ' of ' + (t.stakeOf || 6);
       if (ctl && ctl.el) ctl.el.style.display = '';
       finish(c);
     }
@@ -77,10 +81,10 @@
     el.appendChild(h('div.stk-card',
       h('p.ex-prac-tag.label', 'Stakes · how it works'),
       h('div.stk-text',
-        h('p', 'Some reviews come in a block of 6 to 10 answers. After each answer you say how sure you are. The first button means just guessing (the chance of picking at random, for example 25% with four options); above that it is 50, 70, 90 or 99%. The answer and its verdict come after.'),
-        h('p', 'Each answer earns a stake score from 0 to 1: sure and right is near 1, sure and wrong near 0. Saying what you really feel scores best.')),
+        h('p', 'Some reviews come in a block of 6 to 10 answers. After each of those you say how sure you are; a new word or a first recall in between has no such step, and the line at the top says which is which. The first button means just guessing (the chance of picking at random, for example 25% with four options); above that it is 50, 70, 90 or 99%. The answer and its verdict come after.'),
+        h('p', 'Each answer earns a confidence score from 0 to 1: sure and right is near 1, sure and wrong near 0. Saying what you really feel scores best.')),
       h('div.stk-side',
-        h('table.stk-tbl', h('tbody', rowHead, rowR, rowW)),
+        h('details.stk-more', h('summary', 'See the scores'), h('table.stk-tbl', h('tbody', rowHead, rowR, rowW))),
         h('p.stk-small', 'Machi charts how often you were right at each level, to see whether knowing what you know grows.'),
         go)));
     U.focusSoon(go);
@@ -89,6 +93,23 @@
   function gate(t, host, render) {
     if (t.stake && !M.exu.seen('stakes-card')) { card(host, function () { M.ui.clear(host.el); render(); host.restamp(); }); return; }
     render();
+  }
+  // The block's header line (R6 §2 #15; fix round 3): every trial of a Stakes run carries the same line at the top of
+  // its stimulus block (a sideways phone keeps it in the left column), from the first stake answer to the last. A stake
+  // trial announces the confidence step before the answer; a trial in between (a new word, a first recall) says it has
+  // none. run: the session's run state, kept by the runner, which calls this when the trial's own screen is drawn
+  // (never over a practice round); core: the plan step is the core, where the run's trials come from.
+  function header(t, el, run, core) {
+    if (!el || !run) return;
+    var text = null;
+    if (t.stake && t.stakeOf) { run.n = t.stakeN || 1; run.of = t.stakeOf; text = 'Stakes \u00b7 ' + run.n + ' of ' + run.of + ' \u00b7 answer, then say how sure you are'; }
+    else if (run.of && run.n < run.of) { if (core) text = 'Stakes \u00b7 ' + run.n + ' of ' + run.of + ' so far \u00b7 no \u201chow sure\u201d on this one'; }
+    else run.n = run.of = 0;
+    var old = el.querySelector('.stk-ahead');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    if (!text) return;
+    var top = el.querySelector(':scope > .ex-top') || el;
+    top.insertBefore(M.ui.h('p.stk-tag.stk-ahead', text), top.firstChild);
   }
 
   // ---- forecast exercise ----
@@ -135,7 +156,7 @@
     if (cal.n < 4) return;
     var back = sheet.querySelector('.res-back');
     var node = h('div.stk-res', { data: { stk: 'res' } }, h('h2.res-sub', 'Stakes'),
-      h('p', cal.n + ' stake answers, mean stake score ' + cal.score.toFixed(2) + (cal.gap != null ? '; you said ' + Math.round(cal.meanConf * 100) + '% on average and were right ' + Math.round(cal.acc * 100) + '%.' : '.')), bars(cal));
+      h('p', cal.n + ' stake answers, mean confidence score ' + cal.score.toFixed(2) + (cal.gap != null ? '; you said ' + Math.round(cal.meanConf * 100) + '% on average and were right ' + Math.round(cal.acc * 100) + '%.' : '.')), bars(cal));
     sheet.insertBefore(node, back || null);
   }
   try {
@@ -144,5 +165,5 @@
   } catch (e) { if (M.errors) M.errors.add('stakes.hooks', e.message); }
 
   M.ex.register('forecast', { title: 'Forecast', tag: 'calibration: predict tomorrow\'s recall', render: renderForecast });
-  M.exStakes = { ask: ask, card: card, gate: gate, sub: sub, homePanel: homePanel, resultLine: resultLine };
+  M.exStakes = { ask: ask, card: card, gate: gate, header: header, sub: sub, homePanel: homePanel, resultLine: resultLine };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

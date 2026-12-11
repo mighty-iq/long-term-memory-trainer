@@ -141,14 +141,14 @@ test('audio: index points at packs that hold every key; manifest lists the conte
   for (const p of packs) { assert.match(p, /^pack-\d{2}$/); load('src/audio/' + p + '.js'); }
   for (const [k, p] of Object.entries(C.audioIndex)) {
     assert.ok(typeof got[k] === 'string' && got[k].length > 100, 'clip for ' + k);
-    // first frame header: sync, MPEG-2 Layer III, 32 kbps, 22.05 kHz, mono (no ID3 tag)
+    // first frame header (web packs, v1.1): sync, Layer III, mono; sentences and story lines 48 kbps at 32 kHz (MPEG-1),
+    // everything else 40 kbps at 24 kHz (MPEG-2)
     const h = Buffer.from(got[k].slice(0, 8), 'base64');
     assert.equal(h[0], 0xff, 'frame sync for ' + k);
-    assert.equal(h[1] & 0xfe, 0xf2, 'MPEG-2 Layer III for ' + k);
-    // 32 kbps everywhere, except grammar examples, sentences of bands 2–6 and story lines: 24 kbps (MPEG-2 index 3)
-    const lowOk = /^(s|sl):/.test(k);
-    assert.ok((h[2] >> 4) === 4 || (lowOk && (h[2] >> 4) === 3), 'bitrate for ' + k);
-    assert.equal((h[2] >> 2) & 3, 0, '22.05 kHz for ' + k);
+    const sent = /^(s|sl):/.test(k);
+    assert.equal(h[1] & 0xfe, sent ? 0xfa : 0xf2, 'Layer III version for ' + k);
+    assert.equal(h[2] >> 4, sent ? 3 : 5, 'bitrate for ' + k);
+    assert.equal((h[2] >> 2) & 3, sent ? 2 : 1, 'sample rate for ' + k);
     assert.equal(h[3] >> 6, 3, 'mono for ' + k);
   }
   assert.equal(Object.keys(got).length, Object.keys(C.audioIndex).length, 'no stray clips');

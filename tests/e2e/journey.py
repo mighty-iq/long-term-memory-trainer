@@ -75,7 +75,8 @@ def parse_ro(txt):
     except Exception: return None
 
 async def home_readouts(page):
-    return await page.evaluate("() => { const o = {}; document.querySelectorAll('.ro').forEach(e => { o[e.dataset.k] = parseInt(e.querySelector('.ro-num').textContent, 10); }); return o; }")
+    # v1.1: the four readouts live on the Town tab (Today has none); read them there and come back to Today
+    return await page.evaluate("() => { const back = M.app.current(); M.app.go('town', null, { replace: true }); const o = {}; document.querySelectorAll('.tv-nums .ro').forEach(e => { o[e.dataset.k] = parseInt(e.querySelector('.ro-num').textContent, 10); }); if (back !== 'town') M.app.go(back || 'home', null, { replace: true }); return o; }")
 
 async def storage_kb(page):
     return await page.evaluate("() => { let n = 0; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); n += (k.length + (localStorage.getItem(k) || '').length) * 2; } return Math.round(n / 1024); }")
@@ -194,6 +195,44 @@ async def veteran_sweep(browser, url, vp, rec, seed, only=None):
     await ctx.close()
     return out
 
+async def echo_run(browser, url, vp, rec, seed):
+    """The echo closer (PLAN-v1.1 §1G), forced rather than waited for: a veteran whose band-1 words were met a month ago,
+    the first episodes of series 01 read, and four words of the first Yuki-and-Ken echo story met two days ago, so that
+    echo is fresh. A 15-minute Guided session from Today's Start plays to the results (at 15 minutes the plan's budget
+    always leaves the closer its room: openers at most 45 %, the core at least 35 %, the other closers at most 20 %); the
+    closer must be planned and must have run end to end: the echo story read, its word check answered, the story marked
+    read, and the results listing it."""
+    from org_common import SETUP
+    rng = random.Random(seed + "echo")
+    tag = vp + "-echo"
+    ctx, page = await open_player(browser, vp, url, rec, tag)
+    pl = Player(page, rng, rec, acc=0.75, tag=tag)
+    await fast_probes(page)
+    if await page.locator("#welcome-go").count(): await page.click("#welcome-go")
+    await page.evaluate(SETUP, {"words": 250, "meet": True, "sessions": 5, "stage": 3, "read": ["st:01-01", "st:01-02", "st:01-03"], "flags": []})
+    sid = await page.evaluate("""() => { const st = M.store.state, C = M.content, now = Date.now(), DAY = 86400000;
+      const e = C.stories.find(s => s.echo && s.series === '11' && s.ep === 1);
+      if (!e) return null;
+      e.words.slice(0, 4).forEach(w => { const r = st.items[w + '#mean']; if (r) r.first = now - 2 * DAY; });
+      M.store.setSettings({ minutes: 15 }); M.store.save('journey-echo'); M.app.go('home', null, { replace: true });
+      const c = M.stories.echoPick(st, C, now, 0); return c && c.story.id === e.id ? e.id : null; }""")
+    check(sid is not None, f"{tag}: the seeded state has a fresh echo story ({sid})")
+    if sid:
+        await page.click("#start")
+        await page.wait_for_function("() => { const R = M.app.runner._R(); return !!(R && R.engine); }", timeout=15000)
+        planned = await page.evaluate("() => { const e = M.app.runner._R().engine; return e && e._debug ? e._debug.steps.map(x => x.id) : null; }")
+        check(planned is not None and "echo" in planned, f"{tag}: today's Guided plan has the echo closer ({planned})")
+        res = await run_session(pl, page, rec, {"kind": "guided"}, tag, mx_s=900)
+        steps = sorted({x["step"] for x in rec.trials if x.get("tag") == tag and x.get("seg") == "echo" and x.get("step")})
+        done = await page.evaluate("id => { const h = M.store.state.game['story:' + id]; return h ? (h.done || 0) : 0; }", sid)
+        segs = await page.evaluate("() => Array.from(document.querySelectorAll('.res-segs li')).map(e => e.textContent.replace(/\\s+/g, ' ').trim().slice(0, 60))")
+        print(f"  {tag}: {res}; echo steps {steps}; {sid} done {done}; results: {' | '.join(segs)}", flush=True)
+        check(res == "results" and "read" in steps and "check" in steps and done > 0 and any("Short story" in s for s in segs),
+              f"{tag}: the echo closer ran end to end in a Guided session (session {res}; echo steps {steps}; {sid} read {done}; results {segs})")
+        if await page.evaluate("M.app.current()") == "results":
+            await page.click(".res-back")
+    await ctx.close()
+
 async def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--quick", action="store_true"); ap.add_argument("--days", type=int, default=0)
@@ -223,6 +262,8 @@ async def main():
                 log["registered"] = await page.evaluate("() => ({ seg: Object.keys(M.plan.segments || {}), ex: M.ex.ids() })")
                 await after_checks(b, ctx, page, rec, log, url, vp, quick=(i > 0))
                 await ctx.close()
+            if not a.only and vps:
+                await echo_run(b, url, vps[0], rec, a.seed)
             await b.close()
     finally:
         srv.terminate()
@@ -238,8 +279,8 @@ async def after_checks(b, ctx, page, rec, log, url, vp, quick=False):
     tag = vp
     await settle_home(page)
     # Home (the town) renders with readouts that only grew (checked day by day in play_days)
-    town = await page.evaluate("() => ({ town: !!document.querySelector('.plan-sheet svg, .plan-sheet canvas, .plan-sheet *'), ro: document.querySelectorAll('.ro').length, cap: (document.querySelector('.plan-cap') || {}).textContent || '' })")
-    check(town["town"] and town["ro"] >= 4, f"{tag}: Home renders the town and the four readouts after the last day ({town['cap'][:90]})")
+    town = await page.evaluate("() => { M.app.go('town', null, { replace: true }); const o = { town: !!document.querySelector('.tv-plan svg, .tv-plan canvas, .tv-plan *'), ro: document.querySelectorAll('.tv-nums .ro').length, cap: (document.querySelector('.tv-key') || {}).textContent || '' }; M.app.go('home', null, { replace: true }); return o; }")
+    check(town["town"] and town["ro"] >= 4, f"{tag}: Town renders the town and the four readouts after the last day ({town['cap'][:90]})")
     ro = await home_readouts(page)
     first = next((d["ro"] for d in log["days"] if d.get("ro")), None)
     check(all((ro.get(k) or 0) >= (first.get(k) or 0) for k in ("met", "secured", "organic", "deep")), f"{tag}: readouts at the end {ro} are not below the first day's {first}")

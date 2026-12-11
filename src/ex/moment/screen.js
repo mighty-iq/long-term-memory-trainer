@@ -42,7 +42,7 @@
   function render(root, params) {
     var h = M.ui.h, st = M.store.state, now = Date.now(), MO = M.moments;
     var page = h('div.page.mo-page');
-    page.appendChild(h('header.page-head', M.app.link('home', '← Town', 'btn quiet small back'), h('h1', 'Moments')));
+    page.appendChild(h('header.page-head', M.app.backLink ? M.app.backLink() : M.app.link('home', '← Today', 'btn quiet small back'), h('h1', 'Moments')));
     page.appendChild(h('p.muted', 'Moments you noted. Machi asks you to recall most of them, again after longer and longer gaps, before it shows them to you. About one in three is never replayed: later, Machi compares how well you remember moments that were replayed with moments that were not. They stay on this device.'));
     if (!MO.today(st, now, tz())) page.appendChild(compose(function () { M.app.go('moments', null, { replace: true }); }));
     var list = MO.list(st).slice().reverse();
@@ -64,7 +64,7 @@
     })));
     var c = MO.counts(st, now, tz());
     if (c.checks.held.n && c.checks.rep.n) page.appendChild(h('p', 'Checks so far: recalled ' + c.checks.rep.mean.toFixed(1) + ' of 3 for replayed moments vs ' + c.checks.held.mean.toFixed(1) + ' for moments kept back (' + (c.checks.rep.n + c.checks.held.n) + ' checks).'));
-    page.appendChild(h('footer.page-foot', h('nav.links', M.app.link('settings', 'Backups and the Moments switch'), M.app.chimera.link('Chimera Discord'))));
+    page.appendChild(h('footer.page-foot', h('nav.links', M.app.link('backup', 'Backups and the Moments switch'), M.app.chimera.link('Chimera Discord'))));
     root.appendChild(page);
     if (params && params.compose) { var inp = page.querySelector('.mo-input'); if (inp) setTimeout(function () { M.ui.focus(inp); }, 0); }
     return null;

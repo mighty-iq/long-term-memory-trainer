@@ -7,7 +7,8 @@
   if (B.test) root.classList.add('test-build');
 
   function applyTheme(t) {
-    if (t === 'light' || t === 'dark') root.setAttribute('data-theme', t); else root.removeAttribute('data-theme');
+    // v1.1 themes: 'night' (default), 'day', 'system' (follows the device); legacy values are mapped by the store
+    root.setAttribute('data-theme', t || 'night');
   }
   M.app.applyTheme = applyTheme;
 

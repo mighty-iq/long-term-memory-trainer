@@ -81,17 +81,21 @@
     var ch = M.ui.choice({ options: t.options, label: 'Answer options', onPick: function (i, ev) {
       if (fin) return; fin = true; ch.lock();
       var res = { correct: i === t.answerIdx, idx: i, given: t.options[i], ev: ev };
+      answered(res);
+    }, idk: !t.stake && !t.flc, onIdk: function (ev) { if (fin) return; fin = true; ch.lock(); answered(M.ui.idkResult({ idx: -1, ev: ev })); } });
+    function answered(res) {
       var finish = function (conf) {
         el.classList.add('ex-answered');
         var sub = g.name + (g.form ? ' · ' + g.form : '');
-        var out = { correct: res.correct, given: res.given, ev: res.ev, show: { answer: t.answer, sub: sub, detail: s ? plain(s) + ' — ' + s.en : null } };
+        var show = { answer: t.answer, sub: sub, detail: s ? plain(s) + ' — ' + s.en : null };
+        var out = res.idk ? M.ui.idkResult({ ev: res.ev, show: show }) : { correct: res.correct, given: res.given, ev: res.ev, show: show };
         if (conf != null) { out.conf = conf; out.show = Object.assign({}, out.show, { sub: M.exStakes.sub(sub, conf, res.correct) }); }
         U.mark('grammar-recall');
         host.done(out);
         playSent(host, s);
       };
       if (t.stake && M.exStakes) M.exStakes.ask(t, host, res, finish); else finish(null);
-    } });
+    }
     M.exu.longOpts(ch.el, t.options);
     el.appendChild(ch.el);
     if (isMean) playSent(host, s);

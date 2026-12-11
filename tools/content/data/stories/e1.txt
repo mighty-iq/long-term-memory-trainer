@@ -1,0 +1,277 @@
+# Machi echo stories, band 1 (original; CC BY-SA 4.0). Words 1–250 and grammar stages 1–2 only.
+# Short scenes that bring back words met in the previous ~250 words (v1.1; tools/content/echo.py).
+# Series 11 Yuki and Ken · 12 Mika · 13 Riku and Aya · 14 Nao and Emi (echoes of series 01–04).
+
+== 11-05 | cafe | yuki ken | お願い 暑い とても
+T 百円のお茶 | Tea for a hundred yen
+L - | 今日はとても暑いです。 | It's very hot today.
+L - | ユキとケンはカフェに入りました。 | Yuki and Ken went into a café.
+L ken | すみません、水をください。 | Excuse me, some water, please.
+L yuki | 私はお茶をお願いします。 | I'd like tea, please.
+L yuki | ここのお茶は安いですよ。百円です。 | The tea here is cheap, you know. It's a hundred yen.
+L - | ケンもお茶を飲みました。 | Ken had tea too.
+D speaker | 5 | @yuki | Who said the tea was cheap? | Yuki | Ken; the waiter; Mika
+D price | 5 | =百 | How much was the tea? | 100 yen | 250 yen; 1,000 yen; 80 yen
+D action | 6 | =飲む | What did Ken do in the end? | had tea too | asked for more water; went home; ate some bread
+
+== 12-04 | home | mika | 着る 服 週末
+T 朝の九時 | Nine in the morning
+L - | ミカはいつも朝六時に起きます。 | Mika always gets up at six in the morning.
+L - | 今日は九時に起きました。 | Today she got up at nine.
+L mika | もう九時です！ | It's already nine!
+L - | ミカはすぐ服を着ました。 | Mika got dressed right away.
+L - | ミカの母は「今日は週末ですよ」と言いました。 | Mika's mother said, "It's the weekend today, you know."
+L - | ミカはまた部屋で寝ました。 | Mika went back to sleep in her room.
+D time | 2 | =九 | When did Mika get up today? | at nine | at six; at seven; at eight
+D person | 5 | =母 | Who said it was the weekend? | Mika's mother | Mika's father; Mika's sister; Mika's brother
+D place | 6 | =部屋 | Where did Mika sleep again? | in her room | on the sofa; in her sister's room; in the living room
+
+== 13-01 | library | riku aya | 本当 覚える 言葉
+T 難しい言葉 | A difficult word
+L - | リクは図書館で英語の本を読みました。 | Riku read an English book in the library.
+L riku | アヤ、これは日本語で何ですか。 | Aya, what's this in Japanese?
+L aya | 「難しい」です。 | "Difficult."
+L riku | 本当ですね。難しいです！ | It really is. It's difficult!
+L - | アヤは言葉の意味を書きました。 | Aya wrote down the meaning of the word.
+L - | リクはその言葉を覚えました。 | Riku learned the word.
+D place | 1 | #library | Where was Riku reading? | in the library | in a café near school; on the train; in his room at home
+D action | 2 | =日本語 | What did Riku ask Aya? | what a word is in Japanese | how to read a kanji; what a word means in English; how to spell a word
+D word | 3 | ~難しい | Which word did Aya say? | 難しい | 楽しい; 面白い; 新しい
+D action | 6 | =覚える | What did Riku do with the word at the end? | learned it by heart | wrote it in his notebook; said it ten times; asked a teacher about it
+
+== 14-01 | street | nao emi | 青い 降りる バス
+T 次の次 | The stop after next
+L - | ナオとエミは駅で青いバスに乗りました。 | Nao and Emi got on a blue bus at the station.
+L nao | 次は病院の前です。 | The next stop is in front of the hospital.
+L emi | 図書館は遠いですか。 | Is the library far?
+L nao | いいえ、次の次ですよ。 | No, it's the stop after next.
+L - | ナオとエミは図書館の前でバスを降りました。 | Nao and Emi got off the bus in front of the library.
+L emi | 近いですね！ | That's close!
+D colour | 1 | =青い | What colour was the bus? | blue | red; white; green
+D place | 2 | =病院 | Where was the next stop? | in front of the hospital | in front of the bank; in front of the school; in front of the station
+D speaker | 4 | @nao | Who said it was the stop after next? | Nao | Emi; Yuki; Mika
+D action | 5 | =降りる | What did they do in front of the library? | got off the bus | got on another bus; waited for the next bus; crossed the road
+
+== 11-06 | park | yuki ken | 春 きれい 黒い
+T 花の中の猫 | A cat among the flowers
+L - | 春、ユキとケンは公園を歩きました。 | In spring, Yuki and Ken walked in the park.
+L - | 公園には花がたくさんありました。 | There were lots of flowers in the park.
+L yuki | 赤い花と白い花、きれいですね。 | Red flowers and white flowers. They're pretty, aren't they?
+L - | 木の下に黒い猫がいました。 | There was a black cat under a tree.
+L ken | 猫も花が好きですね。 | The cat likes flowers too.
+L - | 猫は花の中で寝ました。 | The cat went to sleep among the flowers.
+D season | 1 | =春 | When did they walk in the park? | in spring | in autumn; in winter; in summer
+D animal | 4 | =猫 | What animal was under the tree? | a black cat | a white dog; a small bird; a brown rabbit
+
+== 12-01 | home | mika | 大好き 面白い 音楽
+T 父の映画 | Dad's film
+L - | 夜、ミカの家族はテレビを見ました。 | In the evening, Mika's family watched TV.
+L - | ミカの父は古い映画が好きです。 | Mika's father likes old films.
+L mika | 私は音楽が大好きです。 | I love music.
+L - | ミカの母は「この映画は面白いですよ」と言いました。 | Mika's mother said, "This film is interesting, you know."
+L - | ミカも一緒に見ました。 | Mika watched it with them.
+L - | 父はすぐ寝ました。 | Her father soon fell asleep.
+D object | 2 | =映画 | What does Mika's father like? | old films | old songs; new cars; long walks
+D person | 4 | =母 | Who said the film was interesting? | her mother | her father; her brother; a friend
+D action | 6 | =寝る | What did her father do soon after? | fell asleep | laughed a lot; turned off the TV; made some tea
+
+== 14-03 | shop | nao emi | お金 高い いくら
+T 一万円の服 | A ten-thousand-yen outfit
+L - | エミとナオは服の店に入りました。 | Emi and Nao went into a clothes shop.
+L emi | この青い服はいくらですか。 | How much is this blue outfit?
+L - | 店の人は「一万円です」と言いました。 | The shop assistant said, "Ten thousand yen."
+L nao | 高いですね！ | That's expensive!
+L emi | 今日はお金がありません。 | I don't have the money today.
+L - | エミは千円の白い服を買いました。 | Emi bought a white outfit for a thousand yen.
+D colour | 2 | =青い | What colour was the first outfit Emi asked about? | blue | black; red; green
+D price | 3 | =万 | How much was it? | 10,000 yen | 100,000 yen; 12,000 yen; 2,000 yen
+D speaker | 4 | @nao | Who said it was expensive? | Nao | Emi; Ken; Riku
+D object | 6 | =白い | What did Emi buy in the end? | a white outfit for 1,000 yen | a blue jacket for 10,000 yen; nothing at all; a black hat for 500 yen
+
+== 13-04 | school | riku aya | 忙しい 遊ぶ する
+T 忙しいリク | Busy Riku
+L - | リクは毎日、学校で勉強します。 | Riku studies at school every day.
+L - | 夜も家で勉強します。 | He studies at home in the evening too.
+L aya | リク、忙しいですか。 | Riku, are you busy?
+L riku | はい、とても忙しいです。時間がありません。 | Yes, very busy. I don't have any time.
+L aya | 週末は休みますか。 | Will you take a rest at the weekend?
+L - | 週末、リクは友達と公園で遊びました。 | At the weekend, Riku played in the park with a friend.
+D feeling | 4 | =忙しい | How did Riku say he was? | very busy | very sleepy; bored; very tired
+D speaker | 5 | @aya | Who asked about the weekend? | Aya | Riku; Jun; Ken
+
+== 11-01 | station | yuki ken | 遅い すぐ 来る
+T 遅い電車 | The late train
+L - | ユキとケンは駅で切符を買いました。 | Yuki and Ken bought tickets at the station.
+L - | 電車を待ちました。 | They waited for the train.
+L ken | 電車はいつ来ますか。 | When is the train coming?
+L yuki | 十時です。すぐ来ますよ。 | At ten. It'll be here soon.
+L - | 電車は十一時に来ました。 | The train came at eleven.
+L ken | 遅いですね！ | That's late!
+D object | 1 | =切符 | What did Yuki and Ken buy? | tickets | umbrellas; drinks; a newspaper
+D time | 4 | =十 | When did Yuki say the train would come? | at ten o'clock | at nine o'clock; at eleven o'clock; at half past nine
+D time | 5 | =一 | When did the train really come? | at eleven | at ten; at twelve; at half past ten
+D speaker | 6 | @ken | Who said the train was late? | Ken | Yuki; Mika; Nao
+
+== 12-05 | home | mika | 嬉しい 国 声
+T 遠い国の友達 | A friend in a faraway country
+L - | ミカは遠い国の友達に手紙を書きました。 | Mika wrote a letter to a friend in a faraway country.
+L - | 手紙を送りました。 | She sent the letter.
+L - | 次の週末、友達から電話がありました。 | The next weekend, her friend phoned.
+L mika | 元気ですか。 | How are you?
+L - | 友達の声はとても元気でした。 | Her friend's voice sounded very cheerful.
+L mika | 嬉しいです！ | I'm so happy!
+D time | 3 | =次 | When did the friend get in touch? | the next weekend | the very next morning; a month later; that evening
+D speaker | 4 | @mika | Who asked, "How are you?" | Mika | Emi; Nao; Aya
+
+== 13-05 | school | riku aya | 上手 嫌い 時間
+T 音楽の時間 | Music class
+L - | 音楽の時間、アヤは歌を歌いました。 | In music class, Aya sang a song.
+L - | アヤの声はとてもきれいでした。 | Aya's voice was very beautiful.
+L - | 先生は「上手ですね」と言いました。 | The teacher said, "You're good at it."
+L riku | 私は歌が嫌いです。 | I don't like singing.
+L aya | 本当ですか。リクの声もいいですよ。 | Really? Your voice is nice too, Riku.
+L - | リクも小さい声で歌いました。 | Riku sang too, in a small voice.
+D action | 1 | =歌う | What did Aya do in music class? | sang a song | played the piano; played the recorder; played the drums
+D speaker | 4 | @riku | Who said he didn't like singing? | Riku | Aya; Jun; Ken
+D description | 6 | =小さい | How did Riku sing at the end? | in a small voice | very loudly; in English; with his eyes shut
+
+== 14-02 | restaurant | nao emi | 全部 ご飯 夜
+T 夜のレストラン | The restaurant at night
+L - | 夜、ナオとエミはレストランに行きました。 | In the evening, Nao and Emi went to a restaurant.
+L emi | 何を食べますか。 | What will you have?
+L nao | 私は肉の料理です。エミは？ | I'll have a meat dish. And you, Emi?
+L emi | 魚と野菜です。 | Fish and vegetables.
+L nao | おいしいですね！ | This is delicious!
+L - | エミはご飯も全部食べました。 | Emi ate all her rice too.
+D food | 3 | =肉 | What did Nao have? | a meat dish | fish and rice; just soup; a vegetable curry
+D food | 4 | =魚 | What did Emi have? | fish and vegetables | meat and potatoes; a big bowl of noodles; bread and soup
+D action | 6 | =全部 | What did Emi do with her rice? | ate all of it | left half of it; gave it to Nao; took it home
+
+== 11-04 | park | yuki ken | 自転車 椅子 休む
+T 自転車と足 | By bike and on foot
+L - | 今日はいい天気です。 | It's a nice day today.
+L - | ユキは青い自転車に乗りました。 | Yuki rode her blue bicycle.
+L - | ケンは自転車がありません。ケンは走りました。 | Ken doesn't have a bicycle. Ken ran.
+L yuki | ケン、大丈夫ですか。 | Ken, are you all right?
+L ken | 大丈夫です！ | I'm fine!
+L - | ケンは公園の椅子で少し休みました。 | Ken rested for a bit on a bench in the park.
+D transport | 2 | =自転車 | How did Yuki travel? | by bicycle | on foot; by bus; by car
+D action | 3 | =走る | What did Ken do? | ran | walked; took a bus; borrowed a bike
+
+== 13-03 | library | riku aya | 開ける 音 外
+T 暑い図書館 | The hot library
+L - | 図書館はとても暑いです。 | The library is very hot.
+L - | リクは窓を開けました。 | Riku opened the window.
+L - | 外の車の音が大きいです。 | The noise of the cars outside is loud.
+L - | アヤはすぐ窓を閉めました。 | Aya closed the window straight away.
+L aya | ここは図書館ですよ。 | This is a library, you know.
+L riku | すみません。とても暑いです。 | Sorry. It's just so hot.
+D action | 2 | =開ける | What did Riku do because of the heat? | opened the window | turned on a fan; took off his jacket; went outside
+D object | 3 | =車 | What was making noise outside? | the cars | some children; a dog; the rain
+D person | 4 | @aya | Who closed the window? | Aya | Riku; a teacher; Jun
+D speaker | 5 | @aya | Who said "This is a library"? | Aya | Riku; Jun; Mika
+
+== 11-03 | street | yuki ken | 隣 入る 近い
+T 遠い町のホテル | A hotel in a faraway town
+L - | ユキとケンは電車で遠い町に来ました。 | Yuki and Ken came to a faraway town by train.
+L ken | ホテルは駅から近いですか。 | Is the hotel close to the station?
+L yuki | はい、駅の右です。古い病院の隣です。 | Yes, it's to the right of the station. It's next to an old hospital.
+L - | ユキとケンはホテルに入りました。 | Yuki and Ken went into the hotel.
+L ken | 部屋は小さいですね。 | The room is small, isn't it?
+L yuki | 窓の外は海ですよ！ | The sea is right outside the window!
+D place | 1 | =町 | Where did Yuki and Ken go by train? | to a faraway town | to an old castle; to Ken's school; to a big city
+D position | 3 | =隣 | What was the hotel next to? | an old hospital | a new bank building; a big park with a pond; the station car park
+D speaker | 5 | @ken | Who said the room was small? | Ken | Yuki; Emi; Riku
+D view | 6 | =海 | What was outside the window? | the sea | a car park; a temple; the station
+
+== 12-03 | home | mika | 持つ 朝 古い
+T 新しいかばん | The new bag
+L - | ミカは新しいかばんを買いました。 | Mika bought a new bag.
+L - | 小さい赤いかばんです。 | It's a small red bag.
+L mika | 本も入りますよ。 | Even books fit in it.
+L - | 次の朝、ミカは古いかばんを持ちました。 | The next morning, Mika picked up her old bag.
+L mika | 新しいかばんを忘れました！ | I forgot my new bag!
+L - | 新しいかばんは部屋にありました。 | The new bag was in her room.
+D colour | 2 | =赤い | What colour was the new bag? | red | blue; black; white
+D object | 4 | =古い | Which bag did Mika pick up the next morning? | her old bag | her new red bag; her mother's bag; her school bag
+D word | 5 | ~忘れる | Which verb did Mika use? | 忘れる | 覚える; 書く; 送る
+
+== 13-02 | school | riku aya | 少し 勉強 毎日
+T 新しい先生 | The new teacher
+L - | 新しい英語の先生が来ました。 | A new English teacher came.
+L - | 先生は毎日、英語の本を読みます。 | The teacher reads English books every day.
+L aya | 先生、英語の勉強は難しいです。 | Teacher, studying English is hard.
+L - | 先生は「毎日、少し読みますか」と聞きました。 | The teacher asked, "Do you read a little every day?"
+L riku | いいえ。今日から読みます！ | No. I'll start reading today!
+D person | 1 | =先生 | Who came to the class? | a new English teacher | a new student from abroad; a new music teacher; a new school nurse
+D speaker | 3 | @aya | Who said English was hard? | Aya | Riku; Jun; Mika
+D time | 5 | =今日 | When will Riku start reading? | from today | from next week; from tomorrow; from the summer
+
+== 11-07 | restaurant | yuki ken | 歌 難しい 男
+T 海のレストラン | The restaurant by the sea
+L - | 暑い夜、ユキとケンは海のレストランに入りました。 | On a hot evening, Yuki and Ken went into a restaurant by the sea.
+L - | 店の中で、男の人が歌を歌いました。 | Inside, a man sang a song.
+L yuki | いい声ですね。何の歌ですか。 | What a nice voice. What song is it?
+L - | 店の人は「日本の古い歌です」と言いました。 | The waiter said, "It's an old Japanese song."
+L ken | 言葉が難しいですね。 | The words are hard to understand.
+L yuki | 本当ですね。とてもいい歌です。 | It really is. It's a lovely song.
+D place | 1 | =海 | Where was the restaurant? | by the sea | by the river; in the station; on a mountain
+D person | 2 | =男 | Who sang in the restaurant? | a man | a woman; a boy; a cook
+
+== 14-04 | cafe | nao emi | 女 見る いる
+T 同じ服 | The same clothes
+L - | 七時に、ナオとエミはカフェで休みました。 | At seven, Nao and Emi took a break at a café.
+L nao | ここのコーヒーは八百円です。高いですね。 | The coffee here is eight hundred yen. That's expensive.
+L emi | 少し高いですね。 | It's a little expensive.
+L - | 隣の椅子に、エミと同じ服の女の人がいました。 | On the next chair sat a woman in the same clothes as Emi.
+L emi | 同じ服です！ | The same clothes!
+L - | 女の人もエミの服を見ました。 | The woman looked at Emi's clothes too.
+D price | 2 | =八 | How much was the coffee? | 800 yen | 600 yen; 8,000 yen; 300 yen
+D speaker | 5 | @emi | Who said "The same clothes!"? | Emi | Nao; Mika; Aya
+
+== 11-02 | station | yuki ken | 閉める ドア 次
+T 雨の朝の駅 | The station on a rainy morning
+L - | 雨の朝、ユキとケンはホテルから駅まで走りました。 | On a rainy morning, Yuki and Ken ran from the hotel to the station.
+L yuki | 傘をホテルに忘れました！ | I left my umbrella at the hotel!
+L - | 駅の外は雨でした。 | Outside the station it was raining.
+L - | ケンはすぐ切符を買いました。 | Ken bought the tickets straight away.
+L - | 駅の人が電車のドアを閉めました。 | A station worker closed the train doors.
+L ken | 次の電車に乗ります。 | We'll take the next train.
+D action | 1 | =走る | How did they get to the station? | they ran | they took a taxi; they walked slowly; they rode bicycles
+D object | 2 | =傘 | What did Yuki leave at the hotel? | her umbrella | her phone; her purse; her room key
+D person | 5 | =人 | Who closed the train doors? | a station worker | Ken; the driver; Yuki
+
+== 12-02 | home | mika | 野菜 言う 聞く
+T 料理の名前 | The name of the dish
+L - | ミカは家で肉と野菜の料理を作りました。 | Mika made a meat and vegetable dish at home.
+L - | 黒いパンも作りました。 | She made some dark bread too.
+L - | 六時に、友達が家に来ました。 | At six, her friend came to the house.
+L - | 友達は「この料理の名前は何ですか」と聞きました。 | Her friend asked, "What's this dish called?"
+L mika | 名前はありません！ | It doesn't have a name!
+L - | 友達は「おいしい！ありがとう」と言いました。 | Her friend said, "Delicious! Thank you."
+D time | 3 | =六 | When did her friend come? | at six | at five; at seven; at noon
+D speaker | 5 | @mika | Who said the dish had no name? | Mika | Aya; Emi; Nao
+
+== 13-06 | park | riku aya | 元気 下 中
+T 木の下の音楽 | Music under the tree
+L - | 週末、リクとアヤは公園の木の下で休みました。 | At the weekend, Riku and Aya rested under a tree in the park.
+L - | アヤのかばんの中に、お茶とパンがありました。 | In Aya's bag there was tea and bread.
+L - | リクとアヤはお茶を飲みました。 | Riku and Aya drank the tea.
+L - | 音楽も聞きました。 | They listened to music too.
+L riku | 元気な音楽ですね。 | This music is lively.
+L aya | 一緒に歌いますか。 | Shall we sing along?
+D position | 1 | =木 | Where did they rest? | under a tree in the park | by the pond in the park; on a bench in the park; on the grass by the river
+D object | 2 | =お茶 | What was in Aya's bag? | tea and bread | a book and a map; an umbrella; cake
+D description | 5 | =元気 | What did Riku say about the music? | it was lively | it was beautiful; it was relaxing; it was fun
+D speaker | 6 | @aya | Who asked about singing along? | Aya | Riku; Jun; Ken
+
+== 14-05 | cafe | nao emi | どうぞ もう 写真
+T 雨の朝のカフェ | The café on a rainy morning
+L - | 雨の朝、エミはカフェのドアを開けました。 | On a rainy morning, Emi opened the café door.
+L - | ナオはもう窓の下の椅子にいました。 | Nao was already sitting on a chair under the window.
+L nao | コーヒーですか。お茶ですか。 | Coffee? Or tea?
+L emi | お茶をお願いします。 | Tea, please.
+L - | 店の女の人は「このパンもどうぞ」と言いました。 | The woman working at the café said, "Have some of this bread too."
+L - | エミは友達にパンの写真を送りました。 | Emi sent a friend a photo of the bread.
+D action | 1 | =ドア | What did Emi do first? | opened the café door | closed her wet umbrella; bought a morning newspaper; called Nao on the phone
+D position | 2 | =下 | Where was Nao sitting? | on a chair under the window | at the counter; outside; at a table by the kitchen

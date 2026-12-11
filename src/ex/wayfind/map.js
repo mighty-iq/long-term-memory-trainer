@@ -17,34 +17,62 @@
     var pts = function (arr) { return arr.map(function (p) { return C(p[0]) + ',' + C(p[1]); }).join(' '); };
     if (o.route) g.appendChild(s('polyline', { points: pts(r.path), class: 'wf-route' }));
     if (o.walked && o.walked.length > 1) g.appendChild(s('polyline', { points: pts(o.walked), class: 'wf-walked' }));
-    var defs = s('defs'), mk = s('marker', { id: 'wfa', viewBox: '0 0 10 10', refX: 6, refY: 5, markerWidth: 4, markerHeight: 4, orient: 'auto' });
+    // the arrowhead in map units (4.5 × 4.5: 1.8 past the line's end, 2.7 back), whatever the line's stroke width
+    var defs = s('defs'), mk = s('marker', { id: 'wfa', viewBox: '0 0 10 10', refX: 6, refY: 5, markerUnits: 'userSpaceOnUse', markerWidth: 4.5, markerHeight: 4.5, orient: 'auto' });
     mk.appendChild(s('path', { d: 'M0 0 L10 5 L0 10 z', class: 'wf-arrowhead' })); defs.appendChild(mk); svg.insertBefore(defs, g);
+    // plates as wide as their sign; where two neighbours side by side on screen would touch (long signs one block
+    // apart), both plates and their text are narrowed to fit, so no sign covers another (review P4)
+    var natural = {}, endK = r.end ? r.end[0] + ',' + r.end[1] : null, goalSg = o.goal ? signById(r.goal) : null;
+    Object.keys(r.signs).forEach(function (k) { var sg = signById(r.signs[k]); if (sg) natural[k] = 3.9 * Array.from(sg.jp).length + 2.4; });
+    if (o.goal && endK) natural[endK] = 3.9 * Array.from(goalSg ? goalSg.jp : '★').length + 6;
+    var side = rot === 90 || rot === -90 ? [0, 1] : [1, 0]; // the map axis that runs across the screen
+    var fit = function (k) {
+      var xy = k.split(',').map(Number), f = 1;
+      [-1, 1].forEach(function (q) { var nb = natural[(xy[0] + q * side[0]) + ',' + (xy[1] + q * side[1])]; if (nb) f = Math.min(f, 15.2 / Math.max(15.2, (natural[k] + nb) / 2)); });
+      return f;
+    };
+    var squeeze = function (a, f, len) { if (f < 1) { a.textLength = Math.round(len * 100) / 100; a.lengthAdjust = 'spacingAndGlyphs'; } return a; };
     // signs (upright whatever the rotation)
     Object.keys(r.signs).forEach(function (k) {
       var xy = k.split(',').map(Number), sg = signById(r.signs[k]); if (!sg) return;
       var hl = o.hl && o.hl[0] === xy[0] && o.hl[1] === xy[1];
       var lab = s('g', { transform: 'rotate(' + (-rot) + ' ' + C(xy[0]) + ' ' + C(xy[1]) + ')', class: 'wf-sign' + (hl ? ' is-hl' : '') });
-      var w = 3.9 * Array.from(sg.jp).length + 2.4;
+      var f = fit(k), w = natural[k] * f;
       lab.appendChild(s('rect', { x: C(xy[0]) - w / 2, y: C(xy[1]) - 3.6, width: w, height: 7.2, rx: 1.4, class: 'wf-plate' }));
-      var tx = s('text', { x: C(xy[0]), y: C(xy[1]) + 1.45, class: 'wf-jp', 'text-anchor': 'middle', lang: 'ja' }); tx.textContent = sg.jp; lab.appendChild(tx);
+      var tx = s('text', squeeze({ x: C(xy[0]), y: C(xy[1]) + 1.45, class: 'wf-jp', 'text-anchor': 'middle', lang: 'ja' }, f, w - 2.4)); tx.textContent = sg.jp;
+      lab.appendChild(tx);
       g.appendChild(lab);
     });
-    // turn arrows sit on the street between two plates, never on top of a sign: each starts past its own corner's plate
-    // and ends before the next corner's plate (a short arrow in the middle when the plates leave little room)
-    var half = function (x, y, horiz) { var sg = signById(r.signs[x + ',' + y]); return sg ? (horiz ? (3.9 * Array.from(sg.jp).length + 2.4) / 2 : 3.6) + 1.2 : 0; };
+    // turn arrows run beside the street the route takes after each turn, at the middle of that block, so they never
+    // cover a sign: plates reach 3.6 across the street (the goal's 4), the arrow 4.75 to 9.25, and it stays 4.5 from
+    // either corner (review P4: on the street, two long signs left it no room). The side: the outer side of the turn (away from the street it came along),
+    // unless the route also runs along the street on that side and not along the other, so each arrow reads as its own;
+    // and the other side when the first would touch an arrow already drawn in the same block.
+    var OFF = 7, edges = {}, placed = [];
+    var fits = function (x, y, hx, hy) { return placed.every(function (p) { return Math.abs(p[0] - x) >= p[2] + hx + 0.5 || Math.abs(p[1] - y) >= p[3] + hy + 0.5; }); };
+    var ek = function (a, b) { return a[0] < b[0] || (a[0] === b[0] && a[1] < b[1]) ? a + '|' + b : b + '|' + a; };
+    for (var k = 0; k + 1 < r.path.length; k++) edges[ek(r.path[k], r.path[k + 1])] = 1;
     if (o.route) r.decisions.forEach(function (d) {
       if (d.kind !== 'turn') return;
-      var nx = r.path[d.i + 1], dx = C(nx[0]) - C(d.x), dy = C(nx[1]) - C(d.y), L = Math.sqrt(dx * dx + dy * dy) || 1, horiz = Math.abs(dx) > Math.abs(dy);
-      var a0 = half(d.x, d.y, horiz), a1 = L - half(nx[0], nx[1], horiz);
-      if (a1 - a0 < 4) { var mid = (a0 + a1) / 2; a0 = mid - 2; a1 = mid + 2; }
-      g.appendChild(s('line', { x1: C(d.x) + dx / L * a0, y1: C(d.y) + dy / L * a0, x2: C(d.x) + dx / L * a1, y2: C(d.y) + dy / L * a1, class: 'wf-turn', 'marker-end': 'url(#wfa)' }));
+      var nx = r.path[d.i + 1], pv = d.i > 0 ? r.path[d.i - 1] : null;
+      var dx = C(nx[0]) - C(d.x), dy = C(nx[1]) - C(d.y), L = Math.sqrt(dx * dx + dy * dy) || 1, ux = dx / L, uy = dy / L;
+      var sx = pv ? Math.sign(d.x - pv[0]) : -Math.sign(uy), sy = pv ? Math.sign(d.y - pv[1]) : Math.sign(ux);
+      var along = function (q) { return !!edges[ek([d.x + q * sx, d.y + q * sy], [nx[0] + q * sx, nx[1] + q * sy])]; };
+      var side = along(1) && !along(-1) ? -1 : 1, hx = Math.abs(ux) * 3.5 + Math.abs(uy) * 2.25, hy = Math.abs(uy) * 3.5 + Math.abs(ux) * 2.25;
+      var at = function (q) { return [C(d.x) + dx / 2 + q * sx * OFF, C(d.y) + dy / 2 + q * sy * OFF]; };
+      var m = at(side); if (!fits(m[0], m[1], hx, hy) && fits(at(-side)[0], at(-side)[1], hx, hy)) m = at(-side);
+      placed.push([m[0], m[1], hx, hy]);
+      var mx = m[0], my = m[1];
+      // the line ends 1.8 short of the tip: the arrow runs from mid − 3.5 to mid + 3.5
+      g.appendChild(s('line', { x1: mx - ux * 3.5, y1: my - uy * 3.5, x2: mx + ux * 1.7, y2: my + uy * 1.7, class: 'wf-turn', 'marker-end': 'url(#wfa)' }));
     });
     if (o.goal) {
       var e = r.end, gs = signById(r.goal);
       var gl = s('g', { transform: 'rotate(' + (-rot) + ' ' + C(e[0]) + ' ' + C(e[1]) + ')', class: 'wf-goal' });
-      var w2 = 3.9 * Array.from(gs ? gs.jp : '★').length + 6;
+      var f2 = fit(endK), w2 = natural[endK] * f2;
       gl.appendChild(s('rect', { x: C(e[0]) - w2 / 2, y: C(e[1]) - 4, width: w2, height: 8, rx: 1.6, class: 'wf-goalplate' }));
-      var t2 = s('text', { x: C(e[0]), y: C(e[1]) + 1.6, class: 'wf-jp wf-goaltext', 'text-anchor': 'middle', lang: 'ja' }); t2.textContent = '⚑' + (gs ? gs.jp : ''); gl.appendChild(t2);
+      var t2 = s('text', squeeze({ x: C(e[0]), y: C(e[1]) + 1.6, class: 'wf-jp wf-goaltext', 'text-anchor': 'middle', lang: 'ja' }, f2, w2 - 2.1)); t2.textContent = '⚑' + (gs ? gs.jp : '');
+      gl.appendChild(t2);
       g.appendChild(gl);
     }
     if (o.start !== false) { var st = r.start; g.appendChild(s('circle', { cx: C(st[0]), cy: C(st[1]), r: 2.6, class: 'wf-start' })); }

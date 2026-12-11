@@ -107,6 +107,25 @@ async def main():
         await page.click('.resume-card .btn.primary')
         run_after = await page.evaluate("() => { const R = M.app.runner._R(); return { id: R.run.id, n: R.run.n }; }")
         c.ok(run_after == run_before, f"continue keeps the same run and its count ({run_before} → {run_after})")
+        # the Stakes header (fix round 3): on every trial of a run, from the first stake answer to the last; the trials in
+        # between say they have no confidence step; none outside the core; then the runner's own path (a restamp draws it)
+        sh = await page.evaluate("""() => { const h = M.exStakes.header, run = { n: 0, of: 0 }, line = (el) => { const x = el.querySelector('.stk-ahead'); return x ? x.textContent : null; };
+          const mk = () => { const d = document.createElement('div'); d.appendChild(M.ui.h('div.ex-top')); return d; };
+          const a = mk(); h({ stake: true, stakeN: 2, stakeOf: 7 }, a, run, true);
+          const b = mk(); h({}, b, run, true);
+          const c = mk(); h({}, c, run, false);
+          const d = mk(); h({ stake: true, stakeN: 7, stakeOf: 7 }, d, run, true);
+          const e = mk(); h({}, e, run, true);
+          return [line(a), line(b), line(c), line(d), line(e), run.of]; }""")
+        c.ok(sh[0] and "2 of 7" in sh[0] and sh[0].endswith("answer, then say how sure you are"), f"stake trial: header with the confidence step ahead ({sh[0]!r})")
+        c.ok(sh[1] and "2 of 7 so far" in sh[1] and "how sure" in sh[1], f"a trial between stake answers keeps the header and says it has no confidence step ({sh[1]!r})")
+        c.ok(sh[2] is None, f"outside the core: no header ({sh[2]!r})")
+        c.ok(sh[3] and "7 of 7" in sh[3] and sh[4] is None and sh[5] == 0, f"the run ends with its last stake answer ({sh[3]!r}, {sh[4]!r})")
+        rh = await page.evaluate("""() => { const R = M.app.runner._R(), s = M.app.runner.step(), el = document.querySelector('#screen .trial');
+          if (!R || !R.ctl || !el || el.classList.contains('is-prac') || (s && !s.core) || (R.trial && R.trial.stake)) return 'skip';
+          R.stakeRun.n = 3; R.stakeRun.of = 7; R.ctl.host.restamp();
+          const x = el.querySelector('.stk-ahead'), txt = x ? x.textContent : null; if (x) x.remove(); R.stakeRun.n = R.stakeRun.of = 0; return txt; }""")
+        c.ok(rh == "skip" or (rh and "3 of 7 so far" in rh), f"the runner draws the header on a trial of a running Stakes block ({rh!r})")
         n2, where = await play(page, c, 8, "phone-cont")
         await page.wait_for_function(WAIT, timeout=10000)
         if await page.evaluate("M.app.current()") == "session":
@@ -123,8 +142,11 @@ async def main():
         await page.click('.res-back')
         await page.wait_for_selector('.home')
         await shot(page, "session-phone-home-after.png")
+        c.ok(await page.locator('#tabs a[data-go="town"]').is_visible(), "the tabs appear after the first results")
+        await page.click('#tabs a[data-go="town"]')
+        await page.wait_for_selector('.townv')
         met = await page.inner_text('.ro[data-k="met"] .ro-num')
-        c.ok(int(met) > 0, f"Home readout 'met' counts the items ({met})")
+        c.ok(int(met) > 0, f"Town readout 'met' counts the items ({met})")
         errs = await page.evaluate("M.errors.list")
         c.ok(not errors and not errs, f"no console or app errors: {errors} {errs}")
         await ctx.close()

@@ -31,11 +31,13 @@
     '.sr-line[hidden] { display: none; }',
     '.sr-line.is-cur { border-left-color: var(--tide); background: var(--tide-wash); }',
     '.btn.sr-play { min-width: var(--tap); min-height: var(--tap); padding: 0; flex: none; border-color: var(--rule); color: var(--ink-2); }',
+    '.sr-line.no-clip { padding-left: 10px; }',
     '.sr-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding-top: 4px; }',
     '.sr-body p { margin: 0; }',
-    '.sr-who { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: hsl(var(--hue), 45%, 30%); }',
-    '@media (prefers-color-scheme: dark) { .sr-who { color: hsl(var(--hue), 55%, 72%); } }',
-    ':root[data-theme="dark"] .sr-who { color: hsl(var(--hue), 55%, 72%); }',
+    // night is the default theme (light text on dark); Day, and Match my device on a light device, get the dark text
+    '.sr-who { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: hsl(var(--hue), 55%, 72%); }',
+    ':root[data-theme="day"] .sr-who, :root[data-theme="light"] .sr-who { color: hsl(var(--hue), 45%, 30%); }',
+    '@media (prefers-color-scheme: light) { :root[data-theme="system"] .sr-who { color: hsl(var(--hue), 45%, 30%); } }',
     '.sr-jp { font-size: 19px; line-height: 1.75; word-break: normal; overflow-wrap: anywhere; }',
     '.sr-jp ruby rt { font-size: 0.5em; color: var(--ink-2); }',
     '.sr-w { cursor: pointer; border-radius: 3px; }',
@@ -55,6 +57,11 @@
     '.sr-def { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--grid); padding: 4px 0; }',
     '.sr-def .btn.ex-play { min-width: var(--tap); min-height: var(--tap); padding: 0 8px; }',
     '.sr-def-new { font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--verm-ink); }',
+    // keep this word: a quiet toggle at the end of a new word's row (wraps under it on a narrow phone)
+    '.sr-defs .sr-def { flex-wrap: wrap; }',
+    '.sr-def .btn.sr-keep { margin-left: auto; flex: none; min-width: 72px; min-height: var(--tap); padding: 0 12px; }',
+    '.sr-def .btn.sr-keep.is-on { background: var(--tide-wash); border-color: var(--tide); color: var(--tide-ink); }',
+    '.sr-keep-hint { margin: 0; font-size: 13px; color: var(--ink-2); }',
     '.sr-ckline { font-size: 20px; line-height: 1.8; margin: 0; text-align: center; }',
     '.sr-ckline ruby rt { font-size: 0.5em; }',
     '.sr-ckline .mark { border-bottom: 3px solid var(--verm); }',
@@ -98,15 +105,33 @@
     M.ui.clear(el); el.classList.remove('srd', 'srd-radio');
     var top = h('div.ex-top', h('p.ex-prac-tag.label', 'Words from the story'));
     if (tut) top.appendChild(U.caption('These words carried the story. Next, a quick check while it is fresh.'));
+    var kept = 0;
     top.appendChild(h('ul.sr-defs', list.map(function (x) {
+      var kb = x.known ? null : keepBtn(x.w, t, st);
+      if (kb) kept++;
       return h('li.sr-def', U.playBtn('▶', function () { host.audio.play(x.w.audio); }, { aria: 'Play ' + (x.w.gloss || [''])[0], data: { act: 'def-audio' } }),
-        U.word(x.w, { cls: 'sr-gw' }), h('span.sr-gm', (x.w.gloss || []).slice(0, 2).join('; ')), x.known ? null : h('span.sr-def-new', 'new'));
+        U.word(x.w, { cls: 'sr-gw' }), h('span.sr-gm', (x.w.gloss || []).slice(0, 2).join('; ')), x.known ? null : h('span.sr-def-new', 'new'), kb);
     })));
     el.appendChild(top);
+    // under the list on a phone; beside it, above Continue, on a short landscape screen (the trial grid's second column)
+    if (kept) el.appendChild(h('p.sr-keep-hint', 'Keep a new word, and it comes first in your next new words.'));
     var go = M.ui.button('Continue', function () { finish(t, host); }, { cls: 'primary big', data: { act: 'defs-done' } });
     el.appendChild(go);
     U.focusSoon(go);
     M.exStory._cur = { step: 'defs' };
+  }
+  // Keep this word (src/engine/keep.js; PLAN-v1.1 §1G): a toggle on a word first met in this story. Kept, it comes first
+  // in the next new-word batch (a normal First meeting). Not in the Weekly Cup, which writes nothing.
+  function keepBtn(w, t, st) {
+    var S = M.store && M.store.state;
+    if (!M.keep || !S || t.kind === 'cup' || !M.keep.canKeep(S, w.id)) return null;
+    var b = M.ui.button('Keep', function () {
+      paint(M.keep.toggle(M.store.state, w.id, Date.now(), st.id));
+      try { M.store.save('keep'); } catch (e) { /* storage blocked: the choice lives in memory for this visit */ }
+    }, { cls: 'sr-keep', aria: 'Keep ' + ((w.gloss || [''])[0]) + ' for your next new words', data: { act: 'keep', w: w.id } });
+    function paint(on) { b.textContent = on ? 'Kept' : 'Keep'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.classList.toggle('is-on', on); }
+    paint(M.keep.isKept(S, w.id));
+    return b;
   }
   function finish(t, host) {
     if (host.isDone()) return;
@@ -146,6 +171,11 @@
       ch.lock(); ch.mark(i, 'picked'); ch.destroy();
       U.mark('story-check');
       host.done({ correct: i === t.answerIdx, ev: ev, given: t.options[i], show: show });
+    }, idk: true, onIdk: function (ev) {
+      if (host.isDone()) return;
+      ch.lock(); ch.destroy();
+      U.mark('story-check');
+      host.done(M.ui.idkResult({ ev: ev, show: show }));
     } });
     if (t.ja) ch.el.classList.add('ex-ja');
     U.longOpts(ch.el, t.options);

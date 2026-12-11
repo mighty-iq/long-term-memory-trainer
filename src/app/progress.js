@@ -66,7 +66,7 @@
       'The next session starts with what you most likely kept, then catches up on the rest, a little at a time.'));
   } });
 
-  M.app.home.panel('sleep-bridge', { order: 30, render: function (el) {
+  M.app.home.panel('sleep-bridge', { order: 60, render: function (el) { // a note: after the action cards on Today
     var s = M.store.state, now = Date.now(), hr = hour(), h = M.ui.h;
     if (!Object.keys(s.items || {}).length || isBreak(s, now)) return;
     var today = M.util.dayIndex(now, tz());

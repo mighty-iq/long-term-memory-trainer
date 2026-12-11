@@ -54,6 +54,10 @@
       if (host.isDone()) return;
       ch.lock(); ch.mark(i, 'picked'); ch.destroy();
       host.done({ correct: i === t.answerIdx, ev: ev, given: t.options[i], show: { answer: t.answer, sub: null, detail: t.sentence } });
+    }, idk: true, onIdk: function (ev) {
+      if (host.isDone()) return;
+      ch.lock(); ch.destroy();
+      host.done(M.ui.idkResult({ ev: ev, show: { answer: t.answer, sub: null, detail: t.sentence } }));
     } });
     ch.el.classList.add('ex-ja');
     el.appendChild(ch.el);

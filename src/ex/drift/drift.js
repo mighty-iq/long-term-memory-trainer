@@ -73,15 +73,37 @@
     }
   }
 
+  // A story with no clip for any line cannot be a radio story (the single file has no audio for the echo stories; review
+  // P1): the radio then takes the read story heard least that has audio, in the engine's order (src/engine/drift.js
+  // radioPick: fewest radio plays, then the least recent, then the id), or leaves the step out when there is none.
+  // Without any way to tell, the engine's pick stays.
+  function audible(st, host) {
+    var has = host.audio && host.audio.has ? function (k) { return host.audio.has(k); } : (M.audio && M.audio.has ? function (k) { return M.audio.has(k); } : null);
+    return !!st && (!has || (st.lines || []).some(function (l) { return l.audio && has(l.audio); }));
+  }
+  function radioStory(t, host) {
+    var ix = M.stories ? M.stories.index(host.content) : null, st = ix ? ix.stories[t.story] : null;
+    if (!st || audible(st, host)) return st;
+    var S = M.exu.state() || {}, best = null;
+    (host.content.stories || []).forEach(function (s) {
+      var r = S.game && S.game['story:' + s.id];
+      if (!r || !(r.done > 0) || !audible(s, host)) return;
+      var k = [r.radio || 0, r.rlast || 0, s.id];
+      if (!best || k[0] < best.k[0] || (k[0] === best.k[0] && (k[1] < best.k[1] || (k[1] === best.k[1] && k[2] < best.k[2])))) best = { s: s, k: k };
+    });
+    return best ? best.s : null;
+  }
   function radio(t, host) {
-    var st = M.stories ? M.stories.index(host.content).stories[t.story] : null;
+    var st = radioStory(t, host);
     if (!st) { t.out = { heard: false }; host.done({ correct: true, skipFeedback: true }); return; }
+    t.story = st.id;   // the engine notes the story actually heard
     bump('radio');
     M.exDrift._cur = { step: 'radio' };
     M.exStoryReader.mount(host.el, { story: st, content: host.content, host: host, trial: t, radio: true, tut: !M.exu.seen('radio-first'),
       onEnd: function (out) { M.exu.mark('radio-first'); t.out = { heard: true, en: out.en }; M.exDrift._cur = null; host.done({ correct: true, skipFeedback: true }); } });
     // one line, so the switch from recalling to listening is never a surprise
-    var note = M.ui.h('p.label.dr-note', { data: { note: 'radio' } }, 'Story radio: a story you have read, to listen to again. The words come back while you listen.');
+    var n = (st.lines || []).length;
+    var note = M.ui.h('p.label.dr-note', { data: { note: 'radio' } }, 'Story radio: a story you have read, ' + n + (n === 1 ? ' line' : ' lines') + ' to listen to again. The words come back while you listen.');
     host.el.insertBefore(note, host.el.firstChild);
   }
 

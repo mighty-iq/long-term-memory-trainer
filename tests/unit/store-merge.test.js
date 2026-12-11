@@ -13,7 +13,7 @@ function state(id, created) { const s = S.blank(created || T0, id, '0.1.0'); ret
 test('blank state has every contract field in canonical order', () => {
   const s = state('p1');
   assert.deepEqual(Object.keys(s), ['schema', 'writer', 'rev', 'created', 'updated', 'profile', 'items', 'sessions', 'log', 'game', 'probes', 'flags', 'runs']);
-  assert.deepEqual(Object.keys(s.profile.settings), ['minutes', 'retention', 'split', 'mode', 'theme', 'romaji', 'playtest', 'captions', 'momentsInBackup', 'experiments']);
+  assert.deepEqual(Object.keys(s.profile.settings), ['minutes', 'retention', 'split', 'mode', 'theme', 'romaji', 'playtest', 'captions', 'momentsInBackup', 'experiments', 'sfx', 'melody', 'haptics']);
   assert.equal(s.profile.settings.retention, 0.85);
   assert.equal(s.profile.settings.playtest, false);
 });

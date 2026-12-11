@@ -85,22 +85,43 @@ source. Build-time tools that leave no data in the app are listed at the end.
 
   > The pitch accent notation was provided in part by Uros O. through his free database (kanjium).
 
-### Speech: Open JTalk with the HTS voice "Mei"
-- Engine: Open JTalk (modified BSD; copyright Nagoya Institute of Technology, Department of Computer Science),
-  run through `pyopenjtalk-plus` 0.4.1.post10 (MIT, copyright 2018 Ryuichi Yamamoto). Its dictionary is BSD:
-  copyright (c) 2009 Nara Institute of Science and Technology, and (c) 2011-2017 The UniDic Consortium.
-  https://open-jtalk.sourceforge.net · https://github.com/tsukumijima/pyopenjtalk-plus
-- Voice: HTS voice "Mei", copyright (c) 2009-2013 Nagoya Institute of Technology, Department of Computer Science,
-  released by the MMDAgent Project Team under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/).
-  http://www.mmdagent.jp/
-- Every clip in `src/audio/` was synthesised with this voice (at speed 0.9; Ear pairs also at 0.7, and the first
-  250 words also three semitones higher) and then trimmed, loudness-matched to −20 LUFS with peaks at or below
-  −1 dBFS, and encoded as MP3 (mono, 22.05 kHz): 32 kbps for kana, words, probe words, Ear pairs and the band-1
-  sentences; 24 kbps with an 8 kHz low-pass for the grammar examples, the later sentences and the story lines.
+### Speech: Open JTalk with HTS voices, and Supertonic 3 neural voices
+Every clip in `src/audio/` is machine-generated. `src/audio/manifest.json` records, per clip, the voice, the engine
+and (for neural clips) the build-time gate results; `src/content/voices.js` lists the voices used and their credits
+(shown on the Sources screen). The voice option in force is one line in `tools/content/data/voice_option.txt`.
+- Engine for accent-exact voices: Open JTalk (modified BSD; copyright Nagoya Institute of Technology, Department of
+  Computer Science), run through `pyopenjtalk-plus` 0.4.1.post10 (MIT, copyright 2018 Ryuichi Yamamoto). Its
+  dictionary is BSD: copyright (c) 2009 Nara Institute of Science and Technology, and (c) 2011-2017 The UniDic
+  Consortium. https://open-jtalk.sourceforge.net · https://github.com/tsukumijima/pyopenjtalk-plus
+- Voice "Mei": HTS voice "Mei", copyright (c) 2009-2013 Nagoya Institute of Technology, Department of Computer
+  Science, released by the MMDAgent Project Team under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/).
+  http://www.mmdagent.jp/ Used for the second talker of band-1 words (`@hi`) and as the fallback voice of story lines.
+- Voice "Tohoku F01": HTS voice tohoku-f01, copyright (c) 2015 Intelligent Communication Network (Ito-Nose)
+  Laboratory, Tohoku University, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/);
+  https://github.com/icn-lab/htsvoice-tohoku-f01 (git commit pinned in `tools/content/voices_setup.py`). Used for
+  kana, words, Ear pairs, probe words and the fallback of sentences. Changes: trimmed, loudness-matched, compressed.
+- Neural voices: Supertonic 3 by Supertone Inc. Sample code MIT (copyright (c) 2025 Supertone Inc.); the model is
+  released under the BigScience OpenRAIL-M licence (https://huggingface.co/Supertone/supertonic-3, licence text read
+  on 2026-12-10). Build used the model files from the npm packages `@3sln/donki-lle-voice-multi` (-2, -3) v0.1.1,
+  checked against SHA-256 pins in `tools/content/voices_setup.py`. About the licence, as read: the licensor claims no
+  rights in the output (section 6); the use-based restrictions of Attachment A bind uses of the model and must be passed
+  on where the *model or its derivatives* are distributed (section 4), which Machi does not do (it ships rendered clips
+  only); Attachment A(e) forbids passing off machine-generated content as human, so the app and the guide say
+  that this audio is machine-generated. This is a builder's reading, not legal advice.
+- Used only at build time and never shipped: Whisper small (OpenAI, MIT; CTranslate2 int8 conversion from the npm
+  packages `@skillninja/shortmovie-telop-model-p0..p3`, pinned) as the recogniser that gates neural clips.
+- Gate limits: the recogniser round trip turns the transcript into kana with Open JTalk's dictionary, so it cannot
+  detect a misread kanji; neural clips are therefore given the kana reading of every kanji word that has more than one
+  JMdict reading. The accent comparison cannot tell good from bad accent in the neural voices (chance level in our
+  test); it only replaces the least similar tenth as a precaution.
+- Processing: every clip trimmed, 70 Hz high-passed, loudness-matched to −16 LUFS with peaks at or below −1.5 dBFS,
+  and encoded as MP3 (mono) at two sets of bitrates: the website's lazy packs (sentences and story lines 48 kbps at
+  32 kHz; words and kana 40 kbps at 24 kHz) and the single file's compact packs (sentences and story lines 24 kbps at 16 kHz with a 7.5 kHz low-pass; words and kana 32 kbps at 22.05 kHz).
 - Attribution:
 
-  > Japanese speech synthesised with Open JTalk (modified BSD) using the HTS voice "Mei" by Nagoya Institute of
-  > Technology (CC BY 3.0).
+  > Japanese speech synthesised with Open JTalk (modified BSD) and the HTS voices "Mei" by Nagoya Institute of
+  > Technology (CC BY 3.0) and "Tohoku F01" by Tohoku University (CC BY 4.0), and with Supertonic 3 by Supertone Inc.
+  > (OpenRAIL-M). The audio is machine-generated.
 
 ### Machi's own content
 - Example sentences and their translations, the stories with their questions and translations, the selection
@@ -112,6 +133,6 @@ source. Build-time tools that leave no data in the app are listed at the end.
 ## Build-time tools (nothing of them ships)
 - SudachiPy 0.7.0 and SudachiDict core 20261015 (Apache-2.0) — sentence vocabulary gate.
 - fugashi 1.5.2 (MIT and BSD-3-Clause) — tokenisation for frequency counts and the sentence gate.
-- pyloudnorm (MIT), NumPy and SciPy (BSD) — loudness and signal processing; FFmpeg (the distribution's GPL build)
+- pyloudnorm (MIT), NumPy, SciPy and librosa (BSD/ISC), soundfile (BSD), faster-whisper (MIT), onnxruntime (MIT) — loudness, signal processing and the recogniser gate; FFmpeg (the distribution's GPL build)
   with the LAME MP3 encoder (LGPL), run as external programs — their licences do not extend to the audio they encode.
 - jamdict 0.1a11 (MIT) — the SQLite reader for the EDRDG files.

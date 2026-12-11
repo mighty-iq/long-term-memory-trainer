@@ -1,0 +1,3 @@
+{
+  "shell": ["src/app/town-view.js", "src/app/you.js"]
+}

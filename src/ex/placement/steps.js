@@ -38,13 +38,15 @@
     show();
     return { stop: function () { if (off) off(); } };
   };
-  // four-option checks: verify (meaning of a yes word), listen (missing kana), kanji (meaning)
+  // four-option checks: verify (meaning of a yes word), listen (missing kana), kanji (meaning). Rows [k, picked, 1|0];
+  // "I don't know" is [k, -1, 0] (counts in n, in neither right nor wrong: formula scoring, M.placement.formula).
   function choiceStep(page, o, done) {
     var h = M.ui.h, items = o.items, k = 0, r = [], ch = null;
     M.ui.clear(page); page.classList.add('plc-step');
     top(page, '', function () { if (ch) ch.destroy(); cur(null); done({ r: r, skipped: true }); });
     var label = page.querySelector('.plc-prog');
     page.appendChild(h('p.plc-q', o.ask));
+    if (o.idkLine) page.appendChild(h('p.label.plc-idk', o.idkLine));
     var card = h('div.plc-card'), ans = h('div.plc-ans');
     page.appendChild(card); page.appendChild(ans);
     if (o.extra) page.appendChild(o.extra(function () { if (ch) ch.destroy(); cur(null); done({ r: r, skipped: true, noAudio: true }); }));
@@ -55,7 +57,8 @@
       label.textContent = o.label + ' · ' + (k + 1) + ' of ' + items.length;
       M.ui.clear(card); card.appendChild(o.stim(it));
       M.ui.clear(ans);
-      ch = M.ui.choice({ options: it.options, label: o.ask, onPick: function (j) { ch.lock(); r.push([k, j, j === it.answerIdx ? 1 : 0]); k++; setTimeout(show, 0); } });
+      ch = M.ui.choice({ options: it.options, label: o.ask, onPick: function (j) { ch.lock(); r.push([k, j, j === it.answerIdx ? 1 : 0]); k++; setTimeout(show, 0); },
+        idk: true, onIdk: function () { ch.lock(); r.push([k, -1, 0]); k++; setTimeout(show, 0); } });
       ans.appendChild(M.exu.longOpts(ch.el, it.options));
       cur({ step: o.step, k: k, answerIdx: it.answerIdx });
       if (o.onShow) o.onShow(it);
@@ -63,7 +66,7 @@
     show();
   }
   X.verify = function (page, o, done) {
-    choiceStep(page, { step: 'verify', label: 'Meanings', ask: 'What does it mean?', items: o.items, stim: function (it) { return M.ui.h('div.plc-word', { lang: 'ja' }, it.kana); } }, done);
+    choiceStep(page, { step: 'verify', label: 'Meanings', ask: 'What does it mean?', items: o.items, idkLine: (M.plain && M.plain.words && M.plain.words.checkIdk) || null, stim: function (it) { return M.ui.h('div.plc-word', { lang: 'ja' }, it.kana); } }, done);
   };
   X.listen = function (page, o, done) {
     var h = M.ui.h, play = function (it) { if (it && M.audio && M.audio.has(it.audio)) M.audio.play(it.audio, {}).catch(function () {}); };

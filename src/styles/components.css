@@ -22,6 +22,14 @@
 .opt.is-wrong::after { content: "\2715"; position: absolute; top: 3px; right: 8px; font-size: 14px; color: var(--verm-ink); }
 .opt.is-dim { opacity: 0.45; }
 @media (orientation: landscape) and (max-height: 520px) { .opt { min-height: var(--tap); padding: 6px 10px; } }
+/* "I don't know": one quiet full-width button under the options (same group, spans every column); never an option */
+.choice > .btn.opt-idk { grid-column: 1 / -1; position: relative; width: 100%; min-height: var(--tap); padding: 6px 12px;
+  border: 1.5px dashed var(--rule); border-radius: var(--r); background: transparent; color: var(--ink-2); font-weight: 500; font-size: 15px; }
+@media (hover: hover) { .choice > .btn.opt-idk:hover:not([aria-disabled="true"]) { background: var(--paper-2); color: var(--ink); text-decoration: none; } }
+.choice.is-locked > .opt-idk, .opt-idk-row.is-locked { display: none; } /* answered: the space goes to the feedback */
+.opt-idk-row { display: flex; }
+.opt-idk-row > .btn.opt-idk { flex: 1; position: relative; min-height: var(--tap); padding: 6px 12px; border: 1.5px dashed var(--rule); border-radius: var(--r);
+  background: transparent; color: var(--ink-2); font-weight: 500; font-size: 15px; }
 
 /* Kana tiles */
 .tiles { display: flex; flex-direction: column; gap: 10px; }
@@ -76,6 +84,8 @@
 .sent-en { padding: 0 14px 12px; color: var(--ink-2); font-size: 15px; margin: 0; }
 @media (orientation: landscape) and (max-height: 520px) { .place { height: 52px; } .sent { font-size: 20px; line-height: 1.75; } }
 
+/* the verdicts' live region: pinned to the top, so the 1 px element never adds height to the page */
+#live { top: 0; left: 0; }
 /* Feedback */
 .fb { border-top: 2px solid var(--ink); padding-top: 10px; display: flex; flex-direction: column; gap: 6px; background: var(--paper); }
 .fb-head { display: flex; gap: 8px; align-items: center; font-weight: 600; font-size: 18px; }
@@ -119,11 +129,15 @@
 .chimera-light a { white-space: nowrap; min-height: var(--tap); display: inline-flex; align-items: center; }
 .light-x { min-width: var(--tap); min-height: var(--tap); border: 0; background: transparent; font-size: 24px; line-height: 1; cursor: pointer; color: var(--ink-2); border-radius: 10px; }
 html.has-light .screen { padding-bottom: 96px; }
+/* with the tab bar, the light card sits above it and never over a control (R6 §2 #17) */
+html.has-tabs .chimera-light { bottom: calc(66px + env(safe-area-inset-bottom)); }
+html.has-tabs.has-light .screen { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
+@media (min-width: 900px), (orientation: landscape) and (max-height: 520px) { html.has-tabs .chimera-light { bottom: max(12px, env(safe-area-inset-bottom)); } html.has-tabs.has-light .screen { padding-bottom: 96px; } }
 .invite { margin: 0; font-size: 15px; color: var(--ink-2); }
 
 /* Playtest */
 .pt-note { position: fixed; z-index: 45; top: max(6px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right)); background: var(--paper); border-style: dashed; }
-html.pt .stop, html.pt .home-head, html.pt .page-head { padding-right: 78px; }
+html.pt .stop, html.pt .today-head, html.pt .page-head { padding-right: 78px; }
 html.pt [data-screen="results"] .results { padding-top: 50px; }
 .pt-text { width: 100%; min-height: 96px; padding: 10px; border: 1.5px solid var(--ink); border-radius: 10px; background: var(--paper); color: var(--ink); font-size: 16px; resize: vertical; }
 .pt-row { display: flex; flex-direction: column; gap: 6px; padding: 6px 0; border-top: 1px solid var(--rule); }

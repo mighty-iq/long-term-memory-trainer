@@ -1,0 +1,214 @@
+#!/usr/bin/env python3
+"""Screenshots for the player's guide (guide/figs/*.png), taken from the app itself while it plays simulated players
+only (never anyone's real save): fresh browser contexts, a fixed clock (2026-12-08 18:00 UTC), UTC and en-GB, the night
+theme, and reduced motion so that count-ups and glows show their final state. Images are cropped, scaled and saved as
+palette PNGs to keep the PDF small; raw captures go to tmp/guide-figs/ (git-ignored).
+Run (after `node tools/build.mjs`):  TZ=UTC timeout 1800 tools/with-browser.sh python3 guide/figures.py [names…]
+then rebuild the PDF:                TZ=UTC python3 guide/build.py"""
+import asyncio, datetime, os, pathlib, sys
+os.environ["TZ"] = "UTC"
+from PIL import Image
+from playwright.async_api import async_playwright
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tests" / "e2e"))
+from ex_common import state, act  # noqa: E402  (the session driver of the browser tests)
+
+RAW = ROOT / "tmp" / "guide-figs"
+FIGS = ROOT / "guide" / "figs"
+END = datetime.datetime(2026, 12, 8, 18, 0, tzinfo=datetime.timezone.utc)
+PHONE = {"width": 390, "height": 844}
+DESK = {"width": 1366, "height": 768}
+ONLY = set(sys.argv[1:])
+
+# A simulated player: `days` days of 10-minute sessions through the real session engine (every fourth day skipped), 90 %
+# right, then the game layer brought up to date. Deterministic: fixed seeds, the page clock is fixed by the context.
+SEED = r"""(o) => {
+  const days = o.days, S = M.store.state, C = M.content, DAY = 86400000, T0 = o.end - days * DAY;
+  S.profile.id = 'guide-figures';  // a fixed install id: the experiments' arms and every hash stay the same run to run
+  M.store.flag('placement', true); S.profile.stage = 1;
+  for (let d = 0; d < days; d++) {
+    if (d % 4 === 3) continue;
+    let now = T0 + d * DAY + 18 * 3600000; const rr = M.rng.make('guide' + d), s = M.session.create(S, C, now, M.rng.make('gs' + d), { minutes: 10, tz: 0 });
+    let n = 0, ok = 0;
+    for (let tr, i = 0; (tr = s.next(now)) && i < 260; i++) { const rt = 1300 + Math.floor(rr.next() * 900); now += rt + 1300;
+      const res = { id: tr.id, key: tr.key, correct: rr.next() < 0.9, rtMs: rt, hint: false, ctxId: tr.ctx.id, at: now };
+      const b = M.game.snapshot(tr, S); s.record(res); M.game.commit(tr, res, b); n++; if (res.correct) ok++; }
+    S.sessions.push({ id: 'guide' + d, start: T0 + d * DAY + 18 * 3600000, end: now, activeMs: 600000, n: n, correct: ok, newN: 6 });
+    if (M.readouts && M.readouts.afterSession) M.readouts.afterSession(S, s.id, now);  // long-gap recalls and bests, as the runner does
+  }
+  M.store.flag('tabs-hint', true);
+  if (M.probes && M.probes.setCfg) M.probes.setCfg(S, { off: 1 }, Date.now());
+  M.gameUI.markDirty(); M.gameUI.ensure(); M.store.save('seed');
+  const t = M.game.totals(S); return { points: t.points, level: t.level, got: t.got, items: Object.keys(S.items).length, sessions: S.sessions.length };
+}"""
+
+# A block wrap or the calm beat after it, on the session background: a block of nine of the player's words, three of
+# which come back by themselves now, the rest answered right recently; the block's points from their real gaps.
+WRAP = r"""async (phase) => {
+  let box = document.getElementById('gfig'); if (box) box.remove();
+  box = document.createElement('div'); box.id = 'gfig'; box.className = 'session'; document.getElementById('app').style.display = 'none';
+  box.style.cssText = 'background:var(--paper);display:flex;align-items:center;justify-content:center;min-height:100vh';
+  document.body.appendChild(box);
+  const S = M.store.state, keys = [];
+  const mean = Object.keys(S.items).filter(k => k.indexOf('w:') === 0 && k.indexOf('#mean') > 0);
+  mean.filter(k => M.game.organicOf(S.items[k], k)).slice(-3).forEach(k => keys.push(k));
+  const log = (S.log || []).filter(e => e && e.key && e.key.indexOf('w:') === 0 && e.key.indexOf('#mean') > 0 && e.correct && e.fmt !== 'study');
+  for (let i = log.length - 1; i >= 0 && keys.length < 9; i--) if (keys.indexOf(log[i].key) < 0) keys.push(log[i].key);
+  let pts = 0; keys.forEach(k => { const r = S.items[k]; const s = r && r.succ && r.succ[r.succ.length - 1]; if (s) pts += M.game.gapPoints(s[1]); });
+  M.store.setSettings({ experiments: false });
+  M.juice.reset();
+  const tiers = [3, 3, 2, 2, 2, 1, 1, 1, 1];
+  keys.forEach((k, i) => M.juice.verdict({ el: null, t: { key: k, ex: 'recall', fmt: 'choice4' }, res: { correct: true, at: Date.now() }, tier: tiers[i] || 1 }));
+  const sum = { scored: 10, right: 9, tiers: [1, 4, 3, 2, 0], keys, points: pts, seg: 'core', sid: 'gfig', ids: ['gfig-' + phase, 'gfig-2'] };
+  window.__wrapP = M.juice.blockEnd(box, sum);
+  await new Promise(r => setTimeout(r, phase === 'calm' ? M.juice.params.WRAP_MS + 800 : 1200));
+  return { arm: box.querySelector('.jz-over') ? box.querySelector('.jz-over').getAttribute('data-arm') : null, points: pts, keys: keys.length };
+}"""
+
+# The session finale for a ten-minute session played now through the engine (the top of the results screen).
+FIN = r"""async () => {
+  let box = document.getElementById('gfig'); if (box) box.remove();
+  box = document.createElement('div'); box.id = 'gfig'; document.getElementById('app').style.display = 'none';
+  box.style.cssText = 'background:var(--paper);padding:14px 12px;max-width:640px;margin:0 auto;min-height:100vh';
+  document.body.appendChild(box);
+  const S = M.store.state, C = M.content, start = Date.now() - 600000; let now = start;
+  const s = M.session.create(S, C, now, M.rng.make('guidefin'), { minutes: 10, tz: 0 }), rr = M.rng.make('guidefinr');
+  for (let tr, i = 0; (tr = s.next(now)) && i < 200; i++) { now += 2500; const res = { id: tr.id, key: tr.key, correct: rr.next() < 0.93, rtMs: 1300, hint: false, ctxId: tr.ctx.id, at: Math.min(now, Date.now()) }; const b = M.game.snapshot(tr, S); s.record(res); M.game.commit(tr, res, b); }
+  const el = document.createElement('div'); box.appendChild(el);
+  M.juice.reset();
+  const r = await M.juice.finale(el, { sids: [s.id], start, mode: 'guided', counted: true, share: function () {} });
+  await new Promise(res => setTimeout(res, 400));
+  return r;
+}"""
+
+def save(raw, name, crop=None, width=620, colors=192):
+    """raw: PNG path; crop: (left, top, right, bottom) in raw pixels or None; scaled to `width` px and quantised."""
+    im = Image.open(raw).convert("RGB")
+    if crop:
+        im = im.crop(crop)
+    if im.width > width:
+        im = im.resize((width, round(im.height * width / im.width)), Image.LANCZOS)
+    q = im.quantize(colors=colors, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    FIGS.mkdir(parents=True, exist_ok=True)
+    out = FIGS / (name + ".png")
+    q.save(out, optimize=True)
+    print("%-14s %4dx%-4d %6.1f KB" % (name, q.width, q.height, out.stat().st_size / 1024))
+
+def want(name):
+    return not ONLY or name in ONLY
+
+async def new_page(browser, viewport):
+    ctx = await browser.new_context(viewport=viewport, device_scale_factor=2, timezone_id="UTC", locale="en-GB",
+                                    color_scheme="dark", reduced_motion="reduce", has_touch=viewport["width"] < 900)
+    await ctx.clock.install(time=END)
+    page = await ctx.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.set_default_timeout(300000)
+    await page.goto((ROOT / "index.html").as_uri())
+    await page.wait_for_selector('html[data-ready="1"]', timeout=180000)
+    if await page.locator('#welcome-go').count():
+        await page.click('#welcome-go')
+    return ctx, page, errors
+
+async def go(page, screen):
+    await page.evaluate("s => { const g = document.getElementById('gfig'); if (g) g.remove(); document.getElementById('app').style.display = ''; M.app.go(s); window.scrollTo(0, 0); }", screen)
+    await page.wait_for_timeout(700)
+
+async def shot(page, name, selector=None, full=False):
+    RAW.mkdir(parents=True, exist_ok=True)
+    path = RAW / (name + ".png")
+    if selector:
+        await page.locator(selector).first.screenshot(path=str(path))
+    else:
+        await page.screenshot(path=str(path), full_page=full)
+    return path
+
+async def idk_shots(page):
+    """A real practice question with its I don't know button, then the calm 'Here it is' after tapping it."""
+    await go(page, 'home')
+    await page.evaluate("() => { M.exu.seen = function () { return true; }; M.app.runner.start({ mode: 'free', pick: 'review' }); }")
+    await page.wait_for_function("() => M.app.current() === 'session'")
+    for step in range(200):
+        s = await state(page)
+        if s.get("scr") != "session":
+            break
+        choice = await page.locator('.trial .choice.has-idk [data-act="idk"]:visible').count()
+        scored = s.get("phase") == "trial" and not s.get("prac") and not s.get("pracEnd") and s.get("fmt") != "study"
+        if scored and choice:
+            await page.wait_for_timeout(500)
+            a = await shot(page, "idk-ask")
+            await page.click('.trial [data-act="idk"]')
+            await page.wait_for_function("() => { const R = M.app.runner._R(); return R && (R.phase === 'repro' || R.phase === 'feedback'); }")
+            await page.wait_for_timeout(600)
+            b = await shot(page, "idk-here")
+            return a, b
+        await act(page, s)
+        await page.wait_for_timeout(120)
+    raise SystemExit("no scored choice with I don't know reached")
+
+async def main():
+    report = {}
+    end_ms = int(END.timestamp() * 1000)
+    async with async_playwright() as p:
+        browser = await p.chromium.launch()
+        # --- a player after about six weeks: phone, night theme ---
+        ctx, page, errors = await new_page(browser, PHONE)
+        report["veteran"] = await page.evaluate(SEED, {"days": 40, "end": end_ms})
+        print("seeded", report["veteran"])
+        if want("today"):
+            await go(page, 'home'); save(await shot(page, "today"), "today", width=560)
+        if want("town"):
+            await go(page, 'town')
+            # the bottom of the town and the four numbers, above the tab bar
+            await page.evaluate("""() => { const n = document.querySelector('.tv-nums'), bar = document.querySelector('nav#tabs');
+              const lift = bar ? bar.getBoundingClientRect().height + 16 : 16; window.scrollTo(0, window.scrollY + n.getBoundingClientRect().bottom - innerHeight + lift); }""")
+            await page.wait_for_timeout(300)
+            save(await shot(page, "town"), "town", width=560)
+        if want("play"):
+            await go(page, 'free'); save(await shot(page, "play"), "play", width=560)
+        if want("quests"):
+            await go(page, 'town'); save(await shot(page, "quests", '.tv-quests'), "quests", width=560)
+        if want("cards"):
+            await go(page, 'town'); await go(page, 'town')  # the second visit shows the cards as revealed (no "New")
+            # the intro line and the first two rows of cards
+            clip = await page.evaluate("""() => { const box = document.querySelector('.tv-cards'), cards = box.querySelectorAll('.mcard');
+              const b = box.getBoundingClientRect(), last = cards[Math.min(3, cards.length - 1)].getBoundingClientRect();
+              return { x: b.left, y: b.top + window.scrollY, width: b.width, height: last.bottom - b.top + 4 }; }""")
+            raw = RAW / "cards.png"
+            await page.screenshot(path=str(raw), clip=clip, full_page=True)
+            save(raw, "cards", width=560)
+        if want("town-full"):  # the top of the whole town on a wide screen
+            await page.set_viewport_size(DESK)
+            await go(page, 'town')
+            raw = await shot(page, "town-full", '.tv-town')
+            im = Image.open(raw); save(raw, "town-full", crop=(0, 60, im.width, min(im.height, 1400)), width=1100)
+            await page.set_viewport_size(PHONE)
+        if want("idk-ask") or want("idk-here"):
+            a, b = await idk_shots(page)
+            save(a, "idk-ask", width=560); save(b, "idk-here", width=560)
+        if want("wrap"):
+            r = await page.evaluate(WRAP, "wrap"); print("wrap", r)
+            save(await shot(page, "wrap"), "wrap", crop=(0, 480, 780, 1340), width=560)
+            await page.evaluate("() => window.__wrapP")
+        if want("calm"):
+            await page.evaluate(WRAP, "calm"); save(await shot(page, "calm"), "calm", crop=(0, 480, 780, 1340), width=560)
+            await page.evaluate("() => window.__wrapP")
+        if want("finale"):
+            report["finale"] = await page.evaluate(FIN); print("finale", report["finale"])
+            raw = await shot(page, "finale", full=True)
+            im = Image.open(raw); save(raw, "finale", crop=(0, 0, im.width, min(im.height, 1210)), width=600)
+        report["errors"] = errors[:5]
+        await ctx.close()
+        # --- a player in the first week: the meters' empty state ---
+        if want("meters-empty"):
+            ctx, page, errors = await new_page(browser, PHONE)
+            report["newcomer"] = await page.evaluate(SEED, {"days": 4, "end": end_ms})
+            await go(page, 'meters'); save(await shot(page, "meters-empty"), "meters-empty", crop=(0, 0, 780, 1100), width=520)
+            report["errors2"] = errors[:5]
+            await ctx.close()
+        await browser.close()
+    print(report)
+
+asyncio.run(main())

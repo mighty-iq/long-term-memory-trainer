@@ -54,7 +54,7 @@ test('three days on: the recall opens on day 3, closes after it is done or after
   st.game['cup:' + sp.week].parts.words3 = { n: 6, ok: 4 }; st.game['cup:' + sp.week].retestAt = T + 3 * DAY;
   assert.equal(C.retestDue(st, T + 4 * DAY), null);
   const text = C.share(st, sp.week);
-  assert.ok(text.indexOf(sp.week) >= 0 && /tier 2/.test(text) && text.indexOf('https://discord.gg/chmr') >= 0);
+  assert.ok(text.indexOf(sp.week) >= 0 && /group 2/.test(text) && text.indexOf('https://discord.gg/chmr') >= 0);
   assert.ok(/●●○●●● 5\/6/.test(text) && /●●●●○○ 4\/6/.test(text), text);
   for (const w of C.words(content, sp.seed, 2).items) { assert.ok(text.indexOf(w.gloss[0]) < 0 && text.indexOf(w.kana) < 0, 'no answers in the card'); }
 });

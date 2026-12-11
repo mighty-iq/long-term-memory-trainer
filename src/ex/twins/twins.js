@@ -14,7 +14,6 @@
     '.trial .choice.n3 .opt { min-height: 64px; }',
     '.trial .choice.n3 .opt-text { font-size: 18px; font-weight: 600; }',
     '.tw-demo { display: flex; flex-direction: column; gap: 10px; }',
-    '.tw-demo .choice .opt { pointer-events: none; }',
     '.tw-demo .opt.is-right { border-color: var(--tide-ink); box-shadow: inset 0 0 0 2px var(--tide-ink); }',
     '.tw-steps { margin: 0; font-size: 13px; color: var(--ink-3); text-align: center; }',
     '@media (orientation: landscape) and (max-height: 520px) { .trial .choice.n3 .opt { min-height: 48px; } .tw-cue .tw-kind { display: none; } }'].join('\n');
@@ -69,7 +68,7 @@
     el.appendChild(M.exu.ask(askText(t, cue.type)));
     var ch = M.ui.choice({ options: t.options, label: 'Two answers that are easy to mix up', onPick: function (i, ev) {
       if (fin) return; fin = true; ch.lock(); done({ correct: i === t.answerIdx, idx: i, given: t.options[i], ev: ev, ctl: ch });
-    } });
+    }, idk: true, onIdk: function (ev) { if (fin) return; fin = true; ch.lock(); done(M.ui.idkResult({ idx: -1, ev: ev, ctl: ch })); } });
     M.exu.longOpts(ch.el, t.options);
     el.appendChild(ch.el);
     if (cue.audio) M.exu.play(host, cue.audio, null);
@@ -119,9 +118,10 @@
     var go = function () {
       draw(t, host.el, host, function (res) {
         host.el.classList.add('ex-answered');
-        var show = { answer: t.tw === 'osn' ? NAMES[t.answer] : t.answer, detail: t.tw === 'osn' ? osnDetail(t) : twinDetail(t) };
+        // a call names the answer as the answer ("It was: Similar"), so after a miss it never reads as an echo of the tap
+        var show = { answer: t.tw === 'osn' ? (res.correct ? NAMES[t.answer] : 'It was: ' + NAMES[t.answer]) : t.answer, detail: t.tw === 'osn' ? osnDetail(t) : twinDetail(t) };
         if (res.timeout) show.detail = 'Time was up. ' + show.detail;
-        host.done({ correct: res.correct, given: res.given, ev: res.ev, show: show });
+        host.done(res.idk ? M.ui.idkResult({ ev: res.ev, show: show }) : { correct: res.correct, given: res.given, ev: res.ev, show: show });
         if (t.tw === 'pair' && t.item && t.item.audio && t.kind !== 'kanji' && (t.cue || {}).type !== 'audio') M.exu.play(host, t.item.audio, null);
       });
     };
@@ -134,7 +134,7 @@
   function reproduce(t, env, done) {
     var h = M.ui.h, el = env.el;
     if (t.tw === 'pair') { M.ex.reproduce(t, el, { content: env.content, rng: env.rng, touch: M.exu.touch(), onDone: done }); return; }
-    var box = h('div.repro', h('p.repro-ask', 'Counted as a miss. ' + (t.answer === 'similar' ? 'Look at the two together, then continue.' : 'Look at it once more, then continue.')));
+    var box = h('div.repro', h('p.repro-ask', t.answer === 'similar' ? 'Look at the two together, then continue.' : 'Look at it once more, then continue.'));
     var row = h('div.tw-cue', M.ui.stim((t.refLabel ? t.refLabel + '  ≈  ' : '') + t.label, { size: 'l' }));
     box.appendChild(row);
     var b = M.ui.button('Continue', function () { box.classList.add('done'); done(); }, { cls: 'primary big', data: { act: 'repro-go' } });

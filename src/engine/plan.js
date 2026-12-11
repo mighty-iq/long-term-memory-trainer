@@ -152,9 +152,9 @@
     if (mode === 'guided' || mode === 'stories' || mode === 'calm') {
       let cu = 0;
       for (const c of candidates('closer', mode, ctxFor).sort((a, b) => b.w - a.w || (a.id < b.id ? -1 : 1))) {
-        const ms = bound(c.def, T * params.closerShare);
-        if (cu + ms > T * params.closersMax || T - used - ms < (usesCore ? params.coreMinMs : 0)) continue;
-        closers.push(seg(c.id, 'closer', ms)); cu += ms; used += ms;
+        const ms = bound(c.def, T * params.closerShare), own = !!c.def.extraCloser;   // the echo closer has its own room (≤ 1 min)
+        if ((!own && cu + ms > T * params.closersMax) || T - used - ms < (usesCore ? params.coreMinMs : 0)) continue;
+        closers.push(seg(c.id, 'closer', ms)); if (!own) cu += ms; used += ms;
       }
     }
     const rest = Math.max(0, T - used), closeShare = 1 - M.session.params.closeStart;
@@ -316,6 +316,7 @@
         correct: study ? true : !!res.correct, near: !!res.near, rtMs: res.rtMs == null ? null : res.rtMs, hint: !!res.hint, at: res.at };
       if (res.conf != null) e.conf = res.conf;
       if (res.cueTap) e.cueTap = 1;
+      if (res.idk) e.idk = 1; // "I don't know" (CONTRACTS-3 §2)
       if (ns) e.ns = 1;
       if (st && st.fixed) e.fixed = 1;
       state.log.push(e);
@@ -345,8 +346,8 @@
         if (st.kind !== 'seg' || !st.src) continue;
         const s = guard(() => (st.src.summary ? st.src.summary() : null), null, st.id + '.summary', err) || {};
         const row = { id: st.id, role: st.role, title: s.title || st.def.title || st.id, lines: Array.isArray(s.lines) ? s.lines.slice(0, 6) : [], n: s.n || 0, correct: s.correct || 0, ms: st.ms || 0 };
-        // per-answer marks (1 right, 0 wrong, in order: the Weekly Cup's share grid) and the planned count, when given
-        if (Array.isArray(s.marks)) row.marks = s.marks.slice(0, 200).map((m) => (m ? 1 : 0));
+        // per-answer marks (1 right, 0 wrong, 2 "I don't know", in order: the Weekly Cup's share grid) and the planned count, when given
+        if (Array.isArray(s.marks)) row.marks = s.marks.slice(0, 200).map((m) => (m === 2 ? 2 : m ? 1 : 0));
         if (typeof s.of === 'number') row.of = s.of;
         if (s.phase) row.phase = s.phase;
         segs.push(row);

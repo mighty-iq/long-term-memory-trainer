@@ -54,9 +54,29 @@ LICENCES = [
         "name": "HTS voice \"Mei\"",
         "licence": "CC BY 3.0",
         "url": "https://www.mmdagent.jp",
+        "credit": "mei",
         "attribution": "Voice: HTS voice \"Mei\", copyright (c) 2009-2013 Nagoya Institute of Technology, Department of "
-                       "Computer Science, released by the MMDAgent Project Team (CC BY 3.0). All audio in this app was "
+                       "Computer Science, released by the MMDAgent Project Team (CC BY 3.0). Some audio in this app was "
                        "rendered with this voice and then trimmed, loudness-matched and encoded as MP3.",
+    },
+    {
+        "name": "HTS voice \"Tohoku F01\"",
+        "licence": "CC BY 4.0",
+        "url": "https://github.com/icn-lab/htsvoice-tohoku-f01",
+        "credit": "tohoku",
+        "attribution": "Voice: HTS voice tohoku-f01 (neutral, happy and sad styles), copyright (c) 2015 Intelligent "
+                       "Communication Network (Ito-Nose) Laboratory, Tohoku University, CC BY 4.0 "
+                       "(https://creativecommons.org/licenses/by/4.0/). Audio rendered with it was trimmed, "
+                       "loudness-matched and encoded as MP3 (changes made).",
+    },
+    {
+        "name": "Supertonic 3",
+        "licence": "BigScience OpenRAIL-M (model); MIT (sample code)",
+        "url": "https://huggingface.co/Supertone/supertonic-3",
+        "credit": "supertonic",
+        "attribution": "Sentence and story audio was synthesised with Supertonic 3 by Supertone Inc. (model under the "
+                       "BigScience OpenRAIL-M licence, sample code MIT). This audio is machine-generated. Each clip "
+                       "passed a recogniser check at build time and was trimmed, loudness-matched and encoded as MP3.",
     },
     {
         "name": "Machi sentences, stories, word list and scenes",
@@ -70,10 +90,15 @@ LICENCES = [
 ]
 
 
-def licences(jmdict_label):
+def licences(jmdict_label, credits=None):
+    """Records for the Sources screen; voice records (those with a "credit") only for voices the option uses."""
     out = []
     for rec in LICENCES:
         rec = dict(rec)
+        if "credit" in rec:
+            if credits is not None and rec.pop("credit") not in credits:
+                continue
+            rec.pop("credit", None)
         rec["attribution"] = rec["attribution"].replace("{jmdict}", jmdict_label)
         out.append(rec)
     return out

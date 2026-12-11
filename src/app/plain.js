@@ -5,10 +5,10 @@
 (function (M) { 'use strict';
   var WHAT = {
     'closer lookalikes': 'more similar pairs',
-    'a longer gap before the lure': 'a longer wait before a look-alike comes back',
+    'a longer gap before the lure': 'a longer wait before a similar one comes back',
     'a shorter answer window': 'a little less time to answer',
     'easier lookalikes': 'easier pairs',
-    'a shorter gap': 'a shorter wait before a look-alike comes back',
+    'a shorter gap': 'a shorter wait before a similar one comes back',
     'a longer answer window': 'more time to answer',
     'harder answer format': 'a harder way to answer, with less help',
     'easier answer format': 'an easier way to answer, with more help',
@@ -43,5 +43,42 @@
     if (s === 'No check today') return 'No check was finished this session. A check that is not finished does not count; it comes back another day.';
     return s.replace(/(\d+ of \d+) lookalike calls right/, '$1 pair answers right').replace(/ on old \/ similar \/ new\)/, ' on seen-before / similar / new)');
   }
-  M.plain = { change: change, line: line };
+  // Labels the shell and the exercises share (CONTRACTS-3 §5: this file is the one place for player wording).
+  var WORDS = {
+    idk: 'I don’t know',
+    hereItIs: 'Here it is',
+    reproPick: 'Now pick it yourself:',
+    reproEnter: 'Now enter it yourself:',
+    gateIdk: 'Don’t know one? Tap “I don’t know”: a lucky guess would start you in lessons that are too hard.',
+    checkIdk: 'Not sure? Tap “I don’t know” rather than guess: it keeps your start honest.'
+  };
+  // Play: plain names and one line per exercise (the exercise's own name stays as a small tag, so the intros, results
+  // and the guide still match). Unknown ids fall back to the segment's own title and blurb.
+  var PLAY = {
+    review: ['Reviews that are due', 'Only what is ready for a recall now. Nothing new.'],
+    guided: ['A full session', 'Reviews, new words and one memory exercise, planned for you.'],
+    ear: ['Hear the difference', 'One word of a close pair plays; tap which it was. Long vowels, small っ, ん and pitch.'],
+    story: ['A short story', 'Read and listen to a story made of words you know, then a quick check.'],
+    twins: ['Similar pairs', 'Tell apart kana, kanji and words that are easy to mix up.'],
+    flow: ['Speed round', 'Quick answers on what you already know well: kana, verb forms and particles.'],
+    wayfind: ['Find your way', 'Learn a route through a Japanese town by its signs, then walk it from memory.'],
+    drift: ['Calm recall', 'Words come to mind at your own pace, a story to listen to, nothing timed.']
+  };
+  var PLAY_GROUPS = [
+    ['words', 'Words and kana', ['review', 'guided']],
+    ['sounds', 'Sounds', ['ear']],
+    ['reading', 'Reading and stories', ['story']],
+    ['pairs', 'Similar pairs and speed', ['twins', 'flow']],
+    ['world', 'Real-world recall', ['wayfind', 'drift']]
+  ];
+  // An exercise's length in plain words from its own plan bounds (so the intro's number matches the code):
+  // span('flow') → '1 to 2½ minutes'. Null when the exercise is not registered.
+  function half(x) { var w = Math.floor(x), f = x - w; return (w ? String(w) : '') + (f >= 0.25 ? '\u00bd' : '') || '\u00bd'; }
+  function span(id) {
+    var d = M.plan && M.plan.segments && M.plan.segments[id];
+    if (!d || !(d.minMs > 0) || !(d.maxMs > 0)) return null;
+    var a = Math.round(d.minMs / 30000) / 2, b = Math.round(d.maxMs / 30000) / 2;
+    return (a === b ? 'about ' + half(a) : half(a) + ' to ' + half(b)) + ' minutes';
+  }
+  M.plain = { change: change, line: line, words: WORDS, play: PLAY, playGroups: PLAY_GROUPS, span: span };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

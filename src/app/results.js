@@ -1,6 +1,7 @@
-// Session results (≤ 30 s): the headline is delayed retention ("From yesterday: 9 of 11 came back today") and new
-// organic items, never practice accuracy (PLAN §5). Also what the engine changed and why, one line per segment the plan
-// ran, the counts, and lines other owners add through M.app.results.extras.push(fn(sheet, r)) (CONTRACTS-2 §6).
+// Session results (≤ 30 s): the headline is delayed retention ("From yesterday: 9 of 11 came back today"), never
+// practice accuracy (PLAN §5). v1.1 (CONTRACTS-3 §5; R6 §2 #14): g11's finale at the top, three headline numbers about
+// memory, what changes after a stall, milestones, lines other owners add through M.app.results.extras.push(fn(sheet, r))
+// (CONTRACTS-2 §6), the engine's lines under "See details", and one next step pinned in the lower band.
 (function (M) { 'use strict';
   var DAY = 86400000;
   function dayOf(t) { return Math.floor((t - new Date(t).getTimezoneOffset() * 60000) / DAY); }
@@ -22,19 +23,27 @@
     });
     // the headline is delayed retention, never practice accuracy (PLAN §5); new organic memories come next to it
     var newN = run.newN || 0, head, subs = [];
-    var orgGain = Math.max(0, (t1.organic || 0) - (t0.organic || 0)), secGain = Math.max(0, (t1.secured || 0) - (t0.secured || 0));
+    // first times from the game's record of first comebacks (v11.got: item → when it first came back by itself; the
+    // finale reads the same set), so an item that regains the status, or one lost elsewhere, does not change the count
+    // (review S12); without that record, the net change as in v1
+    var got = st.game && st.game.v11 && st.game.v11.got, start = typeof run.start === 'number' ? run.start : Infinity;
+    var orgGain = got && typeof got === 'object' ? Object.keys(got).filter(function (id) { return typeof got[id] === 'number' && got[id] >= start; }).length
+      : Math.max(0, (t1.organic || 0) - (t0.organic || 0));
+    var secGain = Math.max(0, (t1.secured || 0) - (t0.secured || 0));
     if (y.n) head = 'Yesterday’s words: ' + y.ok + ' of ' + y.n + ' came back today';
     else if (older.n) head = 'Words from earlier sessions: ' + older.ok + ' of ' + older.n + ' came back today';
     else if (newN) head = newN + ' new ' + (newN === 1 ? 'item' : 'items') + ' met. Tomorrow shows what stayed';
     else head = run.n ? 'Session saved' : 'No answers this time';
-    if (run.mode === 'cup' && run.cup) head = 'Weekly Cup ' + run.cup.week + (run.cup.parts.some(function (p) { return p.phase === 'test3'; }) ? ': three days on' : ' played');
+    // a Cup ended before its fresh words were all recalled is not stored and stays open to play this week (M.cup.complete)
+    var cupDone = !(M.cup && M.cup.complete) || M.cup.complete(sum);
+    if (run.mode === 'cup' && run.cup) head = 'Weekly Cup ' + run.cup.week + (!cupDone ? ' not finished: it stays open to play this week' : run.cup.parts.some(function (p) { return p.phase === 'test3'; }) ? ': three days on' : ' played');
     if (y.n && older.n) subs.push('From earlier sessions: ' + older.ok + ' of ' + older.n);
-    if (orgGain > 0 && (y.n || older.n)) subs.push(orgGain + (orgGain === 1 ? ' new organic memory' : ' new organic memories'));
+    if (orgGain > 0 && (y.n || older.n)) subs.push(orgGain + (orgGain === 1 ? ' word came back by itself for the first time' : ' words came back by themselves for the first time'));
     var sub = subs.length ? subs.join(' · ') : null;
     var SK = { 'mean:word': 'Meaning', 'form:word': 'Saying it in Japanese', 'listen:word': 'Listening', 'read:word': 'Kanji reading', 'kana:h': 'Hiragana', 'kana:k': 'Katakana' };
     var events = ((sum && sum.events) || []).filter(function (e) { return e && e.reason; }).map(function (e) { return (SK[e.skill] || e.skill || 'Practice') + ': ' + (M.plain ? M.plain.change(e.reason) : e.reason); });
     var milestone = null;
-    if (!t0.organic && t1.organic) milestone = 'Your first organic memory';
+    if (!t0.organic && t1.organic) milestone = 'Your first word that came back by itself';
     else if (t0.met < 50 && t1.met >= 50) milestone = '50 items met';
     var segs = ((sum && sum.segs) || []).filter(function (x) { return x && (x.n > 0 || (x.lines && x.lines.length)); })
       .map(function (x) { return { id: x.id, title: x.title || x.id, lines: (x.lines || []).slice(0, 3).map(function (l) { return M.plain ? M.plain.line(l) : l; }), n: x.n || 0, correct: x.correct || 0, role: x.role }; });
@@ -48,38 +57,44 @@
 
   M.app.results = Object.assign(M.app.results || {}, { compute: compute });
   M.app.results.extras = M.app.results.extras || [];
+  // The town card for the finale's share button (g11 shows it when given a function).
+  function share() { if (M.app.townView) M.app.townView.shareCopy(M.app.townView.shareText(), null); }
   M.app.screens.results = {
     render: function (root, r) {
       var h = M.ui.h;
       if (!r || !r.head) { M.app.go('home'); return null; }
       var sheet = h('div.results');
+      // the session finale (g11): the town lighting up, the headline number, at most one card; results stay usable
+      // without it, if it fails, or while it plays (it is skippable and capped by g11)
+      if (r.counted && r.answers > 0 && r.mode !== 'cup' && M.juice && typeof M.juice.finale === 'function') {
+        var fin = h('section.res-finale', { 'aria-label': 'Session finale' });
+        sheet.appendChild(fin);
+        try {
+          var p = M.juice.finale(fin, { sids: (r.run && r.run.eng) || [], start: r.run && r.run.start, end: Date.now(), mode: r.mode, early: r.early, counted: r.counted, share: share });
+          if (p && typeof p.then === 'function') p.then(null, function (e) { if (M.errors) M.errors.add('juice.finale', e && e.message ? e.message : String(e)); });
+        } catch (e) { if (M.errors) M.errors.add('juice.finale', e.message); }
+      }
       sheet.appendChild(h('p.label', r.early ? 'Session ended early' : 'Session complete'));
       sheet.appendChild(h('h1.res-head', r.head));
       if (r.sub) sheet.appendChild(h('p.muted', r.sub));
-      var org;
-      if (r.organic > 0) org = h('div.res-org', h('span.res-num', String(r.organic)),
-        h('span.res-org-t', r.organic === 1 ? 'memory turned organic this session' : 'memories turned organic this session', h('span.label', ' · ' + r.organicTotal + ' organic in all')));
-      else if (r.organicTotal > 0) org = h('div.res-org', h('span.res-num', String(r.organicTotal)), h('span.res-org-t', 'organic memories so far'));
-      else org = h('div.res-org', h('span.res-org-t.muted', 'Organic memories come after a week or more: recalled without a hint, quickly, in three different contexts.'));
-      if (r.mode !== 'cup') sheet.appendChild(org);
-      var facts = h('dl.res-facts',
-        h('div', h('dt', 'New'), h('dd.num', String(r.newN))),
-        h('div', h('dt', 'Newly secured'), h('dd.num', String(r.secured))),
-        h('div', h('dt', 'Answers'), h('dd.num', String(r.answers))),
-        h('div', h('dt', 'Active time'), h('dd.num', M.ui.fmtMs(r.activeMs))));
-      sheet.appendChild(facts);
-      if (r.segs && r.segs.length) {
-        sheet.appendChild(h('h2.res-sub', 'Also in this session'));
-        sheet.appendChild(h('ul.res-segs', r.segs.map(function (x) {
-          return h('li', { data: { seg: x.id } }, h('b', x.title), x.lines.length ? h('span.muted', ' · ' + x.lines.join(' · ')) : null);
-        })));
+      if (r.early && r.answers > 0) sheet.appendChild(h('p.muted.res-early', 'Every answer up to here is saved.'));
+      // a memory check that was not finished does not count: say so where it can be seen (R6 §2 #14)
+      var unfinished = (r.segs || []).some(function (x) { return /^probe-/.test(x.id) && x.lines.some(function (l) { return /^No check was finished/.test(l); }); });
+      if (unfinished) sheet.appendChild(h('p.muted.res-check', { data: { check: 'unfinished' } }, 'The memory check was not finished, so it does not count this time; it comes back another day.'));
+      // three headline numbers, all about memory (never practice accuracy)
+      if (r.mode !== 'cup') {
+        sheet.appendChild(h('dl.res-three',
+          h('div', h('dt', 'new'), h('dd.num', String(r.newN)), h('span.res-help', r.newN === 1 ? 'item met' : 'items met')),
+          h('div', h('dt', 'kept'), h('dd.num', String(r.secured)), h('span.res-help', 'now kept for 3+ days')),
+          h('div', { data: { k: 'organic' } }, h('dt', 'by themselves'), h('dd.num', String(r.organic > 0 ? r.organic : r.organicTotal)),
+            h('span.res-help', r.organic > 0 ? 'came back by themselves for the first time' : r.organicTotal > 0 ? 'come back by themselves in all' : 'come after a week or more'))));
       }
-      if (r.events.length || (r.plateau && r.plateau.length)) {
-        sheet.appendChild(h('h2.res-sub', 'What changed'));
-        sheet.appendChild(h('ul.res-events', r.events.concat(r.plateau || []).map(function (e) { return h('li', e); })));
-        if (r.plateau && r.plateau.length) sheet.appendChild(M.app.chimera.invite('Curious what others changed at this point? Talk it over with the Chimera community on Discord'));
+      // what Machi changed after a stall is never hidden (plateau-breaking)
+      if (r.plateau && r.plateau.length) {
+        sheet.appendChild(h('div.res-plateau', h('h2.res-sub', 'What changes next time'), h('ul.res-events', r.plateau.map(function (e) { return h('li', e); })),
+          M.app.chimera.invite('Curious what others changed at this point? Talk it over with the Chimera community on Discord')));
       }
-      // milestones (first 100 secured, first building rooted, first deep recall, personal bests, new districts): the big
+      // milestones (first 100 secured, first building rooted, first long-gap recall, personal bests, new districts): the big
       // ones carry the Chimera invite, once per sheet
       var miles = (r.milestone ? [{ text: r.milestone + '.', invite: true }] : []).concat(r.milestones || []);
       if (miles.length) {
@@ -101,8 +116,23 @@
       M.app.results.extras.forEach(function (fn) {
         try { fn(sheet, r); } catch (e) { if (M.errors) M.errors.add('results.extra', e.message); }
       });
-      var back = M.app.link('home', 'Back to the town', 'btn primary big res-back');
-      sheet.appendChild(back);
+      // the engine's lines, one tap away: what ran, what changed, the counts
+      var det = h('div.res-det');
+      det.appendChild(h('dl.res-facts', h('div', h('dt', 'Answers'), h('dd.num', String(r.answers))), h('div', h('dt', 'Active time'), h('dd.num', M.ui.fmtMs(r.activeMs)))));
+      if (r.segs && r.segs.length) {
+        det.appendChild(h('h3.res-sub', 'Also in this session'));
+        det.appendChild(h('ul.res-segs', r.segs.map(function (x) {
+          return h('li', { data: { seg: x.id } }, h('b', x.title), x.lines.length ? h('span.muted', ' \u00b7 ' + x.lines.join(' \u00b7 ')) : null);
+        })));
+      }
+      if (r.events.length) {
+        det.appendChild(h('h3.res-sub', 'What changed'));
+        det.appendChild(h('ul.res-events', r.events.map(function (e) { return h('li', e); })));
+      }
+      sheet.appendChild(h('details.res-more', h('summary', 'See details'), det));
+      // the next step, pinned in the lower band
+      var back = M.app.link('home', 'Back to Today', 'btn primary big res-back');
+      sheet.appendChild(h('div.res-next', back));
       root.appendChild(sheet);
       setTimeout(function () { M.ui.focus(back); }, 0);
       return null;

@@ -34,26 +34,28 @@
       return head;
     }
     function nextBtn(label, fn) { var b = M.ui.button(label, fn, { cls: 'primary big', data: { prac: 'continue' } }); U.focusSoon(b); return b; }
-    function demoChoice(options, rightIdx) {
-      var ch = M.ui.choice({ options: options, label: 'Example answers', onPick: function () {} });
-      ch.mark(rightIdx, 'right'); ch.lock();
+    // the example's answer is marked; tapping it moves on like Next (fix round 3: a tap that did nothing read as broken),
+    // another option is marked as not this one
+    function demoChoice(options, rightIdx, next) {
+      var ch = M.ui.choice({ options: options, label: 'Example answers', onPick: function (i) { if (i === rightIdx) { ch.lock(); next(); } else ch.mark(i, 'wrong'); } });
+      ch.mark(rightIdx, 'right');
       return h('div.tw-demo', ch.el);
     }
     var A = sel.a[0], A2 = sel.a[1], B = sel.b[0], B2 = sel.b[1], F = sel.fresh;
     var demos = [
       { label: 'How Twins works · 1 of 4: a pair', cap: A.ch + ' and ' + A2.ch + ' are easy to mix up, so Twins trains you to tell such pairs apart. The cue is the sound “' + A.romaji + '”: look closely. The answer is ' + A.ch + ', not ' + A2.ch + '.',
-        body: function () { return [h('div.tw-cue', h('p.tw-kind', 'Sound'), M.ui.stim(A.romaji, { size: 'xl' })), demoChoice([A2.ch, A.ch], 1)]; } },
+        body: function (next) { return [h('div.tw-cue', h('p.tw-kind', 'Sound'), M.ui.stim(A.romaji, { size: 'xl' })), demoChoice([A2.ch, A.ch], 1, next)]; } },
       { label: 'How Twins works · 2 of 4: old', cap: 'In this kind of round, items pass one at a time. ' + A.ch + ' came up a few items ago and here it is again, exactly the same: tap Old.',
-        body: function () { return [h('div.tw-cue', M.ui.stim(A.ch, { size: 'xl' }), h('p.tw-kind', 'earlier: ' + A.ch + ' … now: ' + A.ch)), demoChoice(['Old', 'Similar', 'New'], 0)]; } },
+        body: function (next) { return [h('div.tw-cue', M.ui.stim(A.ch, { size: 'xl' }), h('p.tw-kind', 'earlier: ' + A.ch + ' … now: ' + A.ch)), demoChoice(['Old', 'Similar', 'New'], 0, next)]; } },
       { label: 'How Twins works · 3 of 4: similar', cap: A.ch + ' was shown earlier. Now ' + A2.ch + ' appears: not the same, but the one people often mix it up with. Tap Similar.',
-        body: function () { return [h('div.tw-cue', M.ui.stim(A2.ch, { size: 'xl' }), h('p.tw-kind', 'earlier: ' + A.ch + ' … now: ' + A2.ch)), demoChoice(['Old', 'Similar', 'New'], 1)]; } },
+        body: function (next) { return [h('div.tw-cue', M.ui.stim(A2.ch, { size: 'xl' }), h('p.tw-kind', 'earlier: ' + A.ch + ' … now: ' + A2.ch)), demoChoice(['Old', 'Similar', 'New'], 1, next)]; } },
       { label: 'How Twins works · 4 of 4: new', cap: F.ch + ' has not been shown in this round, and nothing easily mixed up with it has either. Tap New.',
-        body: function () { return [h('div.tw-cue', M.ui.stim(F.ch, { size: 'xl' }), h('p.tw-kind', 'nothing like it earlier')), demoChoice(['Old', 'Similar', 'New'], 2)]; } }
+        body: function (next) { return [h('div.tw-cue', M.ui.stim(F.ch, { size: 'xl' }), h('p.tw-kind', 'nothing like it earlier')), demoChoice(['Old', 'Similar', 'New'], 2, next)]; } }
     ];
     function demo(i) {
       if (i >= demos.length) { practice(0); return; }
       var d = demos[i], head = frame(d.label, d.cap);
-      var top = h('div.ex-top'); top.appendChild(head); d.body().forEach(function (n) { top.appendChild(n); });
+      var top = h('div.ex-top'); top.appendChild(head); d.body(function () { demo(i + 1); }).forEach(function (n) { top.appendChild(n); });
       el.appendChild(top);
       el.appendChild(nextBtn(i === demos.length - 1 ? 'Now four practice trials' : 'Next', function () { demo(i + 1); }));
     }
@@ -61,9 +63,9 @@
     var slot = rng.int(2);
     var P = [
       { kind: 'pair', t: { tw: 'pair', kind: 'kana', cue: { type: 'romaji', text: B2.romaji }, options: slot ? [B.ch, B2.ch] : [B2.ch, B.ch], answerIdx: slot ? 1 : 0, answer: B2.ch, item: B2, twinItem: B }, why: 'The sound “' + B2.romaji + '” is ' + B2.ch + '.' },
-      { kind: 'osn', t: { tw: 'osn', kind: 'kana', label: B.ch, answer: 'new', lag: 0, item: B, refLabel: null }, why: B.ch + ' has not appeared yet: New.' },
-      { kind: 'osn', t: { tw: 'osn', kind: 'kana', label: B2.ch, answer: 'similar', lag: 0, item: B2, refLabel: B.ch }, why: B2.ch + ' is easily mixed up with ' + B.ch + ', just shown: Similar.' },
-      { kind: 'osn', t: { tw: 'osn', kind: 'kana', label: B.ch, answer: 'old', lag: 1, item: B, refLabel: B.ch }, why: B.ch + ' is the very one from two trials ago: Old.' }
+      { kind: 'osn', t: { tw: 'osn', kind: 'kana', label: B.ch, answer: 'new', lag: 0, item: B, refLabel: null }, why: 'It was New: ' + B.ch + ' has not appeared yet.' },
+      { kind: 'osn', t: { tw: 'osn', kind: 'kana', label: B2.ch, answer: 'similar', lag: 0, item: B2, refLabel: B.ch }, why: 'It was Similar: ' + B2.ch + ' is easily mixed up with ' + B.ch + ', the item just before.' },
+      { kind: 'osn', t: { tw: 'osn', kind: 'kana', label: B.ch, answer: 'old', lag: 1, item: B, refLabel: B.ch }, why: 'It was Old: ' + B.ch + ' is the very one from two items ago.' }
     ];
     function practice(i) {
       if (i >= P.length) { rule(); return; }
@@ -78,7 +80,7 @@
       var scratch = h('div');
       draw(Object.assign({}, p.t), scratch, tmpHost, function (res) {
         if (res.ctl && res.ctl.mark) { if (!res.correct && res.idx >= 0) res.ctl.mark(res.idx, 'wrong'); res.ctl.mark(p.kind === 'pair' ? p.t.answerIdx : ['old', 'similar', 'new'].indexOf(p.t.answer), 'right'); }
-        var box = h('div.ex-prac-end', { role: 'status' }, h('p.ex-prac-verdict', res.correct ? '✓ That’s it. ' + p.why : 'Not that one. ' + p.why));
+        var box = h('div.ex-prac-end', { role: 'status' }, h('p.ex-prac-verdict', res.correct ? '✓ That’s it. ' + p.why : res.idk ? 'Here it is. ' + p.why : 'Not that one. ' + p.why));
         var go = nextBtn(i === P.length - 1 ? 'Continue' : 'Next practice', function () { practice(i + 1); });
         box.appendChild(go); el.appendChild(box);
       });
@@ -87,7 +89,7 @@
     function rule() {
       var head = frame('Before your first scored answer', 'Mixed-up pairs are what Twins trains, so the answers sit close together on purpose.');
       var box = h('div.ex-prac-end');
-      box.appendChild(h('p.ex-rule', 'From here on answers count. Get most right and the pairs get harder to tell apart; after misses, Machi eases off, and it tells you each change and why. Pairs also appear inside your reviews.'));
+      box.appendChild(h('p.ex-rule', (M.plain && M.plain.span && M.plain.span('twins') ? 'A round takes ' + M.plain.span('twins') + '. ' : '') + 'From here on answers count. Get most right and the pairs get harder to tell apart; after misses, Machi eases off, and it tells you each change and why. Pairs also appear inside your reviews.'));
       box.appendChild(nextBtn('Start', function () { U.mark('twins-intro'); el.classList.remove('is-prac'); el.removeAttribute('data-prac-ans'); onDone(); }));
       el.appendChild(box);
     }

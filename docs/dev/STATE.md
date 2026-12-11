@@ -1,37 +1,50 @@
 # STATE (rewritten at every milestone; under 100 lines; times UTC)
 
-Updated: 2026-12-04 22:44 UTC
+Updated: 2026-12-11 01:50 UTC
 
 ## Phase
-3 — **released** (owner's yes 2026-12-04 22:32 UTC): `build` merged into `main` (release commit c1da050; both branches now at the same commit), `dist/machi.html` committed once. GitHub Pages must be switched on by the owner (the API path is refused through the proxy). Next version backlog: `docs/dev/PLAN-v1.1.md`.
+v1.1 — phase 3 (review, fix, release). Release candidate pushed (`build` = 925ee17; app code as of 6ca0713) and sent to the owner as a private test build with a release checklist page (links in BRIEF.md). Waiting for the owner's yes to merge `build` into `main`. v1.0 stays live on `main` (3bfc039, GitHub Pages).
 
-## What exists (release candidate)
-- Content: 1,500 words, 1,899 sentences, 62 stories (419 lines, 399 detail questions), 46 grammar points, 69 Ear pairs, 144 held-out probe words, 4,611 clips; independent Japanese review applied.
-- Exercises: kana, First meeting, Recall with Scene shift (story lines as further frames), grammar, Twins, Stakes and forecasts, Flow, Ear, Stories, Sparks, Cues and pop log, Drift, Moments, Wayfinding; five probes (N2, M1, M2, F1, F2); full placement.
-- Session plan with segments and inline contributions; modes Guided, Calm, Stories first, Exam, Free play; experiments; sleep bridge; welcome-back; plateau; survey-plan town, readouts, milestones; Weekly Cup with share card; meters with repeated-look protection; pooled export and pooling screen.
-- Deliverables: `dist/machi.html` (built at release, 29.5 MiB), `guide/machi-guide.pdf` (33 pages, 166/166 code claims, 36/36 study claims), `docs/announcement.md` (1,919 characters), `docs/dev/VERIFICATION.md`, README, licences.
+## v1.1 scope (from the owner's request of 2026-12-10, paraphrased; words in BRIEF.md)
+- Community feedback after v1.0: the voice audio sounded bad; the kana reading check needs an "I don't know" button; the app is liked overall.
+- Owner: a more game-like, rewarding look and feel; established UX rules applied so the app is easy to understand and navigate; Claude proposes what else belongs in the update. Goals come before feedback (owner, 2026-12-10 15:17).
 
-## In progress
-- Nothing running. CI runs on main and build were in progress at the release; check them and the Pages deployment once the owner has switched Pages on.
+## Done in v1.1 (commits on build)
+- "I don't know" everywhere planned, formula-scored in placement, scored 0 by the near meter (s11).
+- Four tabs (Today, Town, Play, You), left rail from 900 px, plain copy with a ban-list scan (s11).
+- Game layer: memory-event points, town levels, quests, cards, block melody, wrap and finale, the celebration experiment, Lantern Town night and day looks (g11).
+- Voices: mixed cast (Tohoku F01 and Mei for kana, words, Ear and probe words; Supertonic 3 styles for sentences and story lines), recogniser and accent gates, kana for multi-reading kanji (a11).
+- Echo stories (97) and keep-this-word (c11); 72 echo questions retired after blind readers.
+- Guide rebuilt (45 pages; claims 282/282, evidence 73/73), README, DATA-LICENSES, announcement draft (1,935 characters).
+- Voice licence re-read (Open RAIL-M key passages word for word): one line in You → Look and sound says every Japanese voice is machine-generated (6ca0713).
+- The journey test now forces the echo closer (c11, 6d631cd): 17 of 17 segments met in --quick.
+
+## Review status
+- Code, science and play reviews: every finding fixed or deferred with a reason (DECISIONS.md). Japanese review: 81 rows fixed.
+- Fresh players (phone newcomer, desktop returner): both played correctly within two minutes; fix round 3 handled their confusions.
+- Deferred to v1.2 (PLAN-v1.2.md): first-session variety (four-word loop), echo stories for a short window, Cup replay, measurement sensitivity.
+
+## Last verified (clean worktree of e1b8c0d, 2026-12-11 00:20–01:36 UTC; table in VERIFICATION-v1.1.md)
+- Build and --check OK (single file 28.42 MB); unit 458/0; every browser suite green except journey --quick, which failed only on the echo segment and passes on 6d631cd.
+- 6ca0713 on top: shell_strings 123 files, 0 failed; Look and sound screenshots checked on phone and desktop; guide claims re-run OK.
+- Sims: normal .869, breaks .850; guided .869, calm .867, stories .871, exam .987 (target .95), free .879; IDK .868 vs .867 (+7.1 % reviews). Privacy clean (301 commits). Push gate on 925ee17: unit 458/0.
 
 ## Next (lead)
-1. After the owner switches Pages on: confirm https://mighty-iq.github.io/long-term-memory-trainer/ serves the app and the guide, and that CI is green on main.
-2. Read any playtest reports or checklist answers that arrive; plan the next version from PLAN-v1.1 (measurement boost, story re-encounters, sound cues, mixed-language stories, keep-this-word, sentence-level Ear pairs) when the owner asks.
+1. Owner: five-minute checklist page, the RC test build, the announcement text and image (sent 01:5x); wait for the yes.
+2. CI on 925ee17 (running at 01:50).
+3. On yes: merge build → main with dist/machi.html committed once; check CI and Pages; update the build log and the project status note.
 
 ## Running subagents (notes files)
-- None.
+- None. Builders s11, g11, a11, c11 and guide11 have finished their v1.1 work.
 
-## Last verified (2026-12-04 20:18 UTC, commit 0ea1385 pushed)
-- Unit 386/0 on committed files; every browser suite green (ex_targets after a test-race fix; journey 30 days all checks); sims retention 0.867–0.880 at 0.85 in every mode, exam 0.987 at 0.95; accessibility scan 0 violations (phone and desktop, light and dark); privacy check clean; shingle check against the brief: 0 matches; guide PDF metadata Chimera community, UTC, 59 https links.
-
-## Open questions / owner inputs (on the release checklist page)
-- Measurement boost: an optional one-minute fixed-protocol block per session would make a personal gain readable sooner (now 10–18 % of simulated improvers read "up" by day 21; probes give a first burst reading at ~6 weeks). Recommended: an opt-in in the next version.
-- Voice speed (0.9, about 7.6 morae per second): keep unless it feels fast.
-- PDFs of the flagged papers — never received; parameters stay in the engines' params objects.
+## Open questions / owner inputs
+- No answers on the v1.1 checklist page yet and no playtest reports in the test build's database (checked 01:26).
+- PDFs of the flagged papers: never received; parameters stay in the engines' params objects.
 
 ## Dead ends
-- WebFetch returns a model summary capped near 100k characters (R0).
-- Hugging Face, GitHub release assets, EDRDG, Tatoeba are refused here; PyPI, npm, git clone work (R4).
-- Committing the single file or audio re-renders on `build` bloats the history: the single file is untracked until release.
+- WebFetch returns a model summary capped near 100k characters (R0); ask it for verbatim quotes when wording matters.
+- Hugging Face, GitHub release assets, EDRDG, Tatoeba are refused from the shell; PyPI, npm and git clone work (R4).
+- The Pages API is refused through the proxy; the deployments list is readable.
+- Committing the single file or audio re-renders on `build` bloats the history: the single file is committed once, at release.
 - `git commit -- <path>` in the shared tree commits other agents' uncommitted hunks in that file; one active editor per file.
-- The session server restarted several times on 2026-12-04; background agents resumed automatically.
+- The push gate moves `build` with update-ref, which left the shared index holding the old index.html (it looked staged); the gate now resets that entry after the move.

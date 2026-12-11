@@ -119,7 +119,11 @@ async def run(b, c, vp, scheme, full):
     await page.wait_for_function("() => M.app.current() === 'home'")
     wk = await page.evaluate("() => M.cues.weekRec(M.store.state, Date.now(), new Date().getTimezoneOffset())")
     c.ok(wk and len(wk["cues"]) == 3 and len(wk["ctrl"]) == 3, f"{tag}: three cues planted with three controls ({wk and wk['cues']})")
-    c.ok("This week" in (await page.locator('[data-panel="cues"]').text_content()), f"{tag}: the Home panel lists this week's cues")
+    # v1.1: Today shows at most three cards, a planted week's list after the cards that ask for something; the panel
+    # itself is read through the panel API
+    pt = await page.evaluate("() => { const s = M.app.home.renderPanels(M.app.home.ctx(), { only: ['cues'] }); return s ? s.textContent : ''; }")
+    c.ok("This week" in pt, f"{tag}: the Home panel lists this week's cues")
+    c.ok(await page.locator('.today .home-panels:not(.today-note) > .hpanel').count() <= 3, f"{tag}: Today shows at most three cards")
     # pop log: a planted word, then a typed one
     await page.click('[data-act="pop"]')
     await page.click(f'[data-panel="pops"] .cu-pop-row [data-w="{wk["cues"][0]["w"]}"]')

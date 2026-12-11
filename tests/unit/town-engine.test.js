@@ -46,7 +46,23 @@ test('readouts: deep recalls (21+ days), 30-day survivors (distinct), depth; cou
   const m1 = M.readouts.milestones(st, { now: T0, secured: 120, rooted: 1, deep: 3, bests: b.bests, surveyed: [{ id: 'pl:cafe', name: 'Cafe' }] });
   assert.deepEqual(m1.filter((x) => x.id.indexOf('pb:') < 0).map((x) => x.id).sort(), ['first-deep', 'first-root', 'secured-100']);
   assert.ok(m1.every((x) => x.id.indexOf('district:') < 0), 'districts surveyed before the first run are not announced');
+  // review R3: the words match the rule (rootShare of the items, not every item)
+  assert.equal(m1.find((x) => x.id === 'first-root').text, 'Your first building took root: at least ' + Math.round(M.town.params.rootShare * 10) + ' in 10 of its items come back by themselves.');
+  assert.ok(/in each of its buildings, at least 8 in 10 items come back by themselves/.test(M.readouts.milestones({ game: {} }, { now: T0, districtRooted: true })[0].text));
   const m2 = M.readouts.milestones(st, { now: T0 + 1, secured: 130, rooted: 2, deep: 4, bests: [], surveyed: [{ id: 'pl:cafe', name: 'Cafe' }, { id: 'pl:park', name: 'Park' }] });
   assert.deepEqual(m2.map((x) => x.id), ['district:pl:park']);
   assert.ok(m1.filter((x) => x.invite).length >= 3 && !m2[0].invite);
+});
+test('windows (v1.1): lit when the item comes back by itself now, ember when it did before, dark once met, empty before', () => {
+  const L = M.town.layout(content), d = L.districts[1], b = d.buildings[0];
+  if (b.ids.length < 4) return;
+  const st = { items: {}, game: { v11: { got: {} } } };
+  st.items[b.ids[0] + '#mean'] = organicRec(31, T0 - DAY);
+  st.items[b.ids[1] + '#mean'] = plainRec(7, T0 - DAY); st.game.v11.got[b.ids[1]] = T0 - 9 * DAY;
+  st.items[b.ids[2] + '#mean'] = plainRec(7, T0 - DAY);
+  const t = M.town.build(st, content, T0, {}), B = t.districts.find((x) => x.id === d.id).buildings[0];
+  assert.equal(B.win.slice(0, 4), 'oem.');
+  assert.equal(B.win.length, b.ids.length); assert.deepEqual(B.ids, b.ids);
+  assert.equal(t.totals.lit, 1); assert.equal(t.totals.ember, 1);
+  assert.equal(t.districts.find((x) => x.id === d.id).lit, 1);
 });

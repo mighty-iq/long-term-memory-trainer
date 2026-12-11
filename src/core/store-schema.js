@@ -2,19 +2,28 @@
 // The runtime that reads and writes storage is src/core/store.js. Shapes: docs/dev/CONTRACTS.md §4.
 (function (M) { 'use strict';
   var SCHEMA = 2, LOG_MAX = 2000, SESS_MAX = 1000, ENC_MAX = 40, SUCC_MAX = 6, DAY = 86400000;
-  var DEFAULT_SETTINGS = { minutes: 15, retention: 0.85, split: 'grows', mode: 'guided', theme: 'auto', romaji: 'fade', playtest: false, captions: false, momentsInBackup: false, experiments: true };
+  // v1.1 (CONTRACTS-3 §4): theme night | day | system (legacy auto/dark/light are mapped by fixSetting); sound effects
+  // volume, the block melody and vibration on success.
+  var DEFAULT_SETTINGS = { minutes: 15, retention: 0.85, split: 'grows', mode: 'guided', theme: 'night', romaji: 'fade', playtest: false, captions: false, momentsInBackup: false, experiments: true,
+    sfx: 0.6, melody: true, haptics: true };
   var OK_SETTINGS = {
     minutes: function (v) { return [5, 10, 15, 20].indexOf(v) >= 0; },
     retention: function (v) { return typeof v === 'number' && v >= 0.7 && v <= 0.97; },
     split: function (v) { return typeof v === 'string' && v.length < 20; },
     mode: function (v) { return ['guided', 'calm', 'stories', 'exam', 'free'].indexOf(v) >= 0; },
-    theme: function (v) { return v === 'auto' || v === 'light' || v === 'dark'; },
+    theme: function (v) { return v === 'night' || v === 'day' || v === 'system'; },
     romaji: function (v) { return v === 'fade' || v === 'on' || v === 'off'; },
     playtest: function (v) { return typeof v === 'boolean'; },
     captions: function (v) { return typeof v === 'boolean'; },
     momentsInBackup: function (v) { return typeof v === 'boolean'; },
-    experiments: function (v) { return typeof v === 'boolean'; }
+    experiments: function (v) { return typeof v === 'boolean'; },
+    sfx: function (v) { return typeof v === 'number' && v >= 0 && v <= 1; },
+    melody: function (v) { return typeof v === 'boolean'; },
+    haptics: function (v) { return typeof v === 'boolean'; }
   };
+  // Values earlier builds stored, mapped to their v1.1 meaning (v1's 'auto' was the untouched default: night).
+  var LEGACY = { theme: { auto: 'night', dark: 'night', light: 'day' } };
+  function fixSetting(k, v) { return LEGACY[k] && typeof v === 'string' && Object.prototype.hasOwnProperty.call(LEGACY[k], v) ? LEGACY[k][v] : v; }
 
   function isObj(x) { return !!x && typeof x === 'object' && !Array.isArray(x); }
   function num(x, d) { return typeof x === 'number' && isFinite(x) ? x : d; }
@@ -80,7 +89,7 @@
     b.profile.stage = Math.max(0, Math.floor(num(p.stage, 0)));
     b.profile.placement = isObj(p.placement) ? p.placement : {};
     var st = isObj(p.settings) ? p.settings : {};
-    for (var k in DEFAULT_SETTINGS) if (st[k] !== undefined && OK_SETTINGS[k](st[k])) b.profile.settings[k] = st[k];
+    for (var k in DEFAULT_SETTINGS) { var sv = fixSetting(k, st[k]); if (sv !== undefined && OK_SETTINGS[k](sv)) b.profile.settings[k] = sv; }
     // settings a newer build added: kept, so an older build that saves does not drop them (plain values only)
     for (var uk in st) if (!(uk in DEFAULT_SETTINGS) && okKey(uk) && Object.prototype.hasOwnProperty.call(st, uk) && (st[uk] === null || typeof st[uk] !== 'object' && typeof st[uk] !== 'function')) b.profile.settings[uk] = st[uk];
     b.profile.upd = num(p.upd, 0); b.profile.settingsUpd = num(p.settingsUpd, 0);
@@ -99,6 +108,7 @@
     var log = Array.isArray(s.log) ? s.log : [];
     b.log = log.filter(function (x) { var ok = isObj(x) && typeof x.at === 'number'; if (!ok) report.dropped++; return ok; }).slice(-LOG_MAX);
     b.game = safeMap(s.game);
+    if (b.game.v11 !== undefined) { var gv = normV11(b.game.v11, report); if (gv) b.game.v11 = gv; else { delete b.game.v11; report.dropped++; } }
     b.probes = safeMap(s.probes);
     b.flags = safeMap(s.flags);
     var runs = safeMap(s.runs);
@@ -250,13 +260,110 @@
     return out;
   }
 
+  // ---------- the game layer's block: state.game.v11 (CONTRACTS-3 §4; src/engine/game.js reads and writes it) ----------
+  // { v, upd, pts: { <engine session id>|'v1'|'base': [points, at] }, got|tw|rare: { <item id | pair edge>: t },
+  //   quests: { slots: [{ id, kind, target, from, acceptedAt, gap?, scope? }], done: [{ id, kind, at }], gone: { <id>: t } },
+  //   cards: { revealed: { <item id>: t } }, wrapArm: { <block id>: 'wrap'|'pause' }, wrapKeys: { <block id>: [day, keys, how] },
+  //   wrapOut: { <block id>: [n, ok, how] } (how: 't' ran to its end, 's' cut short, '' or 'x' unknown), wxStart: day|null,
+  //   look: { lantern, sky, roof, upd }, seenTabs: t|null }; pts.base = [points, upTo, [folded session ids]]. Totals are
+  //   never stored.
+  var V11_KINDS = { back: 1, pair: 1, organic: 1, story: 1, meet: 1 }, V11_SLOTS = 3, V11_DONE = 200;
+  function v11Blank() {
+    return { v: 1, upd: 0, pts: {}, got: {}, tw: {}, rare: {}, quests: { slots: [], done: [], gone: {} }, cards: { revealed: {} },
+      wrapArm: {}, wrapKeys: {}, wrapOut: {}, wxStart: null, look: { lantern: 'amber', sky: 'plain', roof: 'flat', upd: 0 }, seenTabs: null };
+  }
+  function timeMap(o, rep) {
+    var out = {};
+    if (isObj(o)) for (var k in o) { if (!okKey(k) || !Object.prototype.hasOwnProperty.call(o, k)) continue; if (num(o[k], null) != null) out[k] = o[k]; else if (rep) rep.dropped++; }
+    return out;
+  }
+  function okSlot(x) { return isObj(x) && typeof x.id === 'string' && !!x.id && !!V11_KINDS[x.kind] && num(x.target, 0) >= 1 && num(x.from, null) != null; }
+  // A repaired copy of a stored block (an import or a damaged part may hold anything), or null when it is not one.
+  function normV11(x, rep) {
+    if (!isObj(x)) return null;
+    var b = v11Blank(), k;
+    b.upd = num(x.upd, 0);
+    if (isObj(x.pts)) for (k in x.pts) {
+      var r = x.pts[k];
+      if (okKey(k) && Array.isArray(r) && num(r[0], null) != null && num(r[1], null) != null) { b.pts[k] = [r[0], r[1]]; if (k === 'base' && Array.isArray(r[2])) b.pts[k].push(r[2].filter(function (z) { return typeof z === 'string'; })); }
+      else if (rep) rep.dropped++;
+    }
+    b.got = timeMap(x.got, rep); b.tw = timeMap(x.tw, rep); b.rare = timeMap(x.rare, rep);
+    var q = isObj(x.quests) ? x.quests : {};
+    b.quests.gone = timeMap(q.gone, rep);
+    b.quests.done = (Array.isArray(q.done) ? q.done : []).filter(function (d) { return isObj(d) && typeof d.id === 'string' && num(d.at, null) != null; }).slice(-V11_DONE);
+    b.quests.slots = (Array.isArray(q.slots) ? q.slots : []).filter(okSlot).slice(0, V11_SLOTS);
+    b.cards.revealed = timeMap(isObj(x.cards) ? x.cards.revealed : null, rep);
+    if (isObj(x.wrapArm)) for (k in x.wrapArm) if (okKey(k) && (x.wrapArm[k] === 'wrap' || x.wrapArm[k] === 'pause')) b.wrapArm[k] = x.wrapArm[k];
+    if (isObj(x.wrapKeys)) for (k in x.wrapKeys) { var wk = x.wrapKeys[k]; if (okKey(k) && Array.isArray(wk) && num(wk[0], null) != null && Array.isArray(wk[1])) b.wrapKeys[k] = [wk[0], wk[1].filter(function (z) { return typeof z === 'string'; }), typeof wk[2] === 'string' ? wk[2] : '']; }
+    if (isObj(x.wrapOut)) for (k in x.wrapOut) { var wo = x.wrapOut[k]; if (okKey(k) && Array.isArray(wo) && num(wo[0], null) != null && num(wo[1], null) != null) b.wrapOut[k] = [wo[0], wo[1], typeof wo[2] === 'string' ? wo[2] : 'x']; }
+    b.wxStart = num(x.wxStart, null);
+    if (isObj(x.look)) for (k in b.look) if (k === 'upd' ? num(x.look.upd, null) != null : typeof x.look[k] === 'string') b.look[k] = x.look[k];
+    b.seenTabs = num(x.seenTabs, null);
+    for (k in x) if (!(k in b) && okKey(k)) b[k] = x[k]; // fields a newer build added travel unchanged
+    return b;
+  }
+  function unionBy(a, b, pick) { var out = {}, k; for (k in a) if (okKey(k)) out[k] = a[k]; for (k in b) if (okKey(k)) out[k] = k in out ? pick(out[k], b[k]) : b[k]; return out; }
+  function mergeV11(x, y) {
+    var a = normV11(x) || v11Blank(), b = normV11(y) || v11Blank(), out = v11Blank(), k;
+    var newer = b.upd > a.upd ? b : a, older = newer === a ? b : a;
+    out.upd = Math.max(a.upd, b.upd);
+    out.pts = unionBy(a.pts, b.pts, function (p, q) { return p[0] >= q[0] ? p : q; });
+    if (a.pts.base && b.pts.base) out.pts.base = (b.pts.base[1] > a.pts.base[1] || (b.pts.base[1] === a.pts.base[1] && b.pts.base[0] > a.pts.base[0])) ? b.pts.base : a.pts.base;
+    // rows inside the fold leave the ledger: the folded session ids when the base lists them (a row the folding side never
+    // held stays), else every row at or before the fold time (bases written before the list existed)
+    var bs = out.pts.base, folded = {};
+    if (bs && Array.isArray(bs[2])) bs[2].forEach(function (z) { folded[z] = 1; });
+    if (bs) for (k in out.pts) if (k !== 'base' && k !== 'v1' && (Array.isArray(bs[2]) ? folded[k] : out.pts[k][1] <= bs[1])) delete out.pts[k];
+    out.got = unionBy(a.got, b.got, Math.min); out.tw = unionBy(a.tw, b.tw, Math.min); out.rare = unionBy(a.rare, b.rare, Math.min);
+    out.cards.revealed = unionBy(a.cards.revealed, b.cards.revealed, Math.min);
+    // quests: a finished or swapped slot stays gone; two tabs that filled the same slot keep one quest per kind
+    var gone = unionBy(a.quests.gone, b.quests.gone, Math.max), done = {}, dl = [];
+    a.quests.done.concat(b.quests.done).forEach(function (d) { if (!done[d.id]) { done[d.id] = d; dl.push(d); } else if (d.at < done[d.id].at) { dl[dl.indexOf(done[d.id])] = d; done[d.id] = d; } });
+    dl.sort(function (p, q) { return p.at - q.at; });
+    out.quests.done = dl.slice(-V11_DONE);
+    var slots = [], byId = {};
+    a.quests.slots.concat(b.quests.slots).forEach(function (s) {
+      if (gone[s.id] != null || done[s.id]) return;
+      var o = byId[s.id];
+      if (!o) { byId[s.id] = s; slots.push(s); } else if (o.acceptedAt == null && s.acceptedAt != null) { slots[slots.indexOf(o)] = s; byId[s.id] = s; }
+    });
+    slots.sort(function (p, q) { return (p.acceptedAt == null) - (q.acceptedAt == null) || p.from - q.from || (p.id < q.id ? -1 : p.id > q.id ? 1 : 0); });
+    var kinds = {};
+    slots.forEach(function (s) { if (!kinds[s.kind] && out.quests.slots.length < V11_SLOTS) { kinds[s.kind] = 1; out.quests.slots.push(s); } else gone[s.id] = Math.max(gone[s.id] || 0, out.upd); });
+    out.quests.gone = gone;
+    // arms come from a hash of the install id and the block id, so tabs agree; on a conflict (an import from another
+    // install) the same arm wins in either order
+    out.wrapArm = unionBy(a.wrapArm, b.wrapArm, function (p, q) { return p <= q ? p : q; });
+    var known = function (h) { return h === 't' || h === 's'; };
+    out.wrapOut = unionBy(a.wrapOut, b.wrapOut, function (p, q) { return q[0] > p[0] || (q[0] === p[0] && known(q[2]) && !known(p[2])) ? q : p; });
+    var wk = unionBy(a.wrapKeys, b.wrapKeys, function (p, q) { return known(q[2]) && !known(p[2]) ? q : !known(q[2]) && known(p[2]) ? p : q[1].length > p[1].length ? q : p; });
+    for (k in wk) if (!out.wrapOut[k]) out.wrapKeys[k] = wk[k];
+    out.wxStart = a.wxStart == null ? b.wxStart : b.wxStart == null ? a.wxStart : Math.min(a.wxStart, b.wxStart);
+    out.look = b.look.upd > a.look.upd ? b.look : a.look;
+    out.seenTabs = a.seenTabs == null ? b.seenTabs : b.seenTabs == null ? a.seenTabs : Math.min(a.seenTabs, b.seenTabs);
+    for (k in newer) if (!(k in out)) out[k] = newer[k];
+    for (k in older) if (!(k in out)) out[k] = older[k];
+    return out;
+  }
+  function mergeGame(a, b) {
+    a = isObj(a) ? a : {}; b = isObj(b) ? b : {};
+    var out = mergeMap(a, b);
+    if (isObj(a.v11) && isObj(b.v11)) out.v11 = mergeV11(a.v11, b.v11);
+    return out;
+  }
+
   // One rule per top-level field; '*' covers fields added later by other owners (the newer `updated` wins).
   var RULES = {
     schema: 'current schema (both sides are migrated first)', writer: 'higher version', rev: 'max + 1',
     created: 'min', updated: 'max', profile: 'newer profile.upd (settings: newer settingsUpd; id: older install)',
     'profile.elo': 'per skill, the entry with more answers (n)', 'profile.*': 'other profile fields (ladder…): from the state with the newer updated; a block with its own numeric upd on both sides: the newer upd',
     items: 'by key, newest upd wins (tie: more reps)', sessions: 'union by id (same id: more answers)',
-    log: 'union by session id + trial id, last 2,000 by time', game: 'by key, newest upd wins',
+    log: 'union by session id + trial id, last 2,000 by time (an "I don\'t know" answer: correct false, idk 1)', game: 'by key, newest upd wins (v11: its own rules, game.v11.*)',
+    'game.v11.pts': 'by session id, the larger points; base (folded oldest rows): the later fold, rows at or before it dropped', 'game.v11.got|tw|rare|cards.revealed': 'union, the earlier time',
+    'game.v11.quests': 'slots by id minus tombstones (gone) and done, one per kind, at most 3 (the rest tombstoned); done by id (union, last 200); gone: union, the later time',
+    'game.v11.wrapArm': 'union by block id (a conflict keeps the same arm in either order)', 'game.v11.wrapOut': 'by block id, more outcomes (tie: the one with a known end)', 'game.v11.wrapKeys': 'union, minus blocks with an outcome (the one with a known end wins)', 'game.v11.wxStart': 'the earlier day',
+    'game.v11.look': 'the newer upd', 'game.v11.seenTabs': 'the earlier time', 'game.v11.*': 'from the block with the newer upd',
     probes: 'by key, newest upd wins', tombs: 'by key, the later deletion or revival wins; a deletion removes the game or probes key unless its block has a newer upd', flags: 'by key, max', runs: 'by id; an ended mark wins, else latest activity (tie: more answers); dropped once a session row has its id',
     by: 'stamped by the writing tab, never merged', '*': 'whole field from the state with the newer updated'
   };
@@ -269,7 +376,7 @@
       created: Math.min(num(a.created, 0), num(b.created, 0)), updated: Math.max(num(a.updated, 0), num(b.updated, 0)),
       profile: mergeProfile(a.profile, b.profile, aFirst, num(b.updated, 0) > num(a.updated, 0) ? b.profile : a.profile),
       items: mergeMap(a.items, b.items), sessions: mergeSessions(a.sessions, b.sessions), log: mergeLog(a.log, b.log),
-      game: mergeMap(a.game, b.game), probes: mergeMap(a.probes, b.probes), flags: mergeFlags(a.flags, b.flags),
+      game: mergeGame(a.game, b.game), probes: mergeMap(a.probes, b.probes), flags: mergeFlags(a.flags, b.flags),
       runs: mergeRuns(a.runs, b.runs)
     };
     if (isObj(a.tombs) || isObj(b.tombs)) { out.tombs = mergeTombs(isObj(a.tombs) ? a.tombs : {}, isObj(b.tombs) ? b.tombs : {}); applyTombs(out); }
@@ -302,6 +409,19 @@
     if (M.fsrs && typeof M.fsrs.R === 'function') return M.fsrs.R(t, f.S);
     return Math.pow(1 + (Math.pow(0.9, -1 / 0.1542) - 1) * t / f.S, -0.1542); // FSRS-6 default decay
   }
+  // The one rule for "comes back by itself" (results, Town, the windows, the finale, cards): an item counts when any of
+  // its facets passes M.organic.check (recall type for form and read, tap otherwise). → { <item id>: 1 }
+  function organicOf(rec, key, opts) {
+    if (!isObj(rec) || !M.organic || typeof M.organic.check !== 'function') return false;
+    var facet = key.slice(key.lastIndexOf('#') + 1);
+    var cfg = Object.assign({ type: facet === 'form' || facet === 'read' ? 'recall' : 'tap' }, (opts && opts.organicCfg) || {});
+    try { return !!M.organic.check(rec, cfg).organic; } catch (e) { return false; } // engine absent or record too new
+  }
+  function organicIds(state, opts) {
+    var out = {}, items = (state && state.items) || {};
+    for (var key in items) { var it = itemOf(key); if (!out[it] && organicOf(items[key], key, opts)) out[it] = 1; }
+    return out;
+  }
   function derive(state, now, opts) {
     opts = opts || {};
     var target = num(opts.retention, num(state.profile && state.profile.settings && state.profile.settings.retention, 0.85));
@@ -314,11 +434,7 @@
       facets++;
       met[it] = 1;
       if (isSecured(rec, opts.tz)) secured[it] = 1;
-      var facet = key.slice(key.lastIndexOf('#') + 1);
-      if (M.organic && typeof M.organic.check === 'function') {
-        var cfg = Object.assign({ type: facet === 'form' || facet === 'read' ? 'recall' : 'tap' }, opts.organicCfg || {});
-        try { if (M.organic.check(rec, cfg).organic) organic[it] = 1; } catch (e) { /* engine absent or record too new */ }
-      }
+      if (!organic[it] && organicOf(rec, key, opts)) organic[it] = 1;
       var r = recall(rec, now);
       // due as the session sees it: predicted recall under the target, or learned once on an earlier day
       if (r != null && (r < target || (rec.fsrs.reps === 1 && dayOf(rec.fsrs.last, opts.tz) < dayOf(now, opts.tz)))) due++;
@@ -363,6 +479,7 @@
   }
 
   M.storeSchema = { SCHEMA: SCHEMA, LOG_MAX: LOG_MAX, DEFAULT_SETTINGS: DEFAULT_SETTINGS, OK_SETTINGS: OK_SETTINGS, RULES: RULES, okKey: okKey, repairRec: repairRec, applyTombs: applyTombs,
+    fixSetting: fixSetting, v11Blank: v11Blank, normV11: normV11, mergeV11: mergeV11, mergeGame: mergeGame, organicIds: organicIds, organicOf: organicOf,
     MIGRATIONS: MIGRATIONS, blank: blank, normalise: normalise, migrate: migrate, merge: merge, derive: derive, compact: compact,
     exportable: exportable, parseImport: parseImport, cmpVer: cmpVer, itemOf: itemOf, isSecured: isSecured, logId: logId, isObj: isObj };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

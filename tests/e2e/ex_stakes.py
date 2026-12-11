@@ -131,7 +131,7 @@ async def play(b, c, vp, scheme, kb):
             await page.wait_for_selector('.fb', timeout=5000)
             fb = await page.evaluate("() => document.querySelector('.fb').innerText")
             want = round(1 - (conf - (1 if right else 0)) ** 2, 2)
-            c.ok(f"stake score {want:.2f}" in fb and f"{round(conf * 100)}%" in fb, f"{vp}: trial {i} feedback names the stake score {want:.2f} ({fb!r})")
+            c.ok(f"confidence score {want:.2f}" in fb and f"{round(conf * 100)}%" in fb, f"{vp}: trial {i} feedback names the confidence score {want:.2f} ({fb!r})")
             c.ok(await page.evaluate("(x) => window.__log[window.__log.length - 1].conf === x", conf), f"{vp}: conf {conf} reached the engine")
         else:
             c.ok(await page.locator('.stk-ask').count() == 0, f"{vp}: a plain trial has no confidence step")
@@ -182,10 +182,10 @@ async def play(b, c, vp, scheme, kb):
         pass  # the results sheet may scroll
     await page.screenshot(path=str(OUT / f"stk-{vp}-{scheme}-results.png"))
     # home panel needs 12 stake answers in the lifetime record
-    await page.evaluate("() => { for (let i = 0; i < 14; i++) M.stakes.note(M.store.state, i % 2 ? 0.9 : 0.7, i % 3 !== 0, Date.now()); M.app.go('home'); }")
+    await page.evaluate("() => { for (let i = 0; i < 14; i++) M.stakes.note(M.store.state, i % 2 ? 0.9 : 0.7, i % 3 !== 0, Date.now()); M.app.go('town'); }")
     await page.wait_for_selector('.hpanel[data-panel="stakes"]', timeout=5000)
     ptxt = await page.evaluate("() => document.querySelector('.hpanel[data-panel=stakes]').innerText")
-    c.ok("How sure you were" in ptxt and "stake answers" in ptxt, f"{vp}: Home calibration panel ({ptxt[:60]!r})")
+    c.ok("How sure you were" in ptxt and "stake answers" in ptxt, f"{vp}: Town calibration panel ({ptxt[:60]!r})")
     c.ok(not errors, f"{vp}: errors {errors[:3]}")
     print(vp, scheme, "kb" if kb else "pointer", "stake trials", asked)
     await ctx.close()

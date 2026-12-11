@@ -256,7 +256,7 @@
     const scope = fixed ? fixedScope(content, fixed.tier || 0) : null;
     const rng = fixed ? M.rng.make('twins/' + fixed.seed + '/' + (fixed.tier || 0) + '/' + (fixed.week || 0)) : ctx.rng;
     const pr = fixed ? Object.assign(newState(), { sim: Math.min(params.simMax, fixed.tier || 0), lag: Math.min(8, 2 + 2 * (fixed.tier || 0)) }) : prof(st);
-    const issued = [], queue = [], recent = [], stats = { n: 0, correct: 0, osn: 0, osnOk: 0, kinds: {} }, changes = [];
+    const issued = [], queue = [], recent = [], stats = { n: 0, correct: 0, osn: 0, osnOk: 0, kinds: {}, marks: [] }, changes = [];
     let blocks = 0, lastKind = null, lastSlot = null, lastFmt = null;
     const avail = (kind) => kindEdges(st, content, kind, pr.sim, scope);
     const kindsNow = () => KINDS.filter((k) => avail(k) >= 2);
@@ -311,6 +311,7 @@
       if (!t) return null;
       t.done = true;
       stats.n++; if (res.correct) stats.correct++; stats.kinds[t.kind] = (stats.kinds[t.kind] || 0) + 1;
+      if (fixed) stats.marks.push(res.idk ? 2 : res.correct ? 1 : 0); // the Weekly Cup's share grid (2 = "I don't know")
       if (t.tw === 'osn') { stats.osn++; if (res.correct) stats.osnOk++; }
       if (fixed) return { cup: true };
       const ev = adapt(pr, !!res.correct, res.at);
@@ -322,7 +323,9 @@
       const lines = [];
       if (stats.n) lines.push(stats.correct + ' of ' + stats.n + ' lookalike calls right' + (stats.osn ? ' (' + stats.osnOk + ' of ' + stats.osn + ' on old / similar / new)' : ''));
       changes.forEach((c) => lines.push('Changed: ' + c.reason));
-      return { title: 'Twins', lines, n: stats.n, correct: stats.correct };
+      const out = { title: 'Twins', lines, n: stats.n, correct: stats.correct };
+      if (fixed) out.marks = stats.marks.slice();
+      return out;
     }
     return { next, record, summary, _pr: pr };
   }
@@ -332,7 +335,7 @@
     const n = KINDS.reduce((a, k) => a + kindEdges(st, content, k, 0, null), 0);
     return n >= 4 ? 1 : 0;
   }
-  if (M.plan && M.plan.register) M.plan.register('twins', { role: 'module', title: 'Twins', blurb: 'Tell lookalikes apart: similar kana, kanji and words.', ex: ['twins'], modes: { guided: 1, stories: 1, free: 1 }, minMs: 90000, maxMs: 270000, grace: 30000, eligible, create: createSegment });
+  if (M.plan && M.plan.register) M.plan.register('twins', { role: 'module', title: 'Twins', blurb: 'Tell similar pairs apart: kana, kanji and words that are easy to mix up.', ex: ['twins'], modes: { guided: 1, stories: 1, free: 1 }, minMs: 90000, maxMs: 270000, grace: 30000, eligible, create: createSegment });
 
   M.twins = { params, DIMS, DIM_TEXT, index, twinsOf, tierPick, isMet, itemOf, idOf, labelOf, glossOf, usable, pair, edgeKey, pickPair, newState, prof, adapt, deadline, wantsInline, inline, stream, keyOf, fixedScope, createSegment, medianRt, OSN };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

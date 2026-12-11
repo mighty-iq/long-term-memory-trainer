@@ -1,7 +1,8 @@
 // Exercise registry and the trial host (CONTRACTS §5). An exercise renders one trial into host.el and calls
 // host.done(result) once. The host stamps onset (the frame that shows the trial), measures the response time
 // (to the answer for choices, to the first input for built or typed answers), voids it when the frame was late or
-// the trial was paused, and offers the default "reproduce the answer" step after an error.
+// the trial was paused, and offers the default "reproduce the answer" step after an error. A result with idk:true
+// ("I don't know", CONTRACTS-3 §2) becomes { correct: false, idk: true, rtMs: null } with meta { given: null, idk: true }.
 (function (M) { 'use strict';
   var defs = {};
   var BUILT = { tiles: 1, type: 1, audio: 1 };
@@ -18,6 +19,8 @@
     var st = { done: false, hint: false, onsetT: null, late: false, first: null, voided: false, onsetReq: null };
     var el = env.el;
     function stamp() {
+      // env.onStamp: the shell's last touch to the trial's own screen (the Stakes header), before the onset frame
+      if (env.onStamp && !el.classList.contains('is-prac')) { try { env.onStamp(el); } catch (e) { if (M.errors) M.errors.add('ex.onStamp', e.message); } }
       if (st.onsetReq) st.onsetReq.cancel();
       st.onsetT = null; st.first = null;
       st.onsetReq = M.ui.onset(el, function (t, info) { st.onsetT = t; st.late = !!info.late; });
@@ -48,10 +51,14 @@
         var rt = st.onsetT == null || st.voided || st.late ? null : Math.round(tEnd - st.onsetT);
         if (rt != null && rt < 0) rt = null;
         if (res.rtMs !== undefined) rt = res.rtMs;
-        var full = { id: trial.id, key: trial.key, correct: !!res.correct, near: !!res.near, diag: res.diag || null, rtMs: rt,
+        var idk = !!res.idk; // "I don't know" (CONTRACTS-3 §2): never correct, no response time, no given answer
+        if (idk) rt = null;
+        var full = { id: trial.id, key: trial.key, correct: !idk && !!res.correct, near: !idk && !!res.near, diag: idk ? null : res.diag || null, rtMs: rt,
           hint: st.hint || !!res.hint, ctxId: (trial.ctx && trial.ctx.id) || res.ctxId || null, at: Date.now() };
         if (res.conf != null) full.conf = res.conf;
-        var meta = { given: res.given, show: res.show || null, late: st.late, voided: st.voided || rt == null, skipFeedback: !!res.skipFeedback || trial.fmt === 'study' };
+        if (idk) full.idk = true;
+        var meta = { given: idk ? null : res.given, show: res.show || null, late: st.late, voided: st.voided || rt == null, skipFeedback: !!res.skipFeedback || trial.fmt === 'study' };
+        if (idk) meta.idk = true;
         el.removeEventListener('pointerdown', firstInput, true);
         el.removeEventListener('keydown', firstInput, true);
         el.removeEventListener('input', firstInput, true);
@@ -63,13 +70,14 @@
     return { host: h, stamp: stamp, state: st };
   }
 
-  // Default reproduce step after an error: the right answer stays on screen and the player enters it once.
-  // reproduce(trial, el, { content, rng, touch, onDone })
+  // Default reproduce step after an error or "I don't know": the right answer stays on screen and the player enters it
+  // once ("Now pick it yourself:" / "Now enter it yourself:", R6 §3.5). reproduce(trial, el, { content, rng, touch, onDone })
   function reproduce(trial, el, o) {
-    var h = M.ui.h;
+    var h = M.ui.h, W = (M.plain && M.plain.words) || {};
     var answer = String(trial.answer == null ? '' : trial.answer);
     var note = h('p.repro-note', { role: 'status' });
-    var box = h('div.repro', h('p.repro-ask', 'Counted as a miss. Enter it once:'));
+    var pick = Array.isArray(trial.options) && trial.options.length;
+    var box = h('div.repro', h('p.repro-ask', pick ? (W.reproPick || 'Now pick it yourself:') : (W.reproEnter || 'Now enter it yourself:')));
     var finish = function () { box.classList.add('done'); o.onDone(); };
     if (Array.isArray(trial.options) && trial.options.length) {
       var ans = trial.answerIdx != null ? trial.answerIdx : trial.options.indexOf(answer);
