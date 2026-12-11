@@ -1,11 +1,11 @@
-**Machi 町 v1.1 — now it plays like a game, and it sounds like people**
+**Machi 町 v1.1 — now it plays like a game, with a new cast of voices**
 
 Update from the Chimera community: https://discord.gg/chmr
 
 Thanks for all the feedback on v1. What's new:
 
 **Sound**
-• A cast of voices: several neural voices read the sentences and stories, and each story character keeps its own voice
+• A cast of computer voices: several neural voices read the sentences and stories, and each story character keeps its own voice
 • Words, kana and pitch drills stay on a voice with exact pitch accent
 • Studies found that hearing words from many talkers helps learners, so the cast is part of the training, not just polish
 
