@@ -18,7 +18,7 @@ Release candidate: `build` at 75c45c8 (app code as of 6ca0713). Full run on a cl
 | Deliverable 1: repository ready for GitHub Pages | Pass (on merge) | `index.html` at the root links `src/`; Pages serves `main` after the owner's yes |
 | Deliverable 2: one self-contained HTML file, offline, from disk, sandboxed previews, phones | Pass | `dist/machi.html` 28.42 MB (compact voice packs; echo-story lines are text only offline, stated in README and guide); shell_sandbox 28/0 |
 | Deliverable 3: PDF guide with the research, references and clickable links | Pass | `guide/machi-guide.pdf` 45 pages; `guide/check_claims.mjs` 282/282 code claims, 73/73 study claims |
-| Deliverable 4: Discord announcement under 2,000 characters | Pass | `docs/announcement-v1.1.md` (1,945 characters) |
+| Deliverable 4: Discord announcement under 2,000 characters | Pass | `docs/announcement-v1.1.md` (1,970 characters) |
 | Deliverable 5: build log in the project and playbook lessons merged | Pass | project docs `claude/build-log-machi-v1.1.md` and `claude/playbook.md` (v1.1 lessons) |
 | Code MIT; texts and guide CC BY-SA 4.0 | Pass | `LICENSE`, `DATA-LICENSES.md`, guide colophon |
 | No copied test items, no clinical-subtest clones | Pass | all items original or generated; echo stories written for Machi and checked by blind readers |
