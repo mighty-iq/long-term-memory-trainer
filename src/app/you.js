@@ -83,6 +83,8 @@
         sw('haptics-switch', s.haptics !== false, 'Vibrate on right answers', function (v) { M.store.setSettings({ haptics: v }); })));
       page.appendChild(U.field('Captions', 'Shows what each clip says, for when you cannot listen. Listening questions then become reading questions.',
         sw('captions-switch', !!s.captions, 'Show captions', function (v) { M.store.setSettings({ captions: v }); })));
+      // Disclosure the Supertonic 3 licence asks for (OpenRAIL-M, Attachment A (e)); DATA-LICENSES.md and the guide say it too
+      page.appendChild(h('p.label.voices-note', 'Every Japanese voice in Machi is machine-generated: computer speech, not a recording of a person. Credits are under Sources and licences.'));
       root.appendChild(page);
       return null;
     },
