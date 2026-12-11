@@ -122,7 +122,7 @@ All readouts; mode details and costs; retention target and projected minutes; ex
 | 2 | Session progress bar / "step n of m" with minutes, on every exercise | High | Low-medium (runner already knows the plan) |
 | 3 | "I don't know" on kana reading and all forced-choice items (community request) | High | Low per exercise, medium to test (scheduling treats it as a miss) |
 | 4 | Today limited to one primary + 3 cards; Cup as a card | High | Low |
-| 5 | Captions or sound fallback on scored audio items; first scored sound item guarded by practice (community: "audio is shitty" plus fp-a, fp-b) | High | Medium; the audio quality itself is another researcher's question |
+| 5 | Captions or sound fallback on scored audio items; first scored sound item guarded by practice (community feedback on the audio quality, plus fp-a, fp-b) | High | Medium; the audio quality itself is another researcher's question |
 | 6 | Results: three headline numbers, pinned next-step button, "See details", reason when a check is not counted | High | Low-medium |
 | 7 | Copy pass with the ban list; extend `plain.js`; glossary on first use | High | Medium (many strings) |
 | 8 | Play tab regrouped by purpose; one filled button | Medium | Low |
