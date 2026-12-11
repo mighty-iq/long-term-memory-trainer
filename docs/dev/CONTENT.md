@@ -211,10 +211,13 @@ The brief asks that a new word, after its anchor, appear in at least three other
 typical intake. tools/content/echo.py measures it: a story unlocks at the teaching position of its latest word and counts
 for a word at position p when the word is in it and p ≤ unlock ≤ p + 250 (about ten days at 25 new words a day). v1's 62
 stories reached at least one such story for 404 of 1,500 words and three or more for 27. v1.1 adds 97 echo stories
-(tools/content/data/stories/e1–e3.txt; series 11–15 with the casts of 01–05; 3–6 lines, ≥ 3 details, no prediction;
-episodes in unlock order; echo: 1; 570 lines, 327 details): words with three or more such stories, band 1 23 → 132
-(52.8 %), band 2 2 → 133 (53.2 %), band 3 1 → 133 (53.2 %). tests/unit/content-stories.test.js keeps every band 1–3 at
-50 % or more. This is a content measure; how many stories a player actually reads depends on the session plan.
+(tools/content/data/stories/e1–e3.txt; series 11–15 with the casts of 01–05; 3–6 lines, at least 2 details after the
+blind-reader rounds retired 72 guessable questions, no prediction; episodes in unlock order; echo: 1; 570 lines): words
+with three or more such stories, recomputed from the built content after the Japanese review, band 1 23 → 129, band 2
+2 → 128, band 3 1 → 128 (about 51 % each). tests/unit/content-stories.test.js keeps every band 1–3 at 50 % or more.
+This is a content measure; how many stories a player actually reads depends on the session plan: simulated Guided
+players meet three or more other stories within the next 250 words for about a third of new words, and within ten
+days for under 2 % (tests/sim/echo.mjs; DECISIONS 2026-12-10). In the offline single file the echo stories are text only.
 
 ## Schema notes beyond CONTRACTS
 

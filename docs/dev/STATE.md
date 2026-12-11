@@ -18,7 +18,7 @@ v1.1 — phase 2 (build). The owner's go came 2026-12-10 15:17 UTC (goals before
 
 ## Done in v1.1 so far (commits on build)
 - IDK everywhere planned (9e7b4eb), runner step/minutes and guarded game hooks (b1a9214), save schema v1.1 (d8b79d8), game engine (87ff5b2), block-wrap experiment (1b5fcb4), tabs and screens (1023652), Lantern Town look (a244bc0; taken as recommended, owner told). Sprint dropped after simulation (7ccaf2d).
-- s11 done (IDK, runner, tabs, screens, copy and ban-list scan, ex copy/contrast; all suites green, journey --quick passed); g11 done (engine, schema, juice, components, experiment, Lantern Town); c11: echo stories (fe13845: 53 % of bands 1–3 words meet 3+ stories within 250 words, v1 9/1/0.4 %) and keep-this-word (151c003, 9ebc6c8).
+- s11 done (IDK, runner, tabs, screens, copy and ban-list scan, ex copy/contrast; all suites green, journey --quick passed); g11 done (engine, schema, juice, components, experiment, Lantern Town); c11: echo stories (about 51 % of bands 1–3 words meet 3+ stories within 250 words of intake in the built content, v1 9/1/0.4 %; players: about a third within 250 words, under 2 % within 10 days) and keep-this-word (151c003, 9ebc6c8).
 - Pushed 9ebc6c8; the push gate now retries the index.html commit when a builder commits during the gate (CI failed twice on a stale index.html for that reason).
 
 ## Review status
