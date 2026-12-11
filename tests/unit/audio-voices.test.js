@@ -61,3 +61,11 @@ test('audio: compact packs fit the single file (audio at most 24.5 MiB of JS) an
   for (const n of r.per) assert.ok(n < 1_100_000, 'pack of ' + n + ' bytes');
   assert.ok(r.bytes <= 24.5 * 1048576, 'compact audio ' + (r.bytes / 1048576).toFixed(2) + ' MiB');
 });
+test('audio: the single file\'s index lists exactly the compact clips (echo lines are text-only there)', () => {
+  assert.ok(man.audioIndexCompact);
+  load(man.audioIndexCompact);
+  const ix = Object.keys(globalThis.M.content.audioIndex);
+  const compact = packs(man.audioCompact).keys;
+  assert.equal(ix.length, compact.size);
+  assert.deepEqual(ix.filter((k) => !compact.has(k)), []);
+});

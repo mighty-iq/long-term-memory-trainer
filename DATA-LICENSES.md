@@ -110,6 +110,10 @@ and (for neural clips) the build-time gate results; `src/content/voices.js` list
   that this audio is machine-generated. This is a builder's reading, not legal advice.
 - Used only at build time and never shipped: Whisper small (OpenAI, MIT; CTranslate2 int8 conversion from the npm
   packages `@skillninja/shortmovie-telop-model-p0..p3`, pinned) as the recogniser that gates neural clips.
+- Gate limits: the recogniser round trip turns the transcript into kana with Open JTalk's dictionary, so it cannot
+  detect a misread kanji; neural clips are therefore given the kana reading of every kanji word that has more than one
+  JMdict reading. The accent comparison cannot tell good from bad accent in the neural voices (chance level in our
+  test); it only replaces the least similar tenth as a precaution.
 - Processing: every clip trimmed, 70 Hz high-passed, loudness-matched to −16 LUFS with peaks at or below −1.5 dBFS,
   and encoded as MP3 (mono) at two sets of bitrates: the website's lazy packs (sentences and story lines 48 kbps at
   32 kHz; words and kana 40 kbps at 24 kHz) and the single file's compact packs (sentences and story lines 24 kbps at 16 kHz with a 7.5 kHz low-pass; words and kana 32 kbps at 22.05 kHz).

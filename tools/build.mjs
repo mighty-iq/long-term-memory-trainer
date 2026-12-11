@@ -20,14 +20,16 @@ const lazy = man.audioLazy || [];
 // the single file carries the compact packs (src/audio/compact, lower bitrates to stay under 30 MiB) when the pipeline wrote them
 const compact = man.audioCompact || [];
 const seen = new Set();
-for (const f of [...(man.css || []), ...groups.flatMap((g) => man[g] || []), ...lazy, ...compact]) {
+for (const f of [...(man.css || []), ...groups.flatMap((g) => man[g] || []), ...lazy, ...compact, ...(man.audioIndexCompact ? [man.audioIndexCompact] : [])]) {
   if (seen.has(f)) { console.error('listed twice in the manifest: ' + f); process.exit(1); }
   seen.add(f);
   if (!fs.existsSync(path.join(root, f))) { console.error('missing file in manifest: ' + f); process.exit(1); }
 }
 // linked build (Pages): lazy audio packs load on demand through M.audio.ensure; the single file inlines every pack
 const jsLinked = groups.flatMap((g) => man[g] || []);
-const jsSingle = groups.flatMap((g) => (g === 'audio' ? (compact.length ? compact : (man.audio || []).concat(lazy)) : man[g] || []));
+// the single file's audio index lists only the clips it carries (echo story lines are text-only there)
+const idxSwap = (f) => (man.audioIndexCompact && f === 'src/content/audio-index.js' ? man.audioIndexCompact : f);
+const jsSingle = groups.flatMap((g) => (g === 'audio' ? (compact.length ? compact : (man.audio || []).concat(lazy)) : (man[g] || []).map(idxSwap)));
 const css = man.css || [];
 const lazyMap = Object.fromEntries(lazy.map((f) => [path.basename(f, '.js'), f]));
 const tpl = fs.readFileSync(path.join(root, 'src/app.html'), 'utf8');

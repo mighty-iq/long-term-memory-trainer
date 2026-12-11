@@ -56,6 +56,9 @@ def files(data, audio, stamp):
             out["src/audio/%s.js" % name] = text
         for name, text in audio["cpacks"].items():
             out["src/audio/compact/%s.js" % name] = text
+        out["src/audio/compact/index.js"] = js_module(
+            HEAD[:1] + ["Audio index of the single file: the web index without the clips the compact packs leave out (echo story lines)."],
+            [("content.audioIndex", audio["cindex"])])
         out["src/audio/manifest.json"] = manifest_json(audio["manifest"])
         out["src/content/voices.js"] = js_module(HEAD[:1] + ["Voices and credits of the audio (Sources screen); from the audio manifest."],
                                                  [("content.voices", voices_record(audio)),
@@ -106,6 +109,7 @@ def manifest(content_files, audio):
     if audio:
         man["audio"] = ["src/audio/%s.js" % n for n in audio["eager"]]
         man["audioLazy"] = ["src/audio/%s.js" % n for n in audio["lazy"]]
+        man["audioIndexCompact"] = "src/audio/compact/index.js"
         man["audioCompact"] = ["src/audio/compact/%s.js" % n for n in audio["ceager"] + audio["clazy"]]
     return json.dumps(man, indent=2, ensure_ascii=False) + "\n"
 

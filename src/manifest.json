@@ -160,7 +160,8 @@
     "src/audio/pack-67.js",
     "src/audio/pack-68.js",
     "src/audio/pack-69.js",
-    "src/audio/pack-70.js"
+    "src/audio/pack-70.js",
+    "src/audio/pack-71.js"
   ],
   "audioCompact": [
     "src/audio/compact/pack-01.js",
@@ -194,5 +195,6 @@
     "src/audio/compact/pack-29.js",
     "src/audio/compact/pack-30.js",
     "src/audio/compact/pack-31.js"
-  ]
+  ],
+  "audioIndexCompact": "src/audio/compact/index.js"
 }

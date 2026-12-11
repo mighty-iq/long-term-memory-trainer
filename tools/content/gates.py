@@ -5,6 +5,10 @@
   A clip passes at CER <= CER_MAX (0.20: the accent-exact control voices fail it on 3-7 % of sentences, nearly all
   recogniser slips such as 病院 heard as 要因, and the neural voices on about as many). One kana or a single short word
   is too short for this recogniser, so the gate is applied to sentences and story lines (the neural families).
+  Limit: the transcript goes back to kana through Open JTalk's dictionary, so the round trip cannot see a neural voice
+  misreading a kanji word (it gives one reading per written word whatever was said). So the build closes that gap at
+  the input instead: audio.neural_text() sends the neural voice the kana reading of every kanji word with more than one
+  JMdict reading (or a reading outside them); the round trip then only checks that what was meant was heard.
 - Accent comparison: the clip's F0 contour (semitones, pyin) is aligned by banded DTW with the contour of the same
   text rendered by the accent-exact voice (Tohoku F01), and the correlation along the path is the score. Measured
   on 30 sentences (tmp notes of builder a11): the score separates two accent-exact voices of the same front end

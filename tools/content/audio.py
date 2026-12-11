@@ -440,6 +440,35 @@ def frontend_checked(tts, text, want, acc, log, key):
     return njd
 
 
+_READINGS = {}
+
+
+def neural_text(jd, njd, text):
+    """Text for the neural voice (N1). The recogniser gate turns its transcript into kana with Open JTalk, so it cannot
+    see a neural voice misreading a kanji word. So every kanji word whose written form has more than one reading in
+    JMdict, or whose reading here is not among them, is sent in kana (hiragana of the front end's reading); other
+    words keep their kanji (prosody cues). Returns (text for the voice, number of words replaced)."""
+    from common import has_kanji
+    out, n = [], 0
+    for nd in njd:
+        surf = nd["string"]
+        if nd["pos"] == "記号" or not has_kanji(surf):
+            out.append(surf)
+            continue
+        if surf not in _READINGS:
+            rs = set()
+            for r in jd.c.execute("select distinct k.text from Kana k join Kanji j on j.idseq = k.idseq where j.text = ?", (surf,)):
+                rs.add(kata2hira(r[0]))
+            _READINGS[surf] = rs
+        rs, got = _READINGS[surf], kata2hira(nd["read"])
+        if len(rs) > 1 or (rs and got not in rs):
+            out.append(got)
+            n += 1
+        else:
+            out.append(surf)
+    return "".join(out), n
+
+
 def render_array(tts, njd, vid, speed, ht=0.0):
     """Processed float clip at SR_CHECK for checks inside the content build (Ear pitch pairs); not cached as MP3."""
     import pyloudnorm
@@ -475,13 +504,16 @@ def build(data, check=False):
         check_cast(data, cast, passed)
     master, enc, manifest, stats, problems = {}, {t: {} for t in TARGETS}, {}, [], []
     ref_cache = {}
+    n_kana = 0
     n_fb = {"round trip": 0, "accent": 0, "voice": 0}
     for i, c in enumerate(clips):
         njd = frontend_checked(tts, c.text, c.want, c.acc, log, c.key)
         r = route(c, opt, cast, passed)
         ent = {"v": r.voice, "e": V.VOICES[r.voice]["engine"], "f": c.fam}
         if ent["e"] == "neural":
-            mkey, y, sr = rend.neural(r.voice, c.text, r.speed)
+            ntext, nrep = neural_text(data["jd"], njd, c.text)
+            n_kana += bool(nrep)
+            mkey, y, sr = rend.neural(r.voice, ntext, r.speed)
             rkey, ry, rsr = rend.hts("f01n", njd, r.speed)
             g = rend.gate(mkey, y, sr, c.want, rkey, ry, rsr)
             amin = vg["voices"][r.voice]["accent_min"]
@@ -542,10 +574,11 @@ def build(data, check=False):
         raise BuildError("clips missing: %s" % missing[:10])
     packs, index, eager, lazy = pack(clips, enc["web"], "pack")
     cpacks, cindex, ceager, clazy = pack([c for c in clips if c.fam not in COMPACT_SKIP], enc["compact"], "pack", start=0)
+    log.append("audio: %d neural clips had kanji words sent in kana (N1)" % n_kana)
     log.append("audio: option %s; %d clips; fallbacks to the accent-exact voice: %s; rendered %d, cached %d; %.0f s" % (
         opt, len(clips), n_fb, rend.n_synth, rend.n_cached, time.time() - t0))
     return {"packs": packs, "index": index, "eager": eager, "lazy": lazy,
-            "cpacks": cpacks, "ceager": ceager, "clazy": clazy, "manifest": manifest, "option": opt, "vg": vg,
+            "cpacks": cpacks, "ceager": ceager, "clazy": clazy, "cindex": cindex, "manifest": manifest, "option": opt, "vg": vg,
             "clips": [(c.key, c.group, c.fam, c.kind) for c in clips], "stats": stats, "fallbacks": n_fb,
             "summary": summarise(stats, packs, cpacks, manifest, n_fb, opt)}
 

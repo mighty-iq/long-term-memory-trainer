@@ -41,7 +41,8 @@ def main():
             clip = A.Clip("s:00001" if kind == "sent" else "w:0001", text, want, speed, vm.V1_SPEAKERS.get(who, (speed, 0.0))[1] if opt == "today" else 0.0,
                           acc, "g", "b1", who, "line" if name.startswith("7") else kind)
             r = A.route(clip, opt, cast, passed)
-            njd = A.frontend_checked(tts, text, want, acc, [], name)
+            want = tts.reading(tts.frontend(text if name != '1kana' else 'カ'))
+            njd = A.frontend_checked(tts, text if name != '1kana' else 'カ', want, acc, [], name)
             if vm.VOICES[r.voice]["engine"] == "neural":
                 _, y, sr = rend.neural(r.voice, text, r.speed)
                 vid = r.voice
