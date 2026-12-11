@@ -1,50 +1,50 @@
 # STATE (rewritten at every milestone; under 100 lines; times UTC)
 
-Updated: 2026-12-10 23:08 UTC
+Updated: 2026-12-11 01:35 UTC
 
 ## Phase
-v1.1 — phase 2 (build). The owner's go came 2026-12-10 15:17 UTC (goals before feedback; recommendations taken; no board answers). v1.0 stays released on `main` (3bfc039, GitHub Pages). Look and voice remain open until they become expensive to change; then Lantern Town and the mixed cast, and the owner is told.
+v1.1 — phase 3 (review, fix, release). Release candidate built from 6ca0713 and sent to the owner as a private test build with a release checklist page (links in BRIEF.md). Waiting for the owner's yes to merge `build` into `main`. v1.0 stays live on `main` (3bfc039, GitHub Pages).
 
 ## v1.1 scope (from the owner's request of 2026-12-10, paraphrased; words in BRIEF.md)
-- Community feedback after the release: the voice audio sounds bad; the kana reading check needs an "I don't know" button; the overall app is liked.
-- Owner: visuals and UX more game-like and rewarding; apply the established UX rules so the app is easy to understand and navigate; propose what else belongs in the update.
-- Backlog (now `docs/dev/PLAN-v1.2.md`; v1.1 takes some items) (measurement boost opt-in, story re-encounters, sound cues, English micro-stories with Japanese words, keep-this-word, sentence-level Ear pairs, more voices).
+- Community feedback after v1.0: the voice audio sounded bad; the kana reading check needs an "I don't know" button; the app is liked overall.
+- Owner: a more game-like, rewarding look and feel; established UX rules applied so the app is easy to understand and navigate; Claude proposes what else belongs in the update. Goals come before feedback (owner, 2026-12-10 15:17).
 
-## In progress
-- Research done: R6 UX structure, R7 game feel and IDK, R8 voices (samples in `tmp/tts-samples/`, spike in `tmp/tts-spike/`, not committed).
-- Plan approved: `docs/dev/PLAN-v1.1.md` (with the goals-first rule §0). Contracts: `docs/dev/CONTRACTS-3.md`. Decision board v1.1 published (private; link in BRIEF.md); no answers yet.
-- Builders (briefs in `tmp/briefs/build-common.md` + `<owner>.md`; progress notes `tmp/notes/<owner>-progress.md`): s11 (done), g11 (done), a11 voices (full render running, resumable; restarted after the 17:43 UTC server restart), c11 story echoes and keep-this-word (finishing).
-- First playable test build sent to the owner 16:38 UTC (private link in BRIEF.md); no playtest reports yet.
-
-## Done in v1.1 so far (commits on build)
-- IDK everywhere planned (9e7b4eb), runner step/minutes and guarded game hooks (b1a9214), save schema v1.1 (d8b79d8), game engine (87ff5b2), block-wrap experiment (1b5fcb4), tabs and screens (1023652), Lantern Town look (a244bc0; taken as recommended, owner told). Sprint dropped after simulation (7ccaf2d).
-- s11 done (IDK, runner, tabs, screens, copy and ban-list scan, ex copy/contrast; all suites green, journey --quick passed); g11 done (engine, schema, juice, components, experiment, Lantern Town); c11: echo stories (about 51 % of bands 1–3 words meet 3+ stories within 250 words of intake in the built content, v1 9/1/0.4 %; players: about a third within 250 words, under 2 % within 10 days) and keep-this-word (151c003, 9ebc6c8).
-- Pushed 9ebc6c8; the push gate now retries the index.html commit when a builder commits during the gate (CI failed twice on a stale index.html for that reason).
+## Done in v1.1 (commits on build)
+- "I don't know" everywhere planned, formula-scored in placement, scored 0 by the near meter (s11).
+- Four tabs (Today, Town, Play, You), left rail from 900 px, plain copy with a ban-list scan (s11).
+- Game layer: memory-event points, town levels, quests, cards, block melody, wrap and finale, the celebration experiment, Lantern Town night and day looks (g11).
+- Voices: mixed cast (Tohoku F01 and Mei for kana, words, Ear and probe words; Supertonic 3 styles for sentences and story lines), recogniser and accent gates, kana for multi-reading kanji (a11).
+- Echo stories (97) and keep-this-word (c11); 72 echo questions retired after blind readers.
+- Guide rebuilt (45 pages; claims 282/282, evidence 73/73), README, DATA-LICENSES, announcement draft (1,935 characters).
+- Voice licence re-read (Open RAIL-M key passages word for word): one line in You → Look and sound says every Japanese voice is machine-generated (6ca0713).
+- The journey test now forces the echo closer (c11, 6d631cd): 17 of 17 segments met in --quick.
 
 ## Review status
-- Round 1 (rv11-code, rv11-science on efb601f) → fix round 1 (s11, g11). Re-check on f17ba2d: C1–C7 fixed (index.html is committed by the push gate); S-rows 20/21 fixed; new risks fixed in fix round 2 (kanji readings for neural voices — a11 re-rendering; single-file echo keys; kept-word rules and meter; experiment's skipped-block bias; calm beat; mid-meter count; 44 px links; Wayfinding labels). rv11-play: 0 bugs, 2 risks (fixed), 4 nits (fixed). Japanese review: 81 rows fixed; blind readers: 72 echo questions retired.
-- Fresh players (fp11-new phone, fp11-return desktop): both played correctly within two minutes; fix round 3 (`tmp/notes/fix-round3.md`) running for their clearest confusions.
-- Sims on f17ba2d: run.mjs normal .869 / breaks .850; modes stories .871, exam .987, free .879 (targets .85/.95).
+- Code, science and play reviews: every finding fixed or deferred with a reason (DECISIONS.md). Japanese review: 81 rows fixed.
+- Fresh players (phone newcomer, desktop returner): both played correctly within two minutes; fix round 3 handled their confusions.
+- Deferred to v1.2 (PLAN-v1.2.md): first-session variety (four-word loop), echo stories for a short window, Cup replay, measurement sensitivity.
+
+## Last verified (clean worktree of e1b8c0d, 2026-12-11 00:20–01:40 UTC)
+- Build and --check OK (single file 28.42 MB); unit 458/0; every browser suite green except journey --quick, which failed only on the echo segment and passes on 6d631cd.
+- 6ca0713 on top: shell_strings 123 files, 0 failed; Look and sound screenshots checked on phone and desktop; guide claims re-run OK.
+- Sims and the privacy check: see the next update (running at the time of writing).
 
 ## Next (lead)
-1. After a11 and fix round 3: final guide pass (resume guide11: check_claims flags 3.1, 4.8 Ear 70/8, 6.4 experiment rule; N1/N2 wording; offline echo text-only), full unit + browser suites + journey + sims on one commit, privacy, push.
-2. Release candidate: republish the test build (same private link), publish the release checklist page (source outside the repository), announcement `docs/announcement-v1.1.md` (1,935 characters), send the five-minute checklist to the owner; wait for the yes.
-3. On yes: merge build → main with dist/machi.html committed once, check Pages and CI; build log and playbook lessons in the project.
+1. Finish the verification run (sims, privacy) and push `build` through the push gate.
+2. Owner: five-minute checklist page, the RC test build and the announcement text; wait for the yes.
+3. On yes: merge build → main with dist/machi.html committed once; check CI and Pages; update the build log and the project status note.
 
 ## Running subagents (notes files)
-- a11: N1 re-render (neural lines get kana for multi-reading words; `tmp/a11/render6.log`), then D2.
-- s11, g11: fix round 3.
-
-## Last verified (2026-12-04 20:18 UTC, commit 0ea1385; release checks on 3bfc039's tree)
-- Unit 386/0; every browser suite green; sims retention 0.867–0.880 at 0.85; a11y 0 violations; privacy clean; build --check OK.
+- None. Builders s11, g11, a11, c11 and guide11 have finished their v1.1 work.
 
 ## Open questions / owner inputs
-- No answers on the v1 checklist page and no playtest reports (checked 2026-12-10).
-- PDFs of the flagged papers — never received; parameters stay in the engines' params objects.
+- No answers on the v1.1 checklist page yet and no playtest reports in the test build's database (checked 01:26).
+- PDFs of the flagged papers: never received; parameters stay in the engines' params objects.
 
 ## Dead ends
-- WebFetch returns a model summary capped near 100k characters (R0).
-- Hugging Face, GitHub release assets, EDRDG, Tatoeba are refused here; PyPI, npm, git clone work (R4).
+- WebFetch returns a model summary capped near 100k characters (R0); ask it for verbatim quotes when wording matters.
+- Hugging Face, GitHub release assets, EDRDG, Tatoeba are refused from the shell; PyPI, npm and git clone work (R4).
 - The Pages API is refused through the proxy; the deployments list is readable.
-- Committing the single file or audio re-renders on `build` bloats the history: the single file is untracked until release.
+- Committing the single file or audio re-renders on `build` bloats the history: the single file is committed once, at release.
 - `git commit -- <path>` in the shared tree commits other agents' uncommitted hunks in that file; one active editor per file.
+- A stale staged index.html (an older build) sat in the shared index once; unstage it before any commit without paths.
