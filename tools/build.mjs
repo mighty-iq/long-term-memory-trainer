@@ -7,6 +7,9 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = new Set(process.argv.slice(2));
 const test = args.has('--test');
+// --vendor-files (with --test): the single test file lists the vendored libraries by path instead of inlining them, so a private
+// test page can carry them as separate files and stay under the artifact limit of 32 MiB a file
+const vendorFiles = args.has('--vendor-files');
 const man = JSON.parse(fs.readFileSync(path.join(root, 'src/manifest.json'), 'utf8'));
 // owners' fragments (src/manifest.d/<owner>.json): each group's files are appended after the base list, fragments in name order
 const fragDir = path.join(root, 'src/manifest.d');
@@ -36,7 +39,7 @@ const css = man.css || [];
 const lazyMap = Object.fromEntries(lazy.map((f) => [path.basename(f, '.js'), f]));
 const tpl = fs.readFileSync(path.join(root, 'src/app.html'), 'utf8');
 const vendorMap = Object.fromEntries(vendorLazy.map((f) => [path.basename(f, '.js'), f]));
-const buildOf = (single) => JSON.stringify({ name: man.name, version: man.version, test, single, audioLazy: single ? {} : lazyMap, vendor: single ? {} : vendorMap });
+const buildOf = (single) => JSON.stringify({ name: man.name, version: man.version, test, single, audioLazy: single ? {} : lazyMap, vendor: single && !vendorFiles ? {} : vendorMap });
 const fill = (styles, scripts, single) => tpl.replace('{{TITLE}}', man.name + (test ? ' (test build)' : ''))
   .replace('{{BUILD}}', buildOf(single)).replace('{{STYLES}}', () => styles).replace('{{SCRIPTS}}', () => scripts);
 const linked = fill(css.map((f) => `<link rel="stylesheet" href="${f}">`).join('\n'),
@@ -44,7 +47,7 @@ const linked = fill(css.map((f) => `<link rel="stylesheet" href="${f}">`).join('
 const safe = (s, f) => { if (/<\/script/i.test(s)) { console.error('contains </script: ' + f); process.exit(1); } return s; };
 const inlined = fill(css.map((f) => `<style>\n${fs.readFileSync(path.join(root, f), 'utf8')}\n</style>`).join('\n'),
   jsSingle.map((f) => `<script>\n${safe(fs.readFileSync(path.join(root, f), 'utf8'), f)}\n</script>`).concat(
-    vendorLazy.map((f) => `<script type="text/plain" data-vendor="${path.basename(f, '.js')}">\n${safe(fs.readFileSync(path.join(root, f), 'utf8'), f)}\n</script>`)).join('\n'), true);
+    (vendorFiles ? [] : vendorLazy).map((f) => `<script type="text/plain" data-vendor="${path.basename(f, '.js')}">\n${safe(fs.readFileSync(path.join(root, f), 'utf8'), f)}\n</script>`)).join('\n'), true);
 const outs = test ? [["dist/machi-test.html", inlined]] : [["index.html", linked], ["dist/machi.html", inlined]];
 let stale = false;
 for (const [rel, text] of outs) {
