@@ -17,10 +17,12 @@ for (const f of frags) {
 }
 const groups = ['core', 'engine', 'content', 'audio', 'shell', 'ex', 'boot'];
 const lazy = man.audioLazy || [];
-// the single file carries the compact packs (src/audio/compact, lower bitrates to stay under 30 MiB) when the pipeline wrote them
+// v2: vendored libraries loaded only when needed (the Shelf's file import): the linked build lists their paths, the single file inlines them as text blocks
+const vendorLazy = man.vendorLazy || [];
+// the single file carries the compact packs (src/audio/compact, lower bitrates) when the pipeline wrote them
 const compact = man.audioCompact || [];
 const seen = new Set();
-for (const f of [...(man.css || []), ...groups.flatMap((g) => man[g] || []), ...lazy, ...compact, ...(man.audioIndexCompact ? [man.audioIndexCompact] : [])]) {
+for (const f of [...(man.css || []), ...groups.flatMap((g) => man[g] || []), ...lazy, ...vendorLazy, ...compact, ...(man.audioIndexCompact ? [man.audioIndexCompact] : [])]) {
   if (seen.has(f)) { console.error('listed twice in the manifest: ' + f); process.exit(1); }
   seen.add(f);
   if (!fs.existsSync(path.join(root, f))) { console.error('missing file in manifest: ' + f); process.exit(1); }
@@ -33,14 +35,16 @@ const jsSingle = groups.flatMap((g) => (g === 'audio' ? (compact.length ? compac
 const css = man.css || [];
 const lazyMap = Object.fromEntries(lazy.map((f) => [path.basename(f, '.js'), f]));
 const tpl = fs.readFileSync(path.join(root, 'src/app.html'), 'utf8');
-const buildOf = (single) => JSON.stringify({ name: man.name, version: man.version, test, single, audioLazy: single ? {} : lazyMap });
+const vendorMap = Object.fromEntries(vendorLazy.map((f) => [path.basename(f, '.js'), f]));
+const buildOf = (single) => JSON.stringify({ name: man.name, version: man.version, test, single, audioLazy: single ? {} : lazyMap, vendor: single ? {} : vendorMap });
 const fill = (styles, scripts, single) => tpl.replace('{{TITLE}}', man.name + (test ? ' (test build)' : ''))
   .replace('{{BUILD}}', buildOf(single)).replace('{{STYLES}}', () => styles).replace('{{SCRIPTS}}', () => scripts);
 const linked = fill(css.map((f) => `<link rel="stylesheet" href="${f}">`).join('\n'),
   jsLinked.map((f) => `<script src="${f}"></script>`).join('\n'), false);
 const safe = (s, f) => { if (/<\/script/i.test(s)) { console.error('contains </script: ' + f); process.exit(1); } return s; };
 const inlined = fill(css.map((f) => `<style>\n${fs.readFileSync(path.join(root, f), 'utf8')}\n</style>`).join('\n'),
-  jsSingle.map((f) => `<script>\n${safe(fs.readFileSync(path.join(root, f), 'utf8'), f)}\n</script>`).join('\n'), true);
+  jsSingle.map((f) => `<script>\n${safe(fs.readFileSync(path.join(root, f), 'utf8'), f)}\n</script>`).concat(
+    vendorLazy.map((f) => `<script type="text/plain" data-vendor="${path.basename(f, '.js')}">\n${safe(fs.readFileSync(path.join(root, f), 'utf8'), f)}\n</script>`)).join('\n'), true);
 const outs = test ? [["dist/machi-test.html", inlined]] : [["index.html", linked], ["dist/machi.html", inlined]];
 let stale = false;
 for (const [rel, text] of outs) {
@@ -50,7 +54,9 @@ for (const [rel, text] of outs) {
     if (test || rel.startsWith('dist/')) continue;
     if (!fs.existsSync(p) || fs.readFileSync(p, 'utf8') !== text) { console.error('stale: ' + rel); stale = true; }
   } else {
-    if (rel.startsWith('dist/') && Buffer.byteLength(text) > 30 * 1048576) { console.error(rel + ' is ' + (Buffer.byteLength(text) / 1048576).toFixed(2) + ' MiB, over the 30 MiB limit of the single file'); process.exit(1); }
+    // no size limit by the owner's call (2026-12-16); GitHub refuses files over 100 MB and warns from 50 MB
+    if (rel.startsWith('dist/') && Buffer.byteLength(text) > 95 * 1048576) { console.error(rel + ' is ' + (Buffer.byteLength(text) / 1048576).toFixed(2) + ' MiB, near GitHub\'s 100 MB limit for one file'); process.exit(1); }
+    if (rel.startsWith('dist/') && Buffer.byteLength(text) > 50 * 1000000) console.warn('note: ' + rel + ' is over 50 MB; GitHub will warn on push');
     fs.mkdirSync(path.dirname(p), { recursive: true });
     fs.writeFileSync(p, text);
     console.log(rel, (Buffer.byteLength(text) / 1048576).toFixed(2) + ' MB');

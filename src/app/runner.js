@@ -300,6 +300,9 @@
     return { answer: t.answer, sub: null };
   }
 
+  // v2: an exercise may hand the feedback panel one element of its own (the Shelf's free, reversible "This question is wrong")
+  function fbNode(show) { try { if (show && show.node && show.node.nodeType === 1 && R && R.fb && R.fb.el) R.fb.el.appendChild(show.node); } catch (e) { M.errors.add('runner.fbNode', e.message); } }
+
   function feedback(t, res, meta) {
     var idk = !!res.idk;
     var verdict = idk ? 'info' : res.correct ? 'right' : res.near ? 'near' : 'wrong';
@@ -319,6 +322,7 @@
       if (right) right.classList.add('is-right');
       o.next = { label: 'Next', onClick: advance };
       R.fb = M.ui.feedback(R.ui.fb, o);
+      fbNode(show);
       R.fb.focusNext();
       // the answer pop (g11): after the verdict and the is-right mark are painted, on the answer, never the stimulus
       var lg = R.lastGame;
@@ -328,12 +332,15 @@
         var later = function () { if (R && R.phase === 'feedback' && R.trial === t) juice('verdict', payload); };
         if (typeof requestAnimationFrame === 'function') requestAnimationFrame(function () { requestAnimationFrame(later); }); else setTimeout(later, 16);
       }
-      R.timer = setTimeout(function () { if (R && R.phase === 'feedback' && !R.clock.paused()) advance(); }, AUTO_NEXT_MS);
-      R.fb.el.addEventListener('pointerdown', function () { clearTimeout(R.timer); });
+      if (!show.stay) { // v2: feedback that quotes the player's text needs reading time, so it waits for Next (CONTRACTS-4 §6)
+        R.timer = setTimeout(function () { if (R && R.phase === 'feedback' && !R.clock.paused()) advance(); }, AUTO_NEXT_MS);
+        R.fb.el.addEventListener('pointerdown', function () { clearTimeout(R.timer); });
+      }
       return;
     }
     R.phase = 'repro';
     R.fb = M.ui.feedback(R.ui.fb, o);
+    fbNode(show);
     var el = stage().querySelector('.trial');
     M.ui.clear(el);
     var def = M.ex.get(t.ex);

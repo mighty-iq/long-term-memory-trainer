@@ -56,6 +56,10 @@
         var full = { id: trial.id, key: trial.key, correct: !idk && !!res.correct, near: !idk && !!res.near, diag: idk ? null : res.diag || null, rtMs: rt,
           hint: st.hint || !!res.hint, ctxId: (trial.ctx && trial.ctx.id) || res.ctxId || null, at: Date.now() };
         if (res.conf != null) full.conf = res.conf;
+        if (res.x && typeof res.x === 'object') { // v2: an exercise's measurement fields (scalars only) reach the log (CONTRACTS-4 §6)
+          var x = {}; Object.keys(res.x).forEach(function (k) { var v = res.x[k]; if (v == null || typeof v === 'number' || typeof v === 'string' || typeof v === 'boolean') x[k] = v; });
+          full.x = x;
+        }
         if (idk) full.idk = true;
         var meta = { given: idk ? null : res.given, show: res.show || null, late: st.late, voided: st.voided || rt == null, skipFeedback: !!res.skipFeedback || trial.fmt === 'study' };
         if (idk) meta.idk = true;
