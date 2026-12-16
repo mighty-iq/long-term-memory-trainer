@@ -1,13 +1,13 @@
 # STATE (rewritten at every milestone; under 100 lines; times UTC)
 
-Updated: 2026-12-16 11:10 UTC
+Updated: 2026-12-16 18:14 UTC
 
 ## Phase
 v2 — phase 1 (research and plan). The owner asked on 2026-12-16 10:22 for an expansion (paraphrased; words in BRIEF.md): more languages (Russian first) as one branch, a second branch where players paste any material and the app helps them learn it, an LLM (possibly through an API key) to make that good, and verbatim "Neumann" memory training (reproduce word for word after hearing or reading), with our own improvements welcome. v1.1 stays live on `main` (c9949e3). After the plan: stop for the owner's go (plan message + decision board).
 
 ## In progress
-- Plan gate: `docs/dev/PLAN-v2.md` (draft) and the private decision board v2 (link in BRIEF.md; answers in its db doc `answers/owner`) are with the owner. Waiting for the go; nothing is built yet.
-- Research done and committed: R9 verbatim memory, R10 learning pasted material, R11 LLM integration (+ speech synthesis), R12 Russian, R13 multi-track code map; lead check of the claude.ai runtime in R0.
+- Plan gate: `docs/dev/PLAN-v2.md` is draft 2, rewritten after the owner asked for a re-evaluation (two independent reviewers, notes kept outside the repository; changes logged in DECISIONS.md). The decision board (link in BRIEF.md) shows draft 2. Waiting for the go; nothing is built yet.
+- Research done and committed: R9–R13, lead check in R0.
 
 ## Decisions for the owner (in the plan message and on the board)
 1. May the AI helper send text to an AI service (opt-in exception to the data rule)? Recommended: yes, off by default, adults only, no cloud speech recognition.
