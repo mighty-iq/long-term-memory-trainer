@@ -1,0 +1,607 @@
+// The Shelf, memory side (PLAN-v2 §4; CONTRACTS-4 §5; R10 Q1, Q3, Q4). One scheduling record per idea, keyed
+// 'mat/<docId>.<ideaId>#<home facet>' (fact cz, definition rv, step or; exact ideas are Word for word passages, vb);
+// the form a trial uses is its facet and its context. Rotation: no wording repeats in an idea's first five reviews, a
+// form kept back so that about 10 % of later reviews meet one never seen; forms aim at the player's success (70-85 %).
+// First encounter of a section: two tap guesses, the section, "say it or think it, then tick the ideas you got", two
+// quick checks. Hold-out: one idea in four per source is read once and set aside; it and as many trained ideas are
+// checked at 7 and 28 days with a gap never trained, then it joins training. Organic (AI-free): answered without hints
+// in 3+ forms, the last after 7+ days, one form never seen before. Plateau: an idea missed in two forms gets its
+// section (or its steps) again first, with the reason said. Honest rewards: self-graded answers move the schedule but
+// write no success row (the game pays only on success rows); flags are free, reversible and retire one wording.
+// Registers the `shelf` segment (plan) and the `mat` track (when M.track exists). Pure: time and randomness come in.
+(function (M) { 'use strict';
+  const DAY = 86400000;
+  const F = () => M.shelfForms;
+  const params = { firstFive: 5, novelShare: 0.1, retention: 0.85, holdEvery: 4, probeDays: [7, 28], probesPerSession: 10, newPerDay: 2, checks: 2,
+    relearnAfter: 3, relearnMax: 2, wdKeep: 12, ctxKeep: 12, ctxOkKeep: 8, succKeep: 6, accWindow: 30, accLow: 0.7, accHigh: 0.85,
+    organicGap: 7, organicForms: 3, organicHintFree: 3, askAfterSucc: 2, askShare: 1 / 6, bridgeEvery: 3, feMinMs: 120000, backlogMax: 25,
+    minMs: 60000, maxMs: 900000, grace: 150000 };
+  const HOME = { fact: 'cz', definition: 'rv', step: 'or', exact: 'vb' };
+  const RESERVE = ['rv', 'nx', 'or', 'cz', 'rg'];
+
+  // ---- keys and documents ----
+  const homeFacet = (idea) => HOME[(idea && idea.kind) || 'fact'] || 'cz';
+  const itemId = (docId, ideaId) => 'mat/' + docId + '.' + ideaId;
+  const key = (docId, idea) => itemId(docId, idea.id) + '#' + homeFacet(idea);
+  function parse(k) {
+    const m = /^mat\/([^.#/]+)\.([^.#/]+)(?:#(\w+))?$/.exec(String(k || ''));
+    return m ? { docId: m[1], ideaId: m[2], facet: m[3] || null } : null;
+  }
+  const isMat = (k) => typeof k === 'string' && k.indexOf('mat/') === 0;
+  const metaOf = (state, docId) => (state && state.mat && state.mat.docs && state.mat.docs[docId]) || null;
+  const dayOf = (t, tz) => Math.floor((t - (tz || 0) * 60000) / DAY);
+  const recOf = (state, docId, idea) => ((state && state.items) || {})[key(docId, idea)] || null;
+
+  // The memory-check sample of a document, fixed by its id: held = one in four fact/definition ideas with a key term;
+  // twins = as many trained ideas with two or more key terms (their best term is kept for the checks).
+  function sample(doc) {
+    if (doc._sample) return doc._sample;
+    const rng = M.rng.make('shelf-hold/' + doc.id);
+    const cand = doc.ideas.filter((x) => (x.kind === 'fact' || x.kind === 'definition') && x.forms && (x.forms.terms || []).length >= 1);
+    const n = cand.length >= params.holdEvery ? Math.round(cand.length / params.holdEvery) : 0;
+    const held = rng.shuffle(cand).slice(0, n).map((x) => x.id);
+    const twinsC = cand.filter((x) => held.indexOf(x.id) < 0 && (x.forms.terms || []).length >= 2);
+    const twins = rng.fork('twins').shuffle(twinsC).slice(0, held.length).map((x) => x.id);
+    Object.defineProperty(doc, '_sample', { value: { held, twins }, enumerable: false, configurable: true });
+    return doc._sample;
+  }
+  // Is this idea set aside right now? (held, "learn all" off, never trained)
+  function heldNow(state, doc, idea) {
+    const meta = metaOf(state, doc.id);
+    if (!meta || meta.learnAll) return false;
+    const held = Array.isArray(meta.held) ? meta.held : sample(doc).held;
+    if (held.indexOf(idea.id) < 0) return false;
+    const r = recOf(state, doc.id, idea);
+    return !(r && r.fsrs);
+  }
+  // The term kept for the memory checks: a twin's best term, until its 28-day check (or "learn all").
+  function reservedTerm(state, doc, idea) {
+    const meta = metaOf(state, doc.id);
+    if (!meta || meta.learnAll || sample(doc).twins.indexOf(idea.id) < 0) return null;
+    const r = recOf(state, doc.id, idea);
+    return r && r.ho && r.ho.p28 ? null : 0;
+  }
+  // When a section was first met (its ideas' records), or null.
+  function metAt(state, doc, secId) {
+    let t = null;
+    for (const it of doc.ideas) if (it.section === secId && it.kind !== 'exact') { const r = recOf(state, doc.id, it); if (r && typeof r.first === 'number' && (t == null || r.first < t)) t = r.first; }
+    return t;
+  }
+  const nextSection = (state, doc) => doc.sections.find((s) => doc.ideas.some((it) => it.section === s.id && it.kind !== 'exact') && metAt(state, doc, s.id) == null) || null;
+  // New document metadata for state.mat.docs (CONTRACTS-4 §3).
+  function meta(doc, now, o) {
+    o = o || {};
+    return { id: doc.id, title: doc.title, added: now, upd: now, sections: doc.sections.length, held: sample(doc).held.slice(), learnAll: !!o.learnAll, src: doc.src || 'paste', lang: doc.lang };
+  }
+
+  // ---- records ----
+  function newRec(at, extra) { return Object.assign({ fsrs: null, actr: { alpha: (M.actr && M.actr.params && M.actr.params.alpha0) || 0.3, enc: [] }, ctx: [], ctxOk: [], succ: [], first: at, seen: at, upd: at }, extra || {}); }
+  const gradeOf = (res) => (!res || !res.correct ? 1 : res.near || res.hint ? 2 : 3);
+  // FSRS takes the first review of a local day; on the record's first day a later grade re-initialises it (as the core does).
+  function fsrsStep(rec, G, at, tz) {
+    const f = rec.fsrs, dn = dayOf(at, tz);
+    if (!f || (f.reps === 1 && dayOf(f.last, tz) === dn)) { if (f && rec.miss && dayOf(rec.miss, tz) === dn && G > 2) G = 2; rec.fsrs = M.fsrs.review(null, G, at); return G; }
+    if (dayOf(f.last, tz) < dn) { rec.fsrs = M.fsrs.review(f, G, at); return G; }
+    return null;
+  }
+  function note(rec, wid, form) {
+    rec.wd = (rec.wd || []).concat([wid]).slice(-params.wdKeep);
+    if (String(rec.fs || '').split(' ').indexOf(form) < 0) rec.fs = ((rec.fs ? rec.fs + ' ' : '') + form).trim();
+    rec.ctx = (rec.ctx || []).concat([form]).slice(-params.ctxKeep);
+  }
+  const formsSeen = (rec) => (rec && rec.fs ? rec.fs.split(' ') : []);
+  // An overt (app-scored) answer: FSRS, wordings, a success row on the day's first attempt, misses by form.
+  function overt(rec, t, res, at, tz) {
+    const today = dayOf(at, tz), firstToday = !rec.fsrs || dayOf(rec.fsrs.last, tz) < today, missedToday = typeof rec.miss === 'number' && dayOf(rec.miss, tz) === today;
+    const prevSeen = rec.seen, form = t.form, novel = !!t.novel;
+    rec.seen = at; rec.upd = at;
+    const G = fsrsStep(rec, gradeOf(res), at, tz);
+    note(rec, t.wid, form);
+    if (!res.correct) {
+      rec.miss = at;
+      const mf = (rec.mf || '').split(' ').filter(Boolean);
+      if (mf.indexOf(form) < 0) mf.push(form);
+      rec.mf = mf.join(' ');
+      return G;
+    }
+    if (firstToday && !missedToday) {
+      const base = typeof prevSeen === 'number' && prevSeen < at ? prevSeen : null;
+      const gap = base != null ? Math.round(((at - base) / DAY) * 1e4) / 1e4 : 0;
+      rec.succ = (rec.succ || []).concat([[at, gap, form + (novel ? '*' : ''), res.rtMs == null ? null : res.rtMs, res.hint || res.near ? 1 : 0]]).slice(-params.succKeep);
+      if ((rec.ctxOk || []).indexOf(form) < 0) rec.ctxOk = (rec.ctxOk || []).concat([form]).slice(-params.ctxOkKeep);
+      if (novel) rec.nv = at;
+      rec.mf = '';
+    }
+    return G;
+  }
+  // A self-graded answer ('yes' | 'part' | 'no'): moves the schedule, writes no success row (nothing is earned yet).
+  function selfGraded(rec, self, wid, form, at, tz) {
+    rec.seen = at; rec.upd = at;
+    const G = fsrsStep(rec, self === 'yes' ? 3 : self === 'part' ? 2 : 1, at, tz);
+    if (wid) note(rec, wid, form);
+    if (self === 'no') rec.miss = at;
+    return G;
+  }
+
+  // ---- the organic rule for ideas (AI-free) ----
+  function organic(rec) {
+    const why = [], succ = (rec && rec.succ) || [];
+    if (!succ.length) return { organic: false, why: ['no success yet'] };
+    const last = succ[succ.length - 1];
+    if (typeof rec.miss === 'number' && rec.miss > last[0]) why.push('missed since its last success');
+    if (!(last[1] >= params.organicGap)) why.push('last success after ' + (Math.round((last[1] || 0) * 10) / 10) + ' days (< ' + params.organicGap + ')');
+    const forms = new Set(succ.map((s) => String(s[2]).replace('*', '')).concat(rec.ctxOk || []));
+    if (forms.size < params.organicForms) why.push('answered in ' + forms.size + ' forms (< ' + params.organicForms + ')');
+    const lastN = succ.slice(-params.organicHintFree);
+    if (lastN.length < params.organicHintFree || lastN.some((s) => s[4])) why.push('last ' + params.organicHintFree + ' answers not all without hints');
+    if (!(rec.nv || succ.some((s) => String(s[2]).indexOf('*') >= 0))) why.push('no answer in a form never seen before');
+    return { organic: why.length === 0, why };
+  }
+  // "Kept": successes on 3 or more later days (the store's rule for every item).
+  function kept(rec, tz) {
+    if (!rec || !Array.isArray(rec.succ) || typeof rec.first !== 'number') return false;
+    const d0 = dayOf(rec.first, tz), days = new Set();
+    for (const s of rec.succ) { const d = dayOf(s[0], tz); if (d > d0) days.add(d); }
+    return days.size >= 3;
+  }
+
+  // ---- the shelf as the session sees it ----
+  // env(state, docs) → { docs, pool (terms of visible ideas), procs, stepPool, vocab(docId), visible(doc, idea), byKey }
+  function env(state, docs) {
+    const e = { docs: docs || {}, pool: [], procs: [], stepPool: [], byKey: {}, vocabs: {} };
+    for (const id of Object.keys(e.docs).sort()) {
+      const doc = e.docs[id], m = metaOf(state, id);
+      if (!doc || !m || m.gone) continue;
+      const procSecs = {};
+      for (const it of doc.ideas) {
+        e.byKey[key(id, it)] = { doc, idea: it };
+        if (it.kind === 'exact' || heldNow(state, doc, it)) continue;
+        for (const t of (it.forms && it.forms.terms) || []) e.pool.push({ t: t.t, doc: id, section: it.section, lang: doc.lang, def: it.kind === 'definition' && it.forms.def && it.forms.def.term === t.t });
+        if (it.kind === 'step') { procSecs[it.section] = 1; e.stepPool.push(it.text); }
+      }
+      for (const s of Object.keys(procSecs)) { const sec = doc.sections.find((x) => x.id === s); e.procs.push({ doc: id, section: s, title: (sec && sec.title) || doc.title }); }
+    }
+    e.visible = (doc, it) => !heldNow(state, doc, it);
+    e.vocab = (docId) => e.vocabs[docId] || (e.vocabs[docId] = F().vocab(e.docs[docId]));
+    return e;
+  }
+  function ctxFor(state, e, doc, idea) {
+    const rec = recOf(state, doc.id, idea);
+    return { visible: (x) => e.visible(doc, x), reserved: reservedTerm(state, doc, idea), flagged: new Set((rec && rec.fl) || []), procs: e.procs, pool: e.pool, stepPool: e.stepPool };
+  }
+  // The player's recent success on scored Shelf answers (the log), and the form level it asks for (0 recognition … 3 free).
+  function accuracy(state) {
+    let n = 0, ok = 0;
+    const log = state.log || [];
+    for (let k = log.length - 1; k >= 0 && n < params.accWindow; k--) { const x = log[k]; if (x && x.ex === 'shelf' && !x.ns && x.fmt !== 'study' && !x.pr) { n++; if (x.correct) ok++; } }
+    return { n, acc: n ? ok / n : null };
+  }
+  function levelFor(state, rec) {
+    const a = accuracy(state);
+    let base = a.n < 8 ? 1 : a.acc > params.accHigh ? 2.4 : a.acc >= params.accLow ? 1.7 : 0.8;
+    const S = rec && rec.fsrs ? rec.fsrs.S : 0;
+    if (S >= 10) base += 0.7; else if (S < 3) base -= 0.5;
+    return Math.max(0, Math.min(3, base));
+  }
+  // The form kept back for a never-seen review: the first of RESERVE this idea has, other than its home form.
+  function reserveForm(idea, avail) {
+    const forms = new Set(avail.map(F().formOf));
+    return RESERVE.find((f) => f !== homeFacet(idea) && forms.has(f) && f !== 'rg') || null;
+  }
+  // pick(rec, idea, avail, rng, level) → { wid, novel } (or null)
+  function pick(rec, idea, avail, rng, level) {
+    const FF = F(), wd = (rec && rec.wd) || [], seen = formsSeen(rec), n = wd.length;
+    const usable = avail.filter((w) => FF.formOf(w) !== 'rc' || n >= 2); // a section recall once the idea has been met twice
+    if (!usable.length) return null;
+    const res = reserveForm(idea, usable);
+    const weight = (w) => Math.exp(-Math.abs((FF.LEVEL[FF.formOf(w)] || 0) - level));
+    const draw = (list) => { const tot = list.reduce((s, w) => s + weight(w), 0); let x = rng.next() * tot; for (const w of list) { x -= weight(w); if (x <= 0) return w; } return list[list.length - 1]; };
+    if (n < params.firstFive) {
+      let c = usable.filter((w) => wd.indexOf(w) < 0 && FF.formOf(w) !== res);
+      const fresh = c.filter((w) => seen.indexOf(FF.formOf(w)) < 0);
+      if (fresh.length && new Set(seen).size < 3) c = fresh; // three different forms early
+      if (!c.length) c = usable.filter((w) => wd.indexOf(w) < 0);
+      if (!c.length) c = usable.slice().sort((a, b) => wd.lastIndexOf(a) - wd.lastIndexOf(b)).slice(0, 1);
+      const w = draw(c);
+      return { wid: w, novel: false }; // a designed never-seen review comes after the first five (R10 Q3)
+    }
+    const unseen = usable.filter((w) => seen.indexOf(FF.formOf(w)) < 0);
+    if (unseen.length && rng.next() < params.novelShare) return { wid: unseen[rng.int(unseen.length)], novel: true };
+    let c = usable.filter((w) => wd.slice(-3).indexOf(w) < 0 && unseen.indexOf(w) < 0);
+    if (!c.length) c = usable.filter((w) => unseen.indexOf(w) < 0);
+    if (!c.length) return { wid: unseen[0], novel: true };
+    return { wid: draw(c), novel: false };
+  }
+
+  // ---- what is due ----
+  // Ideas due for review: trained (FSRS record), not today, predicted recall under the target or learned once on an
+  // earlier day; documents that are loaded and not resting. Lowest predicted recall first.
+  function due(state, e, now, tz, retention) {
+    const out = [], today = dayOf(now, tz), items = state.items || {};
+    for (const k of Object.keys(items)) {
+      if (!isMat(k)) continue;
+      const hit = e.byKey[k], r = items[k];
+      if (!hit || !r || !r.fsrs || hit.idea.kind === 'exact') continue;
+      const m = metaOf(state, hit.doc.id);
+      if (!m || m.rest || m.gone) continue;
+      if (dayOf(r.fsrs.last, tz) === today) continue;
+      const R = M.fsrs.R((now - r.fsrs.last) / DAY, r.fsrs.S);
+      if (R < retention || r.fsrs.reps === 1) out.push({ key: k, R, doc: hit.doc, idea: hit.idea, rec: r });
+    }
+    return out.sort((a, b) => a.R - b.R || (a.key < b.key ? -1 : 1));
+  }
+  // Mix sources; a confusable idea (a shared key term or a close one) from another source comes right after its pair.
+  function interleave(list, lang) {
+    const FF = F(), termsOf = (x) => ((x.idea.forms && x.idea.forms.terms) || []).map((t) => FF.normTerm(t.t, x.doc.lang));
+    const close = (a, b) => { const A = termsOf(a), B = termsOf(b); return A.some((x) => B.some((y) => x === y || FF.dice(x, y) >= 0.7)); };
+    const rest = list.slice(), out = [];
+    while (rest.length) {
+      const prev = out[out.length - 1];
+      let k = 0;
+      if (prev) {
+        const conf = rest.findIndex((x) => x.doc.id !== prev.doc.id && close(prev, x));
+        const other = rest.findIndex((x) => x.doc.id !== prev.doc.id || x.idea.section !== prev.idea.section);
+        k = conf >= 0 && conf < 6 ? conf : other >= 0 ? other : 0;
+      }
+      out.push(rest.splice(k, 1)[0]);
+    }
+    return out;
+  }
+  // Memory checks due: sample ideas of met sections, 7 days on (until day 28) and 28 days on. → [{ doc, idea, d, held }]
+  function probesDue(state, e, now) {
+    const out = [];
+    for (const id of Object.keys(e.docs).sort()) {
+      const doc = e.docs[id], m = metaOf(state, id);
+      if (!doc || !m || m.learnAll || m.gone) continue;
+      const s = sample(doc), ids = s.held.concat(s.twins);
+      for (const it of doc.ideas) {
+        if (ids.indexOf(it.id) < 0) continue;
+        const r = recOf(state, id, it), t0 = metAt(state, doc, it.section);
+        if (!r || t0 == null) continue;
+        const held = s.held.indexOf(it.id) >= 0;
+        if (held && r.fsrs) continue; // trained after all ("learn all" was on for a while): no longer set aside
+        const age = (now - t0) / DAY, ho = r.ho || {};
+        if (age >= params.probeDays[1] && !ho.p28) out.push({ doc, idea: it, d: 28, held });
+        else if (age >= params.probeDays[0] && age < params.probeDays[1] && !ho.p7) out.push({ doc, idea: it, d: 7, held });
+      }
+    }
+    return out;
+  }
+
+  // ---- trials ----
+  function sectionOf(doc, idea) { return doc.sections.find((s) => s.id === idea.section) || { id: idea.section, title: null, text: '' }; }
+  // The text of a section as the player may see it again: set-aside ideas are left out until they join training.
+  function visibleText(state, doc, secId) {
+    const its = doc.ideas.filter((x) => x.section === secId);
+    const hidden = its.filter((x) => heldNow(state, doc, x));
+    if (!hidden.length) { const s = doc.sections.find((x) => x.id === secId); return s ? s.text : its.map((x) => x.text).join(' '); }
+    return its.filter((x) => hidden.indexOf(x) < 0).map((x) => (x.kind === 'step' ? '• ' : '') + x.text).join('\n');
+  }
+  function question(state, e, doc, idea, wid, novel, rng, stage) {
+    const q = F().make(idea, doc, wid, ctxFor(state, e, doc, idea), rng);
+    if (!q) return null;
+    const sec = sectionOf(doc, idea);
+    return Object.assign(q, { ex: 'shelf', facet: q.form, key: key(doc.id, idea), novel: !!novel, stage, title: doc.title, part: sec.title || null,
+      skipFeedback: q.fmt === 'recall' || q.fmt === 'self' || undefined });
+  }
+  // A review of one due idea: its pending plateau step first (with the reason), else a wording by the rotation rules.
+  function reviewTrials(state, e, d, rng, stage) {
+    const out = [], rec = d.rec || recOf(state, d.doc.id, d.idea);
+    if (rec && rec.pl && rec.pl.act) {
+      const sec = sectionOf(d.doc, d.idea), steps = d.idea.kind === 'step';
+      out.push({ ex: 'shelf', fmt: 'study', step: 'reread', key: key(d.doc.id, d.idea), why: rec.pl.why, act: rec.pl.act, title: d.doc.title, part: sec.title || null,
+        text: steps ? d.doc.ideas.filter((x) => x.section === sec.id && x.kind === 'step').sort((a, b) => a.forms.step - b.forms.step).map((x) => x.text) : visibleText(state, d.doc, sec.id),
+        focus: d.idea.text, lang: d.doc.lang });
+    }
+    const avail = F().available(d.idea, d.doc, ctxFor(state, e, d.doc, d.idea));
+    let p = pick(rec, d.idea, avail, rng, levelFor(state, rec)), q = null;
+    for (let g = 0; g < 4 && p && !q; g++) {
+      q = question(state, e, d.doc, d.idea, p.wid, p.novel, rng.fork('q' + g), stage);
+      if (!q) { avail.splice(avail.indexOf(p.wid), 1); p = pick(rec, d.idea, avail, rng.fork('p' + g), levelFor(state, rec)); }
+    }
+    if (q) out.push(q);
+    return q ? out : [];
+  }
+  // The memory check for one sample idea: a typed gap on its kept term, no hints, scored by the app only.
+  function probeTrial(state, e, p, rng) {
+    const q = F().make(p.idea, p.doc, 'cz:0', { visible: () => true }, rng);
+    if (!q) return null;
+    return Object.assign(q, { ex: 'shelf', facet: 'cz', key: key(p.doc.id, p.idea), probe: p.d, held: p.held, noHint: true, stage: 'probe', title: p.doc.title, pr: 1 });
+  }
+  // First encounter of a section: two tap guesses on trained ideas (never held ones), the section, the self-check, two
+  // quick checks (stage 'new').
+  function firstTrials(state, e, doc, sec, rng, now) {
+    const its = doc.ideas.filter((x) => x.section === sec.id && x.kind !== 'exact');
+    const s = sample(doc), m = metaOf(state, doc.id), learnAll = !!(m && m.learnAll);
+    const held = learnAll ? [] : its.filter((x) => (Array.isArray(m && m.held) ? m.held : s.held).indexOf(x.id) >= 0);
+    const trained = its.filter((x) => held.indexOf(x) < 0);
+    const out = [], c = (x) => ctxFor(state, e, doc, x);
+    const guessable = rng.shuffle(trained.filter((x) => (x.forms.terms || []).length));
+    let g = 0;
+    for (const x of guessable) {
+      if (g >= 2) break;
+      const q = F().make(x, doc, 'rg:' + (reservedTerm(state, doc, x) === 0 && x.forms.terms.length > 1 ? 1 : 0), c(x), rng.fork('g' + g));
+      if (q) { out.push(Object.assign(q, { ex: 'shelf-first', fmt: 'study', step: 'guess', key: null, k: g + 1, title: doc.title, part: sec.title || null })); g++; }
+    }
+    const procedure = its.some((x) => x.kind === 'step');
+    const firstEver = !Object.keys(state.items || {}).some((k) => isMat(k));
+    out.push({ ex: 'shelf-first', fmt: 'study', step: 'read', key: null, doc: doc.id, section: sec.id, title: doc.title, part: sec.title || null, lang: doc.lang,
+      text: sec.text, steps: procedure ? its.filter((x) => x.kind === 'step').sort((a, b) => a.forms.step - b.forms.step).map((x) => x.text) : null,
+      heldN: held.length, firstEver, partN: doc.sections.indexOf(sec) + 1, partOf: doc.sections.length });
+    if (trained.length) out.push({ ex: 'shelf-first', fmt: 'study', step: 'tick', key: null, doc: doc.id, section: sec.id, title: doc.title, part: sec.title || null, lang: doc.lang,
+      ideas: trained.map((x) => ({ id: x.id, text: x.text })), quote: trained.map((x) => x.text).join('\n') });
+    return { trials: out, trained, held };
+  }
+
+  // ---- the `shelf` segment ----
+  // Order inside a segment: memory checks that are due, then reviews (sources mixed, confusable ideas together), a new
+  // section once reviews are done or half the time has gone (at most newPerDay sections a day, none on a backlog),
+  // misses come back once or twice a few answers later in an easier form, a Bridge note now and then.
+  function createSegment(ctx, budgetMs) {
+    if (ctx.fixed) return null;
+    const state = ctx.state, now = ctx.now, tz = ctx.tz || 0, rng = ctx.rng.fork('shelf'), retention = ctx.retention || params.retention;
+    state.items = state.items || {};
+    const docs = ctx.shelfDocs || (M.shelf && M.shelf.cache ? M.shelf.cache.docs : {});
+    const e = env(state, docs);
+    const focus = ctx.shelfFocus || (M.shelf && M.shelf.takeFocus ? M.shelf.takeFocus() : null);
+    const probes = rng.shuffle(probesDue(state, e, now)).slice(0, params.probesPerSession);
+    const reviews = interleave(due(state, e, now, tz, retention));
+    const today = dayOf(now, tz);
+    const metToday = new Set();
+    for (const k of Object.keys(state.items)) { if (!isMat(k)) continue; const r = state.items[k]; if (r && typeof r.first === 'number' && dayOf(r.first, tz) === today) { const p = parse(k); if (p) metToday.add(p.docId + '/' + (e.byKey[k] ? e.byKey[k].idea.section : '?')); } }
+    // the next section: the focused document first, else the oldest document with sections left
+    let fe = null;
+    const order = Object.keys(e.docs).map((id) => ({ id, m: metaOf(state, id) })).filter((x) => x.m && !x.m.rest && !x.m.gone).sort((a, b) => (a.id === focus ? -1 : b.id === focus ? 1 : (a.m.added || 0) - (b.m.added || 0)));
+    for (const x of order) { const sec = nextSection(state, e.docs[x.id]); if (sec) { fe = { doc: e.docs[x.id], sec }; break; } }
+    const feAllowed = !!fe && (metToday.size < params.newPerDay || (focus && fe.doc.id === focus)) && reviews.length <= params.backlogMax;
+    const queue = [], issued = [], relearn = [], tally = { n: 0, ok: 0, probes: 0, probesOk: 0, fresh: null, self: 0 };
+    let feState = feAllowed ? 'ready' : 'none', ri = 0, n = 0, bridged = false;
+    const sessionsN = (state.sessions || []).length;
+    function startFirst() {
+      const f = firstTrials(state, e, fe.doc, fe.sec, rng.fork('fe'), now);
+      f.trials.forEach((t) => queue.push(t));
+      feState = 'on'; fe.trained = f.trained; fe.held = f.held;
+      tally.fresh = { title: fe.doc.title, part: fe.doc.sections.indexOf(fe.sec) + 1, of: fe.doc.sections.length };
+    }
+    function checksAfterFirst() {
+      const pickN = rng.fork('chk').shuffle(fe.trained.filter((x) => x.kind !== 'exact')).slice(0, params.checks);
+      for (const x of pickN) {
+        const rec = recOf(state, fe.doc.id, x);
+        const avail = F().available(x, fe.doc, ctxFor(state, e, fe.doc, x)).filter((w) => /^(cz|rg|or|rv)/.test(w));
+        const p = pick(rec, x, avail, rng.fork('c' + x.id), 1);
+        const q = p && question(state, e, fe.doc, x, p.wid, false, rng.fork('cq' + x.id), 'new');
+        if (q) queue.push(q);
+      }
+    }
+    function nextReview() {
+      while (ri < reviews.length) {
+        const d = reviews[ri++];
+        if (d.done) continue;
+        const ts = reviewTrials(state, e, d, rng.fork('r' + d.key), 'review');
+        if (ts.length) { ts.forEach((t) => queue.push(t)); return true; }
+      }
+      return false;
+    }
+    function bridgeTrial() {
+      if (bridged || sessionsN % params.bridgeEvery !== 0) return null;
+      bridged = true;
+      const cands = Object.keys(state.items).filter((k) => isMat(k) && e.byKey[k] && (state.items[k].succ || []).length >= params.askAfterSucc && !state.items[k].br).sort();
+      if (!cands.length) return null;
+      const k = cands[rng.int(cands.length)], hit = e.byKey[k];
+      return { ex: 'shelf', fmt: 'study', step: 'bridge', key: k, doc: hit.doc.id, idea: hit.idea.id, quote: hit.idea.text, title: hit.doc.title, lang: hit.doc.lang };
+    }
+    function next(nowMs, segMs) {
+      const over = segMs != null && segMs >= budgetMs;
+      for (let guard = 0; guard < 40; guard++) {
+        if (queue.length) { const t = queue.shift(); issued.push(t); n++; return t; }
+        if (feState === 'on') { feState = 'done'; checksAfterFirst(); if (queue.length) continue; }
+        if (over) return null;
+        const due0 = relearn.findIndex((r) => r.at <= n);
+        if (due0 >= 0) { const r = relearn.splice(due0, 1)[0]; const ts = reviewTrials(state, e, r.d, rng.fork('rl' + r.d.key + n), 'relearn'); ts.forEach((t) => queue.push(t)); if (queue.length) continue; }
+        if (probes.length) { const p = probes.shift(); const t = probeTrial(state, e, p, rng.fork('pr' + p.idea.id)); if (t) queue.push(t); continue; }
+        if (feState === 'ready' && (ri >= reviews.length || segMs >= budgetMs / 2) && budgetMs - (segMs || 0) >= params.feMinMs) { startFirst(); continue; }
+        if (nextReview()) continue;
+        if (feState === 'ready' && budgetMs - (segMs || 0) >= params.feMinMs * 0.6) { startFirst(); continue; }
+        if (relearn.length) { const r = relearn.shift(); reviewTrials(state, e, r.d, rng.fork('rl2' + r.d.key + n), 'relearn').forEach((t) => queue.push(t)); if (queue.length) continue; }
+        const b = bridgeTrial();
+        if (b) { queue.push(b); continue; }
+        return null;
+      }
+      return null;
+    }
+    function record(res) {
+      const t = res && issued.find((x) => x.id === res.id && !x.rec);
+      if (!t) return null;
+      t.rec = 1;
+      const at = typeof res.at === 'number' ? res.at : now, out = t.out || {};
+      return recordTrial(state, e, t, res, out, at, tz, { tally, relearn, n, fe, reviews });
+    }
+    function summary() {
+      const lines = [];
+      if (tally.n) lines.push(tally.n + (tally.n === 1 ? ' answer, ' : ' answers, ') + tally.ok + ' right');
+      if (tally.fresh) lines.push('New: part ' + tally.fresh.part + ' of ' + tally.fresh.of + ' of “' + tally.fresh.title + '”');
+      if (tally.probes) lines.push('Memory check: ' + tally.probesOk + ' of ' + tally.probes + ' right');
+      return { title: 'The Shelf', lines, n: tally.n, correct: tally.ok };
+    }
+    if (!probes.length && !reviews.length && feState !== 'ready') return null;
+    return { next, record, summary, _debug: { probes, reviews, fe, queue } };
+  }
+
+  // ---- recording ----
+  const PLATEAU = {
+    reread: 'You missed this idea in two kinds of question, so its part of the text comes first. Read it, then answer.',
+    steps: 'You missed this step in two kinds of question, so here are the steps in order first. Read them, then answer.'
+  };
+  function gameEvent(type, id) { try { if (M.game && typeof M.game.event === 'function') M.game.event({ type, track: 'mat', id }); } catch (err) { /* the game layer must never stop a session */ } }
+  function ensureRec(state, k, at) { return state.items[k] || (state.items[k] = newRec(at)); }
+  function recordTrial(state, e, t, res, out, at, tz, s) {
+    const hit = t.key ? e.byKey[t.key] : null;
+    if (t.step === 'guess') { if (out.ok) s.tally.guessOk = (s.tally.guessOk || 0) + 1; return null; }
+    if (t.step === 'read') {
+      const doc = e.docs[t.doc];
+      if (!doc) return null;
+      for (const it of doc.ideas) {
+        if (it.section !== t.section || it.kind === 'exact') continue;
+        const k = key(doc.id, it);
+        if (!state.items[k]) state.items[k] = newRec(at, heldNow(state, doc, it) ? { held: 1 } : null);
+      }
+      return { event: 'read' };
+    }
+    if (t.step === 'tick') {
+      const doc = e.docs[t.doc], got = new Set(out.got || []);
+      if (!doc) return null;
+      for (const x of t.ideas) { const it = doc.ideas.find((y) => y.id === x.id); if (it) selfGraded(ensureRec(state, key(doc.id, it), at), got.has(x.id) ? 'yes' : 'no', null, null, at, tz); }
+      s.tally.self += t.ideas.length;
+      return { event: 'tick', got: got.size };
+    }
+    if (!hit) return null;
+    const rec = ensureRec(state, t.key, at);
+    if (t.step === 'reread') { if (rec.pl) { rec.pl = Object.assign({}, rec.pl, { act: null }); rec.mf = ''; rec.upd = at; } return null; }
+    if (t.step === 'bridge') { if (out.text) { rec.br = at; rec.upd = at; } return null; }
+    if (t.step === 'ask') { if (out.q) { rec.ak = at; rec.upd = at; } return null; }
+    if (t.probe) {
+      const ok = !!res.correct && !res.idk;
+      rec.ho = Object.assign({}, rec.ho || {}, { ['p' + t.probe]: [at, ok ? 1 : 0] });
+      rec.upd = at;
+      s.tally.probes++; if (ok) s.tally.probesOk++;
+      if (t.probe === 28 && t.held && !rec.fsrs) { rec.fsrs = M.fsrs.review(null, ok ? 3 : 1, at); rec.seen = at; delete rec.held; } // joins training
+      return { event: 'probe' };
+    }
+    const before = organic(rec).organic;
+    if (t.fmt === 'recall') {
+      const found = new Set(out.found || []), ticked = new Set(out.ticked || []);
+      for (const x of t.ideas || []) {
+        const it = hit.doc.ideas.find((y) => y.id === x.id);
+        if (!it) continue;
+        const r = ensureRec(state, key(hit.doc.id, it), at), b0 = organic(r).organic;
+        if (found.has(x.id)) overt(r, { form: 'rc', wid: 'rc:s', novel: t.novel && it === hit.idea }, { correct: true, rtMs: null }, at, tz);
+        else selfGraded(r, ticked.has(x.id) ? 'yes' : 'no', 'rc:s', 'rc', at, tz);
+        if (!b0 && organic(r).organic) gameEvent('idea-organic', itemId(hit.doc.id, it.id));
+      }
+      s.tally.self++;
+      return { event: 'recall', found: found.size };
+    }
+    if (t.fmt === 'self') { selfGraded(rec, out.self || 'no', t.wid, t.form, at, tz); s.tally.self++; return { event: 'self' }; }
+    // an overt answer
+    const G = overt(rec, t, res, at, tz);
+    s.tally.n++; if (res.correct) s.tally.ok++;
+    if (!res.correct) {
+      const done = s.relearn.filter((r) => r.key === t.key).length + (t.stage === 'relearn' ? 1 : 0);
+      if (done < params.relearnMax) s.relearn.push({ key: t.key, d: { key: t.key, doc: hit.doc, idea: hit.idea, rec }, at: s.n + params.relearnAfter });
+      if ((rec.mf || '').split(' ').filter(Boolean).length >= 2 && !(rec.pl && rec.pl.act)) {
+        const act = hit.idea.kind === 'step' ? 'steps' : 'reread';
+        rec.pl = { at, act, why: PLATEAU[act], n: ((rec.pl && rec.pl.n) || 0) + 1 };
+      }
+    }
+    if (!before && organic(rec).organic) gameEvent('idea-organic', itemId(hit.doc.id, hit.idea.id));
+    return { event: res.correct ? 'right' : 'miss', grade: G };
+  }
+
+  // ---- the player's own changes ----
+  function mat(state) { state.mat = state.mat || { docs: {} }; state.mat.docs = state.mat.docs || {}; return state.mat; }
+  function add(state, doc, now, o) {
+    const m = mat(state), old = m.docs[doc.id];
+    if (old && !old.gone) return old;
+    m.docs[doc.id] = meta(doc, now, o);
+    if (state.tombs && state.tombs['m:' + doc.id]) delete state.tombs['m:' + doc.id];
+    return m.docs[doc.id];
+  }
+  // Removing a source: its metadata and records go, a tombstone keeps another tab from bringing them back.
+  function remove(state, docId, now) {
+    const m = mat(state);
+    delete m.docs[docId];
+    state.tombs = state.tombs || {}; state.tombs['m:' + docId] = now;
+    for (const k of Object.keys(state.items || {})) if (k.indexOf('mat/' + docId + '.') === 0) delete state.items[k];
+  }
+  function setMeta(state, docId, field, value, now) { const d = mat(state).docs[docId]; if (!d) return null; d[field] = value; d.upd = now; return d; }
+  const setLearnAll = (state, docId, on, now) => setMeta(state, docId, 'learnAll', !!on, now);
+  const setRest = (state, docId, on, now) => setMeta(state, docId, 'rest', !!on, now);
+  // "This question is wrong": free, unpaid, reversible; retires one wording of the idea, never the idea.
+  function flag(state, k, wid, on, now) {
+    const r = state.items && state.items[k];
+    if (!r || !wid) return false;
+    const fl = (r.fl || []).filter((x) => x !== wid);
+    if (on) fl.push(wid);
+    if (fl.length) r.fl = fl; else delete r.fl;
+    r.upd = now;
+    return true;
+  }
+  const flagged = (state, k, wid) => !!(state.items && state.items[k] && (state.items[k].fl || []).indexOf(wid) >= 0);
+
+  // ---- readouts for the book and the hold-out line ----
+  function book(state, doc, now, tz) {
+    const m = metaOf(state, doc.id), s = sample(doc), out = { parts: doc.sections.length, read: 0, ideas: 0, met: 0, kept: 0, organic: 0, due: 0,
+      held: m && !m.learnAll ? s.held.length : 0, checks: { 7: { t: [0, 0], h: [0, 0] }, 28: { t: [0, 0], h: [0, 0] } }, nextCheck: null };
+    for (const sec of doc.sections) if (metAt(state, doc, sec.id) != null) out.read++;
+    for (const it of doc.ideas) {
+      if (it.kind === 'exact') continue;
+      out.ideas++;
+      const r = recOf(state, doc.id, it);
+      if (!r) continue;
+      out.met++;
+      if (kept(r, tz)) out.kept++;
+      if (organic(r).organic) out.organic++;
+      if (r.fsrs && dayOf(r.fsrs.last, tz) < dayOf(now, tz) && (M.fsrs.R((now - r.fsrs.last) / DAY, r.fsrs.S) < params.retention || r.fsrs.reps === 1)) out.due++;
+      const grp = s.held.indexOf(it.id) >= 0 ? 'h' : s.twins.indexOf(it.id) >= 0 ? 't' : null;
+      if (grp && r.ho) for (const d of [7, 28]) { const x = r.ho['p' + d]; if (x) { out.checks[d][grp][1]++; out.checks[d][grp][0] += x[1] ? 1 : 0; } }
+      if (grp && m && !m.learnAll) {
+        const t0 = metAt(state, doc, it.section);
+        if (t0 != null) for (const d of [7, 28]) if (!(r.ho && r.ho['p' + d]) && !(grp === 'h' && r.fsrs)) { const at = t0 + d * DAY; if (out.nextCheck == null || at < out.nextCheck) out.nextCheck = at; break; }
+      }
+    }
+    return out;
+  }
+  // Every source's memory checks together: trained against set-aside ideas at 7 and 28 days.
+  function holdout(state, docs) {
+    const out = { 7: { t: [0, 0], h: [0, 0] }, 28: { t: [0, 0], h: [0, 0] } };
+    for (const id of Object.keys(docs || {})) {
+      const b = book(state, docs[id], 0, 0);
+      for (const d of [7, 28]) for (const g of ['t', 'h']) { out[d][g][0] += b.checks[d][g][0]; out[d][g][1] += b.checks[d][g][1]; }
+    }
+    return out;
+  }
+  // Is there anything for the segment to do? (Free play lists it as "not yet" otherwise.)
+  function eligible(ctx) {
+    if (ctx.fixed) return 0;
+    const docs = ctx.shelfDocs || (M.shelf && M.shelf.cache ? M.shelf.cache.docs : {});
+    if (!docs || !Object.keys(docs).length) return 0;
+    const e = env(ctx.state, docs);
+    if (due(ctx.state, e, ctx.now, ctx.tz || 0, ctx.retention || params.retention).length) return 1;
+    if (probesDue(ctx.state, e, ctx.now).length) return 1;
+    return Object.keys(docs).some((id) => { const m = metaOf(ctx.state, id); return m && !m.rest && !m.gone && nextSection(ctx.state, docs[id]); }) ? 1 : 0;
+  }
+
+  // ---- documents in memory (the app fills it from the document store before a session; the segment reads it) ----
+  const cache = { docs: {}, rev: 0, content: null };
+  function put(doc) { if (doc && doc.id) { cache.docs[doc.id] = doc; cache.rev++; cache.content = null; } return doc; }
+  function drop(id) { if (cache.docs[id]) { delete cache.docs[id]; cache.rev++; cache.content = null; } }
+  let focusDoc = null;
+  const focus = (id) => { focusDoc = id || null; };
+  const takeFocus = () => { const f = focusDoc; focusDoc = null; return f; };
+
+  // ---- the `mat` track (CONTRACTS-4 §2): its sessions run as the `shelf` segment; the core session never schedules it ----
+  function content() { return cache.content || (cache.content = { docs: cache.docs, rev: cache.rev, track: 'mat' }); }
+  function index(c) {
+    const byId = {};
+    for (const id of Object.keys((c && c.docs) || {})) for (const it of c.docs[id].ideas) byId[itemId(id, it.id)] = Object.assign({ track: 'mat', doc: id }, it);
+    return { byId };
+  }
+  const TRACK = {
+    id: 'mat', kind: 'material', title: 'The Shelf', blurb: 'Anything you add comes back in new forms until it stays with you.', lang: 'en',
+    content, index, teach: { nextBatch: () => [] },
+    facets: { of: (id) => { const p = parse(id.indexOf('#') < 0 ? id + '#cz' : id); return p ? ['cz', 'rv', 'or'] : []; }, canOpen: () => false },
+    build: () => null,
+    check: (input, target, kind, opts) => { const r = F().check(input, target, (opts && opts.lang) || 'en', opts); return { ok: r.ok, near: r.near, diag: r.near ? 'typo' : null }; },
+    segments: ['shelf'], organic: (rec) => organic(rec).organic
+  };
+  try { if (M.track && typeof M.track.register === 'function' && !(M.track.get && M.track.get('mat'))) M.track.register(TRACK); }
+  catch (err) { if (M.errors && M.errors.add) M.errors.add('shelf.track', err.message); }
+  if (M.plan && M.plan.register) M.plan.register('shelf', {
+    role: 'module', title: 'The Shelf', blurb: 'What you added comes back in new forms until it stays with you.', ex: ['shelf', 'shelf-first'],
+    modes: { free: 1 }, minMs: params.minMs, maxMs: params.maxMs, grace: params.grace, eligible, create: createSegment
+  });
+
+  M.shelf = Object.assign(M.shelf || {}, { params, HOME, PLATEAU, TRACK, homeFacet, itemId, key, parse, isMat, metaOf, sample, heldNow, reservedTerm, metAt, nextSection, meta,
+    newRec, overt, selfGraded, organic, kept, env, accuracy, levelFor, reserveForm, pick, due, interleave, probesDue, visibleText, question, reviewTrials, probeTrial,
+    firstTrials, createSegment, recordTrial, add, remove, setLearnAll, setRest, flag, flagged, book, holdout, eligible, cache, put, drop, focus, takeFocus });
+})(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));
