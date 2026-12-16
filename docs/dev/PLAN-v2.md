@@ -1,139 +1,177 @@
-# PLAN v2 — Machi grows districts (draft for the owner's go)
+# PLAN v2 — Machi grows districts (draft 2, for the owner's go)
 
-Status: draft, 2026-12-16. Research: `docs/research/R9-verbatim-memory.md` (verbatim memory), `R10-learn-from-pasted-content.md` (learning any material), `R11-llm-integration.md` (models, keys, speech synthesis), `R12-russian.md` (Russian), `R13-multitrack-code-map.md` (code), `R0-lead-checks.md` (claude.ai runtime). Decisions go to `DECISIONS.md`; deferred items to `PLAN-v2.1.md` or later backlogs.
+Status: draft 2, 2026-12-16, revised after two independent plan reviews (consistency and science; fun and first minutes). Research: `docs/research/R9-verbatim-memory.md` (verbatim memory), `R10-learn-from-pasted-content.md` (learning any material), `R11-llm-integration.md` (models, keys, speech synthesis), `R12-russian.md` (Russian), `R13-multitrack-code-map.md` (code), `R0-lead-checks.md` (claude.ai runtime). Decisions go to `DECISIONS.md`; deferred items to the next backlog.
 
-## 0. Priorities
+## 0. Goals and honest promises
 
-1. The standing bar holds for every district: memory that comes back by itself, difficulty at the edge, plateau changes with a stated reason, transfer by portfolio, measurement that shows a real gain within weeks, a two-minute start, no streaks.
-2. The owner's request (2026-12-16, paraphrased; words in BRIEF.md): more languages, Russian first, as one branch; a second branch where players paste any material and the app helps them learn it; a language model where it makes this good, possibly through an API key; verbatim training of the kind the owner calls "Neumann" (reproduce word for word after hearing or reading), improved where we can.
-3. Research decides form and dose. Where it overrules a hunch, §13 says so.
+1. The standing bar holds in every district: fun, memory that comes back by itself, difficulty at the edge, plateau changes with a stated reason, transfer by portfolio, measurement that shows a real gain within weeks, a two-minute start, no streaks.
+2. The owner's request (2026-12-16, paraphrased; words in BRIEF.md): more languages, Russian first, as one branch; a branch where players paste any material and the app helps them learn it; a language model where it makes this good, possibly through an API key; verbatim training of the kind the owner calls "Neumann", improved where we can. Goals come before feedback.
+3. What "long-term memory improvement" can mean, strongest first (plan review A, from R9 and R10):
+   - (a) **Much better retention of what you train** (spacing and retrieval practice; high confidence).
+   - (b) **Using trained ideas under new questions** (transfer of retrieval practice; medium, needs elaborated feedback and high practice success).
+   - (c) **Faster learning of new material in the same domain** (a language you know better; likely, near).
+   - (d) **A better general ability to keep unrelated new things** (unproven; expected small).
+   Machi aims at (a)–(c) and tests (d). The app and the guide name two readouts in every district: **"Kept because you trained"** and **"Getting better at keeping new things"** (§8).
+4. Measurement rule: anything labelled long-term memory has a delay of at least one day; headline checks use 7 days. Immediate reproduction is reported as working memory, never as long-term memory.
 
 ## 1. Concept
 
-Machi becomes a memory town with districts: one per language (Japanese now, Russian next) and one for anything a player pastes in (the Shelf). Every district runs on the same engine: things come back at spaced times, in a new form or context each time, until they come back without help a week later. A new practice, **Word for word**, trains exact recall the organic way (hear or read, say it back as if telling someone, a second try with fading first letters, the passage returns days later) and works in every district. An optional **AI helper** turns pasted material into checked questions, grades free answers and writes graded stories; without it every feature still works, and nothing leaves the device.
+Machi becomes a memory town with districts: one per language (Japanese now, Russian next) and the Shelf, for anything a player pastes in. Every district runs on the same engine: things come back at spaced times, in a new form or context each time, until they come back without help a week later. **Word for word** trains exact recall the organic way, without memory tricks, in every district. Every district has a complete path without AI. The optional **AI helper** adds what rules cannot: varied application questions from pasted text, grading of free answers, explanations and extra stories.
 
-## 2. Structure for players
+## 2. Structure, sessions and time
 
-- **One town, several districts.** The town map shows each district; each lights its own buildings from its own memory events. One points ledger and one level across districts (points stay memory-only). The tabs stay Today / Town / Play / You.
-- **Today** builds one session across the districts the player follows, weighted by what is due; a session can also be one district only (a switch on Today).
-- **Play** lists exercises by district, plus Word for word and the Shelf.
-- **Adding a district** is one card on You → Districts: Japanese (v1 progress becomes this district without loss), Russian, the Shelf.
+- **One town, several districts**, visible on the town map; one points ledger and one level (points stay memory-only); one quest board; one weekly challenge board. Tabs stay Today / Town / Play / You; Play filters by district.
+- **Sessions run in district segments**, not trial-by-trial mixing across subjects: research supports interleaving for things that can be confused, so mixing happens inside a district (confusable ideas, words, forms), and districts take turns across segments and days. One shared minutes budget.
+- **No piles:** no due counts anywhere; each district has a welcome-back round after a break and a "rest" switch; long sources enter as a series.
+- **Modes per district on one record** (the default needs no setup): Guided (default), Calm (no time pressure, fewer forms, also for the new parts), Stories first (languages), Exam date (the Shelf and languages: pace to a date, "learn all of this one"), Free play. The app says in one line when each mode fits.
+- **Adding a district** is one card on You → Districts; v1.1 progress becomes the Japanese district without loss.
 
 ## 3. Word for word (the owner's "Neumann" training)
 
-What the name refers to: no documented method of that name was found. It points to accounts of John von Neumann's word-for-word recall after one reading (R9 §Q1). The exercise itself is well studied as sentence repetition (elicited imitation), dictation, shadowing and recitation (R9). Machi names it for what it does and says where the idea comes from.
+Where the name comes from: no documented method of that name was found; it points to accounts of John von Neumann's word-for-word recall after one reading (R9 Q1). The practice is studied as sentence repetition (elicited imitation), dictation, shadowing and recitation. Machi names the exercise for what it does and tells the story in the guide.
 
-Our changes to plain repetition (each from R9; strength in brackets):
-- **The target is long-term:** immediate reproduction is the first step; a passage counts as known only after exact, cue-free reproduction at least 7 days after the last exposure (principle strong; schedule is ours).
-- **Fading cues:** full text → first letters of every word → first letter of each chunk → none, faded by measured success (word-pair studies; prose untested).
-- **Second try before feedback:** missed chunks get their first letters one at a time under a gentle limit (2026 study, +10–15 points on words).
-- **Meaning first, framed as telling someone** ("Tell the baker what Hana said"); no long analysis questions (actor studies, small).
-- **Two scores:** meaning kept and wording kept, shown separately; the comparison marks exact words, near misses (wrong ending, kana slip), omissions, insertions and order.
-- **New bet 1, hidden repeats:** some passages recur unannounced among new ones; their learning slope is an in-session index of organic verbatim learning, with a surprise recall days later (Hebb learning).
-- **New bet 2, paraphrase rejection:** "Which one is word for word?" between the original and plausible paraphrases, as a trainer and as a probe (fuzzy-trace theory; untested as a trainer).
-- **Voice variability** across reviews of the same passage (untested for verbatim; supported for perception).
+**Entry.** Everyone starts in English with short lines (first passage in under two minutes). In a language district it unlocks once the player knows enough words, starting with lines from stories already read; Japanese beginners start with tiles (below), never with sounds they cannot parse.
 
-Difficulty (one dimension stepped at a time, in rotation; first-try target 70–85 % exact words, our reasoning): length in phrase groups, exposures (2 → 1), delay (0 s → filled 3–10 s → end of block → next session → 7+ days), interference, cue level, speech rate, voice, input and output mode, unknown words, syntax.
+**The loop.** Hear or read the line (self-paced: the player hides it when ready, with a soft cap and no visible countdown) → reproduce it, framed as telling someone ("tell the baker what Hana said") → a second try that fills only the blanks, with a four-step hint ladder (first letter of a chunk → first letters of its words → the chunk with gaps → the chunk) → feedback where exact words light up, near misses (an ending, a kana slip) are marked gently, the line ends complete, and the companion reacts as the listener. Meaning kept and wording kept are scored apart.
 
-Where it runs: Japanese and Russian sentences and story lines (input in kana via the existing romaji matcher, or word tiles for beginners), and exact lines from the Shelf (typed; first letters only as a quick check). Spoken answers only through on-device recognition (Chrome desktop) or claude.ai dictation; typed is the default. Speech scores never feed measurement.
+**Answer modes.** Chunk tiles with ending and particle distractors (a cue level: it shows every word, so it never counts as known or feeds measurement); first-letter mode (type each word's first letter and the word appears: fast on phones; our own choice, untested); say it aloud, then tap the words you missed (a self-check where the phone cannot recognise speech on the device); full typing on desktops and for every cold check. Spoken answers are recognised only on the device (Chrome on computers today); claude.ai's dictation only under the AI helper's opt-in. Trials that a keyboard's word suggestions filled are excluded from measurement.
+
+**Difficulty.** One dimension steps at a time, in rotation (length in phrase groups, exposures, delay, interference, cue level, speech rate, voice, input and output mode, unknown words, syntax), aiming at 70–85 % of words exact on the first try (our reasoning). A change is announced as a named twist ("Twist: a new voice"). **Plateau:** no gain on the current dimension in three sessions → switch dimension, shorten the line, or add the meaning-first step, and say why.
+
+**Known cold (the organic criterion for passages, matching words and ideas):** exact, cue-free reproduction at least 7 days after the last exposure, on two separate days in two contexts (another voice or entry point); tiles and hints never count.
+
+**Our additions (each with its own tag, so pooled data can tell them apart):**
+- **Pieces:** a whole poem, speech or scene learned line by line (public-domain texts and lines written for Machi), ending in a recital and a "known by heart" card.
+- **Quick lines** (new bet: hidden repeats): a 5-minute drill of 12–20 short lines in which some recur unannounced; the repeat is revealed at a surprise recall days later; measured only in these fixed blocks.
+- **Spot the original** (new bet: rejecting near-misses): the original among close paraphrases; lure sets are tested against shortcut strategies (the original must not be the centre of its lures).
+- **Overheard lines** (new bet: incidental verbatim memory, the "organic" form): lines heard in Calm mode or story radio with no task, and an unannounced "what did Hana say?" days later, scored on the first ask.
+- **Meaning-first vs plain framing** is randomised per passage as a personal experiment (the actor studies are small).
 
 ## 4. The Shelf (learn anything you paste)
 
-Input: paste text; open .txt, .md, PDF (pdf.js, main-thread mode; Apache-2.0) and DOCX (mammoth; BSD-2); pasted web pages through Readability (Apache-2.0). Text is NFKC-normalised. No OCR.
+**Ways in (an empty Shelf offers three):** a starter text, paste text, open a file (.txt, .md, PDF via pdf.js in main-thread mode, DOCX via mammoth; pasted web pages through Readability and DOMPurify). **Starter shelf:** 6–10 short original texts (CC BY-SA) with hand-checked questions in every form, so the first two minutes need nothing from the player and show what good questions look like. Documents are stored in IndexedDB with a cap per source; the save keeps scheduling records only. Text is kept as pasted; NFKC is used only for matching and quote checks. Text in Japanese or Russian is split with the browser's own segmenter.
 
-Processing (on the device; with or without AI):
-1. **Split** into sections and knowledge units (ideas, exact lines, terms, procedures). The player can mark any line "learn word for word".
-2. **First encounter:** 2–3 questions before reading (prequestions), the passage, free recall of what stuck, feedback that quotes the source (R10 Q1).
-3. **Rotating forms:** each idea gets recall, reverse, multiple choice with wrong options from the player's other topics, apply to a new case, explain, predict, compare, what comes next. No wording repeats in its first 5 reviews; at least 3 forms are used (R10; Pan & Rickard 2018 read in full; Butler 2017 abstract only).
-4. **Organic criterion for an idea:** answered without hints in 3 or more forms, one of them an unseen application question, after 7 or more days.
-5. **Procedures and technical material:** labelled worked example → fill a missing step → new problems → mixed "which method fits?" (recall of solved problems does not transfer; R10 Q1).
-6. **Interleaving** across the player's own sources, weighted toward ideas the player confuses (detected automatically: new).
-7. **Ask it:** the player writes questions too; generating questions helped about as much as answering them (one study).
-8. **The AI never answers before the player has tried** (a field experiment found unguarded help lowered unaided scores).
+**First encounter:** two tap guesses before reading (only about ideas that will be trained), one short section, then "say it or think it, then tick the ideas you got", with the source quoted back. Long documents arrive as a series of sections, never as a day-one pile.
 
-Without AI: free recall scored against the passage, cloze of salient terms, put-the-steps-in-order, first-letter and verbatim recall, player-made questions, self-grading with the answer shown (R11 §5.3).
+**Rotating forms (without AI, a complete path):** cloze at changing positions, reverse cloze from "X is / means Y" patterns, what comes next, put the steps in order, free recall of a section, recognition with lures drawn from the player's other ideas, and the player's own questions ("Ask it", from stems). **With AI**, add: apply it to a new case, explain why, predict, compare. No wording repeats in its first five reviews. A never-seen form appears on about 10 % of later reviews (the context-transfer index, R10).
+
+**Organic criterion for an idea:** answered without hints in 3 or more forms after 7 or more days, one of them never seen before (with AI: an unseen application question).
+
+**Procedures and technical material:** labelled worked example → fill the missing step → new problems (AI) → "which method fits?". Recall of solved problems does not transfer (R10 Q1).
+
+**Bridge** (explicit bridging, a transfer bet): now and then, "Where would this matter for you?", answered in a line, kept as the player's own note.
+
+**Difficulty:** form strength (recognition → cued → free → application), spacing, interleaving with confusable ideas detected across sources, section length; aim at 70–85 % first-try success. **Plateau:** an idea missed in two forms → worked example or explanation, split the idea, or show its section again, and say why.
+
+**Honest rewards:** "this question is wrong" is free, unpaid and reversible, and retires one question form, never the idea; a self-graded "got it" earns no pop or points until an overt answer confirms it; probes are scored only by the app, never by self-grade or AI grade. The AI never answers before the player has tried.
+
+**Hold-out (the proof):** one idea in four per source is set aside, explained in one line, and tested against trained ideas with unseen questions at 7 and 28 days; held-out ideas join training after their last check; a per-source "learn all of this one" switch for exam material. The 7-day result is a celebrated, shareable moment. By R10's arithmetic a clear personal gap shows in about 3–5 weeks.
+
+**No waiting:** the first screen after a paste appears within a second with no network; AI items arrive in the background; Next never waits for a grade.
 
 ## 5. Russian district (v2.1 if the release is split; see decisions)
 
-- **Content (build time):** OpenRussian dictionary export (CC BY-SA 4.0; 59k lemmas with stress and glosses; homograph glosses split by hand), word order from wordfreq (CC BY-SA 4.0), lemmas and tags checked with pymorphy3 (MIT; dictionary licence to verify), stress from Silero Stress (MIT, runs offline): a stress mark is shown only where both sources agree, the rest hand-checked (R12 §2). Sentences and stories written for Machi, then an independent native-level review of every line and blind readers, as for Japanese.
-- **Exercises:** Cyrillic reading in 1–2 sessions (letters like English, false friends В Е Н Р С У Х, new shapes, signs; lookalike sets ш/щ, и/й, ь/ъ, е/ё); stress pairs in Ear (paradigm pairs such as ру́ки/руки́, до́ма/дома́, plus word pairs за́мок/замо́к); hard/soft consonants and ы/и; about 42 grammar points in five stages ordered by measured frequency (genitive and the past tense early; R12 §1.3, §4); graded stories with stress marks fading; Word for word; the Weekly Cup per language.
-- **Voices:** Supertonic 3 (already used for Japanese sentences; reads Russian reliably in a recogniser round trip; whether it obeys stress marks is unverified) for words, sentences and stories, with the recogniser gate. For trustworthy stress pairs, Silero v5 CIS base (MIT) with exact stress marks, if the owner allows one download host (decision 4).
-- **Parity with Japanese (the acceptance check for the Russian release):** about 1,500 words with stress marks and their most frequent forms, 60+ main stories plus echo stories, about 70 Ear pairs, about 42 grammar points, Word for word, a held-out Russian word probe and the Weekly Cup, with the same native-level review of every line, blind readers and fresh-player tests. What differs is what the languages differ in: no kana, kanji or pitch accent; instead stress, case endings and verb aspect, each with its own practice.
+**Parity with Japanese is the acceptance check**, exercise by exercise:
+
+| Japanese | Russian |
+|---|---|
+| Placement (kana check, level check) | Cyrillic-reader gate and level check |
+| Kana reading | Cyrillic in 1–2 sessions: letters like English, false friends, new shapes, signs; lookalike sets ш/щ, и/й, ь/ъ, е/ё; letter tiles and transliteration typing |
+| 1,500 words | about 1,500 words with stress marks and their 1–3 most frequent forms |
+| Sentences and story lines | as many, written for Machi, stress marks fading |
+| 62 main stories + 97 echo stories | 60+ main stories + echo stories |
+| 70 Ear pairs (8 pitch) | about 70 pairs: hard/soft, ы/и, and stress pairs only with verified stress |
+| 46 grammar points | about 42 points in five stages by frequency, with case endings and verb aspect practised as forms |
+| Held-out word probe, meters | the same for Russian |
+| Word for word, Weekly Cup | the same |
+
+**Content (build time):** OpenRussian export (CC BY-SA 4.0; homograph glosses split by hand), word order from wordfreq (CC BY-SA 4.0), lemmas checked with pymorphy3 (MIT; dictionary licence to verify), stress from Silero Stress (MIT, offline): a stress mark shows only where dictionary and accentor agree, the rest hand-checked. Every line gets an independent native-level review, blind readers and fresh-player tests, as for Japanese.
+
+**Voices:** Supertonic 3 reads Russian clearly (recogniser round trip), but a recogniser cannot hear stress. **Release gate:** a listener who knows Russian checks a sample of every voice's stress, or the exact-stress voice (Silero v5 CIS, MIT) is used with stress marks, if the owner allows its download host (decision 4).
 
 ## 6. AI helper (optional, off by default)
 
-Routes, detected automatically, cheapest to set up first (R11 §5.1): none (default) → inside claude.ai, Claude through the player's own plan with no key → Chrome's built-in model on capable desktops (English and Japanese only) → the player's own key: Anthropic (a small model for grading and explaining, a mid model for items and stories; direct browser calls supported), OpenRouter (log in, capped key), Gemini (adults only: its terms say 18+; free tier data may be used by Google), any OpenAI-compatible endpoint including Ollama and LM Studio.
+**Routes**, detected automatically: none (default) → inside claude.ai, Claude through the player's own plan, no key (needs a public claude.ai copy of Machi, which the owner would publish at release) → Chrome's built-in model on capable desktops (English and Japanese only) → the player's own key: Anthropic first (Haiku for grading and explaining, Sonnet for questions and stories), OpenRouter (log in, capped key), Gemini (adults only by its terms; free-tier data may be used by Google), any OpenAI-compatible endpoint including Ollama and LM Studio.
 
-Tasks, each a declared record (prompt, JSON schema, token cap, validator, fallback):
-- **Item maker:** questions only from the player's text; every item carries a supporting quote that must occur in the text; rule checks; an independent second pass answers each item; generate 2–3× and keep the best; "this item is wrong" in one tap (rewarded); AI items are labelled.
-- **Grader:** right / partly / wrong plus the missing idea, combined with the app's own similarity score; the player can overrule in one tap.
-- **Story writer** (languages): generate → check locally (level, given words, length) → rewrite flagged words only.
-- **Explainer:** explains the diff Machi computed, at the player's level.
+**Tasks** (each a declared record: route, prompt, JSON schema, token cap, validator, fallback): question maker (only from the player's text; every item quotes the text and the quote must be found in it; rule checks; an independent second pass answers each item; generate 2–3× and keep the best; labelled as AI-made); grader (right / partly / wrong plus the missing idea, combined with the app's own score; the player can overrule); explainer (explains the difference Machi computed); story writer for languages (generate → check level, words and length on the device → rewrite flagged words only; labelled, optional extra reading; never used in Word for word or probes; in Russian, stress marks only on words in Machi's own lexicon).
 
-Safety and privacy: output is data (schema-forced JSON, validated, rendered as text only, never executed); pasted text is marked as material, never instructions; token caps and a per-session budget; the key stays in memory by default, with an optional "remember" encrypted by a passphrase; keys never enter saves, exports, playtest reports or error logs; a strict content security policy. All project sites of one GitHub account share one origin, which is one more reason not to store keys in plain storage. Turning the helper on shows what leaves the device and asks the player to confirm they are an adult. Typical cost with a paid key: about $1–3 a month for a daily learner (R11 §2; small models alone cost cents).
+**Safety and privacy:** output is data (schema-forced JSON, validated, rendered as text only, never executed); pasted text is marked as material, never instructions; token caps and a per-session budget; keys stay in memory by default, with an optional "remember" encrypted by a passphrase; keys never enter saves, exports, playtest reports or logs; a strict content security policy; all project sites of one GitHub account share one origin, one more reason not to store keys in plain storage. Turning the helper on shows what leaves the device and asks the player to confirm they are an adult. **Cost** with a paid key: about $1–3 a month for a daily learner on a Sonnet + Haiku mix (R11 §2.2), and roughly 10 cents per 2,000-word section on the Shelf with over-generation and the checking pass.
 
-Reading pasted text aloud: the browser's own voices, ranked, with a test phrase; claude.ai's voice inside claude.ai; otherwise Word for word switches to reading mode for that text.
+**Reading pasted text aloud:** the browser's own voices, ranked, with a test phrase; claude.ai's voice inside claude.ai; otherwise reading mode.
 
 ## 7. Shared engine (R13)
 
-- Track registry; new ids scoped as `<track>/<id>` (Japanese ids unchanged, so v1.1 saves migrate without loss); the batch picker and trial builder injected per track.
-- Save schema 3: `tracks: {ja: …}` added by migration; the Shelf in `state.mat` with its own merge rule (by document and item, newest wins, tombstones, variants as a union); the old app keeps refusing a newer schema.
-- Generation and model calls run on import or when idle, never inside a session step; variants are stored on the item.
-- Log rows get their track from the id; the Cup seed keeps Japanese's exact string and adds the track for new languages; no Cup for private material.
-- One offline file holds every district: compact audio packs for both languages, story lines text-only offline, size guard raised from 30 to 45 MiB (GitHub warns at 50 MB). The web build keeps full audio.
-- Pooled export v2 adds the track and a release label (fixes the v1.1 gap).
+- Track registry; new ids scoped as `<track>/<id>` (Japanese ids unchanged, so v1.1 saves migrate without loss); batch picker and trial builder injected per track; exercise and segment codes handed out in the contracts, never picked by builders.
+- Save schema 3: `tracks: {ja: …}` added by migration; Shelf records with their own merge rule (by document and item, newest wins, tombstones, variants as a union); the old app keeps refusing a newer schema; the log cap is set per track.
+- Generation and model calls run on import or when idle, never inside a session step.
+- Log rows get their track from the id; the Cup seed keeps Japanese's exact string and adds the track for new languages.
+- **Offline file:** the size guard stays at 30 MiB (the artifact publishing limit is 32 MiB a file). v2.0 keeps one file (Japanese, the Shelf, Word for word); if pdf.js does not fit, the offline file reads pasted text and .txt only. Both languages' audio cannot fit one phone-friendly file, so v2.1 needs a choice (one offline file per language, recommended in R13); it goes to the owner with the v2.1 plan.
+- Pooled export v2 adds the track and a release label; pasted text never leaves in exports or reports.
 
 ## 8. Measurement
 
-- Per-track meters and probes; Japanese probes unchanged.
-- The Shelf: 1 in 4 ideas per source held out and tested against trained ideas with unseen questions at 7 and 28 days; by R10's arithmetic 40–80 ideas show a clear personal gain within 2–4 weeks; a fixed text test written by us, in alternate forms, as the far measure.
-- Word for word: a fixed-protocol sentence-recall probe in English with alternate forms (near), the same in the studied language (mid), the paraphrase-rejection probe and the hidden-repeat slope (new bets).
-- Personal experiment (optional): fixed vs rotating wording for the Shelf, about 6–8 weeks to a verdict.
+**Two readouts in every district:**
+- **"Kept because you trained"**: trained items against held-out ones at 7 days — Shelf ideas (one in four), Word for word passages (held-out lines met once under a fixed protocol, then an unannounced cue-free reproduction and a spot-the-original check at 7 days, in alternate forms), language words (the held-out word probe).
+- **"Getting better at keeping new things"**: a person-level forgetting rate per material from all training trials (as N1 does for Japanese), a fixed-delay first recall on a random subset of new items, and one pooled, difficulty-adjusted series "met once, kept after a week" across districts; the novel-material probe (M1) as the far anchor; far probes F1, F2 and Moments as in v1.
+- Word for word adds delayed story recall in English as its far probe (gist and verbatim units); immediate sentence recall is a span check, reported as working memory.
+- Baselines: two administrations before the first session of each new district.
+- Flat results read as "no change larger than X" (equivalence bounds), never as months of "unclear"; the app shows the projected time to a reading.
+- **Acceptance (simulated before building):** at least 50 % of 0.4 SD improvers read "up" by day 28, and false "up" over 8 weeks no worse than v1's 8.7 %; if the general readout cannot meet it, the app shows the projected wait and the owner hears it at once.
 
 ## 9. Transfer portfolio (each exercise tagged with one bet)
 
 | Bet | Exercises | Evidence |
 |---|---|---|
-| Language chunks through sentence repetition | Word for word in a language | strong as a correlate (r = .66 with proficiency); training effect moderate |
-| Varied retrieval with the answer held constant | Shelf rotating forms | strong (Pan & Rickard 2018) |
+| Language chunks through sentence repetition | Word for word in a language | correlate r = .66 with proficiency; training effect weak to moderate |
+| Varied retrieval with the answer held constant | Shelf rotating forms | medium (Pan & Rickard 2018, results read in full; rotation itself rests on an abstract) |
 | Worked examples and "which method fits" | Shelf procedures | medium-high |
-| Interleaving confusable ideas across your sources | Shelf mixed review | medium; automatic detection is new |
-| Hidden repeats (incidental verbatim learning) | Word for word | new bet |
-| Paraphrase rejection | Word for word, probe | new bet |
-| Meaning-first, communicative reproduction | Word for word | under-tested (actors) |
+| Interleaving confusable ideas across sources | Shelf mixed review | medium; automatic detection is new |
+| Explicit bridging to the player's life | Bridge | under-tested |
+| Hidden repeats | Quick lines | new bet |
+| Rejecting near-misses | Spot the original | new bet |
+| Incidental verbatim memory | Overheard lines | new bet |
+| Meaning-first communicative reproduction | Word for word (randomised) | under-tested (actors) |
 | Voice variability | Word for word, Ear | perception only |
 | Spaced retrieval in stories (v1 bets) | Japanese, Russian | as in v1 |
 
-## 10. Game and look
+## 10. Game layer and look
 
-- One town, districts with their own look: Lantern Town (Japanese, as now), a winter quarter with carved window frames and warm windows (Russian), and a workshop quarter of paper, brass and lamplight (the Shelf). Same type families (Barlow, Baloo 2, Zen Maru Gothic; a Cyrillic-capable display face to choose). Stock patterns avoided: no streak flames, no hearts, no countdowns, no gems or shop, no confetti on every answer, no leaderboards of strangers.
-- Memory cards for ideas and exact lines that come back by themselves; quests per district; Word for word personal-best card (shareable, with the Chimera link); Weekly Cup per language.
+- **Loops and reasons to come back** (never punishing a missed day): passages turning "known cold", Pieces building to a recital and a "known by heart" card, a book per source whose binding fills as its ideas become organic, the 7-day hold-out result, the town's districts lighting up, quests that never expire, memory cards, welcome-back rounds.
+- **One weekly challenge board:** each language Cup gains a Word for word round, plus a Reading Cup on a seeded original text that everyone learns identically; no Cup for private material.
+- **Share cards** (all with the Chimera link): known by heart, the hold-out result, "I can read Cyrillic", today's longest line.
+- **Honest game layer:** points only for memory events; no points for flags or self-grades; no motion while a Word for word line is shown or its audio plays.
+- **Look:** one town, districts with their own look: Lantern Town (Japanese, as now), a winter quarter with carved window frames and warm windows (Russian), a lamplit workshop of paper and brass (the Shelf). Type stays Barlow, Baloo 2 and Zen Maru Gothic, plus a Cyrillic-capable rounded display face. Avoided: streak flames, hearts, countdowns, gems or shops, confetti on every answer, leaderboards of strangers, red strikethroughs of a player's words.
 
 ## 11. Papers not opened, ranked by how much the design leans on them
 
-1. Butler, Black-Maier, Raley & Marsh (2017), varied application questions in retrieval practice — abstract only; rotating forms lean on it (with Pan & Rickard, read in full). Need: effect sizes, number and kind of practice questions, feedback, delay.
-2. Agarwal (2019), fact vs higher-order quizzes — abstract only; "application forms from the start" leans on it. Need: effects by quiz type on each final-test type.
+1. Butler, Black-Maier, Raley & Marsh (2017), varied application questions — abstract only; rotating forms lean on it. Need: effect sizes, number and kind of practice questions, feedback, delay.
+2. Agarwal (2019), fact vs higher-order quizzes — abstract only. Need: effects by quiz type on each final-test type.
 3. Kostromitina & Plonsky (2022), elicited-imitation meta-analysis — abstract only. Need: moderators (sentence length, delay, scoring).
-4. Gurevich, Johnson & Goldberg (2010), incidental verbatim memory — partial. Need: sample sizes and reproduction rates (hidden-repeat bet).
-5. Noice & Noice, actors' line-learning studies — secondary. Need: procedures and effect sizes for "active experiencing".
-6. Current Gemini API terms and Anthropic's terms on minors — not reachable from here; the adult confirmation covers both meanwhile.
+4. Gurevich, Johnson & Goldberg (2010), incidental verbatim memory — partial. Need: sample sizes and reproduction rates (Overheard lines).
+5. Noice & Noice — the review was readable, its primary studies were not. Need: procedures and effect sizes for meaning-first learning of lines.
+Provider terms: R11 read the archived Gemini terms and Anthropic's guidance on minors; the adult confirmation covers both.
 
-## 12. Milestones (acceptance check for each)
+## 12. Milestones and acceptance checks
 
 v2.0 (if split as recommended):
-- M1 Track registry, scoped ids, save schema 3 with lossless migration of v1.1 saves (unit tests on real v1.1 save shapes; two-tab merge; old app refuses).
-- M2 Word for word in the Japanese district (loop, cues, second try, diff with two scores, schedule, hidden repeats, paraphrase rejection; fresh player plays it within two minutes).
-- M3 The Shelf without AI (inputs, split, first encounter, rotating forms, procedures, held-out ideas; 10 open texts round-trip; sims for scheduling).
-- M4 AI helper (routes, key handling, item maker with quote and second-pass checks measured on 5 open texts, grader, explainer; injection tests; no key ever in saves or reports).
-- M5 Town districts, cards, quests, cards and shares; Today across districts.
-- M6 Measurement (held-out ideas, Word for word probes, pooled export v2), guide, reviews, fresh players, release candidate.
+- **M1 Districts core:** registry, scoped ids, save schema 3; unit tests on real v1.1 save shapes, a two-tab merge with Shelf records, the old app refuses; a v1.1 save discovers a new district within two minutes.
+- **M2 Word for word** (English entry and Japanese): loop, answer modes, hint ladder, scoring, schedule, Pieces, Quick lines, Spot the original, Overheard lines; first playable build to the owner; fresh players reach a correct first answer within two minutes at 390×844 and 1366×768; answers fit above a 280 px keyboard at 360×640; Quick lines fits 12–20 trials in 5 minutes and yields a slope.
+- **M3 The Shelf without AI:** starter shelf, inputs, first encounter, rotating forms, procedures, Bridge, hold-out, IndexedDB; the first screen after a paste within 1 s with the network blocked; a 3-page PDF on a phone to a first answer within two minutes; 10 open texts round-trip; scheduling sims.
+- **M4 AI helper:** routes, key handling, question maker with quote and second-pass checks measured on 5 open texts (share of items kept, share wrong), grader, explainer; injection tests; no key in saves, reports or logs; Next never waits on a grade; inside claude.ai the helper is on within two minutes.
+- **M5 Town and game:** districts on the map, book bindings, cards, quests, the weekly challenge board, share cards; flags pay 0 and are reversible; self-grades earn nothing until confirmed; a 30-day simulated journey with two districts, one rested for 14 days, comes back with a welcome-back round and no due count anywhere.
+- **M6 Measurement and release:** both readouts in every district, baselines, the simulation acceptance above, pooled export v2; guide; reviews, fresh players, release candidate; playtest data for seconds per passage and per Shelf answer by input mode.
+- **Cut line if usage runs short** (cut first): Overheard lines, the Reading Cup, Pieces' recital card, Chrome's built-in model route; never the hold-out, the no-AI path or the two readouts.
 
-v2.1: Russian pipeline (sources, stress agreement, glosses split), sentences and stories with native-level review, voices with gates, Cyrillic, stress pairs, grammar stages, Cup, guide, release.
+v2.1: the Russian district to the parity table in §5, with the stress release gate and the offline-file decision.
 
-## 13. Hunches: kept, changed, dropped
+## 13. Your ideas: kept, changed, dropped
 
-- Russian: kept (v2.1 recommended; content pipeline and voices are ready to start).
-- Learn anything you paste: kept, as the Shelf, built on rotating forms and held-out ideas rather than fixed cards.
-- LLM through an API key: changed to optional and off by default, with several routes (including Claude inside claude.ai with no key) and a fallback for every feature, because the standing data rule and players without keys.
-- "Neumann" training: kept and renamed Word for word; changed from immediate repetition to long-term, cue-fading, meaning-first reproduction with two new bets.
-- Interleaving and variability (standing): kept; interleaving targets confusable ideas, variability comes from rotating forms and voices.
+- Russian: kept, at parity with Japanese (v2.1 recommended).
+- Learn anything you paste: kept, as the Shelf, with a complete path without AI and a hold-out that proves it works for you.
+- LLM through an API key: changed to optional and off by default, with several routes and an AI-free path everywhere, because of the standing data rule and players without keys.
+- "Neumann" training: kept and renamed Word for word; changed from immediate repetition to long-term, cue-fading, meaning-first reproduction, with three new bets.
+- Interleaving (standing hunch): narrowed to confusable things inside a district; districts take turns rather than mixing trial by trial. Variability: rotating forms, voices and entry points.
+
+## 14. What v2 trains and what it leaves out (update to the v1 coverage table)
+
+Trained: semantic memory (words, ideas), episodic memory (stories, Moments), verbatim memory (Word for word, Pieces), procedural knowledge as steps and methods (the Shelf), source and context memory (rotating contexts, spot the original), prospective memory (probe F1 only). Left out: motor skills, and implicit priming, which nothing here trains directly.
