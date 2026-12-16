@@ -1,3 +1,4 @@
 {
+  "core": ["src/core/docstore.js"],
   "engine": ["src/engine/track.js"]
 }

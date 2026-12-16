@@ -1,7 +1,9 @@
 // Save-state schema, migrations, merge rules and derived totals (pure: no storage, no DOM; loads in Node).
-// The runtime that reads and writes storage is src/core/store.js. Shapes: docs/dev/CONTRACTS.md §4.
+// The runtime that reads and writes storage is src/core/store.js. Shapes: docs/dev/CONTRACTS.md §4; schema 3 (v2.0,
+// districts): CONTRACTS-4 §3 — profile.tracks (the districts a player follows) and state.mat (the Shelf's document
+// metadata; their text lives in IndexedDB, src/core/docstore.js). A v1.1 app refuses a schema-3 save (it runs from memory).
 (function (M) { 'use strict';
-  var SCHEMA = 2, LOG_MAX = 2000, SESS_MAX = 1000, ENC_MAX = 40, SUCC_MAX = 6, DAY = 86400000;
+  var SCHEMA = 3, LOG_MAX = 2000, SESS_MAX = 1000, ENC_MAX = 40, SUCC_MAX = 6, DAY = 86400000;
   // v1.1 (CONTRACTS-3 §4): theme night | day | system (legacy auto/dark/light are mapped by fixSetting); sound effects
   // volume, the block melody and vibration on success.
   var DEFAULT_SETTINGS = { minutes: 15, retention: 0.85, split: 'grows', mode: 'guided', theme: 'night', romaji: 'fade', playtest: false, captions: false, momentsInBackup: false, experiments: true,
@@ -72,9 +74,68 @@
   function blank(now, id, writer) {
     return {
       schema: SCHEMA, writer: writer || '0.0.0', rev: 0, created: now, updated: now,
-      profile: { id: id || 'local', nickname: '', stage: 0, placement: {}, settings: Object.assign({}, DEFAULT_SETTINGS), upd: 0, settingsUpd: 0 },
+      profile: { id: id || 'local', nickname: '', stage: 0, placement: {}, settings: Object.assign({}, DEFAULT_SETTINGS), upd: 0, settingsUpd: 0, tracks: jaTracks(now) },
       items: {}, sessions: [], log: [], game: {}, probes: {}, flags: {}, runs: {}
     };
+  }
+  // ---------- districts (schema 3, CONTRACTS-4 §3) ----------
+  // profile.tracks: { <track id>: { id, added, active, upd } }; Japanese is followed from the save's creation.
+  var TRACK_ID = /^[a-z][a-z0-9]{1,7}$/;
+  function jaTracks(created) { return { ja: { id: 'ja', added: created, active: true, upd: 0 } }; }
+  // A repaired copy of a tracks block (drops what is not a track entry; Japanese is always there). Fields a newer build
+  // added to an entry travel unchanged.
+  function normTracks(t, created, rep) {
+    var out = {}, k;
+    if (isObj(t)) for (k in t) {
+      if (!Object.prototype.hasOwnProperty.call(t, k)) continue;
+      var v = t[k];
+      if (!okKey(k) || !TRACK_ID.test(k) || !isObj(v)) { if (rep) rep.dropped++; continue; }
+      var e = { id: k, added: num(v.added, created), active: v.active !== false, upd: num(v.upd, 0) };
+      for (var f in v) if (!(f in e) && okKey(f)) e[f] = v[f];
+      out[k] = e;
+    }
+    if (!out.ja) out.ja = jaTracks(created).ja;
+    return out;
+  }
+  // By track id: the entry with the newer upd (tie: the first state's).
+  function mergeTracks(a, b) {
+    var out = {}, k;
+    a = isObj(a) ? a : {}; b = isObj(b) ? b : {};
+    for (k in a) if (okKey(k) && isObj(a[k])) out[k] = a[k];
+    for (k in b) if (okKey(k) && isObj(b[k])) out[k] = !out[k] || num(b[k].upd, 0) > num(out[k].upd, 0) ? b[k] : out[k];
+    return out;
+  }
+  // state.mat (the Shelf): { docs: { <docId>: { id, title, added, upd, sections, held: [idea ids], learnAll, src } } }:
+  // metadata only. A repaired copy (null when there is nothing to keep); fields a newer build added travel unchanged.
+  var MAT_SRC = { paste: 1, txt: 1, pdf: 1, docx: 1, starter: 1, md: 1, html: 1 };
+  function normMat(m, rep) {
+    if (!isObj(m)) return null;
+    var out = {}, docs = isObj(m.docs) ? m.docs : {}, k;
+    for (k in m) if (k !== 'docs' && okKey(k)) out[k] = m[k];
+    out.docs = {};
+    for (k in docs) {
+      if (!Object.prototype.hasOwnProperty.call(docs, k)) continue;
+      var d = docs[k];
+      if (!okKey(k) || k.length > 64 || !isObj(d) || num(d.upd, null) == null) { if (rep) rep.dropped++; continue; }
+      var e = { id: k, title: typeof d.title === 'string' ? d.title.slice(0, 200) : '', added: num(d.added, d.upd), upd: d.upd,
+        sections: Math.max(0, Math.floor(num(d.sections, 0))), held: Array.isArray(d.held) ? d.held.filter(function (x) { return typeof x === 'string'; }) : [],
+        learnAll: d.learnAll === true, src: typeof d.src === 'string' && MAT_SRC[d.src] === 1 ? d.src : 'paste' };
+      for (var f in d) if (!(f in e) && okKey(f)) e[f] = d[f];
+      out.docs[k] = e;
+    }
+    return out;
+  }
+  // Documents by id, the newer upd wins (tie: the first state's); other fields from the side with more documents' newest.
+  function mergeMat(a, b) {
+    if (!isObj(a) && !isObj(b)) return undefined;
+    a = isObj(a) ? a : { docs: {} }; b = isObj(b) ? b : { docs: {} };
+    var out = {}, k, da = isObj(a.docs) ? a.docs : {}, db = isObj(b.docs) ? b.docs : {};
+    for (k in b) if (k !== 'docs' && okKey(k)) out[k] = b[k];
+    for (k in a) if (k !== 'docs' && okKey(k)) out[k] = a[k];
+    out.docs = {};
+    for (k in da) if (okKey(k) && isObj(da[k])) out.docs[k] = da[k];
+    for (k in db) if (okKey(k) && isObj(db[k])) out.docs[k] = !out.docs[k] || num(db[k].upd, 0) > num(out.docs[k].upd, 0) ? db[k] : out.docs[k];
+    return out;
   }
 
   // Fill defaults and drop what cannot be used. Returns a new object in the canonical key order; counts drops.
@@ -93,6 +154,7 @@
     // settings a newer build added: kept, so an older build that saves does not drop them (plain values only)
     for (var uk in st) if (!(uk in DEFAULT_SETTINGS) && okKey(uk) && Object.prototype.hasOwnProperty.call(st, uk) && (st[uk] === null || typeof st[uk] !== 'object' && typeof st[uk] !== 'function')) b.profile.settings[uk] = st[uk];
     b.profile.upd = num(p.upd, 0); b.profile.settingsUpd = num(p.settingsUpd, 0);
+    b.profile.tracks = normTracks(p.tracks, b.created, report);
     for (var pk in p) if (!(pk in b.profile) && okKey(pk)) b.profile[pk] = p[pk]; // engine fields (ladder, elo) survive
     var items = isObj(s.items) ? s.items : {};
     for (var key in items) {
@@ -113,8 +175,9 @@
     b.flags = safeMap(s.flags);
     var runs = safeMap(s.runs);
     for (var rid in runs) if (isObj(runs[rid]) && typeof runs[rid].id === 'string') b.runs[rid] = runs[rid];
-    if (s.tombs !== undefined) { var tb = safeMap(s.tombs); for (var tk in tb) if (num(tb[tk], null) == null || !/^[gp]:/.test(tk)) delete tb[tk]; if (Object.keys(tb).length) b.tombs = tb; }
-    for (var extra in s) if (!(extra in b) && extra !== 'by' && extra !== 'tombs' && okKey(extra)) b[extra] = s[extra]; // fields of other owners survive
+    if (s.tombs !== undefined) { var tb = safeMap(s.tombs); for (var tk in tb) if (num(tb[tk], null) == null || !/^[gpm]:/.test(tk)) delete tb[tk]; if (Object.keys(tb).length) b.tombs = tb; }
+    if (s.mat !== undefined) { var mt = normMat(s.mat, report); if (mt) b.mat = mt; else report.dropped++; }
+    for (var extra in s) if (!(extra in b) && extra !== 'by' && extra !== 'tombs' && extra !== 'mat' && okKey(extra)) b[extra] = s[extra]; // fields of other owners survive
     return b;
   }
 
@@ -144,6 +207,15 @@
         }
       }
       out.schema = 2;
+      return out;
+    },
+    // 2 -> 3 (v2.0, districts): the player follows Japanese from the save's creation; Japanese fields stay flat and
+    // nothing else moves (Japanese ids keep their form, so no record changes)
+    2: function (s) {
+      var out = Object.assign({}, s), p = isObj(s.profile) ? s.profile : {};
+      out.profile = Object.assign({}, p);
+      if (!isObj(p.tracks)) out.profile.tracks = jaTracks(num(s.created, 0));
+      out.schema = 3;
       return out;
     }
   };
@@ -179,9 +251,10 @@
     for (k in b) if (okKey(k)) out[k] = (k in out && isObj(out[k]) && isObj(b[k])) ? newerRec(out[k], b[k]) : (k in out ? out[k] : b[k]);
     return out;
   }
-  // Tombstones for keys deleted from game and probes ('g:<key>' / 'p:<key>' → time): a positive time is a deletion, a
-  // negative one a revival (the key came back at -time). The later event wins; a deletion removes the key from the merged
-  // map unless the value is a block with a newer upd (it was changed after the deletion). src/core/store.js writes them.
+  // Tombstones for keys deleted from game and probes ('g:<key>' / 'p:<key>' → time) and for the Shelf's documents
+  // ('m:<docId>', state.mat.docs): a positive time is a deletion, a negative one a revival (the key came back at -time).
+  // The later event wins; a deletion removes the key from the merged map unless the value is a block with a newer upd (it
+  // was changed after the deletion). src/core/store.js writes them.
   function mergeTombs(a, b) {
     var out = {}, k;
     for (k in a) if (okKey(k)) out[k] = a[k];
@@ -193,7 +266,7 @@
     if (!isObj(t)) return st;
     for (var k in t) {
       if (!(t[k] > 0)) continue;
-      var map = k.charAt(0) === 'g' ? st.game : st.probes, key = k.slice(2);
+      var c = k.charAt(0), map = c === 'g' ? st.game : c === 'p' ? st.probes : c === 'm' ? (isObj(st.mat) && isObj(st.mat.docs) ? st.mat.docs : null) : null, key = k.slice(2);
       if (!map || !(key in map)) continue;
       var v = map[key];
       if (isObj(v) && typeof v.upd === 'number' && v.upd > t[k]) t[k] = -v.upd; else delete map[key];
@@ -248,12 +321,13 @@
       settings: Object.assign({}, sBase.settings), upd: Math.max(num(a.upd, 0), num(b.upd, 0)),
       settingsUpd: Math.max(num(a.settingsUpd, 0), num(b.settingsUpd, 0)) };
     if (isObj(a.elo) || isObj(b.elo)) out.elo = mergeElo(isObj(a.elo) ? a.elo : {}, isObj(b.elo) ? b.elo : {});
+    if (isObj(a.tracks) || isObj(b.tracks)) out.tracks = mergeTracks(a.tracks, b.tracks);
     var other = newerState === a ? b : a, k;
     for (k in newerState) if (!(k in out)) out[k] = newerState[k];
     for (k in other) if (!(k in out)) out[k] = other[k];
     // blocks that carry their own upd (profile.twins, stakes, flow, ear …): the newer block wins, whichever state is newer
     for (k in out) {
-      if (k === 'settings' || k === 'elo') continue;
+      if (k === 'settings' || k === 'elo' || k === 'tracks') continue;
       var x = a[k], y = b[k];
       if (isObj(x) && isObj(y) && typeof x.upd === 'number' && typeof y.upd === 'number' && x.upd !== y.upd) out[k] = y.upd > x.upd ? y : x;
     }
@@ -356,15 +430,16 @@
   // One rule per top-level field; '*' covers fields added later by other owners (the newer `updated` wins).
   var RULES = {
     schema: 'current schema (both sides are migrated first)', writer: 'higher version', rev: 'max + 1',
-    created: 'min', updated: 'max', profile: 'newer profile.upd (settings: newer settingsUpd; id: older install)',
-    'profile.elo': 'per skill, the entry with more answers (n)', 'profile.*': 'other profile fields (ladder…): from the state with the newer updated; a block with its own numeric upd on both sides: the newer upd',
+    created: 'min', updated: 'max', profile: 'newer profile.upd (settings: newer settingsUpd; id: older install; tracks: see profile.tracks)',
+    'profile.elo': 'per skill, the entry with more answers (n)', 'profile.tracks': 'by track id, the entry with the newer upd (Japanese always present)', 'profile.*': 'other profile fields (ladder…): from the state with the newer updated; a block with its own numeric upd on both sides: the newer upd',
     items: 'by key, newest upd wins (tie: more reps)', sessions: 'union by id (same id: more answers)',
     log: 'union by session id + trial id, by time; each track keeps its last 2,000 (an "I don\'t know" answer: correct false, idk 1)', game: 'by key, newest upd wins (v11: its own rules, game.v11.*)',
     'game.v11.pts': 'by session id, the larger points; base (folded oldest rows): the later fold, rows at or before it dropped', 'game.v11.got|tw|rare|cards.revealed': 'union, the earlier time',
     'game.v11.quests': 'slots by id minus tombstones (gone) and done, one per kind, at most 3 (the rest tombstoned); done by id (union, last 200); gone: union, the later time',
     'game.v11.wrapArm': 'union by block id (a conflict keeps the same arm in either order)', 'game.v11.wrapOut': 'by block id, more outcomes (tie: the one with a known end)', 'game.v11.wrapKeys': 'union, minus blocks with an outcome (the one with a known end wins)', 'game.v11.wxStart': 'the earlier day',
     'game.v11.look': 'the newer upd', 'game.v11.seenTabs': 'the earlier time', 'game.v11.*': 'from the block with the newer upd',
-    probes: 'by key, newest upd wins', tombs: 'by key, the later deletion or revival wins; a deletion removes the game or probes key unless its block has a newer upd', flags: 'by key, max', runs: 'by id; an ended mark wins, else latest activity (tie: more answers); dropped once a session row has its id',
+    probes: 'by key, newest upd wins', tombs: 'by key, the later deletion or revival wins; a deletion removes the game, probes or Shelf document key unless its block has a newer upd',
+    mat: 'Shelf document metadata: documents by id, the newer upd wins; deletions by tombstone (m:<docId>)', flags: 'by key, max', runs: 'by id; an ended mark wins, else latest activity (tie: more answers); dropped once a session row has its id',
     by: 'stamped by the writing tab, never merged', '*': 'whole field from the state with the newer updated'
   };
 
@@ -379,6 +454,8 @@
       game: mergeGame(a.game, b.game), probes: mergeMap(a.probes, b.probes), flags: mergeFlags(a.flags, b.flags),
       runs: mergeRuns(a.runs, b.runs)
     };
+    var mat = mergeMat(a.mat, b.mat);
+    if (mat) out.mat = mat;
     if (isObj(a.tombs) || isObj(b.tombs)) { out.tombs = mergeTombs(isObj(a.tombs) ? a.tombs : {}, isObj(b.tombs) ? b.tombs : {}); applyTombs(out); }
     // A finished run has a session row (or an `ended` mark): a stale copy from another tab must not bring it back.
     out.sessions.forEach(function (x) { delete out.runs[x.id]; });
@@ -438,16 +515,25 @@
     return Math.pow(1 + (Math.pow(0.9, -1 / 0.1542) - 1) * t / f.S, -0.1542); // FSRS-6 default decay
   }
   // The one rule for "comes back by itself" (results, Town, the windows, the finale, cards): an item counts when any of
-  // its facets passes M.organic.check (recall type for form and read, tap otherwise). → { <item id>: 1 }
+  // its facets passes M.organic.check (recall type for form and read, tap otherwise). → { <item id>: 1 } (one district's
+  // records: opts.track, default Japanese)
   function organicOf(rec, key, opts) {
     if (!isObj(rec) || !M.organic || typeof M.organic.check !== 'function') return false;
     var facet = key.slice(key.lastIndexOf('#') + 1);
     var cfg = Object.assign({ type: facet === 'form' || facet === 'read' ? 'recall' : 'tap' }, (opts && opts.organicCfg) || {});
     try { return !!M.organic.check(rec, cfg).organic; } catch (e) { return false; } // engine absent or record too new
   }
+  // Which records a total counts (opts.track: a district's id, '*' for every one; default Japanese, which leaves out Word
+  // for word's passages, facet vb, so its totals stay words, kana and grammar).
+  function inTrack(key, opts) {
+    var t = (opts && opts.track) || 'ja';
+    if (t === '*') return true;
+    if (trackOf(key) !== t) return false;
+    return !(t === 'ja' && key.slice(-3) === '#vb');
+  }
   function organicIds(state, opts) {
     var out = {}, items = (state && state.items) || {};
-    for (var key in items) { var it = itemOf(key); if (!out[it] && organicOf(items[key], key, opts)) out[it] = 1; }
+    for (var key in items) { if (!inTrack(key, opts)) continue; var it = itemOf(key); if (!out[it] && organicOf(items[key], key, opts)) out[it] = 1; }
     return out;
   }
   function derive(state, now, opts) {
@@ -457,7 +543,7 @@
     var items = state.items || {};
     for (var key in items) {
       var rec = items[key];
-      if (!isObj(rec)) continue;
+      if (!isObj(rec) || !inTrack(key, opts)) continue;
       var it = itemOf(key);
       facets++;
       met[it] = 1;
@@ -488,27 +574,32 @@
 
   // Backup copy: everything stored, minus per-tab runs. Private free text (Moments) is stripped by the export filters
   // (M.save.applyFilters, src/core/save.js), which see the player's "include my Moments notes" switch.
+  // The Shelf's document text is never part of the save: a backup with documents carries them as matDocs, added by
+  // M.store.exportFull from the document store (src/core/docstore.js).
   function exportable(state) {
     var o = JSON.parse(JSON.stringify(state));
-    delete o.runs; delete o.by;
+    delete o.runs; delete o.by; delete o.matDocs;
     return o;
   }
 
-  // Validate a backup text. Returns { ok, state?, why?, dropped? }.
+  // Validate a backup text. Returns { ok, state?, why?, dropped?, docs? }: docs are the backup's Shelf documents
+  // ({ <docId>: doc }) for the document store, taken out of the state so that their text never enters the save.
   function parseImport(text, now) {
     var raw;
     try { raw = JSON.parse(String(text || '').trim()); } catch (e) { return { ok: false, why: 'not-json' }; }
     if (!isObj(raw)) return { ok: false, why: 'not-machi' };
+    var docs = isObj(raw.matDocs) ? raw.matDocs : null;
+    if ('matDocs' in raw) { raw = Object.assign({}, raw); delete raw.matDocs; }
     if (!isObj(raw.items) && !Array.isArray(raw.items) && !isObj(raw.profile)) return { ok: false, why: 'not-machi' };
     var m;
     try { m = migrate(raw, now); } catch (e) { return { ok: false, why: 'damaged' }; }
     if (m.newer) return { ok: false, why: 'newer' };
-    return { ok: true, state: m.state, dropped: m.dropped, from: m.from };
+    return { ok: true, state: m.state, dropped: m.dropped, from: m.from, docs: docs };
   }
 
   M.storeSchema = { SCHEMA: SCHEMA, LOG_MAX: LOG_MAX, DEFAULT_SETTINGS: DEFAULT_SETTINGS, OK_SETTINGS: OK_SETTINGS, RULES: RULES, okKey: okKey, repairRec: repairRec, applyTombs: applyTombs,
     fixSetting: fixSetting, v11Blank: v11Blank, normV11: normV11, mergeV11: mergeV11, mergeGame: mergeGame, organicIds: organicIds, organicOf: organicOf,
     MIGRATIONS: MIGRATIONS, blank: blank, normalise: normalise, migrate: migrate, merge: merge, derive: derive, compact: compact,
     exportable: exportable, parseImport: parseImport, cmpVer: cmpVer, itemOf: itemOf, isSecured: isSecured, logId: logId, isObj: isObj,
-    trackOf: trackOf, trimLog: trimLog };
+    trackOf: trackOf, trimLog: trimLog, inTrack: inTrack, normTracks: normTracks, mergeTracks: mergeTracks, normMat: normMat, mergeMat: mergeMat, jaTracks: jaTracks };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));
