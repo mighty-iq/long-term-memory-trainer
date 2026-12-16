@@ -373,20 +373,27 @@
   // can be confused, R10 A9-A10). Numbers with too few real lures get nearby numbers. → [text] (may be short)
   function lureTerms(answer, pool, n, rng, o) {
     o = o || {};
-    const lang = o.lang || 'en', type = typeOf(answer, lang), na = normTerm(answer, lang), stem = norm(o.stem || '');
+    const lang = o.lang || 'en', na = normTerm(answer, lang), stem = norm(o.stem || '');
+    // a word capitalised only because it starts the sentence is a word, not a name: its lures are words, capitalised
+    const startWord = !!o.atStart && lang !== 'ja' && /^\p{Lu}\p{Ll}*$/u.test(String(answer).split(/\s+/)[0]) && !/\s\p{Lu}/u.test(answer);
+    const type = startWord ? 'word' : typeOf(answer, lang);
+    const shape = (t) => (/\p{L}/u.test(t) ? 'a' : '') + String(t).replace(/\D/g, '').length; // "312 BC" is no lure for "1,100"
     const len = Array.from(na).length, seen = new Set([na]), cands = [];
     for (const p of pool || []) {
       if (!p || !p.t || (p.lang && p.lang !== lang) || typeOf(p.t, lang) !== type) continue;
+      if (type === 'num' && Math.abs(parseInt(shape(p.t).replace('a', ''), 10) - parseInt(shape(answer).replace('a', ''), 10)) > 1) continue;
+      if (type === 'num' && (shape(p.t)[0] === 'a') !== (shape(answer)[0] === 'a')) continue;
       const np = normTerm(p.t, lang), pl = Array.from(np).length;
       if (!np || seen.has(np) || np.indexOf(na) >= 0 || na.indexOf(np) >= 0) continue;
       if (stem && (' ' + stem + ' ').indexOf(' ' + np + ' ') >= 0) continue;
       if (pl < len * 0.5 || pl > len * 2 + 2) continue;
       if (dice(np, na) > 0.75) continue;
       seen.add(np);
-      cands.push({ t: p.t, w: (p.doc && p.doc === o.doc ? 2 : 0) + (p.section && p.section === o.section ? 0.5 : 0) + rng.next() });
+      cands.push({ t: p.t, w: (p.doc && p.doc === o.doc ? 2 : 0) + (p.section && p.section === o.section ? 0.5 : 0) + (p.best ? 0.6 : 0) + (p.def ? 0.4 : 0) + rng.next() });
     }
     cands.sort((a, b) => b.w - a.w);
-    const out = cands.slice(0, n).map((c) => c.t);
+    const cap = (t) => (startWord ? t.charAt(0).toUpperCase() + t.slice(1) : t);
+    const out = cands.slice(0, n).map((c) => cap(c.t));
     if (type === 'num' && out.length < n) {
       const v = parseFloat(String(answer).replace(/,/g, '')), suf = /%$/.test(answer) ? '%' : '';
       if (isFinite(v)) {
@@ -457,9 +464,11 @@
       const stem = blankOut(idea.text, t.t, lang);
       if (stem.indexOf(BLANK) < 0) return null;
       if (form === 'cz') return Object.assign(base, { fmt: 'type', stem, answer: t.t });
-      let lures = f.lures && f.lures[t.t] ? f.lures[t.t].slice(0, 3) : lureTerms(t.t, ctx.pool, 3, rng, { lang, stem, doc: doc.id, section: idea.section });
-      if (lures.length >= 3 && !notCentral(t.t, lures)) {
-        const alt = lureTerms(t.t, ctx.pool, 6, rng.fork('alt'), { lang, stem, doc: doc.id, section: idea.section }).filter((x) => lures.indexOf(x) < 0);
+      const lo = { lang, stem, doc: doc.id, section: idea.section, atStart: stem.indexOf(BLANK) === 0 };
+      const hand = !!(f.lures && f.lures[t.t]); // hand-checked lures stay as written
+      let lures = hand ? f.lures[t.t].slice(0, 3) : lureTerms(t.t, ctx.pool, 3, rng, lo);
+      if (!hand && lures.length >= 3 && !notCentral(t.t, lures)) {
+        const alt = lureTerms(t.t, ctx.pool, 6, rng.fork('alt'), lo).filter((x) => lures.indexOf(x) < 0);
         for (let k = 0; k < alt.length && !notCentral(t.t, lures); k++) lures = lures.slice(0, 2).concat([alt[k]]);
       }
       return choice(t.t, lures, { stem });
@@ -468,8 +477,9 @@
       const d = f.def;
       if (!d) return null;
       if (arg === 't') return Object.assign(base, { fmt: 'type', cue: d.body, answer: d.term });
+      if (f.lures && f.lures[d.term]) return choice(d.term, f.lures[d.term].slice(0, 3), { cue: d.body });
       const pool = (ctx.pool || []).filter((p) => p.def).concat(ctx.pool || []);
-      return choice(d.term, lureTerms(d.term, pool, 3, rng, { lang, stem: d.body, doc: doc.id, section: idea.section }), { cue: d.body });
+      return choice(d.term, lureTerms(d.term, pool, 3, rng, { lang, stem: d.body, doc: doc.id, section: idea.section, atStart: true }), { cue: d.body });
     }
     const sec = doc.ideas.filter((x) => x.section === idea.section && x.kind !== 'exact'), at = sec.indexOf(idea);
     const textLures = (exclude, n) => {

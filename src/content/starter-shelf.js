@@ -15,7 +15,7 @@
       { text: 'An expansion valve then drops the pressure, the liquid cools sharply, and the loop starts again.', terms: ['valve', 'pressure'] },
       { text: 'This is why the coils at the back of a fridge feel warm to the touch.', terms: ['warm', 'coils'] },
       { text: 'Most fridges keep the inside at about 4 degrees Celsius, cold enough to slow the growth of most bacteria.', terms: ['4 degrees', 'bacteria'], lures: { '4 degrees': ['14 degrees', '0 degrees', '10 degrees'] } },
-      { text: 'A thermostat switches the compressor on and off to hold that temperature steady.', terms: ['thermostat', 'steady'] }
+      { text: 'A thermostat switches the compressor on and off to hold that temperature steady.', terms: ['thermostat', 'steady'], lures: { steady: ['higher', 'lower', 'rising'] } }
 
     ] },
     { id: 'st-tardigrade', title: 'Water bears', topic: 'Animals', sections: [{ id: 's1', title: 'Water bears' }], ideas: [
@@ -37,8 +37,8 @@
       { text: 'Rayleigh scattering is the name for this effect, and it is much stronger for short wavelengths than for long ones.', kind: 'definition',
         def: { term: 'Rayleigh scattering', body: 'the name for the way tiny gas molecules spread light in all directions, much more strongly for short wavelengths' }, terms: ['Rayleigh scattering', 'short'],
         lures: { 'Rayleigh scattering': ['Total reflection', 'Doppler shift', 'Light refraction'] } },
-      { text: 'Blue light is scattered several times more than red light, so blue reaches our eyes from every part of the sky.', terms: ['Blue', 'red'] },
-      { text: 'Violet is scattered even more, but sunlight holds less violet and our eyes are less sensitive to it.', terms: ['sensitive', 'Violet'] },
+      { text: 'Blue light is scattered several times more than red light, so blue reaches our eyes from every part of the sky.', terms: ['Blue', 'red'], lures: { Blue: ['Green', 'Yellow', 'White'] } },
+      { text: 'Violet is scattered even more, but sunlight holds less violet and our eyes are less sensitive to it.', terms: ['sensitive', 'Violet'], lures: { Violet: ['Green', 'Yellow', 'Orange'] } },
       { text: 'At sunset the light crosses much more air before it reaches us, so most of the blue is scattered away.', terms: ['sunset', 'air'] },
       { text: 'What is left is mostly red and orange light, which is why evening skies glow warm.', terms: ['orange', 'evening'] },
       { text: 'On the Moon there is almost no air to scatter light, so the sky stays black even in daytime.', terms: ['Moon', 'black'], lures: { Moon: ['Earth', 'Equator', 'Sun'] } }
@@ -62,18 +62,18 @@
       { text: 'Roads were slightly curved in the middle, so that rainwater ran off into ditches at the sides.', terms: ['ditches', 'curved'] },
       { text: 'Stone pillars called milestones stood along the roads and gave the distance to the next town.', terms: ['milestones', 'distance'] },
       { text: 'A Roman mile was a thousand paces, about 1.48 kilometres.', terms: ['thousand paces', '1.48'], lures: { '1.48': ['1.61', '1.08', '2.48'], 'thousand paces': ['hundred paces', 'thousand feet', 'hundred steps'] } },
-      { text: 'Soldiers often did the building, and the roads let armies, traders and messages move quickly.', terms: ['Soldiers', 'traders'] },
+      { text: 'Soldiers often did the building, and the roads let armies, traders and messages move quickly.', terms: ['Soldiers', 'traders'], lures: { Soldiers: ['Farmers', 'Priests', 'Merchants'] } },
       { text: 'Inns and stations along the main roads let official messengers swap tired horses for fresh ones.', terms: ['horses', 'messengers'] },
-      { text: 'Many modern roads in Europe still follow the routes the Romans chose.', terms: ['routes', 'Europe'] },
+      { text: 'Many modern roads in Europe still follow the routes the Romans chose.', terms: ['routes', 'Europe'], lures: { Europe: ['America', 'Australia', 'Japan'] } },
       { text: 'Some Roman bridges are still in use today, nearly two thousand years after they were built.', terms: ['bridges', 'two thousand years'], lures: { 'two thousand years': ['five hundred years', 'one thousand years', 'three thousand years'] } }
     ] },
     { id: 'st-repot', title: 'How to repot a houseplant', topic: 'Procedure', sections: [{ id: 's1', title: 'How to repot a houseplant' }], ideas: [
       { text: 'A plant needs a bigger pot when its roots grow out of the drainage holes or circle the inside of the pot.', terms: ['drainage holes', 'roots'] },
-      { text: 'Water the plant a day before, so the root ball slides out more easily.', kind: 'step', step: 0, terms: ['root ball', 'day'] },
-      { text: 'Choose a new pot that is only a little wider than the old one, with a hole in the bottom.', kind: 'step', step: 1, terms: ['wider', 'hole'] },
+      { text: 'Water the plant a day before, so the root ball slides out more easily.', kind: 'step', step: 0, terms: ['root ball', 'day'], lures: { day: ['week', 'month', 'hour'] } },
+      { text: 'Choose a new pot that is only a little wider than the old one, with a hole in the bottom.', kind: 'step', step: 1, terms: ['wider', 'hole'], lures: { wider: ['deeper', 'narrower', 'heavier'] } },
       { text: 'Put a layer of fresh potting mix in the bottom of the new pot.', kind: 'step', step: 2, terms: ['potting mix', 'layer'] },
       { text: 'Tip the old pot on its side and ease the plant out by the base of its stems.', kind: 'step', step: 3, terms: ['stems', 'side'] },
-      { text: 'Loosen the outer roots gently with your fingers and cut away any that are dark and mushy.', kind: 'step', step: 4, terms: ['mushy', 'fingers'] },
+      { text: 'Loosen the outer roots gently with your fingers and cut away any that are dark and mushy.', kind: 'step', step: 4, terms: ['mushy', 'fingers'], lures: { mushy: ['dry', 'thin', 'pale'] } },
       { text: 'Set the plant in the new pot at the same depth as before and fill around it with mix.', kind: 'step', step: 5, terms: ['depth', 'mix'] },
       { text: 'Water it well and keep it out of strong sun for about a week.', kind: 'step', step: 6, terms: ['week', 'strong sun'] },
       { text: 'Repotting in spring gives the roots a whole growing season to settle in.', terms: ['spring', 'growing season'] }
@@ -85,12 +85,12 @@
       { text: 'Checking it now and then can show how fitness, sleep or stress affect your body.', terms: ['fitness', 'stress'] },
       { text: 'Sit quietly for five minutes before you start.', kind: 'step', step: 0, terms: ['five minutes'], lures: { 'five minutes': ['one minute', 'ten seconds', 'half an hour'] } },
       { text: 'Place two fingers on the inside of your wrist, just below the base of your thumb.', kind: 'step', step: 1, terms: ['wrist', 'two fingers'] },
-      { text: 'Press lightly until you feel the pulse, and do not use your thumb, because it has a pulse of its own.', kind: 'step', step: 2, terms: ['thumb', 'lightly'] },
+      { text: 'Press lightly until you feel the pulse, and do not use your thumb, because it has a pulse of its own.', kind: 'step', step: 2, terms: ['thumb', 'lightly'], lures: { lightly: ['firmly', 'quickly', 'twice'] } },
       { text: 'Count the beats for 30 seconds while you watch a clock.', kind: 'step', step: 3, terms: ['30 seconds', 'clock'], lures: { '30 seconds': ['10 seconds', '5 minutes', '2 minutes'] } },
-      { text: 'Multiply the number by two to get the beats per minute.', kind: 'step', step: 4, terms: ['two', 'Multiply'], lures: { two: ['four', 'six', 'ten'] } },
+      { text: 'Multiply the number by two to get the beats per minute.', kind: 'step', step: 4, terms: ['two', 'Multiply'], lures: { two: ['four', 'six', 'ten'], Multiply: ['Divide', 'Add', 'Subtract'] } },
       { text: 'Repeat on another morning and compare the two readings.', kind: 'step', step: 5, terms: ['morning', 'readings'] },
       { text: 'For most adults, a resting rate between 60 and 100 beats per minute counts as normal.', terms: ['60', '100'], lures: { 60: ['40', '80', '30'], 100: ['120', '140', '90'] } },
-      { text: 'A pulse that skips, races or feels very weak is worth mentioning to a doctor.', terms: ['doctor', 'weak'] }
+      { text: 'A pulse that skips, races or feels very weak is worth mentioning to a doctor.', terms: ['doctor', 'weak'], lures: { weak: ['slow', 'warm', 'steady'] } }
     ] },
     { id: 'st-octopus', title: 'The octopus body', topic: 'Animals', sections: [{ id: 's1', title: 'The octopus body' }], ideas: [
       { text: 'An octopus has three hearts: two pump blood through the gills, and one pumps it around the body.', terms: ['three', 'gills'], lures: { three: ['two', 'four', 'five'] } },

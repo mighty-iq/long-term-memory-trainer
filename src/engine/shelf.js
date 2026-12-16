@@ -159,7 +159,7 @@
       for (const it of doc.ideas) {
         e.byKey[key(id, it)] = { doc, idea: it };
         if (it.kind === 'exact' || heldNow(state, doc, it)) continue;
-        for (const t of (it.forms && it.forms.terms) || []) e.pool.push({ t: t.t, doc: id, section: it.section, lang: doc.lang, def: it.kind === 'definition' && it.forms.def && it.forms.def.term === t.t });
+        ((it.forms && it.forms.terms) || []).forEach((t, k) => e.pool.push({ t: t.t, doc: id, section: it.section, lang: doc.lang, best: k === 0, def: it.kind === 'definition' && it.forms.def && it.forms.def.term === t.t }));
         if (it.kind === 'step') { procSecs[it.section] = 1; e.stepPool.push(it.text); }
       }
       for (const s of Object.keys(procSecs)) { const sec = doc.sections.find((x) => x.id === s); e.procs.push({ doc: id, section: s, title: (sec && sec.title) || doc.title }); }
