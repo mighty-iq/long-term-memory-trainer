@@ -1,28 +1,30 @@
 # STATE (rewritten at every milestone; under 100 lines; times UTC)
 
-Updated: 2026-12-16 10:27 UTC
+Updated: 2026-12-16 11:10 UTC
 
 ## Phase
 v2 — phase 1 (research and plan). The owner asked on 2026-12-16 10:22 for an expansion (paraphrased; words in BRIEF.md): more languages (Russian first) as one branch, a second branch where players paste any material and the app helps them learn it, an LLM (possibly through an API key) to make that good, and verbatim "Neumann" memory training (reproduce word for word after hearing or reading), with our own improvements welcome. v1.1 stays live on `main` (c9949e3). After the plan: stop for the owner's go (plan message + decision board).
 
 ## In progress
-- Research agents (briefs `tmp/briefs/v2/common.md` + `R<n>.md`, git-ignored): R9 verbatim memory → `docs/research/R9-verbatim-memory.md`; R10 learning pasted material → `R10-learn-from-pasted-content.md`; R11 LLM integration (+ speech synthesis for pasted text) → `R11-llm-integration.md`; R12 Russian → `R12-russian.md`; R13 multi-track code map → `R13-multitrack-code-map.md`.
-- Lead check: the claude.ai artifact runtime offers `sample` (ask Claude without a key, on the viewer's plan), `tts` and `dictation`, only inside claude.ai (`R0-lead-checks.md`).
+- Plan gate: `docs/dev/PLAN-v2.md` (draft) and the private decision board v2 (link in BRIEF.md; answers in its db doc `answers/owner`) are with the owner. Waiting for the go; nothing is built yet.
+- Research done and committed: R9 verbatim memory, R10 learning pasted material, R11 LLM integration (+ speech synthesis), R12 Russian, R13 multi-track code map; lead check of the claude.ai runtime in R0.
 
-## Next (lead)
-1. Read the five notes; write `docs/dev/PLAN-v2.md` (concept, tracks, exercises with transfer tags, LLM routes and privacy, Russian content and voices, verbatim training, measurement, milestones with acceptance checks, scope split).
-2. Decision board v2 (private page): exercise cards, decisions with recommendations (name, LLM route/default, scope split, look), playable sketches of the least certain mechanics, ranking, papers not opened, device probe.
-3. Plan message (five parts), then stop for the go.
+## Decisions for the owner (in the plan message and on the board)
+1. May the AI helper send text to an AI service (opt-in exception to the data rule)? Recommended: yes, off by default, adults only, no cloud speech recognition.
+2. Release split. Recommended: v2.0 Shelf + Word for word + AI helper, then v2.1 Russian.
+3. Name. Recommended: keep Machi (districts).
+4. Russian voice: allow the Silero download host for exact stress? Recommended: yes, to test it.
 
-## Open questions for the owner (to the plan message)
-- The data rule (everything stays on the device) vs LLM features that send pasted material to a provider: recommendation pending research.
-- The name: Machi (町) is Japanese; a multi-language, any-subject tool may want a name decision.
+## Next (after the go)
+1. Read the board answers into BRIEF.md word for word; settle PLAN-v2 into the approved plan with milestones; contracts for builders.
+2. M1 track registry, scoped ids, save schema 3 with migration tests.
+3. M2 Word for word in the Japanese district; first playable build to the owner with playtest mode.
 
 ## Last verified
 - v1.1 release checks (2026-12-11): see VERIFICATION-v1.1.md; `main` = c9949e3, Pages deployed, CI green.
 
 ## Running subagents (notes files)
-- R9, R10, R11, R12, R13 as above (started about 10:25 UTC).
+- None.
 
 ## Dead ends
 - WebFetch returns a model summary capped near 100k characters (R0); ask it for verbatim quotes when wording matters. It drops script tags, so check a deploy by fetching a file that only the new version has.
