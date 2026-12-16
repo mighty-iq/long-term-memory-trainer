@@ -1,6 +1,6 @@
 # PLAN v2 — Machi grows districts (draft 2, for the owner's go)
 
-Status: draft 2, 2026-12-16, revised after two independent plan reviews (consistency and science; fun and first minutes). Research: `docs/research/R9-verbatim-memory.md` (verbatim memory), `R10-learn-from-pasted-content.md` (learning any material), `R11-llm-integration.md` (models, keys, speech synthesis), `R12-russian.md` (Russian), `R13-multitrack-code-map.md` (code), `R0-lead-checks.md` (claude.ai runtime). Decisions go to `DECISIONS.md`; deferred items to the next backlog.
+Status: draft 2, 2026-12-16, revised after two independent plan reviews (consistency and science; fun and first minutes), then after the owner's answers of 18:38 UTC (no size limit for the offline file; features that really benefit from AI may require it). Research: `docs/research/R9-verbatim-memory.md` (verbatim memory), `R10-learn-from-pasted-content.md` (learning any material), `R11-llm-integration.md` (models, keys, speech synthesis), `R12-russian.md` (Russian), `R13-multitrack-code-map.md` (code), `R0-lead-checks.md` (claude.ai runtime). Decisions go to `DECISIONS.md`; deferred items to the next backlog.
 
 ## 0. Goals and honest promises
 
@@ -16,7 +16,7 @@ Status: draft 2, 2026-12-16, revised after two independent plan reviews (consist
 
 ## 1. Concept
 
-Machi becomes a memory town with districts: one per language (Japanese now, Russian next) and the Shelf, for anything a player pastes in. Every district runs on the same engine: things come back at spaced times, in a new form or context each time, until they come back without help a week later. **Word for word** trains exact recall the organic way, without memory tricks, in every district. Every district has a complete path without AI. The optional **AI helper** adds what rules cannot: varied application questions from pasted text, grading of free answers, explanations and extra stories.
+Machi becomes a memory town with districts: one per language (Japanese now, Russian next) and the Shelf, for anything a player pastes in. Every district runs on the same engine: things come back at spaced times, in a new form or context each time, until they come back without help a week later. **Word for word** trains exact recall the organic way, without memory tricks, in every district. The core practice of every district works without AI. Features that really benefit from a language model may require it (the owner's call, 2026-12-16): varied application questions from pasted text, grading of free answers, explanations and extra stories run only with the **AI helper**, which a player switches on.
 
 ## 2. Structure, sessions and time
 
@@ -53,7 +53,7 @@ Where the name comes from: no documented method of that name was found; it point
 
 **First encounter:** two tap guesses before reading (only about ideas that will be trained), one short section, then "say it or think it, then tick the ideas you got", with the source quoted back. Long documents arrive as a series of sections, never as a day-one pile.
 
-**Rotating forms (without AI, a complete path):** cloze at changing positions, reverse cloze from "X is / means Y" patterns, what comes next, put the steps in order, free recall of a section, recognition with lures drawn from the player's other ideas, and the player's own questions ("Ask it", from stems). **With AI**, add: apply it to a new case, explain why, predict, compare. No wording repeats in its first five reviews. A never-seen form appears on about 10 % of later reviews (the context-transfer index, R10).
+**Rotating forms (the AI-free base):** cloze at changing positions, reverse cloze from "X is / means Y" patterns, what comes next, put the steps in order, free recall of a section, recognition with lures drawn from the player's other ideas, and the player's own questions ("Ask it", from stems). **With AI** (these need the helper and say so where they would appear), add: apply it to a new case, explain why, predict, compare. No wording repeats in its first five reviews. A never-seen form appears on about 10 % of later reviews (the context-transfer index, R10).
 
 **Organic criterion for an idea:** answered without hints in 3 or more forms after 7 or more days, one of them never seen before (with AI: an unseen application question).
 
@@ -105,7 +105,7 @@ Where the name comes from: no documented method of that name was found; it point
 - Save schema 3: `tracks: {ja: …}` added by migration; Shelf records with their own merge rule (by document and item, newest wins, tombstones, variants as a union); the old app keeps refusing a newer schema; the log cap is set per track.
 - Generation and model calls run on import or when idle, never inside a session step.
 - Log rows get their track from the id; the Cup seed keeps Japanese's exact string and adds the track for new languages.
-- **Offline file:** the size guard stays at 30 MiB (the artifact publishing limit is 32 MiB a file). v2.0 keeps one file (Japanese, the Shelf, Word for word); if pdf.js does not fit, the offline file reads pasted text and .txt only. Both languages' audio cannot fit one phone-friendly file, so v2.1 needs a choice (one offline file per language, recommended in R13); it goes to the owner with the v2.1 plan.
+- **Offline file:** no size limit (the owner's call, 2026-12-16). One offline file holds every district with all its compact audio, story lines included, plus pdf.js and mammoth; the build stops only at GitHub's hard limit of 100 MB a file (it warns from 50 MB). Private test builds above the artifact limit of 32 MiB a file are published as a page plus its audio pack files.
 - Pooled export v2 adds the track and a release label; pasted text never leaves in exports or reports.
 
 ## 8. Measurement
@@ -162,13 +162,13 @@ v2.0 (if split as recommended):
 - **M6 Measurement and release:** both readouts in every district, baselines, the simulation acceptance above, pooled export v2; guide; reviews, fresh players, release candidate; playtest data for seconds per passage and per Shelf answer by input mode.
 - **Cut line if usage runs short** (cut first): Overheard lines, the Reading Cup, Pieces' recital card, Chrome's built-in model route; never the hold-out, the no-AI path or the two readouts.
 
-v2.1: the Russian district to the parity table in §5, with the stress release gate and the offline-file decision.
+v2.1: the Russian district to the parity table in §5, with the stress release gate.
 
 ## 13. Your ideas: kept, changed, dropped
 
 - Russian: kept, at parity with Japanese (v2.1 recommended).
 - Learn anything you paste: kept, as the Shelf, with a complete path without AI and a hold-out that proves it works for you.
-- LLM through an API key: changed to optional and off by default, with several routes and an AI-free path everywhere, because of the standing data rule and players without keys.
+- LLM through an API key: kept as an optional helper with several routes; the core of every district works without it, and features that really benefit from AI require it (the owner agreed on 2026-12-16).
 - "Neumann" training: kept and renamed Word for word; changed from immediate repetition to long-term, cue-fading, meaning-first reproduction, with three new bets.
 - Interleaving (standing hunch): narrowed to confusable things inside a district; districts take turns rather than mixing trial by trial. Variability: rotating forms, voices and entry points.
 
