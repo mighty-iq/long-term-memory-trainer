@@ -153,3 +153,7 @@ Not searched (budget of ~20 searches spent): Grinschgl et al. 2021; Sparrow et a
 | Not searched (budget): Wright et al. 2015 (JASA); Baese-Berk & Samuel 2016; Montero Perez et al. 2013 (captions meta-analysis); Peters & Webb 2018; Webb & Chang 2015; Pellicer-Sánchez 2016; Choi 2017; Ong & Zhang 2018; Mohamed 2018; Sachs 1967 | — | Web budget (20 searches) used up |
 
 - Supertonic 3 model licence (BigScience Open RAIL-M), https://huggingface.co/Supertone/supertonic-3/blob/main/LICENSE — Hugging Face is refused from the shell; key passages read word for word through the fetch tool on 2026-12-11 (definitions, sections 4–6, Attachment A (a)–(e)); Attachment A (f)–(m) only as the tool's summary.
+
+## v2 research (2026-12-16)
+
+Each v2 note keeps its own list of sources that could not be opened, with what was needed from each: R9 §4 (verbatim memory), R10 §4 (learning pasted material), R11 "Not opened" (LLM integration; mostly current provider terms), R12 §7 (Russian). The ones the v2 design leans on most are ranked in `docs/dev/PLAN-v2.md` §11 and on the v2 decision board.
