@@ -1,6 +1,6 @@
 # STATE (rewritten at every milestone; under 100 lines; times UTC)
 
-Updated: 2026-12-16 10:31 UTC
+Updated: 2026-12-16 10:27 UTC
 
 ## Phase
 v2 — phase 1 (research and plan). The owner asked on 2026-12-16 10:22 for an expansion (paraphrased; words in BRIEF.md): more languages (Russian first) as one branch, a second branch where players paste any material and the app helps them learn it, an LLM (possibly through an API key) to make that good, and verbatim "Neumann" memory training (reproduce word for word after hearing or reading), with our own improvements welcome. v1.1 stays live on `main` (c9949e3). After the plan: stop for the owner's go (plan message + decision board).
@@ -22,7 +22,7 @@ v2 — phase 1 (research and plan). The owner asked on 2026-12-16 10:22 for an e
 - v1.1 release checks (2026-12-11): see VERIFICATION-v1.1.md; `main` = c9949e3, Pages deployed, CI green.
 
 ## Running subagents (notes files)
-- R9, R10, R11, R12, R13 as above (started 10:26–10:27 UTC).
+- R9, R10, R11, R12, R13 as above (started about 10:25 UTC).
 
 ## Dead ends
 - WebFetch returns a model summary capped near 100k characters (R0); ask it for verbatim quotes when wording matters. It drops script tags, so check a deploy by fetching a file that only the new version has.
