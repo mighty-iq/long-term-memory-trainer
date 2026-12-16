@@ -111,6 +111,8 @@
         if (live.items[k] === m.items[k]) continue;
         if (live.items[k]) assignInPlace(live.items[k], m.items[k]); else live.items[k] = m.items[k];
       }
+      // records a merge drops (a deleted Shelf document's, by its tombstone) leave the live state too
+      for (k in live.items) if (!(k in m.items)) delete live.items[k];
       assignInPlace(live.sessions, m.sessions); assignInPlace(live.log, m.log);
       assignInPlace(live.profile, m.profile);
       for (k in m) if (k !== 'items' && k !== 'sessions' && k !== 'log' && k !== 'profile') live[k] = m[k];

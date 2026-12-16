@@ -204,3 +204,36 @@ test('schema 3: a backup carries Shelf documents beside the save; an import rest
   assert.ok(!JSON.stringify(NEW.readFrom(B._rt.storage)).includes('Cells divide'));
   delete M.docstore;
 });
+test('schema 3: deleting a Shelf document drops its records in every tab; a district\'s own organic rule counts', () => {
+  const fs = storage(), A = inst(NEW, fs, 'a1', '0.2.0'), B = inst(NEW, fs, 'b1', '0.2.0');
+  const r = (t) => ({ upd: t, fsrs: { S: 2, D: 5, last: t, reps: 1, lapses: 0 }, actr: { alpha: 0.3, enc: [] }, ctx: [], ctxOk: [], succ: [], first: t, seen: t });
+  clock += 1000;
+  A.state.mat = { docs: { d1: { id: 'd1', title: 'A', added: clock, upd: clock, sections: 1, held: [], learnAll: false, src: 'paste' }, d2: { id: 'd2', title: 'B', added: clock, upd: clock, sections: 1, held: [], learnAll: false, src: 'paste' } } };
+  A.state.items['mat/d1.i1#cz'] = r(clock); A.state.items['mat/d1.i2#rv'] = r(clock); A.state.items['mat/d2.i1#cz'] = r(clock); A.state.items['mat/d10.i1#cz'] = r(clock);
+  A.save('a');
+  B.onStorage({ key: 'machi:v1', newValue: fs.getItem('machi:v1') });
+  assert.ok(B.state.items['mat/d1.i1#cz']);
+  clock += 1000;
+  delete A.state.mat.docs.d1; delete A.state.items['mat/d1.i1#cz']; delete A.state.items['mat/d1.i2#rv'];
+  A.save('del');
+  // B still holds d1 and its records, and writes without having seen A's change
+  clock += 1000; B.state.items['mat/d2.i1#cz'].upd = clock; B.save('b');
+  const s = NEW.readFrom(fs);
+  assert.deepEqual(Object.keys(s.mat.docs), ['d2']);
+  assert.deepEqual(Object.keys(s.items).filter((k) => k.indexOf('mat/') === 0).sort(), ['mat/d10.i1#cz', 'mat/d2.i1#cz'], 'd1\'s records stay deleted; d10 is another document');
+  assert.ok(!B.state.items['mat/d1.i1#cz'] && !B.state.mat.docs.d1, 'the live state of the tab that held them drops them too');
+  A.onStorage({ key: 'machi:v1', newValue: fs.getItem('machi:v1') });
+  assert.ok(!A.state.items['mat/d1.i1#cz']);
+  // a record changed after the deletion stays
+  const st = SC.blank(T0, 'p', '0.2.0');
+  st.items['mat/d5.i1#cz'] = r(T0 + 50); st.items['mat/d5.i2#cz'] = r(T0 + 5); st.tombs = { 'm:d5': T0 + 30 };
+  SC.applyTombs(st);
+  assert.deepEqual(Object.keys(st.items), ['mat/d5.i1#cz']);
+  // organic: the track's own rule
+  M.track = { of: (k) => (k.indexOf('mat/') === 0 ? 'mat' : 'ja'), get: (t) => (t === 'mat' ? { organic: (rec) => rec.ok === 1 } : null), logMax: () => 2000 };
+  const o = SC.blank(T0, 'p', '0.2.0');
+  o.items['mat/d1.i1#cz'] = Object.assign(r(T0), { ok: 1 }); o.items['mat/d1.i2#cz'] = r(T0);
+  assert.deepEqual(SC.organicIds(o, { track: 'mat' }), { 'mat/d1.i1': 1 });
+  assert.equal(SC.derive(o, T0, { track: 'mat' }).organic, 1);
+  delete M.track;
+});

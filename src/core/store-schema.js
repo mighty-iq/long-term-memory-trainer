@@ -261,12 +261,20 @@
     for (k in b) if (okKey(k)) { var x = out[k], y = b[k]; if (x === undefined || Math.abs(y) > Math.abs(x) || (Math.abs(y) === Math.abs(x) && y > x)) out[k] = y; }
     return out;
   }
+  // A deleted Shelf document takes its item records with it ('mat/<docId>.…' keys not changed after the deletion).
   function applyTombs(st) {
     var t = st.tombs;
     if (!isObj(t)) return st;
     for (var k in t) {
       if (!(t[k] > 0)) continue;
       var c = k.charAt(0), map = c === 'g' ? st.game : c === 'p' ? st.probes : c === 'm' ? (isObj(st.mat) && isObj(st.mat.docs) ? st.mat.docs : null) : null, key = k.slice(2);
+      if (c === 'm' && isObj(st.items)) {
+        var doc = map && key in map ? map[key] : null;
+        if (!(isObj(doc) && typeof doc.upd === 'number' && doc.upd > t[k])) {
+          var pre = 'mat/' + key + '.';
+          for (var ik in st.items) if (ik.indexOf(pre) === 0 && !(isObj(st.items[ik]) && num(st.items[ik].upd, 0) > t[k])) delete st.items[ik];
+        }
+      }
       if (!map || !(key in map)) continue;
       var v = map[key];
       if (isObj(v) && typeof v.upd === 'number' && v.upd > t[k]) t[k] = -v.upd; else delete map[key];
@@ -439,7 +447,7 @@
     'game.v11.wrapArm': 'union by block id (a conflict keeps the same arm in either order)', 'game.v11.wrapOut': 'by block id, more outcomes (tie: the one with a known end)', 'game.v11.wrapKeys': 'union, minus blocks with an outcome (the one with a known end wins)', 'game.v11.wxStart': 'the earlier day',
     'game.v11.look': 'the newer upd', 'game.v11.seenTabs': 'the earlier time', 'game.v11.*': 'from the block with the newer upd',
     probes: 'by key, newest upd wins', tombs: 'by key, the later deletion or revival wins; a deletion removes the game, probes or Shelf document key unless its block has a newer upd',
-    mat: 'Shelf document metadata: documents by id, the newer upd wins; deletions by tombstone (m:<docId>)', flags: 'by key, max', runs: 'by id; an ended mark wins, else latest activity (tie: more answers); dropped once a session row has its id',
+    mat: 'Shelf document metadata: documents by id, the newer upd wins; deletions by tombstone (m:<docId>), which also drops the document\'s item records (mat/<docId>.…) not changed after it', flags: 'by key, max', runs: 'by id; an ended mark wins, else latest activity (tie: more answers); dropped once a session row has its id',
     by: 'stamped by the writing tab, never merged', '*': 'whole field from the state with the newer updated'
   };
 
@@ -515,10 +523,14 @@
     return Math.pow(1 + (Math.pow(0.9, -1 / 0.1542) - 1) * t / f.S, -0.1542); // FSRS-6 default decay
   }
   // The one rule for "comes back by itself" (results, Town, the windows, the finale, cards): an item counts when any of
-  // its facets passes M.organic.check (recall type for form and read, tap otherwise). → { <item id>: 1 } (one district's
-  // records: opts.track, default Japanese)
+  // its facets passes M.organic.check (recall type for form and read, tap otherwise), or its district's own rule when the
+  // track defines organic(rec, key). → { <item id>: 1 } (one district's records: opts.track, default Japanese)
   function organicOf(rec, key, opts) {
-    if (!isObj(rec) || !M.organic || typeof M.organic.check !== 'function') return false;
+    if (!isObj(rec)) return false;
+    // another district with its own rule (the Shelf: hint-free in three forms, the last after 7+ days, one never seen)
+    var trk = trackOf(key), def = trk !== 'ja' && M.track && M.track.get ? M.track.get(trk) : null;
+    if (def && typeof def.organic === 'function') { try { return !!def.organic(rec, key); } catch (e) { return false; } }
+    if (!M.organic || typeof M.organic.check !== 'function') return false;
     var facet = key.slice(key.lastIndexOf('#') + 1);
     var cfg = Object.assign({ type: facet === 'form' || facet === 'read' ? 'recall' : 'tap' }, (opts && opts.organicCfg) || {});
     try { return !!M.organic.check(rec, cfg).organic; } catch (e) { return false; } // engine absent or record too new
