@@ -11,7 +11,7 @@
     if (o.notYet) { b.disabled = true; b.setAttribute('aria-disabled', 'true'); }
     return h('li.free-card' + (o.notYet ? '.not-yet' : '') + (o.primary ? '.is-rec' : ''), { data: { card: o.id } },
       h('div.free-t', h('b', o.title, o.tag ? h('span.free-tag', o.tag) : null), o.line ? h('span.muted', o.line) : null,
-        h('span.label.free-len', o.notYet ? 'Not yet: it opens as you meet more words, or when something to practise is due.' : o.len || '')), b);
+        h('span.label.free-len', o.notYet ? (o.role === 'district' ? 'Not yet: add something to practise here first.' : 'Not yet: it opens as you meet more words, or when something to practise is due.') : o.len || '')), b);
   }
   M.app.screens.free = {
     render: function (root) {
@@ -32,7 +32,7 @@
         var d = M.plan.segments && M.plan.segments[s.id], T = set.minutes * 60000, span = M.plain && M.plain.span ? M.plain.span(s.id) : null;
         var len = d && d.maxMs && d.maxMs < T && span ? span : minLabel(Math.min(T, (d && d.maxMs) || T));
         var plain = P[s.id];
-        rows[s.id] = { id: s.id, title: plain ? plain[0] : s.title, tag: plain ? s.title : null, line: plain ? plain[1] : s.blurb, len: len, onGo: go(s.id), notYet: s.ok === false };
+        rows[s.id] = { id: s.id, title: plain ? plain[0] : s.title, tag: plain && plain[0] !== s.title ? s.title : null, line: plain ? plain[1] : s.blurb, len: len, onGo: go(s.id), notYet: s.ok === false, role: s.role || null };
       });
       // the recommended row: due reviews, else a full session
       var rec = rows.review || rows.guided;

@@ -7,7 +7,7 @@
       var h = M.ui.h, meta = (M.content && M.content.meta) || null;
       var page = h('div.page.sources');
       page.appendChild(h('header.page-head', M.app.link('you', '\u2190 You', 'btn quiet small back'), h('h1', 'Sources and licences')));
-      page.appendChild(h('p', 'Machi is free. Its code is under the MIT licence; its texts and derived data are under CC BY-SA 4.0. Japanese data and voices come from these open sources:'));
+      page.appendChild(h('p', 'Machi is free. Its code is under the MIT licence; its texts and derived data are under CC BY-SA 4.0. Its data, voices, fonts and libraries come from these open sources:'));
       var list = h('ul.src-list');
       var lic = meta && Array.isArray(meta.licences) ? meta.licences : [];
       if (!lic.length) list.appendChild(h('li.muted', 'Content not built yet: no data sources in this build.'));
@@ -31,6 +31,15 @@
         ['https://github.com/googlefonts/zen-marugothic', 'Zen Maru Gothic typeface', 'Copyright 2021 The Zen Maru Gothic Authors. A subset of the characters of the display texts is embedded in the app.']
       ].forEach(function (f) {
         list.appendChild(h('li.src', { data: { src: 'font' } }, h('div.src-name', M.ui.ext(f[0], f[1])), h('div.label', 'SIL Open Font License 1.1'), h('p.src-att', f[2])));
+      });
+      // v2: the word list behind Word for word's typo rule and the libraries behind the Shelf's file import (DATA-LICENSES.md)
+      [['https://github.com/en-wl/wordlist', 'English Speller Database (formerly SCOWL)', 'Permissive licence', 'Copyright 2000-2026 by Kevin Atkinson. A list of common English words checks that a typo in Word for word never spells another real word.'],
+        ['https://github.com/mozilla/pdf.js', 'pdf.js', 'Apache License 2.0', 'Copyright Mozilla and pdf.js contributors. Reads PDF files on the Shelf.'],
+        ['https://github.com/mwilliamson/mammoth.js', 'mammoth', 'BSD 2-Clause', 'Copyright 2013 Michael Williamson. Reads Word files on the Shelf.'],
+        ['https://github.com/mozilla/readability', 'Readability', 'Apache License 2.0', 'Copyright 2010 Arc90 Inc. Keeps the article of a pasted web page.'],
+        ['https://github.com/cure53/DOMPurify', 'DOMPurify', 'Apache License 2.0', 'Copyright Cure53 and contributors. Cleans pasted web pages before Machi reads them.']
+      ].forEach(function (f) {
+        list.appendChild(h('li.src', { data: { src: 'lib' } }, h('div.src-name', M.ui.ext(f[0], f[1])), h('div.label', f[2]), h('p.src-att', f[3])));
       });
       page.appendChild(list);
       if (meta && meta.version) page.appendChild(h('p.label', 'Content version ' + meta.version + (meta.built ? ', built ' + meta.built : '')));
