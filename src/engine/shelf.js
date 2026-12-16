@@ -85,6 +85,7 @@
     return null;
   }
   function note(rec, wid, form) {
+    rec.nw = (rec.nw || (rec.wd || []).length) + 1; // wordings met in all (rec.wd keeps the last wdKeep)
     rec.wd = (rec.wd || []).concat([wid]).slice(-params.wdKeep);
     if (String(rec.fs || '').split(' ').indexOf(form) < 0) rec.fs = ((rec.fs ? rec.fs + ' ' : '') + form).trim();
     rec.ctx = (rec.ctx || []).concat([form]).slice(-params.ctxKeep);
@@ -190,9 +191,13 @@
   }
   // pick(rec, idea, avail, rng, level) → { wid, novel } (or null)
   function pick(rec, idea, avail, rng, level) {
-    const FF = F(), wd = (rec && rec.wd) || [], seen = formsSeen(rec), n = wd.length;
+    const FF = F(), wd = (rec && rec.wd) || [], seen = formsSeen(rec), n = Math.max(wd.length, (rec && rec.nw) || 0);
     const usable = avail.filter((w) => FF.formOf(w) !== 'rc' || n >= 2); // a section recall once the idea has been met twice
     if (!usable.length) return null;
+    // the player's own new question comes at the next review (their effort, their cue); it is self-graded, so it never
+    // counts toward the organic rule
+    const own = usable.filter((w) => FF.formOf(w) === 'ak' && wd.indexOf(w) < 0);
+    if (own.length && n >= 1) return { wid: own[0], novel: false };
     const res = reserveForm(idea, usable);
     const weight = (w) => Math.exp(-Math.abs((FF.LEVEL[FF.formOf(w)] || 0) - level));
     const draw = (list) => { const tot = list.reduce((s, w) => s + weight(w), 0); let x = rng.next() * tot; for (const w of list) { x -= weight(w); if (x <= 0) return w; } return list[list.length - 1]; };
@@ -341,7 +346,7 @@
     if (ctx.fixed) return null;
     const state = ctx.state, now = ctx.now, tz = ctx.tz || 0, rng = ctx.rng.fork('shelf'), retention = ctx.retention || params.retention;
     state.items = state.items || {};
-    const docs = ctx.shelfDocs || (M.shelf && M.shelf.cache ? M.shelf.cache.docs : {});
+    const docs = ctx.shelfDocs || (ctx.track === 'mat' && ctx.content && ctx.content.docs) || (M.shelf && M.shelf.cache ? M.shelf.cache.docs : {});
     const e = env(state, docs);
     const focus = ctx.shelfFocus || (M.shelf && M.shelf.takeFocus ? M.shelf.takeFocus() : null);
     const probes = rng.shuffle(probesDue(state, e, now)).slice(0, params.probesPerSession);
@@ -373,12 +378,22 @@
         if (q) queue.push(q);
       }
     }
+    let asked = false;
     function nextReview() {
       while (ri < reviews.length) {
         const d = reviews[ri++];
         if (d.done) continue;
         const ts = reviewTrials(state, e, d, rng.fork('r' + d.key), 'review');
-        if (ts.length) { ts.forEach((t) => queue.push(t)); return true; }
+        if (!ts.length) continue;
+        ts.forEach((t) => queue.push(t));
+        // now and then, after a review of an idea that has held a few times: "make your own question" (A21: generating
+        // a question is about as good as answering one; stems guide it, A11)
+        const r = d.rec || recOf(state, d.doc.id, d.idea);
+        if (!asked && r && (r.succ || []).length >= params.askAfterSucc && !r.ak && !((d.idea.forms && d.idea.forms.ak) || []).length && rng.next() < params.askShare) {
+          asked = true;
+          queue.push({ ex: 'shelf', fmt: 'study', step: 'ask', key: d.key, doc: d.doc.id, idea: d.idea.id, quote: d.idea.text, title: d.doc.title, lang: d.doc.lang });
+        }
+        return true;
       }
       return false;
     }
@@ -563,7 +578,7 @@
   // Is there anything for the segment to do? (Free play lists it as "not yet" otherwise.)
   function eligible(ctx) {
     if (ctx.fixed) return 0;
-    const docs = ctx.shelfDocs || (M.shelf && M.shelf.cache ? M.shelf.cache.docs : {});
+    const docs = ctx.shelfDocs || (ctx.track === 'mat' && ctx.content && ctx.content.docs) || (M.shelf && M.shelf.cache ? M.shelf.cache.docs : {});
     if (!docs || !Object.keys(docs).length) return 0;
     const e = env(ctx.state, docs);
     if (due(ctx.state, e, ctx.now, ctx.tz || 0, ctx.retention || params.retention).length) return 1;
@@ -589,7 +604,8 @@
   const TRACK = {
     id: 'mat', kind: 'material', title: 'The Shelf', blurb: 'Anything you add comes back in new forms until it stays with you.', lang: 'en',
     content, index, teach: { nextBatch: () => [] },
-    facets: { of: (id) => { const p = parse(id.indexOf('#') < 0 ? id + '#cz' : id); return p ? ['cz', 'rv', 'or'] : []; }, canOpen: () => false },
+    // an idea has one record, under its kind's home facet; the other forms are faces of it, chosen by the shelf segment
+    facets: { of: (id) => { const p = parse(String(id).split('#')[0] + '#x'), d = p && cache.docs[p.docId], it = d && d.ideas.find((x) => x.id === p.ideaId); return [it ? homeFacet(it) : 'cz']; }, canOpen: () => false },
     build: () => null,
     check: (input, target, kind, opts) => { const r = F().check(input, target, (opts && opts.lang) || 'en', opts); return { ok: r.ok, near: r.near, diag: r.near ? 'typo' : null }; },
     segments: ['shelf'], organic: (rec) => organic(rec).organic
@@ -597,7 +613,7 @@
   try { if (M.track && typeof M.track.register === 'function' && !(M.track.get && M.track.get('mat'))) M.track.register(TRACK); }
   catch (err) { if (M.errors && M.errors.add) M.errors.add('shelf.track', err.message); }
   if (M.plan && M.plan.register) M.plan.register('shelf', {
-    role: 'module', title: 'The Shelf', blurb: 'What you added comes back in new forms until it stays with you.', ex: ['shelf', 'shelf-first'],
+    role: 'district', track: 'mat', title: 'The Shelf', blurb: 'What you added comes back in new forms until it stays with you.', ex: ['shelf', 'shelf-first'],
     modes: { free: 1 }, minMs: params.minMs, maxMs: params.maxMs, grace: params.grace, eligible, create: createSegment
   });
 

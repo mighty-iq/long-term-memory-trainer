@@ -190,7 +190,7 @@ test('a long run over the starter shelf: shapes, no repeats in the first five, n
   let checked = 0;
   for (const k of Object.keys(state.items)) {
     const r = state.items[k], hit = S.env(state, map).byKey[k];
-    if (!r.wd || r.wd.length < S.params.firstFive || !hit) continue;
+    if (!r.wd || r.wd.length < S.params.firstFive || !hit || (r.nw || 0) > r.wd.length) continue; // rec.wd keeps the last 12 only
     const first = r.wd.slice(0, S.params.firstFive).filter((w) => !/^rc/.test(w));
     if (F.available(hit.idea, hit.doc, {}).length > S.params.firstFive) { assert.equal(new Set(first).size, first.length, k + ' ' + r.wd); checked++; }
   }

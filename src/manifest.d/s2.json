@@ -1,0 +1,8 @@
+{
+  "css": ["src/styles/shelf.css"],
+  "engine": ["src/engine/shelf-forms.js", "src/engine/shelf.js"],
+  "content": ["src/content/starter-shelf.js"],
+  "shell": ["src/ui/import.js", "src/app/shelf.js"],
+  "ex": ["src/ex/shelf/copy.js", "src/ex/shelf/first.js", "src/ex/shelf/review.js"],
+  "vendorLazy": ["src/vendor/pdfjs/pdf.worker.min.js", "src/vendor/pdfjs/pdf.min.js", "src/vendor/mammoth/mammoth.browser.min.js", "src/vendor/readability/Readability.js", "src/vendor/dompurify/purify.min.js"]
+}

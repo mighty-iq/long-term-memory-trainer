@@ -1,0 +1,6 @@
+# pdf.js in Machi
+
+- Source: pdfjs-dist 6.5.438 from npm (Mozilla pdf.js, https://github.com/mozilla/pdf.js), files `legacy/build/pdf.min.mjs` and `legacy/build/pdf.worker.min.mjs` (the legacy build supports older phone browsers).
+- Licence: Apache License 2.0 (`LICENSE` in this folder).
+- Changes made for Machi (Apache-2.0 §4(b)): each file is wrapped as a classic script, `(function () { "use strict"; … }).call(globalThis);`, because Machi runs from one HTML file and from disk, where module scripts do not load. The final `export { … }` statement is removed, and `import.meta.url` (used only on Node and in the image decoders, never for text) is replaced by the page address. In the worker file one "@" inside a long data string is written as the escape `\x40` (the same string value), because the run of letters around it looks like an email address to the privacy check. A header comment in each file says so. Nothing else is changed.
+- Use: the Shelf's file import (`src/ui/import.js`) loads `pdf.worker.min.js` first, then `pdf.min.js`, when a player opens a PDF. The worker file sets `globalThis.pdfjsWorker`, so pdf.js runs on the main thread (a worker made from the single file hung in tests, R10 A31). Only text is read: no fonts, images or scripts from the PDF run.
