@@ -15,6 +15,11 @@
 // N1's fixed-lag first retrieval (V4): a new word comes back once, flcMs after its first meeting, before ACT-R schedules
 // it; the same delay in every session makes that first retrieval a comparable measure of learning (log flc = delay in s;
 // flcMs 0 turns it off).
+// Districts (v2.0, CONTRACTS-4 §2): opts.track (default 'ja') deals another track's records with that track's index,
+// teaching order (teach.nextBatch), facets (facets.of / canOpen) and trial builder; the due list, ACT-R re-presentations,
+// close re-test, intake and log are shared. Japanese runs the v1.1 code paths unchanged; the intake and response times
+// read the session's own track (Japanese leaves out Word for word's passages, facet vb); experiments, Scene shift and
+// the fixed-lag retrieval stay Japanese. opts.seg stamps the log rows of a district segment that runs a session.
 (function (M) { 'use strict';
   const params = { warmEnd: 0.07, flcMs: 30000, closeStart: 0.88, warmMax: 6, maxRep: 6, maxRepReview: 3, errGap: 4, errSpread: 5, checkMin: 4, checkSpread: 5,
     minGap: 2, openMax: 4, openOrder: ['listen', 'read', 'form'], extendMax: 6, extendN: 3, extendAcc: 0.8, extendAccLow: 0.6, extendEnd: 0.75, lateBatch: 0.12, relaxedP: 0.97, ctxDefaultRt: 3000, rtKeep: 60,
@@ -28,21 +33,35 @@
     const minutes = opts.minutes || settings.minutes || 15, retention = opts.retention || settings.retention || 0.85, tz = opts.tz || 0;
     let total = minutes * 60000;
     const start = now, today = U.dayIndex(now, tz);
-    const ix = M.teach.index(content), items = state.items;
+    // Another district's track (CONTRACTS-4 §2): its index, teaching order, facets and trial builder replace Japanese's;
+    // TR null = Japanese, whose code paths stay those of v1.1 (the identity fixture deals them again).
+    const TR = opts.track && opts.track !== 'ja' ? (M.track && M.track.get(opts.track)) || null : null;
+    if (opts.track && opts.track !== 'ja' && !TR) throw new Error('unknown track ' + opts.track);
+    const trk = TR ? TR.id : 'ja', trackOf = (k) => (M.track ? M.track.of(k) : 'ja');
+    // a record or log row of this session's track (Japanese leaves out Word for word's passages, facet vb)
+    const mine = (k) => trackOf(k) === trk && (TR || typeof k !== 'string' || k.slice(-3) !== '#vb');
+    const ix = TR ? TR.index(content) : M.teach.index(content), items = state.items;
     const sid = opts.sid || U.uid(rng.fork('sid'));
     const env = { state, content, rng, metWords: [], metKana: [], lastSlot: null, has: opts.has || null };
+    if (TR) env.track = trk;
     // Scene shift may use the lines of stories read to the end before this session as sentence frames (contexts.allow)
-    if (M.contexts.allow) M.contexts.allow(content, M.stories && M.stories.completed ? (content.stories || []).filter((st) => M.stories.completed(state, st.id)).map((st) => st.id) : []);
+    if (!TR && M.contexts.allow) M.contexts.allow(content, M.stories && M.stories.completed ? (content.stories || []).filter((st) => M.stories.completed(state, st.id)).map((st) => st.id) : []);
     const relearn = opts.relearn && opts.relearn.ids ? opts.relearn : null;
     const isGrammar = (id) => id.indexOf('g:') === 0;
-    const XP = M.experiments || null, welcome = !!opts.welcome;
+    const XP = TR ? null : M.experiments || null, welcome = !!opts.welcome;
     const hourOf = (t) => Math.floor(((((t - tz * 60000) % DAY) + DAY) % DAY) / 3600000);
+    // what the intake and the response times read: this track's records and log rows (the whole state when every one is)
+    let own = true;
+    for (const k in items) if (!mine(k)) { own = false; break; }
+    if (own) for (const e of state.log) if (!mine(e && e.key)) { own = false; break; }
+    const view = own ? state : { items: {}, log: state.log.filter((e) => mine(e && e.key)), profile: state.profile };
+    if (!own) for (const k in items) if (mine(k)) view.items[k] = items[k];
     const rts = {};
-    for (const e of state.log.slice(-400)) if (e.correct && e.rtMs && e.fac) (rts[e.fac] = rts[e.fac] || []).push(e.rtMs);
+    for (const e of view.log.slice(-400)) if (e.correct && e.rtMs && e.fac) (rts[e.fac] = rts[e.fac] || []).push(e.rtMs);
     const alphas = { kana: [], word: [] };
     for (const key of Object.keys(items)) {
       const p = F.parse(key), r = items[key], it = ix.byId[p.itemId];
-      if (!it) continue;
+      if (!it || (!TR && p.facet === 'vb')) continue;
       if (p.facet === 'mean' && !isGrammar(p.itemId)) env.metWords.push(it);
       if (p.facet === 'kana') env.metKana.push(it);
       if (r.actr && r.actr.enc && r.actr.enc.length >= 3) alphas[p.facet === 'kana' ? 'kana' : 'word'].push(r.actr.alpha);
@@ -54,7 +73,7 @@
     let due = [];
     for (const key of Object.keys(items)) {
       const r = items[key], p = F.parse(key);
-      if (!ix.byId[p.itemId]) continue;
+      if (!ix.byId[p.itemId] || (!TR && p.facet === 'vb')) continue;
       // plateau marks (src/engine/plateau.js): a parked leech rests until its date, then comes back with a new anchor
       if (r.park) { if (r.park === true || r.park > now) continue; delete r.park; r.reanchor = 1; r.upd = now; }
       if (relearn && !relearn.ids.has(p.itemId)) continue;
@@ -82,25 +101,27 @@
     const fresh = [];
     // further facets of a word open once its meaning holds (PLAN §4; rules in M.facets.canOpen): listening (audio → meaning),
     // kanji reading (only for words written with kanji) and production (meaning → Japanese); at most openMax new ones of each per session
+    // (another track: the facets after the first of facets.of(item), in that order, when facets.canOpen says so)
+    const openOrder = (id) => (TR ? (TR.facets.of(id) || []).slice(1) : params.openOrder);
     for (const key of Object.keys(items)) {
       const p = F.parse(key), r = items[key], it = ix.byId[p.itemId];
-      if (p.facet !== 'mean' || !r.fsrs || !it || dueItems.has(p.itemId) || (relearn && !relearn.ids.has(p.itemId))) continue;
-      for (const fac of params.openOrder) {
-        if (items[F.key(p.itemId, fac)] || !F.canOpen(fac, items, p.itemId)) continue;
-        if (fac === 'listen' && !it.audio) continue;
-        if (fac === 'read' && (it.uk || !it.kanji || !it.kanji.length)) continue;
-        fresh.push({ key: F.key(p.itemId, fac), R: 1.01, fresh: true, first: r.first || 0, fac });
+      if (p.facet !== (TR ? (TR.facets.of(p.itemId) || [])[0] : 'mean') || !r.fsrs || !it || dueItems.has(p.itemId) || (relearn && !relearn.ids.has(p.itemId))) continue;
+      for (const fac of openOrder(p.itemId)) {
+        if (items[F.key(p.itemId, fac)] || !(TR ? TR.facets.canOpen(fac, items, p.itemId) : F.canOpen(fac, items, p.itemId))) continue;
+        if (!TR && fac === 'listen' && !it.audio) continue;
+        if (!TR && fac === 'read' && (it.uk || !it.kanji || !it.kanji.length)) continue;
+        fresh.push({ key: F.key(p.itemId, fac), R: 1.01, fresh: true, first: r.first || 0, fac, ord: openOrder(p.itemId).indexOf(fac) });
         break; // one new facet of a word per session, so siblings never meet inside a block
       }
     }
-    fresh.sort((a, b) => a.first - b.first || params.openOrder.indexOf(a.fac) - params.openOrder.indexOf(b.fac));
+    fresh.sort((a, b) => a.first - b.first || (TR ? a.ord - b.ord : params.openOrder.indexOf(a.fac) - params.openOrder.indexOf(b.fac)));
     const opened = {};
     due = due.concat(fresh.filter((f) => (opened[f.fac] = (opened[f.fac] || 0) + 1) <= params.openMax));
     const nWarm = welcome ? params.welcomeWarm : Math.min(params.warmMax, 1 + Math.floor(minutes / 3));
     const warmEnd = welcome ? params.welcomeEnd : params.warmEnd;
     const warm = due.filter((d) => !d.fresh && !d.test && !d.reanchor && items[d.key].fsrs && items[d.key].fsrs.reps >= 2).sort((a, b) => b.R - a.R).slice(0, nWarm).map((d) => d.key);
 
-    const intakeStats = M.intake.stats(state, retention);
+    const intakeStats = M.intake.stats(view, retention);
     let quota = M.intake.target(intakeStats, { minutes: opts.intakeMinutes || minutes, maxNew: opts.maxNew });
     if (opts.intakeFactor != null) quota = Math.round(quota * opts.intakeFactor);
     if (opts.maxNew != null) quota = Math.min(quota, opts.maxNew);
@@ -163,6 +184,19 @@
       if (left <= 0) return null;
       const size = Math.min(left, 3 + rng.int(2));
       let pick, kind;
+      if (TR) {
+        // another track: its teaching order; each new item is met through the first of its facets
+        const tb = (TR.teach.nextBatch(state, content, size, { setCount, lastSet }, planned) || []).filter((it) => it && ix.byId[it.id] && (TR.facets.of(it.id) || [])[0] && !planned.has(it.id));
+        if (!tb.length) return null;
+        batches++;
+        for (const it of tb) {
+          planned.add(it.id);
+          if (it.set) { setCount[it.set] = (setCount[it.set] || 0) + 1; lastSet = it.set; }
+          batch.push(F.key(it.id, TR.facets.of(it.id)[0]));
+        }
+        newDoneRef.n += tb.length;
+        return { key: batch.shift(), phase: 'new', study: true };
+      }
       // grammar: at most every third batch, once V1's teaching order opens a stage (CONTRACTS-2 §3)
       if (sinceGrammar >= params.grammarEvery - 1 && typeof M.teach.nextGrammarBatch === 'function') {
         const gb = M.teach.nextGrammarBatch(state, content, Math.min(size, 2), planned) || [];
@@ -244,6 +278,23 @@
       if ((k = takeFrom(closeQ, strictBlocked))) return { key: k, phase: 'close', retest: true, minDist: 1 };
       return null;
     }
+    // Another track's trial: build(env, spec) returns a trial or { trial, used, skill }; the session fills in what it relies
+    // on when the builder left it out (key, phase, facet, item; fmt 'study' for a first meeting, which is never graded).
+    function buildTrack(sp, p) {
+      const b = TR.build(env, sp), wrapped = !!(b && b.trial), tr = wrapped ? b.trial : b;
+      if (!tr || typeof tr !== 'object') return null;
+      if (!tr.key) tr.key = sp.key;
+      if (!tr.phase) tr.phase = sp.phase;
+      if (!tr.facet) tr.facet = p.facet;
+      if (!tr.itemId) tr.itemId = p.itemId;
+      if (!tr.item) tr.item = ix.byId[p.itemId];
+      if (sp.study) { tr.isNew = true; if (!tr.fmt) tr.fmt = 'study'; }
+      if (sp.retest) tr.retest = true;
+      if (sp.early) tr.early = true;
+      tr.track = trk;
+      tr.skill = (wrapped && b.skill) || tr.skill || trk + ':' + p.facet;
+      return { trial: tr, used: wrapped ? b.used || null : null, skill: tr.skill };
+    }
     function next(nowMs, activeMs) {
       for (let guard = 0; guard < 20; guard++) {
         const sp = choose(nowMs, activeMs);
@@ -254,11 +305,12 @@
         const rec0 = items[sp.key];
         if (rec0 && XP) { if (sp.xpTest) rec0._xt = 1; const cm = XP.ctxMode(rec0, state); if (cm) rec0._xm = cm; }
         let built;
-        try { built = M.trials.build(env, sp); } finally { if (rec0) { delete rec0._xt; delete rec0._xm; } }
+        try { built = TR ? buildTrack(sp, p) : M.trials.build(env, sp); } finally { if (rec0) { delete rec0._xt; delete rec0._xm; } }
+        if (!built) continue; // another track could not build this one: the next pick
         const tr = built.trial;
         if (sp.xpTest) tr.xpTest = true;
         // a leech's new first meeting happens in a different scene (contexts.pick reads reanchor)
-        if (sp.reanchor) { tr.ctx = M.contexts.pick({ ctx: (rec0 && rec0.ctx) || [], reanchor: 1 }, content, rng, 2, p.itemId, { lines: false }); tr.reanchor = true; }
+        if (!TR && sp.reanchor) { tr.ctx = M.contexts.pick({ ctx: (rec0 && rec0.ctx) || [], reanchor: 1 }, content, rng, 2, p.itemId, { lines: false }); tr.reanchor = true; }
         n++; tr.id = opts.nextId ? opts.nextId() : sid + '-' + n;
         if (sp.flc) tr.flc = sp.flc;
         lastPhase = sp.phase;
@@ -277,9 +329,9 @@
       let rec = items[key];
       if (!rec) {
         const kind = p.facet === 'kana' ? 'kana' : 'word';
-        rec = items[key] = { fsrs: null, actr: A.newState(alphaPrior(kind)), ctx: [], ctxOk: [], succ: [], first: at, seen: at, upd: at, d: M.elo.prior(tr.item) };
-        if (p.facet === 'mean' && !isGrammar(p.itemId)) env.metWords.push(tr.item);
-        if (p.facet === 'kana') env.metKana.push(tr.item);
+        rec = items[key] = { fsrs: null, actr: A.newState(alphaPrior(kind)), ctx: [], ctxOk: [], succ: [], first: at, seen: at, upd: at, d: TR ? (TR.prior ? TR.prior(tr.item) : 0) : M.elo.prior(tr.item) };
+        if (!TR && p.facet === 'mean' && !isGrammar(p.itemId)) env.metWords.push(tr.item);
+        if (!TR && p.facet === 'kana') env.metKana.push(tr.item);
       }
       const prevSeen = rec.seen; // the last time this item-facet was practised (any trial or study), before this one
       rec.seen = at; rec.upd = at; lastAt = at;
@@ -289,9 +341,9 @@
         if (rec.lh == null) rec.lh = hourOf(at);
         if (rec.reanchor) delete rec.reanchor;
         if (XP && p.facet === 'mean' && !rec.xp) { const xp = XP.assign(state, p.itemId, at, tz, { room: M.contexts.room ? M.contexts.room(content, p.itemId) : null }); if (xp) rec.xp = xp; }
-        active.set(key, { key, notBefore: n + params.minGap, reps: 0, isNew: true, fix: params.flcMs > 0 && p.facet === 'mean' && !isGrammar(p.itemId) ? at + params.flcMs : 0, mass: XP && p.facet === 'mean' ? XP.massReps(rec, state) : 0 });
+        active.set(key, { key, notBefore: n + params.minGap, reps: 0, isNew: true, fix: !TR && params.flcMs > 0 && p.facet === 'mean' && !isGrammar(p.itemId) ? at + params.flcMs : 0, mass: XP && p.facet === 'mean' ? XP.massReps(rec, state) : 0 });
         introduced.push(key); sum.newN++; sum.newKeys.push(key);
-        if (p.facet === 'kana') sum.newKana++; else if (isGrammar(p.itemId)) sum.newGrammar++; else sum.newWords++;
+        if (TR) sum.newItems = (sum.newItems || 0) + 1; else if (p.facet === 'kana') sum.newKana++; else if (isGrammar(p.itemId)) sum.newGrammar++; else sum.newWords++;
         if (++sinceCheck >= 1 && !batch.length && (sinceCheck >= checkTarget || sinceCheck > params.checkMin)) {
           checkQ = rng.shuffle(introduced.slice(-sinceCheck)); sinceCheck = 0; checkTarget = params.checkMin + rng.int(params.checkSpread);
         }
@@ -312,8 +364,8 @@
           rec.fsrs = FS.review(f, G, at); grade = G;
         }
         if (tr.xpTest && XP && XP.observe(rec, correct, at)) xo = 1;
-        // records keep short context ids (U.shortId); the log keeps the full one
-        const cid0 = U.shortId(res.ctxId || tr.ctx.id);
+        // records keep short context ids (U.shortId); the log keeps the full one (another track's trial may have no context)
+        const cid0 = U.shortId(res.ctxId || (tr.ctx ? tr.ctx.id : '-'));
         // context-transfer bookkeeping (O1 probe 4), on items past their first distinct contexts: 1 = a designed
         // never-seen context (contexts.pick marks it), 0 = any other context
         if (rec.ctx.length >= M.contexts.params.distinctFirst) nov = tr.ctx && tr.ctx.nov && rec.ctx.indexOf(cid0) < 0 ? 1 : 0;
@@ -337,14 +389,15 @@
           // a further context counts once today's first attempt has succeeded, and never after a miss in this session
           if (last && U.dayIndex(last[0], tz) === dn && !failed.has(key) && rec.ctxOk.indexOf(cid) < 0) { rec.ctxOk.push(cid); if (rec.ctxOk.length > params.ctxOkKeep) rec.ctxOk.shift(); }
           if (res.rtMs) { (rts[p.facet] = rts[p.facet] || []).push(res.rtMs); if (rts[p.facet].length > params.rtKeep) rts[p.facet].shift(); }
-          if (p.facet === 'form' && F.credit(items, p.itemId, at)) items[F.key(p.itemId, 'mean')].upd = at; // a changed record bumps its upd (merges, saves)
+          if (!TR && p.facet === 'form' && F.credit(items, p.itemId, at)) items[F.key(p.itemId, 'mean')].upd = at; // a changed record bumps its upd (merges, saves)
         }
         let ent = active.get(key);
         if (!correct && !ent) { ent = { key, notBefore: 0, reps: 0, isNew: !!(tr.isNew || introduced.indexOf(key) >= 0) }; active.set(key, ent); }
         if (ent) { ent.fix = 0; ent.reps++; if (ent.mass > 0) ent.mass--; ent.notBefore = correct ? n + params.minGap : n + params.errGap + rng.int(params.errSpread); }
         touched.add(key);
-        // ladder and Elo
-        ev = M.ladder.update(M.trials.ladderFor(state, p.facet, tr.item).lad, correct, o.used);
+        // ladder and Elo (another track: its ladder when it has one)
+        if (!TR) ev = M.ladder.update(M.trials.ladderFor(state, p.facet, tr.item).lad, correct, o.used);
+        else if (TR.ladderFor) { const lf = TR.ladderFor(state, p.facet, tr.item); ev = lf && lf.lad ? M.ladder.update(lf.lad, correct, o.used) : null; }
         if (ev) sum.events.push(Object.assign({ key, skill: o.skill, at }, ev));
         const el = (state.profile.elo = state.profile.elo || {}), sk = (el[o.skill] = el[o.skill] || { theta: 0, n: 0 });
         const u = M.elo.update(sk.theta, rec.d || 0, correct, sk.n, M.ladder.nOptions(tr.fmt) || 1, !!res.idk); // IDK: no guessing floor (CONTRACTS-3 §2)
@@ -353,7 +406,8 @@
         if (tr.retest) { sum.retest.n++; if (correct) sum.retest.correct++; }
       }
       sum.phase[tr.phase] = (sum.phase[tr.phase] || 0) + 1;
-      const le = { id: res.id, key, fac: p.facet, ex: tr.ex, phase: tr.phase, fmt: tr.fmt, dist: tr.dist || 0, correct: study ? true : !!res.correct, near: !!res.near, diag: res.diag || null, rtMs: res.rtMs == null ? null : res.rtMs, hint: !!res.hint, ctxId: U.shortId(res.ctxId || tr.ctx.id), at, g: grade };
+      const le = { id: res.id, key, fac: p.facet, ex: tr.ex, phase: tr.phase, fmt: tr.fmt, dist: tr.dist || 0, correct: study ? true : !!res.correct, near: !!res.near, diag: res.diag || null, rtMs: res.rtMs == null ? null : res.rtMs, hint: !!res.hint, ctxId: U.shortId(res.ctxId || (tr.ctx ? tr.ctx.id : '-')), at, g: grade };
+      if (opts.seg) le.seg = opts.seg; // a district segment that runs this session (plan.trackSegment): its rows are not Japanese core rows
       if (nov != null) le.nov = nov;
       if (tr.flc) le.flc = tr.flc;
       if (tr.ctx && tr.ctx.line) le.ln = tr.ctx.sent; // a story line shown as this trial's frame (story-detail questions can skip it)
@@ -363,12 +417,16 @@
       if (firstRelearn) Object.assign(le, firstRelearn);
       if (xo) le.xo = 1;
       state.log.push(le);
-      if (state.log.length > params.logMax) state.log.splice(0, state.log.length - params.logMax);
+      if (state.log.length > params.logMax) trimLog(state.log);
       return { event: ev, grade };
     }
+    // each track keeps its last 2,000 log rows (CONTRACTS-4 §3); a log of one track is trimmed as v1.1 trimmed it
+    function trimLog(log) { if (M.storeSchema && M.storeSchema.trimLog) M.storeSchema.trimLog(log); else log.splice(0, log.length - params.logMax); }
     function summary() {
-      return { id: sid, start, end: lastAt, activeMs: lastAt - start, n: sum.n, correct: sum.correct, newN: sum.newN, newKana: sum.newKana, newWords: sum.newWords, newGrammar: sum.newGrammar,
+      const out = { id: sid, start, end: lastAt, activeMs: lastAt - start, n: sum.n, correct: sum.correct, newN: sum.newN, newKana: sum.newKana, newWords: sum.newWords, newGrammar: sum.newGrammar,
         phases: sum.phase, retest: sum.retest, due0: sum.due0, dueLeft: dueLeft(), quota, events: sum.events.slice(), newKeys: sum.newKeys.slice(), minutes };
+      if (TR) { out.track = trk; out.newItems = sum.newItems || 0; }
+      return out;
     }
     // plan controls (src/engine/plan.js)
     function releaseClose() { holding = false; closing = true; tail = false; }

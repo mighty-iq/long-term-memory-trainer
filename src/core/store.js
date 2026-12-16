@@ -364,7 +364,7 @@
       logAnswer: function (entry) {
         var log = rt.state.log;
         log.push(entry);
-        if (log.length > SC.LOG_MAX + 100) log.splice(0, log.length - SC.LOG_MAX);
+        if (log.length > SC.LOG_MAX + 100) SC.trimLog(log); // each track keeps its last 2,000 (CONTRACTS-4 §3)
       },
       // Running sessions: state.runs[id]; finalize turns one into a sessions[] row (only with >= 1 answer).
       runPut: function (run) { rt.state.runs[run.id] = run; },

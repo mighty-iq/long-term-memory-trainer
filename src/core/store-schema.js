@@ -106,7 +106,7 @@
     var ses = Array.isArray(s.sessions) ? s.sessions : [];
     b.sessions = ses.filter(function (x) { var ok = isObj(x) && typeof x.id === 'string'; if (!ok) report.dropped++; return ok; }).slice(-SESS_MAX);
     var log = Array.isArray(s.log) ? s.log : [];
-    b.log = log.filter(function (x) { var ok = isObj(x) && typeof x.at === 'number'; if (!ok) report.dropped++; return ok; }).slice(-LOG_MAX);
+    b.log = trimLog(log.filter(function (x) { var ok = isObj(x) && typeof x.at === 'number'; if (!ok) report.dropped++; return ok; }));
     b.game = safeMap(s.game);
     if (b.game.v11 !== undefined) { var gv = normV11(b.game.v11, report); if (gv) b.game.v11 = gv; else { delete b.game.v11; report.dropped++; } }
     b.probes = safeMap(s.probes);
@@ -215,7 +215,7 @@
     var seen = {}, out = [];
     a.concat(b).forEach(function (e) { var id = logId(e); if (!seen[id]) { seen[id] = 1; out.push(e); } });
     out.sort(function (x, y) { return x.at - y.at; });
-    return out.slice(-LOG_MAX);
+    return trimLog(out);
   }
   function mergeFlags(a, b) {
     var out = {}, k;
@@ -359,7 +359,7 @@
     created: 'min', updated: 'max', profile: 'newer profile.upd (settings: newer settingsUpd; id: older install)',
     'profile.elo': 'per skill, the entry with more answers (n)', 'profile.*': 'other profile fields (ladder…): from the state with the newer updated; a block with its own numeric upd on both sides: the newer upd',
     items: 'by key, newest upd wins (tie: more reps)', sessions: 'union by id (same id: more answers)',
-    log: 'union by session id + trial id, last 2,000 by time (an "I don\'t know" answer: correct false, idk 1)', game: 'by key, newest upd wins (v11: its own rules, game.v11.*)',
+    log: 'union by session id + trial id, by time; each track keeps its last 2,000 (an "I don\'t know" answer: correct false, idk 1)', game: 'by key, newest upd wins (v11: its own rules, game.v11.*)',
     'game.v11.pts': 'by session id, the larger points; base (folded oldest rows): the later fold, rows at or before it dropped', 'game.v11.got|tw|rare|cards.revealed': 'union, the earlier time',
     'game.v11.quests': 'slots by id minus tombstones (gone) and done, one per kind, at most 3 (the rest tombstoned); done by id (union, last 200); gone: union, the later time',
     'game.v11.wrapArm': 'union by block id (a conflict keeps the same arm in either order)', 'game.v11.wrapOut': 'by block id, more outcomes (tie: the one with a known end)', 'game.v11.wrapKeys': 'union, minus blocks with an outcome (the one with a known end wins)', 'game.v11.wxStart': 'the earlier day',
@@ -395,6 +395,34 @@
     return i > 0 ? key.slice(0, i) : key;
   }
   function dayOf(t, tz) { return Math.floor((t - (tz || 0) * 60000) / DAY); }
+
+  // ---------- tracks (districts, CONTRACTS-4 §2-3) ----------
+  // The track of an item id, facet key or log key: '<track>/…' for the other districts, 'ja' without a prefix. Uses the
+  // registry (src/engine/track.js) when it is loaded; the handed-out codes are known without it.
+  var TRACK_CODES = { wfw: 1, mat: 1 };
+  function trackOf(id) {
+    if (M.track && typeof M.track.of === 'function') return M.track.of(id);
+    if (typeof id !== 'string') return 'ja';
+    var i = id.indexOf('/');
+    return i > 0 && TRACK_CODES[id.slice(0, i)] === 1 ? id.slice(0, i) : 'ja';
+  }
+  function logCap(t) { return M.track && typeof M.track.logMax === 'function' ? M.track.logMax(t) : LOG_MAX; }
+  // The log keeps its last entries per track (Japanese 2,000, as in v1.1): drops the oldest entries of a track over its
+  // cap, in place, keeping the order. A log of one track is trimmed exactly like v1.1's slice(-2000). keep scales caps.
+  function trimLog(log, keep) {
+    if (!Array.isArray(log)) return log;
+    var cnt = {}, over = false, t, i;
+    for (i = 0; i < log.length; i++) { t = trackOf(log[i] && log[i].key); cnt[t] = (cnt[t] || 0) + 1; }
+    var cap = function (x) { return keep != null ? Math.min(keep, logCap(x)) : logCap(x); };
+    for (t in cnt) if (cnt[t] > cap(t)) over = true;
+    if (!over) return log;
+    var drop = {};
+    for (t in cnt) drop[t] = Math.max(0, cnt[t] - cap(t));
+    var w = 0;
+    for (i = 0; i < log.length; i++) { t = trackOf(log[i] && log[i].key); if (drop[t] > 0) { drop[t]--; continue; } log[w++] = log[i]; }
+    log.length = w;
+    return log;
+  }
   // "Secured": successes on >= 3 later days (PLAN §4), read from the success history.
   function isSecured(rec, tz) {
     if (!rec || !Array.isArray(rec.succ) || typeof rec.first !== 'number') return false;
@@ -448,7 +476,7 @@
   // Shrink records when storage runs short (level 1 early, level 2 when a write fails).
   function compact(state, level) {
     var logKeep = level >= 2 ? 300 : 1000, encKeep = level >= 2 ? 20 : ENC_MAX;
-    if (state.log.length > logKeep) state.log.splice(0, state.log.length - logKeep);
+    if (state.log.length > logKeep) trimLog(state.log, logKeep); // per track: each keeps its newest logKeep entries
     if (level >= 2 && state.sessions.length > 300) state.sessions.splice(0, state.sessions.length - 300);
     for (var k in state.items) {
       var r = state.items[k];
@@ -481,5 +509,6 @@
   M.storeSchema = { SCHEMA: SCHEMA, LOG_MAX: LOG_MAX, DEFAULT_SETTINGS: DEFAULT_SETTINGS, OK_SETTINGS: OK_SETTINGS, RULES: RULES, okKey: okKey, repairRec: repairRec, applyTombs: applyTombs,
     fixSetting: fixSetting, v11Blank: v11Blank, normV11: normV11, mergeV11: mergeV11, mergeGame: mergeGame, organicIds: organicIds, organicOf: organicOf,
     MIGRATIONS: MIGRATIONS, blank: blank, normalise: normalise, migrate: migrate, merge: merge, derive: derive, compact: compact,
-    exportable: exportable, parseImport: parseImport, cmpVer: cmpVer, itemOf: itemOf, isSecured: isSecured, logId: logId, isObj: isObj };
+    exportable: exportable, parseImport: parseImport, cmpVer: cmpVer, itemOf: itemOf, isSecured: isSecured, logId: logId, isObj: isObj,
+    trackOf: trackOf, trimLog: trimLog };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));
