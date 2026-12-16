@@ -435,8 +435,26 @@ async def scenario_fit(browser):
         if errors: fail(f"fit {vp}: {errors[:3]}")
         await ctx.close()
 
+async def scenario_desktop(browser):
+    for th in ("night", "day"):
+        ctx, page, errors = await open_app(browser, "desktop")
+        await theme(page, th)
+        await page.evaluate("() => { ['st-sky', 'st-repot', 'st-interest'].forEach(id => M.app.shelf.addStarter(id)); M.store.save('t'); }")
+        await go_shelf(page); await shot(page, f"desktop-home-{th}")
+        await page.evaluate("() => M.app.go('shelf', { view: 'book', id: 'st-repot' })"); await page.wait_for_selector(".page.shelf[data-view=book]")
+        await shot(page, f"desktop-book-{th}")
+        await page.evaluate("() => M.app.shelf.practise('st-repot')")
+        await page.wait_for_function("M.app.current() === 'session'")
+        for k in range(30):
+            s = await page.evaluate(STATE)
+            if s.get("phase") == "trial" and s.get("step") in ("read",) : await shot(page, f"desktop-read-{th}")
+            if s.get("phase") == "trial" and s.get("ex") == "shelf" and not s.get("prac"): await shot(page, f"desktop-question-{th}"); break
+            await act(page, True); await page.wait_for_timeout(40)
+        if errors: fail(f"desktop {th}: {errors[:3]}")
+        await ctx.close()
+
 SCEN = {"empty": scenario_empty, "paste": scenario_paste, "starter": scenario_starter, "pdf": scenario_pdf, "docx": scenario_docx, "play": scenario_play,
-        "texts": scenario_texts, "single": scenario_single, "fit": scenario_fit}
+        "texts": scenario_texts, "single": scenario_single, "fit": scenario_fit, "desktop": scenario_desktop}
 
 async def main(names):
     async with async_playwright() as p:

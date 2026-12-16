@@ -13,9 +13,16 @@
     parts.forEach(function (p, k) { out.appendChild(document.createTextNode(p)); if (k < parts.length - 1) out.appendChild(h('span.sh-gap', { 'aria-label': 'blank' }, '   ')); });
     return out;
   }
+  // a part's text in its own order: sentences as paragraphs, numbered lines as a numbered list, "•" lines as a list
+  var ITEM = /^(?:(\d{1,2})\.|•)\s+/;
   function paragraphs(text, lang) {
-    var h = M.ui.h, box = h('div.sh-text', lang && lang !== 'en' ? { lang: lang } : null);
-    String(text || '').split('\n').filter(function (x) { return x.trim(); }).forEach(function (line) { box.appendChild(h('p', line.replace(/^\d{1,2}\.\s+/, ''))); });
+    var h = M.ui.h, box = h('div.sh-text', lang && lang !== 'en' ? { lang: lang } : null), list = null;
+    String(text || '').split('\n').filter(function (x) { return x.trim(); }).forEach(function (line) {
+      var m = ITEM.exec(line);
+      if (!m) { list = null; box.appendChild(h('p', line)); return; }
+      if (!list || (m[1] ? list.tagName !== 'OL' : list.tagName !== 'UL')) { list = h(m[1] ? 'ol.sh-list' : 'ul.sh-list'); box.appendChild(list); }
+      list.appendChild(h('li', line.replace(ITEM, '')));
+    });
     return box;
   }
 
@@ -43,12 +50,7 @@
     el.classList.add('sh-ex', 'sh-reading');
     el.appendChild(tagLine(t, C().readTag(t.partN, t.partOf)));
     if (t.part && t.part !== t.title) el.appendChild(h('h2.sh-part-h', t.part));
-    if (t.steps && t.steps.length) {
-      var intro = String(t.text || '').split('\n').filter(function (l) { return l.trim() && !/^\d{1,2}\.\s/.test(l) && t.steps.indexOf(l.replace(/^•\s*/, '')) < 0; });
-      if (intro.length) el.appendChild(paragraphs(intro.join('\n'), t.lang));
-      el.appendChild(h('p.label', C().stepsTag));
-      el.appendChild(h('ol.sh-steps', t.steps.map(function (s) { return h('li', txt(s, t.lang)); })));
-    } else el.appendChild(paragraphs(t.text, t.lang));
+    el.appendChild(paragraphs(t.text, t.lang));
     if (t.heldN) el.appendChild(M.exu.caption(C().readHeld(t.heldN)));
     var go = M.ui.button(C().readDone, function () { host.done({ correct: true, skipFeedback: true }); }, { cls: 'primary big', data: { act: 'read-done' } });
     el.appendChild(h('div.sh-row', go));

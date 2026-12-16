@@ -54,6 +54,7 @@
 .sh-quote { font-size: 15px; color: var(--ink-2); }
 .sh-text { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-left: 3px solid var(--sepia); background: var(--paper-2); border-radius: 0 var(--r) var(--r) 0; }
 .sh-text p { margin: 0; font-size: 17px; line-height: 1.55; }
+.sh-list { margin: 0; padding-left: 1.5em; display: flex; flex-direction: column; gap: 4px; font-size: 16px; line-height: 1.45; }
 .sh-part-h { font-size: 20px; margin: 0; }
 .sh-steps { margin: 0; padding: 10px 12px 10px 2em; background: var(--paper-2); border-left: 3px solid var(--sepia); border-radius: 0 var(--r) var(--r) 0; display: flex; flex-direction: column; gap: 6px; font-size: 16px; line-height: 1.45; }
 .sh-steps li.is-focus { font-weight: 600; }
