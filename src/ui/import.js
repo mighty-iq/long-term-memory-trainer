@@ -24,7 +24,10 @@
     if (v.ready()) return Promise.resolve(true);
     if (loading[name]) return loading[name];
     loading[name] = new Promise(function (resolve, reject) {
-      var inline = document.querySelector('script[type="text/plain"][data-vendor="' + name + '"]');
+      // a path the build lists comes first (the web build; a private test file built with --vendor-files), then the
+      // single file's inline copy, then the folder path (index.html from disk); the single file has no other way
+      var B = window.MACHI_BUILD || {}, listed = B.vendor && B.vendor[name];
+      var inline = listed ? null : document.querySelector('script[type="text/plain"][data-vendor="' + name + '"]');
       var s = document.createElement('script');
       if (inline) {
         s.textContent = inline.textContent;
@@ -32,9 +35,8 @@
         if (v.ready()) resolve(true); else reject(new Error(name + ' did not start'));
         return;
       }
-      var B = window.MACHI_BUILD || {};
-      if (B.single && !(B.vendor && B.vendor[name])) { reject(err(copy().needWeb || 'needs the web version')); return; }
-      s.src = (B.vendor && B.vendor[name]) || v.path;
+      if (B.single && !listed) { reject(err(copy().needWeb || 'needs the web version')); return; }
+      s.src = listed || v.path;
       s.onload = function () { if (v.ready()) resolve(true); else reject(new Error(name + ' did not start')); };
       s.onerror = function () { reject(err(copy().needWeb || 'could not load ' + name)); };
       document.head.appendChild(s);
