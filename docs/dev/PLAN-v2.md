@@ -1,6 +1,6 @@
-# PLAN v2 — Machi grows districts (draft 2, for the owner's go)
+# PLAN v2 — Machi grows districts (approved 2026-12-16 21:40 UTC)
 
-Status: draft 2, 2026-12-16, revised after two independent plan reviews (consistency and science; fun and first minutes), then after the owner's answers of 18:38 UTC (no size limit for the offline file; features that really benefit from AI may require it). Research: `docs/research/R9-verbatim-memory.md` (verbatim memory), `R10-learn-from-pasted-content.md` (learning any material), `R11-llm-integration.md` (models, keys, speech synthesis), `R12-russian.md` (Russian), `R13-multitrack-code-map.md` (code), `R0-lead-checks.md` (claude.ai runtime). Decisions go to `DECISIONS.md`; deferred items to the next backlog.
+Status: draft 2, 2026-12-16, revised after two independent plan reviews (consistency and science; fun and first minutes), then after the owner's answers of 18:38 UTC (no size limit for the offline file; features that really benefit from AI may require it). The owner's go (21:40 UTC) asks for about half of v2.0 first: M1–M3 and a first playable build; the second half follows when the owner says resume. Decisions taken: v2.0 before Russian (decision 2), the name stays Machi (decision 3, recommendation taken), the Russian voice question waits for v2.1 (decision 4). Research: `docs/research/R9-verbatim-memory.md` (verbatim memory), `R10-learn-from-pasted-content.md` (learning any material), `R11-llm-integration.md` (models, keys, speech synthesis), `R12-russian.md` (Russian), `R13-multitrack-code-map.md` (code), `R0-lead-checks.md` (claude.ai runtime). Decisions go to `DECISIONS.md`; deferred items to the next backlog.
 
 ## 0. Goals and honest promises
 
