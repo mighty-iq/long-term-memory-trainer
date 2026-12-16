@@ -2,7 +2,8 @@
 // (g11's components, each guarded), one Start button with its minutes (or "Continue" when a session was cut off), then
 // at most three cards: M.app.home.panel registrations and the quest card, ranked. Panels that report progress live
 // elsewhere: the meters and calibration on Town, experiments on You. The screen keeps its v1 name 'home' ('today' is
-// an alias). Start goes through M.app.onboard(start) when placement registers it.
+// an alias). Start goes through M.app.onboard(start) when placement registers it. v2.0: on the first screen, quiet
+// doors to Word for word and the Shelf under Start (firstDoors).
 (function (M) { 'use strict';
   var panels = {};
   // panels shown elsewhere: the welcome back under the greeting (a note, not a card), meters and calibration on Town,
@@ -51,6 +52,17 @@
     var d = M.util && M.util.dayIndex ? M.util.dayIndex(now, tz) : null;
     return d != null && (st.sessions || []).some(function (s) { return s && typeof s.end === 'number' && M.util.dayIndex(s.end, tz) === d; });
   }
+  // v2.0 first-run doors (CONTRACTS-4 §1, lead 2026-12-16): under Start, two quiet ways in to the other districts, each
+  // shown once its exercise or screen exists: a short Word for word round in English, and the Shelf's first screen; then
+  // a link to every district (c2: the Districts page is otherwise under You, which day one does not show)
+  function firstDoors() {
+    var h = M.ui.h, row = h('div.today-doors', { role: 'group', 'aria-label': 'Other ways to start' });
+    if (M.plan && M.plan.segments && M.plan.segments.wfw) row.appendChild(M.ui.button('Word for word (English, 1 minute)', function () { M.app.runner.start({ mode: 'free', pick: 'wfw' }); }, { cls: 'quiet', data: { act: 'door-wfw' } }));
+    if (M.app.screens.shelf) row.appendChild(M.ui.button('Learn your own text', function () { M.app.go('shelf'); }, { cls: 'quiet', data: { act: 'door-shelf' } }));
+    // every district on one page (the tabs, and You with it, open only after the first session)
+    if (row.childNodes.length && M.app.screens.districts) row.appendChild(M.app.link('districts', 'See all districts', 'btn quiet small today-all'));
+    return row.childNodes.length ? row : null;
+  }
   M.app.home = Object.assign(M.app.home || {}, { panel: panel, panels: panels, start: startFromHome, renderPanels: renderPanels, ctx: ctxNow });
 
   M.app.screens.home = {
@@ -87,6 +99,7 @@
         if (mode.id === 'exam' && !(ex && Array.isArray(ex.ids))) act.appendChild(h('p.label.note', 'Exam mode needs a date: ', M.app.link('settings', 'set it in Training'), '. Until then sessions run as Guided.'));
         if (!M.app.runner.ready()) act.appendChild(h('p.label.note', 'Content not built yet: this build has no Japanese content to practise.'));
         else if (first) act.appendChild(h('p.label.note', 'No test first: the first items are taught as you go.'));
+        if (first) { var doors = firstDoors(); if (doors) act.appendChild(doors); }
       }
       page.appendChild(act);
       // the welcome back after a break: under Start, so Start stays in view on a sideways phone

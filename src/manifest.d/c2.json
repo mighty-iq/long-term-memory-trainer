@@ -1,4 +1,5 @@
 {
   "core": ["src/core/docstore.js"],
-  "engine": ["src/engine/track.js"]
+  "engine": ["src/engine/track.js"],
+  "shell": ["src/app/districts.js"]
 }

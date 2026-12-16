@@ -469,14 +469,25 @@
 
   // list(mode) with an `ok` flag per segment: whether its eligible() says it can run now (Free play shows the rest as "not yet").
   // Segments of districts the player does not follow are left out (Japanese's are always listed, as in v1.1).
+  function listCtx(state, content, now, tz, mode) {
+    return { state, content, now, tz: tz || 0, mode, minutes: 10, retention: 0.85, known: known(state, content), sessions: (state.sessions || []).length,
+      day: M.util.dayIndex(now, tz || 0), hour: hourOf(now, tz || 0), fixed: null, has: null, rng: M.rng.make('plan-list/' + now) };
+  }
+  const ctxOfTrack = (base, state, now, t) => (t === 'ja' ? base : Object.assign({}, base, { track: t, content: M.track.contentOf(t, state), away: awayTrack(state, now, t) }));
   function listFor(state, content, now, tz, mode) {
     mode = mode || 'free';
-    const base = { state, content, now, tz: tz || 0, mode, minutes: 10, retention: 0.85, known: known(state, content), sessions: (state.sessions || []).length,
-      day: M.util.dayIndex(now, tz || 0), hour: hourOf(now, tz || 0), fixed: null, has: null, rng: M.rng.make('plan-list/' + now) };
+    const base = listCtx(state, content, now, tz, mode);
     const fol = M.track && M.track.followed ? M.track.followed(state) : ['ja'];
-    const ctxOf = (t) => (t === 'ja' ? base : Object.assign({}, base, { track: t, content: M.track.contentOf(t, state), away: awayTrack(state, now, t) }));
     return list(mode).filter((x) => x.track === 'ja' || fol.indexOf(x.track) >= 0)
-      .map((x) => Object.assign({}, x, { ok: guard(() => { const d = segments[x.id]; return !d.eligible || Number(d.eligible(ctxOf(x.track))) > 0; }, false, x.id + '.eligible') }));
+      .map((x) => Object.assign({}, x, { ok: guard(() => { const d = segments[x.id]; return !d.eligible || Number(d.eligible(ctxOfTrack(base, state, now, x.track))) > 0; }, false, x.id + '.eligible') }));
+  }
+  // Whether one segment can run now (its eligible() with its district's context), followed or not: the Districts page
+  // offers a short round only then.
+  function canRun(state, content, now, tz, segId, mode) {
+    const d = segments[segId];
+    if (!d) return false;
+    const base = listCtx(state, content, now, tz, mode || 'free');
+    return !!guard(() => !d.eligible || Number(d.eligible(ctxOfTrack(base, state, now, trackOfSeg(d)))) > 0, false, segId + '.eligible');
   }
 
   // A district segment backed by the shared session engine on another track (CONTRACTS-4 §2): warm-up, reviews by FSRS,
@@ -498,5 +509,5 @@
   }
 
   M.plan = Object.assign(M.plan || {}, { register, inline, segments, inlines, create, list, listFor, params, MODES, known, moduleShare, segHistory, lpOf, examOpts, compose, composeOne, awayDays,
-    awayTrack, trackSegment, trackOfSeg, scalars });
+    awayTrack, trackSegment, trackOfSeg, scalars, canRun });
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

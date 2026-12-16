@@ -1,5 +1,5 @@
-// You (v1.1; CONTRACTS-3 §5; R6 §3.1, §3.4): settings and community, one level deep. The hub lists Training, Look and
-// sound, Backup and import, Your experiments, Moments, Cues, Pooling, Sources and licences, each with a one-line
+// You (v1.1; CONTRACTS-3 §5; R6 §3.1, §3.4): settings and community, one level deep. The hub lists Districts (v2.0,
+// src/app/districts.js), Training, Look and sound, Backup and import, Your experiments, Moments, Cues, Pooling, Sources and licences, each with a one-line
 // summary, then the permanent Chimera link and the version. Pages: 'look' (theme, town look, effects volume, melody,
 // vibration, captions), 'backup' (export, import, reset) and 'experiments' (the switch, results, and lines other owners
 // add through M.app.you.experiments.push(fn(page))). Training is the 'settings' screen (src/app/settings.js).
@@ -41,6 +41,7 @@
       page.appendChild(head('You', tabs ? null : ['home', 'Today']));
       var theme = { night: 'Night', day: 'Day', system: 'Matches your device' }[s.theme] || 'Night';
       var list = h('ul.you-list',
+        M.app.screens.districts && M.app.districts ? row('districts', 'Districts', M.app.districts.summary()) : null,
         row('settings', 'Training', mode.name + ' · ' + s.minutes + ' min · keep ' + Math.round(s.retention * 100) + '%'),
         row('look', 'Look and sound', theme + ' · effects ' + (s.sfx === 0 ? 'off' : Math.round((s.sfx == null ? 0.6 : s.sfx) * 100) + '%')),
         row('backup', 'Backup and import', 'Your progress lives only on this device'),

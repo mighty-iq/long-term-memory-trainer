@@ -7,21 +7,24 @@
 // transfer counts (nov 1 vs 0). 'lag' = mean log gap (s) between a new item's encounters, for the spacing adjustment of α.
 // The fixed-delay first retrieval of each new word (log flc, session.js): 'fi' = per-item rows [correct with guessing
 // removed, log of the format-rescaled RT when right, log delay, difficulty prior] that meters.js adjusts and averages. Rows older than four days are cached in state.probes['ses:<sid>'] (the log keeps only
-// its last 2,000 answers). Pure.
+// its last 2,000 answers per district). Pure.
+// Districts (v2.0, CONTRACTS-4 §3): a row's district comes from its key (M.track.of); the meters read Japanese rows
+// unless a track is named (another district's rows count whichever segment dealt them).
 (function (M) { 'use strict';
   const HOUR = 3600000, DAY = 86400000;
   const params = { minEnc: 3, minItems: 2, minClose: 3, minNext: 3, ndLo: 12, ndHi: 72, cacheDays: 4, orgMin: 5 };
-  const core = (e) => e && (!e.seg || e.seg === 'core') && !e.ns && !e.fixed && typeof e.at === 'number' && e.key;
+  const trackOf = (k) => (M.track && M.track.of ? M.track.of(k) : 'ja');
+  const core = (e, t) => e && (t && t !== 'ja' ? true : !e.seg || e.seg === 'core') && !e.ns && !e.fixed && typeof e.at === 'number' && e.key && trackOf(e.key) === (t || 'ja');
   const sidOf = (e) => String(e.id || '').replace(/-\d+$/, '');
-  function groups(log) {
+  function groups(log, t) {
     const by = new Map();
-    for (const e of log || []) { if (!core(e)) continue; const s = sidOf(e); if (!s) continue; let g = by.get(s); if (!g) { g = { sid: s, t0: e.at, es: [] }; by.set(s, g); } g.es.push(e); if (e.at < g.t0) g.t0 = e.at; }
+    for (const e of log || []) { if (!core(e, t)) continue; const s = sidOf(e); if (!s) continue; let g = by.get(s); if (!g) { g = { sid: s, t0: e.at, es: [] }; by.set(s, g); } g.es.push(e); if (e.at < g.t0) g.t0 = e.at; }
     return Array.from(by.values()).sort((a, b) => a.t0 - b.t0);
   }
   // the player's own median correct RT per answer format (rescaling target: the median over all formats)
-  function fmtMedians(log) {
+  function fmtMedians(log, t) {
     const by = {}, all = [];
-    for (const e of log || []) if (core(e) && e.correct && !e.hint && e.rtMs > 0 && e.fmt !== 'study') { (by[e.fmt] = by[e.fmt] || []).push(e.rtMs); all.push(e.rtMs); }
+    for (const e of log || []) if (core(e, t) && e.correct && !e.hint && e.rtMs > 0 && e.fmt !== 'study') { (by[e.fmt] = by[e.fmt] || []).push(e.rtMs); all.push(e.rtMs); }
     const out = { _all: all.length ? M.util.median(all) : 2000 };
     for (const f in by) if (by[f].length >= 5) out[f] = M.util.median(by[f]);
     return out;
@@ -106,7 +109,8 @@
     P[key] = Object.assign({}, prev, { sid: g.sid, at: g.t0, org: org || prev.org || null, orgN: cnt, upd: now });
     return P[key];
   }
-  // series(state, now, content) → rows sorted by time: { sid, at, n1, cti, org, orgN }
+  // series(state, now, content) → rows sorted by time: { sid, at, n1, cti, org, orgN } (Japanese; the cached rows are
+  // Japanese's)
   function series(state, now, content) {
     const gs = groups(state.log), med = fmtMedians(state.log), P = state.probes || {}, rows = new Map();
     content = content || (typeof M.content !== 'undefined' ? M.content : null);

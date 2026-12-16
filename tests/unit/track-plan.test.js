@@ -125,7 +125,10 @@ test('plan districts: Free play lists the segments of followed districts only', 
   assert.equal(row.ok, true);
   M.plan.segments.dta.eligible = (ctx) => (ctx.content === CON.ta ? 0 : 1);
   assert.equal(M.plan.listFor(st, JA, T0, 0, 'free').find((x) => x.id === 'dta').ok, false, 'eligible() sees the district\'s content');
+  assert.equal(M.plan.canRun(state(undefined), JA, T0, 0, 'dta'), false, 'canRun: with its district\'s context, followed or not');
   M.plan.segments.dta.eligible = () => 1;
+  assert.equal(M.plan.canRun(state(undefined), JA, T0, 0, 'dta'), true);
+  assert.equal(M.plan.canRun(state(undefined), JA, T0, 0, 'nope'), false);
 });
 test('plan districts: trackSegment runs the session engine on the track, with the plan\'s ids and its own log rows', () => {
   M.plan.trackSegment('tc', { id: 'dtc', title: 'Track c', minMs: 90000, maxMs: 300000 });
