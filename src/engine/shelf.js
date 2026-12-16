@@ -94,7 +94,9 @@
   // An overt (app-scored) answer: FSRS, wordings, a success row on the day's first attempt, misses by form.
   function overt(rec, t, res, at, tz) {
     const today = dayOf(at, tz), firstToday = !rec.fsrs || dayOf(rec.fsrs.last, tz) < today, missedToday = typeof rec.miss === 'number' && dayOf(rec.miss, tz) === today;
-    const prevSeen = rec.seen, form = t.form, novel = !!t.novel;
+    // a success in a form this idea never had before counts as "never seen" for the organic rule once the idea is past
+    // its learning days (a designed never-seen review, t.novel, also feeds the context-transfer readout through the log)
+    const prevSeen = rec.seen, form = t.form, novel = !!t.novel || (formsSeen(rec).indexOf(form) < 0 && typeof rec.first === 'number' && at - rec.first >= 2 * DAY);
     rec.seen = at; rec.upd = at;
     const G = fsrsStep(rec, gradeOf(res), at, tz);
     note(rec, t.wid, form);
@@ -304,7 +306,7 @@
       q = question(state, e, d.doc, d.idea, p.wid, p.novel, rng.fork('q' + g), stage);
       if (!q) { avail.splice(avail.indexOf(p.wid), 1); p = pick(rec, d.idea, avail, rng.fork('p' + g), levelFor(state, rec)); }
     }
-    if (q) out.push(q);
+    if (q) { q.nAvail = avail.length; out.push(q); }
     return q ? out : [];
   }
   // The memory check for one sample idea: a typed gap on its kept term, no hints, scored by the app only.
@@ -346,7 +348,8 @@
     if (ctx.fixed) return null;
     const state = ctx.state, now = ctx.now, tz = ctx.tz || 0, rng = ctx.rng.fork('shelf'), retention = ctx.retention || params.retention;
     state.items = state.items || {};
-    const docs = ctx.shelfDocs || (ctx.track === 'mat' && ctx.content && ctx.content.docs) || (M.shelf && M.shelf.cache ? M.shelf.cache.docs : {});
+    if (!ctx.shelfDocs && ctx.track === 'mat') offerStarter(state, now);
+    const docs = ctx.shelfDocs || docsFor(state);
     const e = env(state, docs);
     const focus = ctx.shelfFocus || (M.shelf && M.shelf.takeFocus ? M.shelf.takeFocus() : null);
     const probes = rng.shuffle(probesDue(state, e, now)).slice(0, params.probesPerSession);
@@ -578,24 +581,47 @@
   // Is there anything for the segment to do? (Free play lists it as "not yet" otherwise.)
   function eligible(ctx) {
     if (ctx.fixed) return 0;
-    const docs = ctx.shelfDocs || (ctx.track === 'mat' && ctx.content && ctx.content.docs) || (M.shelf && M.shelf.cache ? M.shelf.cache.docs : {});
-    if (!docs || !Object.keys(docs).length) return 0;
+    const docs = ctx.shelfDocs || docsFor(ctx.state);
+    if (!docs || !Object.keys(docs).length) return ctx.track === 'mat' && !ctx.shelfDocs && (M.starterShelf || []).length && !Object.keys((ctx.state.mat && ctx.state.mat.docs) || {}).length ? 1 : 0;
     const e = env(ctx.state, docs);
     if (due(ctx.state, e, ctx.now, ctx.tz || 0, ctx.retention || params.retention).length) return 1;
     if (probesDue(ctx.state, e, ctx.now).length) return 1;
     return Object.keys(docs).some((id) => { const m = metaOf(ctx.state, id); return m && !m.rest && !m.gone && nextSection(ctx.state, docs[id]); }) ? 1 : 0;
   }
 
-  // ---- documents in memory (the app fills it from the document store before a session; the segment reads it) ----
+  // ---- documents in memory: the document store holds every document of the device in memory once it has opened
+  // (M.docstore.peek, CONTRACTS-4 §3); starter texts are rebuilt from the content; the app may put others first ----
   const cache = { docs: {}, rev: 0, content: null };
   function put(doc) { if (doc && doc.id) { cache.docs[doc.id] = doc; cache.rev++; cache.content = null; } return doc; }
   function drop(id) { if (cache.docs[id]) { delete cache.docs[id]; cache.rev++; cache.content = null; } }
+  function starter(id) { const st = (M.starterShelf || []).find((x) => x.id === id); return st ? F().fromStarter(st) : null; }
+  function docsFor(state) {
+    const metas = (state && state.mat && state.mat.docs) || {};
+    for (const id of Object.keys(metas)) {
+      if (cache.docs[id] || !metas[id] || metas[id].gone) continue;
+      let d = null;
+      try { d = M.docstore && typeof M.docstore.peek === 'function' ? M.docstore.peek(id) : null; } catch (err) { d = null; }
+      if (!d && metas[id].src === 'starter') d = starter(id);
+      if (d && Array.isArray(d.ideas) && Array.isArray(d.sections)) { if (!d.id) d.id = id; put(d); }
+    }
+    for (const id of Object.keys(cache.docs)) if (!metas[id]) drop(id);
+    return cache.docs;
+  }
+  // A player who follows the Shelf with nothing on it yet starts with the first starter text.
+  function offerStarter(state, now) {
+    const metas = (state.mat && state.mat.docs) || {};
+    if (Object.keys(metas).some((id) => metas[id] && !metas[id].gone)) return null;
+    const st = (M.starterShelf || [])[0], doc = st ? starter(st.id) : null;
+    if (!doc) return null;
+    add(state, doc, now); put(doc);
+    return doc;
+  }
   let focusDoc = null;
   const focus = (id) => { focusDoc = id || null; };
   const takeFocus = () => { const f = focusDoc; focusDoc = null; return f; };
 
   // ---- the `mat` track (CONTRACTS-4 §2): its sessions run as the `shelf` segment; the core session never schedules it ----
-  function content() { return cache.content || (cache.content = { docs: cache.docs, rev: cache.rev, track: 'mat' }); }
+  function content(state) { if (state) docsFor(state); return cache.content || (cache.content = { docs: cache.docs, rev: cache.rev, track: 'mat' }); }
   function index(c) {
     const byId = {};
     for (const id of Object.keys((c && c.docs) || {})) for (const it of c.docs[id].ideas) byId[itemId(id, it.id)] = Object.assign({ track: 'mat', doc: id }, it);
@@ -608,7 +634,7 @@
     facets: { of: (id) => { const p = parse(String(id).split('#')[0] + '#x'), d = p && cache.docs[p.docId], it = d && d.ideas.find((x) => x.id === p.ideaId); return [it ? homeFacet(it) : 'cz']; }, canOpen: () => false },
     build: () => null,
     check: (input, target, kind, opts) => { const r = F().check(input, target, (opts && opts.lang) || 'en', opts); return { ok: r.ok, near: r.near, diag: r.near ? 'typo' : null }; },
-    segments: ['shelf'], organic: (rec) => organic(rec).organic
+    segments: ['shelf'], route: 'shelf', organic: (rec) => organic(rec).organic
   };
   try { if (M.track && typeof M.track.register === 'function' && !(M.track.get && M.track.get('mat'))) M.track.register(TRACK); }
   catch (err) { if (M.errors && M.errors.add) M.errors.add('shelf.track', err.message); }
@@ -618,6 +644,6 @@
   });
 
   M.shelf = Object.assign(M.shelf || {}, { params, HOME, PLATEAU, TRACK, homeFacet, itemId, key, parse, isMat, metaOf, sample, heldNow, reservedTerm, metAt, nextSection, meta,
-    newRec, overt, selfGraded, organic, kept, env, accuracy, levelFor, reserveForm, pick, due, interleave, probesDue, visibleText, question, reviewTrials, probeTrial,
-    firstTrials, createSegment, recordTrial, add, remove, setLearnAll, setRest, flag, flagged, book, holdout, eligible, cache, put, drop, focus, takeFocus });
+    newRec, overt, selfGraded, organic, kept, env, ctxFor, accuracy, levelFor, reserveForm, pick, due, interleave, probesDue, visibleText, question, reviewTrials, probeTrial,
+    firstTrials, createSegment, recordTrial, add, remove, setLearnAll, setRest, flag, flagged, book, holdout, eligible, cache, put, drop, docsFor, offerStarter, starter, focus, takeFocus });
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

@@ -12,8 +12,13 @@
     del: function (id) { delete mem[id]; return Promise.resolve(true); }, list: function () { return Promise.resolve(Object.keys(mem)); },
     estimate: function () { return Promise.resolve({ usage: 0, quota: 0 }); } };
   function store() { return M.docstore && typeof M.docstore.put === 'function' ? M.docstore : MEM; }
-  // do texts outlast this page? (the store says so; the stand-in never does)
-  function lasting() { var s = store(); return s !== MEM && !s.memory && !(typeof s.persistent === 'function' && s.persistent() === false); }
+  // the store's own words when documents last only for this visit (blocked storage, a sandboxed preview), else null
+  function storeNotice() {
+    var s = store();
+    if (s === MEM) return C().notKept;
+    try { return typeof s.notice === 'function' ? s.notice() : null; } catch (e) { return null; }
+  }
+  function lasting() { return !storeNotice(); }
   var state = function () { return M.store.state; };
   var now = function () { return Date.now(); };
   var tz = function () { return new Date().getTimezoneOffset(); };
@@ -27,6 +32,7 @@
   function starterDoc(id) { var st = (M.starterShelf || []).find(function (x) { return x.id === id; }); return st ? M.shelfForms.fromStarter(st) : null; }
   function load() {
     if (loadP) return loadP;
+    M.shelf.docsFor(state()); // what the document store already holds in memory
     var want = metas().filter(function (m) { return !M.shelf.cache.docs[m.id]; });
     loadP = Promise.all(want.map(function (m) {
       return Promise.resolve().then(function () { return store().get(m.id); }).then(function (d) {
@@ -39,6 +45,8 @@
   function addDoc(doc, o) {
     M.shelf.put(doc);
     var meta = M.shelf.add(state(), doc, now(), o);
+    // the first source makes the Shelf one of the player's districts, so it takes a turn in their sessions
+    if (M.track && M.track.setFollow && M.track.follows && !M.track.follows(state(), 'mat')) { try { M.track.setFollow(state(), 'mat', true, now()); } catch (e) { if (M.errors) M.errors.add('shelf.follow', e.message); } }
     M.store.save('shelf-add');
     Promise.resolve().then(function () { return store().put(doc.id, doc); }).catch(function (e) { if (M.errors) M.errors.add('shelf.store', (e && e.message) || String(e)); });
     return meta;
@@ -110,7 +118,8 @@
     var list = metas();
     page.appendChild(head(C().name));
     page.appendChild(h('p.muted.sh-tag', C().tagline));
-    if (!lasting()) page.appendChild(note(C().notKept, 'warn'));
+    var sn = storeNotice();
+    if (sn) page.appendChild(note(sn, 'warn'));
     if (!list.length) {
       page.appendChild(h('h2.sh-h', C().waysIn));
       page.appendChild(ways('starter'));
@@ -257,8 +266,14 @@
   };
   // documents into memory once the app is up (a session may draw on them), and again when another tab changed the shelf
   var booted = false;
-  if (M.app.onScreen) M.app.onScreen(function () { if (!booted && M.store && M.store.state) { booted = true; load(); if (M.store.on) M.store.on('change', function () { load(); }); } });
+  if (M.app.onScreen) M.app.onScreen(function () {
+    if (booted || !M.store || !M.store.state) return;
+    booted = true; load();
+    if (M.store.on) M.store.on('change', function () { load(); });
+    // another tab changed a document: the next read takes the store's copy
+    if (M.docstore && M.docstore.on) M.docstore.on(function (ev) { if (ev && ev.id && (ev.type === 'del' || (ev.type === 'put' && ev.from === 'tab'))) M.shelf.drop(ev.id); });
+  });
 
   M.app.shelf = { load: load, addText: addText, addStarter: addStarter, remove: remove, practise: practise, addQuestion: addQuestion, addBridge: addBridge,
-    store: store, lasting: lasting, metas: metas, _mem: MEM };
+    store: store, lasting: lasting, storeNotice: storeNotice, metas: metas, _mem: MEM };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

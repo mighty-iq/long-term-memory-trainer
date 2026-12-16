@@ -196,8 +196,11 @@
     var words = String(text || '').split(/\s+/).filter(Boolean), n = words.length;
     var ja = /[぀-ヿ㐀-鿿]/.test(text) ? Array.from(String(text).replace(/\s+/g, '')).length / 2.5 : 0;
     if (ja > n) n = Math.round(ja);
-    if (n <= params.maxWords && String(text).length <= params.maxBytes / 2) return { text: text, words: n, cut: false };
-    var keep = String(text).slice(0, Math.min(String(text).length, Math.floor(String(text).length * params.maxWords / n), params.maxBytes / 2));
+    var size = typeof TextEncoder !== 'undefined' ? new TextEncoder().encode(String(text)).length : String(text).length * 3;
+    if (n <= params.maxWords && size <= params.maxBytes * 0.95) return { text: text, words: n, cut: false };
+    // keep whole sentences within both limits (UTF-8 bytes: the document store refuses a text over 2 MB)
+    var share = Math.min(params.maxWords / n, (params.maxBytes * 0.95) / size);
+    var keep = String(text).slice(0, Math.floor(String(text).length * share));
     var end = Math.max(keep.lastIndexOf('\n\n'), keep.lastIndexOf('. '), keep.lastIndexOf('。'));
     return { text: end > keep.length * 0.8 ? keep.slice(0, end + 1) : keep, words: n, cut: true };
   }
