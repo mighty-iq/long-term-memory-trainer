@@ -32,3 +32,10 @@ Written by the lead on 2026-12-03 (UTC) to close flags raised in R1 and R3 where
 - **Sense, F., Meijer, R. R., & van Rijn, H. (2018).** Exploration of the rate of forgetting as a domain-specific individual differences measure. *Frontiers in Education, 3*, 112. https://doi.org/10.3389/feduc.2018.00112 `[full text via fetch]`
   - 20-minute session; 35 Swahili–Dutch pairs (31.7 studied on average); 7.0 repetitions per item on average; every item starts at a rate of forgetting of 0.3; the person-level value is the mean of final item values over items repeated at least three times; observed mean 0.296 (SD 0.046, range 0.186–0.442; n = 66). Rate of forgetting explained 62.4% of the variance in 3-day delayed recall; working-memory capacity and general ability added nothing to the best model. No explicit minimum amount of data is recommended.
 - **Design consequence.** Person-level α = mean of item α over items with ≥ 3 presentations; report it weekly once ≥ 10 such items exist (R3's interim rule), separately per material type (stable within material, weak across materials per Sense 2016 in R3).
+
+## v2: what the claude.ai artifact runtime offers a page (checked 2026-12-16)
+
+- Source: the artifact server's own capability descriptions (runtime contract 0.2.110), read in full by the lead `[full text]`.
+- **`sample` asks Claude** from page code, with no API key: the call uses the viewer's own Claude plan, asks for consent on the first call, can be refused or rate-limited, and is memoryless (each call carries its own instructions and data). It supports streaming, JSON answers, model tiers and page-defined tools; a specific model only when the person names one.
+- **`tts`** reads text aloud in a Claude voice; **`dictation`** turns the viewer's speech into text.
+- All three exist only when the page runs as a claude.ai artifact. GitHub Pages and the offline single file cannot use them, so they can only be one route among several (a player's own key, a local model, no model at all).

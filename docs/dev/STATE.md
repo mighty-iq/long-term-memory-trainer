@@ -1,30 +1,28 @@
 # STATE (rewritten at every milestone; under 100 lines; times UTC)
 
-Updated: 2026-12-11 14:46 UTC
+Updated: 2026-12-16 10:31 UTC
 
 ## Phase
-v1.1 released. The owner said yes at 14:35; `build` was merged into `main` (c9949e3, "Release Machi v1.1") at 14:41 and `build` was fast-forwarded to the same commit. GitHub Pages deployed c9949e3 at 14:45 (the live site serves the v1.1 files). Next version: backlog in `PLAN-v1.2.md`, waiting for the owner.
+v2 — phase 1 (research and plan). The owner asked on 2026-12-16 10:22 for an expansion (paraphrased; words in BRIEF.md): more languages (Russian first) as one branch, a second branch where players paste any material and the app helps them learn it, an LLM (possibly through an API key) to make that good, and verbatim "Neumann" memory training (reproduce word for word after hearing or reading), with our own improvements welcome. v1.1 stays live on `main` (c9949e3). After the plan: stop for the owner's go (plan message + decision board).
 
-## What v1.1 is (from the owner's request of 2026-12-10, paraphrased; words in BRIEF.md)
-- Community feedback after v1.0 (voices, an "I don't know" on the kana check) and the owner's wish for a more game-like, rewarding look and feel with established UX rules; goals come before feedback.
-- Shipped: "I don't know" where it helps; four tabs; the game layer (memory-event points, levels, quests, memory cards, block melody, wrap, finale, companion, the celebration experiment); Lantern Town night and day; the mixed voice cast with recogniser and accent gates; 97 echo stories and keep-this-word; the guide (45 pages); the announcement (1,970 characters) and an image for it, sent to the owner.
+## In progress
+- Research agents (briefs `tmp/briefs/v2/common.md` + `R<n>.md`, git-ignored): R9 verbatim memory → `docs/research/R9-verbatim-memory.md`; R10 learning pasted material → `R10-learn-from-pasted-content.md`; R11 LLM integration (+ speech synthesis for pasted text) → `R11-llm-integration.md`; R12 Russian → `R12-russian.md`; R13 multi-track code map → `R13-multitrack-code-map.md`.
+- Lead check: the claude.ai artifact runtime offers `sample` (ask Claude without a key, on the viewer's plan), `tts` and `dictation`, only inside claude.ai (`R0-lead-checks.md`).
 
-## Release checks (2026-12-11)
-- Full run on a clean worktree of e1b8c0d: build, unit 458/0, every browser suite, sims on target, privacy clean (table in VERIFICATION-v1.1.md); journey --quick 17/17 segments on 6d631cd.
-- Before the merge: guide PDF metadata and links (Chimera community, UTC dates, 116 https links, no file:// or paths), OCR of all 45 pages (only the UTC build stamp), six-word shingles of committed docs against the brief (none); one three-word community quote in R6 paraphrased (owner told at once); the single file booted from disk on phone and desktop (welcome, tabs, voice note, playtest off, no console errors).
-- Versions stay 0.1.0: the Cup's six fresh words come out the same on v1.0 and v1.1 for weeks W49–W51 at every tier only while the content version is unchanged; release labels for pooled exports are a v1.2 item.
+## Next (lead)
+1. Read the five notes; write `docs/dev/PLAN-v2.md` (concept, tracks, exercises with transfer tags, LLM routes and privacy, Russian content and voices, verbatim training, measurement, milestones with acceptance checks, scope split).
+2. Decision board v2 (private page): exercise cards, decisions with recommendations (name, LLM route/default, scope split, look), playable sketches of the least certain mechanics, ranking, papers not opened, device probe.
+3. Plan message (five parts), then stop for the go.
 
-## Next
-1. The owner posts the announcement and the image on Discord.
-2. v1.2 when the owner asks: `PLAN-v1.2.md` (first-session variety, echo stories within a short window, Cup replay, measurement sensitivity, release label in pooled exports, and the earlier backlog).
-3. If the owner wants the community quote out of the history: a history rewrite needs his yes (playbook: Rewriting history).
+## Open questions for the owner (to the plan message)
+- The data rule (everything stays on the device) vs LLM features that send pasted material to a provider: recommendation pending research.
+- The name: Machi (町) is Japanese; a multi-language, any-subject tool may want a name decision.
+
+## Last verified
+- v1.1 release checks (2026-12-11): see VERIFICATION-v1.1.md; `main` = c9949e3, Pages deployed, CI green.
 
 ## Running subagents (notes files)
-- None.
-
-## Open questions / owner inputs
-- No answers on the v1.1 checklist page and no playtest reports in the test build's database (checked 14:34).
-- PDFs of the flagged papers: never received; parameters stay in the engines' params objects.
+- R9, R10, R11, R12, R13 as above (started 10:26–10:27 UTC).
 
 ## Dead ends
 - WebFetch returns a model summary capped near 100k characters (R0); ask it for verbatim quotes when wording matters. It drops script tags, so check a deploy by fetching a file that only the new version has.
@@ -32,4 +30,4 @@ v1.1 released. The owner said yes at 14:35; `build` was merged into `main` (c994
 - The Pages API is refused through the proxy; the deployments list and its statuses are readable.
 - Committing the single file or audio re-renders on `build` bloats the history: the single file is committed once, at release.
 - `git commit -- <path>` in the shared tree commits other agents' uncommitted hunks in that file; one active editor per file.
-- The push gate moves `build` with update-ref, which left the shared index holding the old index.html (it looked staged); the gate now resets that entry after the move.
+- The push gate moves `build` with update-ref, which left the shared index holding the old index.html; the gate now resets that entry after the move.
