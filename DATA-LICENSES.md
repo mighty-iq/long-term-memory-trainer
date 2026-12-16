@@ -123,6 +123,11 @@ and (for neural clips) the build-time gate results; `src/content/voices.js` list
   > Technology (CC BY 3.0) and "Tohoku F01" by Tohoku University (CC BY 4.0), and with Supertonic 3 by Supertone Inc.
   > (OpenRAIL-M). The audio is machine-generated.
 
+### English Speller Database (ESDB, formerly SCOWL) — Kevin Atkinson
+
+- Used for: `src/content/wfw-lex.js`, a list of 36,755 common English words (size 35) that Word for word's scorer uses so that a typo is never accepted when it spells another real word. Made by `tools/content/wfw_lex.py` from https://github.com/en-wl/wordlist.
+- Licence: permissive. Copyright 2000-2026 by Kevin Atkinson. Permission to use, copy, modify, distribute, and sell any part of the database, or word lists created from it, is granted without fee, provided that the copyright notice appears in all copies and that both the copyright notice and the permission notice appear in supporting documentation; provided "as is" without warranty. The full notice is at the top of `src/content/wfw-lex.js`.
+
 ### Machi's own content
 - Example sentences and their translations, the stories with their questions and translations, the selection
   and order of words, learner glosses, the grammar points, the minimal pairs (chosen from JMdict words), the signs,
