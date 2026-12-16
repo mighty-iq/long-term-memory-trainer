@@ -278,9 +278,17 @@
     r.lastExp = now;
     return out;
   }
+  // Would this attempt make the passage known cold? (the exercise shows it on the spot; apply() records it later)
+  function wouldKnow(state, id, o) {
+    const r = rec(state, id);
+    if (!r || r.known || o.step !== 'cold' || r.lastExp == null || o.at - r.lastExp < params.coldDays * DAY) return false;
+    if (!(cueFree(o) && o.exact === o.total && !o.extra)) return false;
+    const cold = r.cold.concat([[o.at, o.ctx || '']]);
+    return new Set(cold.map((c) => dayOf(c[0], o.tz))).size >= params.coldNeed && new Set(cold.map((c) => c[1])).size >= params.coldCtx;
+  }
   // The listener for a trial: a cold check picks one the passage has not been told to in a cold success yet.
-  function listenerFor(r, rng, cold) {
-    const L = params.listeners, used = new Set(((r && r.cold) || []).map((c) => String(c[1]).split(':')[0]));
+  function listenerFor(r, rng, cold, speaker) {
+    const L = params.listeners.filter((x) => x !== speaker), used = new Set(((r && r.cold) || []).map((c) => String(c[1]).split(':')[0]));
     const free = cold ? L.filter((x) => !used.has(x)) : L;
     const pool = free.length ? free : L;
     return pool[rng.int(pool.length)];
@@ -367,6 +375,6 @@
   const isHeld = (profileId, id) => hash((profileId || 'local') + '/' + id) % params.holdEvery === 0;
 
   M.wfw = Object.assign(M.wfw || {}, { params, DIMS, ORDER, DIM_NAME, DIM_EASE, parseMarkup, enPassage, jaPassage, jaChunks, index, jaIndex, passage, keyOf,
-    prof, closeRound, plateauCheck, rec, armOf, newRec, grade, recall, isDue, coldDue, heldDue, cueFree, apply, listenerFor, softCapMs,
+    prof, closeRound, plateauCheck, rec, armOf, newRec, grade, recall, isDue, coldDue, heldDue, cueFree, apply, wouldKnow, listenerFor, softCapMs,
     cueLine, chunkWordsOf, hintFor, applySwaps, lureSet, gistFor, isHeld, hash, dayOf });
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

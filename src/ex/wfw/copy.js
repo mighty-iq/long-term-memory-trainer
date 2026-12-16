@@ -1,0 +1,83 @@
+// Word for word: every text the exercise shows (plain words, sentence case; numbers that name rules come from the engine).
+(function (M) { 'use strict';
+  function nameOf(id) { var c = (M.content && M.content.wfw && M.content.wfw.cast) || {}; return c[id] || (id ? id.charAt(0).toUpperCase() + id.slice(1) : 'someone'); }
+  function placeOf(id) { var p = (M.content && M.content.wfw && M.content.wfw.places) || {}; return p[id] || (id ? 'the ' + id : ''); }
+  var PRON = { ken: 'he', riku: 'he', jun: 'he', sora: 'he', mika: 'she', mari: 'she', emi: 'she', hana: 'she', yuki: 'she' };
+  function heShe(id) { return PRON[id] || 'they'; }
+  function ago(days) { return days <= 0 ? 'Earlier today' : days === 1 ? 'Yesterday' : days < 7 ? days + ' days ago' : days < 14 ? 'A week ago' : 'A few weeks ago'; }
+  var T = {
+    title: 'Word for word',
+    intro: 'Read a line, hide it, then tell it back exactly, as if passing on a message. The line comes back over the next days with fewer hints, until you can say it cold, a week later, with no help.',
+    introTwo: 'This takes about a minute. Here is one to try; it does not count.',
+    hide: 'Hide it and tell it back',
+    practiceFrame: 'Read it, hide it, then tell it back exactly, word for word.',
+    again: 'Read it once more',
+    hear: '▶ Hear it',
+    hearAgain: '▶ Hear it again',
+    check: 'Check',
+    next: 'Next',
+    done: 'Done',
+    idk: 'I don’t know',
+    hint: 'Hint',
+    saidIt: 'I said it',
+    gistAsk: 'First, what was it about?',
+    fillerAsk: 'Quick: tap the bigger number.',
+    secondTitle: 'One more try',
+    secondSub: 'Fill in only the gaps. Hint shows a little more each time.',
+    tilesAsk: 'Tap the pieces in order. Some pieces are look-alikes.',
+    lettersAsk: 'Type the first letter of each word. The word appears when it is right.',
+    sayAsk: 'Say it out loud now, as if telling it to the listener. Then tap I said it.',
+    sayTap: 'Here it is. Tap every word you missed or changed, then Done.',
+    typeAsk: 'Type it exactly.',
+    typeCold: 'No hints this time: type it exactly as you remember it.',
+    modes: { type: 'Type', tiles: 'Tiles', letters: 'Letters', say: 'Say' },
+    modesLabel: 'How to answer',
+    modeWhy: { type: 'Typing in full is the only way a line can become known cold.', tiles: 'Tiles show every word, so they help you learn but never count as knowing it.',
+      letters: 'Quick on phones. It trains the words; known cold still needs a typed check.', say: 'You check yourself. Known cold still needs a typed check.' },
+    legend: 'lit: exact · amber: close · teal: on the second try · dotted: filled in for you',
+    meaning: 'meaning kept',
+    exact: 'words exact on the first try',
+    extra: function (n) { return n + (n === 1 ? ' extra word' : ' extra words'); },
+    cueUp: 'Next time: fewer hints for this line.',
+    cueDown: 'Next time: a few more hints for this line.',
+    knownCold: 'Known cold! You told it exactly, with no help, a week after you last saw it, on two different days.',
+    coldOne: 'Cold and exact: one more like this, a week from now, and this line is known cold.',
+    heldNote: 'This one stays aside on purpose: Machi will check it once, later, to compare with the lines you practise.',
+    spanNote: function (n) { return 'Told back straight after reading: that measures how much you hold in mind at once (' + n + ' words).'; },
+    sugg: 'Your keyboard filled in some words, so this one is not counted as a check.',
+    pieceOf: function (f) { return '“' + f.piece.title + '” by ' + f.piece.by + (f.piece.recital ? ' · lines ' + (f.piece.from + 1) + '–' + f.piece.to : ' · line ' + (f.piece.line + 1) + ' of ' + f.piece.n); },
+    prevLine: 'The line before:',
+    recite: 'Recite these lines from memory, in order.',
+    twist: 'Something new',
+    spotTitle: 'Spot the original',
+    spotAsk: 'Only one of these is exactly what was said. The others say the same thing in other words.',
+    spotRight: 'Yes, that is the original, word for word.',
+    spotWrong: 'Close, but that one is reworded: its changed words are marked. The original has the tick.',
+    spotIntro: 'Telling the exact words from a close rewording is a skill of its own: Machi trains it and uses it to check your progress.'
+  };
+  // The telling-someone frame: who said it, where, and who is listening.
+  T.frame = function (t) {
+    var f = t.frame || {}, who = nameOf(f.speaker), to = nameOf(f.listener), where = placeOf(f.place);
+    if (f.piece) return null;
+    if (t.lang === 'ja') return who !== 'someone' && f.speaker ? who + ' said this. Tell ' + to + ' exactly what ' + heShe(f.speaker) + ' said.' : 'Tell ' + to + ' exactly what you heard.';
+    return who + ' said this at ' + where + '. Tell ' + to + ' exactly what ' + heShe(f.speaker) + ' said.';
+  };
+  // The prompt for an attempt without reading first (a retry, a review, a cold check).
+  T.prompt = function (t, days) {
+    var f = t.frame || {}, who = nameOf(f.speaker), to = nameOf(f.listener), where = placeOf(f.place);
+    if (f.piece) return f.piece.recital ? T.recite : 'What comes next?';
+    var about = f.cue ? ' about ' + f.cue : '';
+    if (t.lang === 'ja') return ago(days) + ', ' + (f.speaker ? who : 'someone') + ' said something' + about + '. Tell ' + to + ' exactly what it was, in Japanese.';
+    return ago(days) + ' at ' + where + ', ' + who + ' told you' + about + '. Tell ' + to + ' exactly what ' + heShe(f.speaker) + ' said.';
+  };
+  // The listener's reaction (the companion never mentions a miss and never sounds sad).
+  T.react = function (o) {
+    if (o.known) return { mood: 'wow', text: 'You know this one cold now!' };
+    if (o.share === 1) return { mood: 'grin', text: o.cold ? 'Every word, a week later!' : 'Every word, just as it was said!' };
+    if (o.meaningAll) return { mood: 'smile', text: 'Got the meaning! The words fill in with practice.' };
+    if (o.share >= 0.5) return { mood: 'smile', text: 'Most of it! The rest is filled in now.' };
+    return { mood: 'think', text: 'Here is the whole line. It will come back soon.' };
+  };
+  T.nameOf = nameOf; T.placeOf = placeOf; T.heShe = heShe; T.ago = ago;
+  M.exWfwCopy = T;
+})(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

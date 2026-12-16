@@ -204,8 +204,9 @@ test('japanese passages open once enough words are known, with at most 20 % unkn
   for (let d = 0; d < 3 && !saw; d++) saw = play(st, T0 + d * DAY, perfect('type')).some((t) => t.lang === 'ja');
   assert.ok(saw, 'a Japanese passage was dealt');
 });
-test('japanese sessions stay untouched: the segment is not a guided module', () => {
-  assert.ok(M.plan.segments.wfw);
-  assert.ok(!(M.plan.segments.wfw.modes.guided > 0) && !(M.plan.segments.wfw.modes.stories > 0) && !(M.plan.segments.wfw.modes.calm > 0));
+test('japanese sessions stay untouched: the segment is a district step of its own track, never a Japanese module', () => {
+  const d = M.plan.segments.wfw;
+  assert.ok(d);
+  assert.equal(d.role, 'district'); assert.equal(d.track, 'wfw');
   assert.ok(M.plan.list('free').some((x) => x.id === 'wfw'));
 });

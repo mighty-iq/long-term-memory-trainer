@@ -1,0 +1,316 @@
+"""Word for word in the browser (src/ex/wfw/*): the first-run door to a correct first answer within two minutes of human
+time (390x844 and 1366x768), each answer mode with its own practice, the second try with hints, the complete line,
+the next day's reviews with Spot the original, a Quick lines block (12-20 lines, about five minutes, a slope), answers
+above a 280 px keyboard at 360x640, no scroll on small screens, night and day screenshots, no page errors.
+Run: timeout 1800 tools/with-browser.sh python3 tests/e2e/ex_wfw.py [first|modes|fit|spot|quick|ja ...]"""
+import asyncio, sys, pathlib, re, time
+sys.path.insert(0, str(pathlib.Path(__file__).parent))
+from lib import async_playwright, OUT, VIEWPORTS, app_url
+from shell_common import Checks
+from ex_common import SHIFT
+
+KB = 280  # the phone keyboard the answers must clear at 360x640
+DAY = 86400000
+
+async def open_app(b, vp, scheme="dark", touch=None):
+    ctx = await b.new_context(viewport=VIEWPORTS[vp], color_scheme=scheme, has_touch=(vp != "desktop") if touch is None else touch)
+    await ctx.add_init_script(SHIFT)
+    page = await ctx.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append("pageerror: " + str(e)))
+    page.on("console", lambda m: errors.append("console: " + m.text) if m.type == "error" else None)
+    await page.goto(app_url(test=True))
+    await page.wait_for_function("document.documentElement.getAttribute('data-ready') === '1'")
+    return ctx, page, errors
+
+SCREEN = """() => {
+  const q = (s) => document.querySelector(s), scr = M.app.current();
+  const o = { scr };
+  if (scr !== 'session') return o;
+  const R = M.app.runner._R(), t = R && R.trial;
+  o.ex = t && t.ex; o.step = t && t.step; o.n = R ? R.run.n : 0;
+  o.cur = M.exWfw && M.exWfw._cur ? Object.assign({}, M.exWfw._cur) : null;
+  o.spot = M.exWfwSpot && M.exWfwSpot._cur ? Object.assign({}, M.exWfwSpot._cur) : null;
+  o.quick = M.exWfwQuick && M.exWfwQuick._cur ? Object.assign({}, M.exWfwQuick._cur) : null;
+  o.kind = q('.pt-rate') ? 'rate' : q('.wf-intro') ? 'card' : q('[data-act="hide"]') ? 'read' : q('.wf-gist') ? 'gist' : q('.wf-filler') ? 'filler' : q('.wf-second') ? 'second'
+    : q('[data-wf="done"]') ? 'final' : q('textarea.wf-in') ? 'type' : q('.wf-tilebox') ? 'tiles' : q('input.wf-letter') ? 'letters' : q('.wf-sayb') ? 'say'
+    : q('.wf-spot-opts') ? (q('.wf-spot-end') ? 'spotend' : 'spot') : q('.wf-reveal') ? 'reveal' : q('.wf-card.wf-quick') ? 'qread' : 'other';
+  o.hideOn = !!(q('[data-act="hide"]') && !q('[data-act="hide"]').disabled);
+  o.text = (q('.trial') || {}).innerText || '';
+  return o;
+}"""
+
+def words_of(text):
+    return re.findall(r"\S+", text)
+
+class Human:
+    """Human time: reading at 4 words a second (at least 1.5 s a screen) and acting: 4 characters a second typed,
+    0.8 s a tap. The test acts fast and adds up what a person would need."""
+    def __init__(self): self.ms = 0
+    def read(self, text, min_s=1.5): self.ms += max(min_s, len(words_of(text)) / 4.0) * 1000
+    def type(self, s): self.ms += len(s) / 4.0 * 1000
+    def tap(self, n=1): self.ms += 800 * n
+
+def wrongish(text):
+    w = words_of(text)
+    return " ".join(w[: max(1, len(w) // 2)])
+
+async def act(page, s, hu, right=True, mode_pick=None, shots=None, tag=""):
+    """One action on the current screen; returns the screen kind it acted on."""
+    k = s["kind"]
+    if shots is not None and k not in shots:
+        shots.add(k); await page.screenshot(path=str(OUT / f"wfw-{tag}-{k}.png"))
+    if k == "rate":
+        for key in ("fun", "clarity", "diff"):
+            await page.click(f'.pt-rate .pt-pt[data-k="{key}"][data-v="4"]')
+        await page.click('#pt-save-rating')
+    elif k == "card":
+        hu.read(s["text"]); hu.tap(); await page.click('.wf-intro [data-prac="continue"], .wf-intro [data-act]')
+    elif k == "read":
+        hu.read(s["cur"]["text"] if s["cur"] else s["text"], 2.0); hu.tap()
+        await page.wait_for_selector('[data-act="hide"]:not([disabled])', timeout=5000)
+        await page.click('[data-act="hide"]')
+    elif k == "gist":
+        g = s["cur"]["gist"]; hu.read(s["text"]); hu.tap()
+        await page.click(f'.wf-gist .opt[data-i="{g["answerIdx"]}"]'); await page.click('[data-act="gist-next"]')
+    elif k == "filler":
+        hu.tap(); await page.click('.wf-filler [data-big="1"]')
+    elif k == "type":
+        src = s["quick"] if s.get("ex") == "wfw-quick" and s["quick"] else s["cur"]
+        txt = src["text"] if right else wrongish(src["text"])
+        if src.get("lang") == "ja": txt = src["kana"] if right else src["kana"][:3]
+        hu.read(s["text"], 1.0); hu.type(txt)
+        await page.fill('textarea.wf-in', txt); await page.click('[data-act="check"]')
+    elif k == "letters":
+        ws = s["cur"]["words"] if s["cur"] else s["quick"]["words"]
+        letters = "".join(next((c for c in w.lower() if c.isalnum()), "") for w in ws)
+        if not right: letters = "zz" + letters[1:]
+        hu.read(s["text"], 1.0); hu.ms += 400 * len(ws)
+        await page.locator('input.wf-letter').type(letters)
+    elif k == "tiles":
+        chunks = s["cur"]["chunks"]; hu.read(s["text"], 2.0); hu.tap(len(chunks) + 1)
+        for i in range(len(chunks)):
+            if not right and i == 0: continue
+            await page.click(f'.wf-tile[data-k="{i}"]:not([disabled])')
+        await page.click('[data-act="check"]')
+    elif k == "say":
+        hu.read(s["text"]); hu.tap(2)
+        await page.click('[data-act="said"]'); await page.click('[data-act="say-done"]')
+    elif k == "second":
+        hu.read(s["text"]); n = await page.locator('input.wf-gap').count()
+        if n:
+            await page.click('[data-act="hint"]'); hu.tap()
+            for i in range(4):
+                if await page.locator('input.wf-gap:not([readonly])').count() == 0: break
+                await page.click('[data-act="hint"]'); hu.tap()
+            await page.click('[data-act="check2"]'); hu.tap()
+        else:
+            await page.click('.wf-jach .opt[data-i="0"]'); hu.tap()
+    elif k == "final" and s.get("ex") == "wfw-quick" and s.get("step") == "line":
+        hu.ms += 1500
+        await page.wait_for_function("() => !document.querySelector('[data-wf=\"done\"]')", timeout=8000)
+    elif k in ("final", "spotend", "reveal"):
+        hu.read(s["text"]); hu.tap(); await page.click('[data-act="next"]:not([disabled])')
+    elif k == "spot":
+        hu.read(s["text"]); hu.tap(); await page.click(f'.wf-spot-opts .opt[data-i="{s["spot"]["answerIdx"]}"]')
+    elif k == "qread":
+        await page.wait_for_function("() => !document.querySelector('.wf-card.wf-quick:not(.is-done)')", timeout=15000)
+    else:
+        return None
+    await page.wait_for_timeout(60)
+    return k
+
+async def fits(page):
+    return await page.evaluate("() => document.documentElement.scrollHeight <= innerHeight + 1 && document.documentElement.scrollWidth <= innerWidth + 1")
+
+async def first_run(b, c, vp):
+    """Fresh player: Today's door → intro → practice → rule → the first line told back exactly."""
+    ctx, page, errors = await open_app(b, vp)
+    hu, t0 = Human(), time.time()
+    if await page.locator('#welcome-go').count():
+        hu.read(await page.inner_text('#welcome-go')); await page.click('#welcome-go')
+    door = page.locator('[data-act="door-wfw"]')
+    if await door.count():
+        hu.read("Today"); hu.tap(); await door.click()
+    else:
+        c.ok(False, f"{vp}: the first-run door to Word for word is on Today"); await page.evaluate("() => M.exWfw.start()")
+    shots, first_ok, seen_final = set(), None, 0
+    for _ in range(60):
+        s = await page.evaluate(SCREEN)
+        if s["scr"] != "session": break
+        if s["kind"] == "final":
+            if s["cur"] and not s["cur"]["practice"]:
+                cls = await page.eval_on_selector_all('[data-wf="done"] .wf-w', "els => els.map(e => e.getAttribute('data-cls'))")
+                first_ok = all(x == "ok" for x in cls) and len(cls) > 0
+                await page.screenshot(path=str(OUT / f"wfw-first-{vp}-final.png"))
+                break
+        if vp in ("narrow",) and not await fits(page): c.ok(False, f"{vp}: {s['kind']} needs a scroll")
+        k = await act(page, s, hu, True, shots=shots, tag="first-" + vp)
+        if k is None: c.ok(False, f"{vp}: stuck on {s['kind']}: {s['text'][:120]}"); break
+    c.ok(first_ok is True, f"{vp}: first counted line told back exactly, every word lit")
+    c.ok(hu.ms <= 120000, f"{vp}: human time to a correct first answer {hu.ms / 1000:.0f} s (<= 120 s); test {time.time() - t0:.0f} s")
+    c.ok(not errors, f"{vp}: errors {errors[:3]}")
+    print(vp, "first answer after", round(hu.ms / 1000), "s of human time")
+    await ctx.close()
+
+async def play_on(page, c, hu, tag, right_every=3, shots=None, limit=120, fit_small=False):
+    """Plays the rest of the session: every right_every-th answer half wrong (second try, hints). Returns kinds seen."""
+    kinds, n = [], 0
+    for _ in range(limit):
+        s = await page.evaluate(SCREEN)
+        if s["scr"] != "session": break
+        if fit_small and s["kind"] not in ("final",) and not await fits(page): c.ok(False, f"{tag}: {s['kind']} needs a scroll")
+        right = True
+        if s["kind"] in ("type", "letters", "tiles"):
+            n += 1; right = (n % right_every) != 0
+        k = await act(page, s, hu, right, shots=shots, tag=tag)
+        if k is None: c.ok(False, f"{tag}: stuck on {s['kind']}: {s['text'][:160]}"); break
+        kinds.append(k)
+    return kinds
+
+async def modes(b, c):
+    """Each answer mode: its practice the first time, then a line in it; wrong typed answers reach the second try. The
+    mode is set before the line that will use it starts (on the final screen of the line before)."""
+    ctx, page, errors = await open_app(b, "phone")
+    if await page.locator('#welcome-go').count(): await page.click('#welcome-go')
+    order = ["letters", "type", "tiles", "say"]
+    await page.evaluate("m => M.exWfw.setPref('en', m)", order[0])
+    await page.evaluate("() => M.exWfw.start()")
+    hu, shots, i, kinds, dealt = Human(), set(), 0, [], {}
+    for _ in range(140):
+        s = await page.evaluate(SCREEN)
+        if s["scr"] != "session":
+            if i >= len(order): break
+            await page.evaluate("() => M.exWfw.start()"); continue
+        if s["kind"] in ("type", "letters", "tiles", "say") and s["cur"] and not s["cur"]["practice"]:
+            dealt.setdefault(s["kind"], 0); dealt[s["kind"]] += 1
+        if s["kind"] == "final" and s["cur"] and not s["cur"]["practice"] and i < len(order) and s["cur"].get("mode") == order[i]:
+            i += 1
+            if i < len(order): await page.evaluate("m => M.exWfw.setPref('en', m)", order[i])
+        cur_mode = order[min(i, len(order) - 1)]
+        k = await act(page, s, hu, right=(cur_mode != "type"), shots=shots, tag="modes")
+        if k is None: c.ok(False, f"modes: stuck on {s['kind']}"); break
+        kinds.append(k)
+        if i >= len(order) and k == "final": break
+    for m in order:
+        c.ok(dealt.get(m, 0) >= 1, f"modes: a counted line in {m} mode ({dealt})")
+        c.ok(await page.evaluate("m => M.store.hasFlag('ex:wfw-mode-' + m)", m), f"modes: {m} practice flag set")
+    c.ok("second" in kinds, "modes: a wrong typed answer leads to the second try")
+    c.ok(not errors, f"modes: errors {errors[:3]}")
+    await ctx.close()
+
+async def keyboard_fit(b, c):
+    """360x640: the answer field and its Check button sit above a 280 px keyboard (typing and first letters)."""
+    for touch in (False, True):
+        ctx, page, errors = await open_app(b, "narrow", touch=touch)
+        if await page.locator('#welcome-go').count(): await page.click('#welcome-go')
+        await page.evaluate("() => M.exWfw.start()")
+        hu, checked = Human(), set()
+        for _ in range(40):
+            s = await page.evaluate(SCREEN)
+            if s["scr"] != "session": break
+            if s["kind"] in ("type", "letters", "second") and s["kind"] not in checked:
+                checked.add(s["kind"])
+                sel = {"type": ['textarea.wf-in', '[data-act="check"]'], "letters": ['input.wf-letter', '.wf-slots'], "second": ['input.wf-gap', '[data-act="check2"]']}[s["kind"]]
+                for q in sel:
+                    box = await page.locator(q).first.bounding_box()
+                    c.ok(box is not None and box["y"] + box["height"] <= 640 - KB + 0.5, f"fit touch={touch}: {s['kind']} {q} bottom {box and round(box['y'] + box['height'])} <= {640 - KB}")
+                await page.screenshot(path=str(OUT / f"wfw-fit-{'touch' if touch else 'keys'}-{s['kind']}.png"))
+            k = await act(page, s, hu, right=not (s["kind"] == "type" and "second" not in checked))
+            if k is None: break
+        c.ok({"type", "second"} <= checked if not touch else "letters" in checked, f"fit touch={touch}: screens checked {sorted(checked)}")
+        c.ok(not errors, f"fit: errors {errors[:3]}")
+        await ctx.close()
+
+async def next_day(b, c, vp="phone", scheme="dark"):
+    """A first round, then a day later: reviews from a prompt (no reading first) and Spot the original."""
+    ctx, page, errors = await open_app(b, vp, scheme)
+    if await page.locator('#welcome-go').count(): await page.click('#welcome-go')
+    if scheme == "light": await page.evaluate("() => M.store.setSettings({ theme: 'day' })")
+    await page.evaluate("() => M.exWfw.start()")
+    hu, shots = Human(), set()
+    await play_on(page, c, hu, f"d0-{vp}-{scheme}", shots=shots)
+    c.ok(await page.evaluate("() => M.app.current()") == "results", f"{vp}: the first round ends on the results screen")
+    await page.screenshot(path=str(OUT / f"wfw-d0-{vp}-{scheme}-results.png"))
+    await page.evaluate("ms => window.__machiShift(ms)", DAY + 3600000)
+    await page.evaluate("() => M.exWfw.start()")
+    kinds = await play_on(page, c, hu, f"d1-{vp}-{scheme}", shots=shots, fit_small=vp in ("narrow", "sideways"))
+    c.ok("spot" in kinds, f"{vp}: Spot the original on day 2 ({kinds})")
+    steps = await page.evaluate("() => (M.store.state.log || []).filter(e => e.seg === 'wfw').map(e => e.ex + ':' + (e.x ? e.x.st : '?'))")
+    c.ok(any("review" in x for x in steps), f"{vp}: a review was logged ({steps[-8:]})")
+    c.ok(not errors, f"{vp}: errors {errors[:3]}")
+    await ctx.close()
+
+async def quick(b, c, vp="desktop", scheme="dark"):
+    """A Quick lines block: intro (with its practice), 12-20 lines read for a set time, the end card; the block's slope."""
+    ctx, page, errors = await open_app(b, vp, scheme)
+    if await page.locator('#welcome-go').count(): await page.click('#welcome-go')
+    if scheme == "light": await page.evaluate("() => M.store.setSettings({ theme: 'day' })")
+    await page.evaluate("() => { M.wfwSeg.params.forcePart = 'quick'; M.exWfw.start(); }")
+    hu, shots, lines, t0 = Human(), set(), 0, time.time()
+    for _ in range(120):
+        s = await page.evaluate(SCREEN)
+        if s["scr"] != "session": break
+        if s["ex"] == "wfw-quick" and s["step"] == "line" and s["kind"] in ("type", "letters"): lines += 1
+        if s["kind"] == "qread":
+            hu.ms += await page.evaluate("() => M.app.runner._R().trial.readMs || 0")
+        if s["kind"] == "card" and "Quick lines" in s["text"] and "done" in s["text"]:
+            await page.screenshot(path=str(OUT / f"wfw-quick-{vp}-{scheme}-end.png"))
+            hu.tap(); await page.click('[data-act="quick-end"]'); continue
+        k = await act(page, s, hu, right=(lines % 3 != 0), shots=shots, tag=f"quick-{vp}-{scheme}")
+        if k is None:
+            if await page.locator('[data-act="quick-start"]').count(): await page.click('[data-act="quick-start"]'); continue
+            c.ok(False, f"quick: stuck on {s['kind']}: {s['text'][:120]}"); break
+    blk = await page.evaluate("() => { const b = M.wfwQuick.lastBlock(M.store.state.profile.wfw); return b ? { n: b.sh.filter(x => x != null).length, slope: b.slope } : null; }")
+    c.ok(blk and 12 <= blk["n"] <= 20, f"quick: {blk and blk['n']} lines answered (12-20)")
+    c.ok(blk and blk["slope"] is not None and "slope" in blk["slope"], f"quick: the block has a slope {blk and blk['slope']}")
+    c.ok(hu.ms <= 300000, f"quick: about {hu.ms / 60000:.1f} min of human time (<= 5); test {time.time() - t0:.0f} s")
+    c.ok(not errors, f"quick: errors {errors[:3]}")
+    await ctx.close()
+
+async def japanese(b, c, vp="phone", scheme="dark"):
+    """With 300 known words, a Japanese passage comes in the first round: heard and read, told back in tiles."""
+    ctx, page, errors = await open_app(b, vp, scheme)
+    if await page.locator('#welcome-go').count(): await page.click('#welcome-go')
+    if scheme == "light": await page.evaluate("() => M.store.setSettings({ theme: 'day' })")
+    await page.evaluate("""() => { const st = M.store.state, now = Date.now(), DAY = 86400000;
+      M.content.words.slice(0, 300).forEach(w => { st.items[w.id + '#mean'] = { fsrs: { S: 6, D: 5, last: now - DAY, reps: 4, lapses: 0 }, actr: { alpha: 0.3, enc: [] }, ctx: [], ctxOk: [], succ: [], first: now - 9 * DAY, seen: now - DAY, upd: now - DAY }; });
+      M.exWfw.start(); }""")
+    hu, shots, ja = Human(), set(), None
+    for _ in range(80):
+        s = await page.evaluate(SCREEN)
+        if s["scr"] != "session": break
+        if s["cur"] and s["cur"]["lang"] == "ja" and not s["cur"]["practice"] and s["kind"] in ("read", "tiles", "final"):
+            await page.screenshot(path=str(OUT / f"wfw-ja-{vp}-{scheme}-{s['kind']}.png"))
+            if s["kind"] == "final":
+                ja = await page.eval_on_selector_all('[data-wf="done"] .wf-w', "els => els.map(e => e.getAttribute('data-cls'))")
+        k = await act(page, s, hu, True, shots=shots, tag=f"ja-{vp}-{scheme}")
+        if k is None: c.ok(False, f"ja: stuck on {s['kind']}: {s['text'][:120]}"); break
+    c.ok(ja is not None and len(ja) > 0 and all(x == "ok" for x in ja), f"ja {vp}: a Japanese passage told back in tiles, every word lit ({ja})")
+    c.ok(not errors, f"ja: errors {errors[:3]}")
+    await ctx.close()
+
+async def main():
+    c = Checks("ex_wfw")
+    want = set(a for a in sys.argv[1:]) or {"first", "modes", "fit", "spot", "quick", "ja"}
+    async with async_playwright() as p:
+        b = await p.chromium.launch()
+        if "first" in want:
+            for vp in ("phone", "desktop"): await first_run(b, c, vp)
+        if "modes" in want: await modes(b, c)
+        if "fit" in want: await keyboard_fit(b, c)
+        if "spot" in want:
+            await next_day(b, c, "phone", "dark")
+            await next_day(b, c, "narrow", "light")
+            await next_day(b, c, "sideways", "dark")
+            await next_day(b, c, "desktop", "light")
+        if "quick" in want:
+            await quick(b, c, "desktop", "dark")
+        if "ja" in want:
+            await japanese(b, c, "phone", "dark")
+            await japanese(b, c, "narrow", "light")
+        await b.close()
+    return c.done()
+
+if __name__ == "__main__":
+    sys.exit(asyncio.run(main()))

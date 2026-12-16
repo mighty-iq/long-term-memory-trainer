@@ -7,7 +7,7 @@
 (function (M) { 'use strict';
   const DAY = 86400000;
   const params = { minMs: 120000, maxMs: 360000, grace: 60000, endSlackMs: 25000, newMax: 2, reviewMax: 6, coldMax: 2, laterGap: 2,
-    est: { new: 55000, later: 30000, review: 35000, cold: 35000, spot: 15000, held: 40000, held7: 35000, recital: 90000 }, pieceAfter: 6 };
+    est: { new: 55000, later: 30000, review: 35000, cold: 35000, spot: 15000, held: 40000, held7: 35000, recital: 90000 }, pieceAfter: 6, firstNew: 2, forcePart: null };
   const W = () => M.wfw, Q = () => M.wfwQuick;
 
   function knownWords(state) {
@@ -27,7 +27,8 @@
     const done = (id) => !!(M.stories && M.stories.completed && M.stories.completed(state, id));
     const maxBand = w.dims.ja.len, out = [];
     for (const p of W().jaIndex(content).list) {
-      if (p.band > maxBand || exclude.has(p.id) || (state.items || {})[p.id + '#vb']) continue;
+      // at least three phrase groups (a one-piece line is not a line to tell back), short enough for the length dimension
+      if (p.band > maxBand || p.chunks.length < 3 || exclude.has(p.id) || (state.items || {})[p.id + '#vb']) continue;
       const ws = p.words || [], unk = ws.filter((x) => !known.has(x)).length;
       if (!ws.length || unk / ws.length > W().params.jaUnknownMax) continue;
       out.push({ p, pri: (p.src === 'story' && p.story && done(p.story) ? 0 : 1) * 10 + (unk ? 1 : 0) });
@@ -74,7 +75,7 @@
   }
 
   function frameFor(p, r, rng, cold, ix) {
-    const listener = W().listenerFor(r, rng, cold);
+    const listener = W().listenerFor(r, rng, cold, p.who);
     const f = { listener, speaker: p.who || null, place: p.place || null, cue: p.cue || null };
     if (p.piece) {
       const pc = ix.pieces.find((x) => x.id === p.piece.id);
@@ -107,7 +108,7 @@
     };
     // what is waiting: held-out checks, cold checks (a week after the last exposure, whether or not the schedule asks,
     // for lines practised down to few cues), reviews the schedule asks for
-    const recs = vbRecords(st);
+    const recs = vbRecords(st), firstRound = !recs.length;
     const held7 = recs.filter((x) => W().heldDue(x.r, now)).map((x) => ({ p: W().passage(C, x.id), r: x.r })).filter((x) => x.p);
     const due = recs.filter((x) => !(x.r.ho && !x.r.ho.done) && W().isDue(x.r, now, tz))
       .map((x) => ({ p: W().passage(C, x.id), r: x.r, R: W().recall(x.r, now) })).filter((x) => x.p)
@@ -116,7 +117,8 @@
       .sort((a, b) => a.r.lastExp - b.r.lastExp || (a.p.id < b.p.id ? -1 : 1));
     const coldIds = new Set(cold.map((x) => x.p.id)), reviews = due.filter((x) => !coldIds.has(x.p.id));
     // a Quick lines block every few days, on a day with little waiting (or when picked)
-    const quickMode = ctx.wfwPart === 'quick' || (ctx.wfwPart !== 'passages' && Q().due(w, now, metLines) && held7.length + cold.length + reviews.length <= 2);
+    const part = ctx.wfwPart || params.forcePart;
+    const quickMode = part === 'quick' || (part !== 'passages' && Q().due(w, now, metLines) && held7.length + cold.length + reviews.length <= 2);
     // ---------- a Quick lines block ----------
     if (quickMode) {
       const open = Q().recallOpen(w, now);
@@ -165,12 +167,13 @@
     if (pn) news.push({ p: pn.p, step: pn.recital ? 'recital' : 'new' });
     const jaList = jaNext(st, C, w, known, used), enList = enNext(st, ix, w, used);
     const jaFirst = jaList.length && (metLines + recs.length) % 2 === 1;
-    const pushEn = () => { const p = enList.shift(); if (p) news.push({ p, step: W().isHeld(profileId, p.id) ? 'held' : 'new' }); };
+    const pushEn = () => { const p = enList.shift(); if (p) news.push({ p, step: !firstRound && W().isHeld(profileId, p.id) ? 'held' : 'new' }); };
     const pushJa = () => { const p = jaList.shift(); if (p) news.push({ p, step: 'new' }); };
     while (news.length < params.newMax + 1 && (enList.length || jaList.length)) { if (jaFirst) { pushJa(); pushEn(); } else { pushEn(); pushJa(); } }
     // order: a warm review, the first new line, reviews and checks between, each new line's retry two or more trials later
-    // a quiet day (nothing to review) takes one more new line, so each retry still has two trials before it
-    const nNew = budgetMs < 180000 ? 1 : params.newMax + (reviews.length || cold.length ? 0 : 1);
+    // the very first round is short (two band-1 lines, about a minute after the practice); a quiet day (nothing to review)
+    // takes one more new line, so each retry still has two trials before it
+    const nNew = firstRound ? params.firstNew : budgetMs < 180000 ? 1 : params.newMax + (reviews.length || cold.length ? 0 : 1);
     const laters = [];
     const takeReview = () => { const x = reviews.shift(); if (x && !used.has(x.p.id) && room(est.review)) { add(trialBase(x.p, 'review'), est.review); return true; } return false; };
     const takeCold = () => { const x = cold.shift(); if (x && !used.has(x.p.id) && room(est.cold)) { add(trialBase(x.p, 'cold'), est.cold); return true; } return false; };
@@ -299,8 +302,9 @@
     jaNext(st, C, w, knownWords(st), new Set()).slice(0, 4).forEach((p) => { if (p.audioKey) out.push(p.audioKey); });
     return out;
   }
-  if (M.plan && M.plan.register) M.plan.register('wfw', { role: 'module', track: 'wfw', title: 'Word for word', blurb: 'Read a line, then tell it back exactly. It comes back over days until you can say it cold.',
-    ex: ['wfw', 'wfw-quick', 'wfw-spot'], modes: { free: 1 }, minMs: params.minMs, maxMs: params.maxMs, grace: params.grace, eligible, audio, create: createSegment });
+  // a district segment (CONTRACTS-4 §2): never drawn as a Japanese module; one step of its own when the district is followed
+  if (M.plan && M.plan.register) M.plan.register('wfw', { role: 'district', track: 'wfw', title: 'Word for word', blurb: 'Read a line, then tell it back exactly. It comes back over days until you can say it cold.',
+    ex: ['wfw', 'wfw-quick', 'wfw-spot'], modes: { guided: 1, stories: 1, calm: 1, free: 1 }, minMs: params.minMs, maxMs: params.maxMs, grace: params.grace, eligible, audio, create: createSegment });
 
   // The track (CONTRACTS-4 §2): practice lines in English and Pieces, practised through the segment only.
   function registerTrack() {

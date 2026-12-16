@@ -6,7 +6,7 @@
 // layout family. Pure (time and randomness come in).
 (function (M) { 'use strict';
   const DAY = 86400000;
-  const params = { trials: 16, occ: 4, everyDays: 3, recallMinDays: 1, keepBlocks: 12, keepTexts: 3, readBase: 1000, readPerWord: 450, minWords: 6, maxWords: 9 };
+  const params = { trials: 16, occ: 4, everyDays: 3, recallMinDays: 1, keepBlocks: 12, keepTexts: 3, readBase: 800, readPerWord: 400, minWords: 5, maxWords: 8, glanceMs: 1500 };
   // Positions of repeat A and repeat B in the 16 trials (0-based); the other eight positions take new lines.
   const LAYOUTS = [[[0, 4, 8, 13], [2, 6, 11, 15]], [[1, 5, 9, 14], [3, 7, 10, 15]], [[0, 3, 7, 12], [2, 6, 10, 14]]];
 

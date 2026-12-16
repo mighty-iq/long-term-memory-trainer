@@ -1,0 +1,243 @@
+// Word for word (exercise 'wfw'; PLAN-v2 §3; engine src/engine/wfw*.js). One trial = one passage, whole loop on one screen:
+// read it (self-paced, a soft cap, no countdown; Japanese also heard) → meaning first (its arm only) → a filled pause (the
+// delay dimension) → tell it back in the chosen mode (type, tiles, first letters, say aloud) → a second try that fills only
+// the gaps, with the hint ladder → the complete line, exact words lit, two scores, the listener's reaction → Next.
+// Retries, reviews and cold checks start from a prompt instead of the line. The outcome goes to t.out (the segment reads
+// it) and the trial ends with skipFeedback. First time: an intro and a practice line for the mode; every mode has its own
+// practice the first time it is used; the scoring rule comes before the first line that counts.
+(function (M) { 'use strict';
+  function P() { return M.exWfwParts; }
+  function I() { return M.exWfwIn; }
+  function T() { return M.exWfwCopy; }
+  var DAY = 86400000;
+  var MODES = { en: ['type', 'letters', 'tiles', 'say'], ja: ['tiles', 'type', 'say'] };
+  // practice lines (never in the pool), one per mode
+  var PRACTICE = { type: 'The cat / sleeps / on the {warm} windowsill.', letters: 'Ken found / two red kites / in the park.', tiles: 'The old clock / stopped / at midnight.', say: 'Mika waters / the plants / every Sunday.' };
+  var RULE = 'From here on, lines count. Exact words light up; a close word (a small slip or another ending) counts half. Missed words get one more try with hints. Each line comes back tomorrow, then days later with fewer hints, until you can tell it cold: exactly, with no help, a week after you last saw it.';
+
+  function touch() { return M.exu ? M.exu.touch() : false; }
+  function profW() { var st = M.store && M.store.state; return st && M.wfw ? M.wfw.prof(st) : { mode: {} }; }
+  function pref(lang) {
+    var w = profW(), m = w.mode && w.mode[lang];
+    if (m && MODES[lang].indexOf(m) >= 0) return m;
+    return lang === 'ja' ? 'tiles' : touch() ? 'letters' : 'type';
+  }
+  function setPref(lang, m) { var w = profW(); w.mode = w.mode || {}; w.mode[lang] = m; w.upd = Date.now(); }
+  function modeFor(t) { if (t.force) return t.force; if (t.cue <= 1) return 'tiles'; return pref(t.lang); }
+
+  // first-try result for letters and say (no typed answer): ops from the per-word outcome
+  function opsFromWords(p, byWord) {
+    var ops = [], ex = 0, nr = 0;
+    p.toks.forEach(function (tk, i) {
+      var how = byWord(tk.d != null ? tk.d : i);
+      var k = how === 'ok' ? 'exact' : how === 'near' ? 'near' : 'miss';
+      if (k === 'exact') ex++; else if (k === 'near') nr++;
+      ops.push({ k: k, t: i, a: k === 'miss' ? null : tk.n || tk.surf });
+    });
+    var N = p.toks.length;
+    return { ops: ops, total: N, exact: ex, near: nr, miss: N - ex - nr, extra: 0, adj: ex, share: N ? ex / N : 0, wording: N ? (ex + 0.5 * nr) / N : 0, meaning: { kept: 0, of: 0 }, ei: 0, chunks: [] };
+  }
+
+  // runLine(el, host, t, p, o, onEnd(out)) — the whole loop for one passage. o: { practice, tz, state }
+  function runLine(el, host, t, p, o, onEnd) {
+    var h = M.ui.h, rng = M.rng.make('wf/' + (t.id || 'p') + '/' + p.id), mode = modeFor(t), out = { mode: mode, cue: t.cue, ctx: t.frame && t.frame.listener, hints: 0, sugg: false, exposed: false, step: t.step };
+    // test hook: what is being asked (read by tests/e2e/ex_wfw.py)
+    M.exWfw._cur = { pid: p.id, text: p.text, words: p.words, lang: p.lang, practice: !!o.practice, gist: t.gist || null, step: t.step, cue: t.cue,
+      chunks: M.wfw.chunkWordsOf(p).map(function (ws) { return ws.join(p.lang === 'ja' ? '' : ' '); }), kana: p.lang === 'ja' ? p.toks.map(function (x) { return x.kana; }).join('') : null };
+    var started = Date.now(), cleanups = [];
+    function screen() { cleanups.forEach(function (f) { try { f(); } catch (e) { /* gone */ } }); cleanups = []; M.ui.clear(el); var box = h('div.wf-screen'); el.appendChild(box); return box; }
+    function playAudio() { if (p.audioKey && host.audio && host.audio.has(p.audioKey)) { host.audio.play(p.audioKey, { rate: t.rate || 1 }); return true; } return false; }
+    // ---- read it ----
+    function expose(k) {
+      var box = screen();
+      if (t.twist && k === 1) box.appendChild(P().note(T().twist + ': ' + t.twist.label + '. ' + t.twist.reason, 'wf-twist'));
+      var fl = k === 1 ? P().frameLine(t, o.practice ? T().practiceFrame : T().frame(t)) : null;
+      if (fl) box.appendChild(fl);
+      var hidden = p.lang === 'ja' && t.mod === 1 && !!p.audioKey && host.audio && host.audio.has(p.audioKey);
+      if (!hidden) box.appendChild(P().lineCard(p, t));
+      var heard = false;
+      if (p.lang === 'ja' && p.audioKey) {
+        var hb = M.exu.playBtn(T().hearAgain, function () { playAudio(); }, { data: { act: 'hear' } });
+        box.appendChild(h('div.wf-hear', hb));
+        setTimeout(function () { if (el.isConnected && !host.isDone()) heard = playAudio() || heard; }, 150);
+      }
+      var go = M.ui.button(k < t.exp ? T().again : T().hide, function () { hide(); }, { cls: 'primary big wf-hide', data: { act: 'hide' } });
+      go.disabled = true;
+      box.appendChild(go);
+      var en = setTimeout(function () { go.disabled = false; M.exu.focusSoon(go); }, 900);
+      var cap = setTimeout(hide, t.softCapMs || 15000);
+      var gone = false;
+      function hide() { if (gone) return; gone = true; clearTimeout(cap); clearTimeout(en); out.readMs = (out.readMs || 0) + (Date.now() - started); if (k < t.exp) expose(k + 1); else afterRead(); }
+      cleanups.push(function () { clearTimeout(cap); clearTimeout(en); });
+    }
+    function afterRead() {
+      if (t.gist && !o.practice) { var box = screen(); box.appendChild(P().gist(t.gist, function (g) { out.gist = g.ok ? 1 : 0; afterGist(); })); return; }
+      afterGist();
+    }
+    function afterGist() {
+      if (t.delayMs > 0 && !o.practice) { var box = screen(); box.appendChild(P().filler(t.delayMs, rng, answer)); return; }
+      answer();
+    }
+    // ---- tell it back ----
+    function answer() {
+      var box = screen();
+      M.exWfw._cur.mode = mode;
+      var days = t.step === 'later' ? 0 : Math.max(1, Math.round((Date.now() - (o.lastExp || Date.now())) / DAY));
+      var reading = t.step === 'new' || t.step === 'held' || o.practice;
+      var ask = reading ? null : T().prompt(t, days);
+      if (ask) box.appendChild(P().frameLine(t, ask) || h('span'));
+      if (!reading && t.frame && t.frame.prev) box.appendChild(h('p.wf-prev', h('span.label', T().prevLine + ' '), t.frame.prev));
+      if (!reading && t.twist) box.appendChild(P().note(T().twist + ': ' + t.twist.label + '. ' + t.twist.reason, 'wf-twist'));
+      var area = h('div.wf-answer');
+      box.appendChild(area);
+      var cue = mode === 'type' && t.cue < 4 && t.cue >= 2 ? P().cueLine(p, t.cue) : null;
+      if (mode === 'type') {
+        if (t.step === 'cold' || t.step === 'held7') area.appendChild(h('p.wf-ask', T().typeCold));
+        else if (!ask) area.appendChild(h('p.wf-ask', T().typeAsk));
+        var tb = I().typeBox({ lang: p.lang, cue: cue, onSubmit: function (text, info) { out.sugg = !!info.sugg; scoreTyped(text); }, onIdk: idk });
+        area.appendChild(tb.el); setTimeout(function () { if (tb.input.isConnected) tb.focus(); }, 0);
+      } else if (mode === 'tiles') {
+        area.appendChild(h('p.wf-ask', T().tilesAsk));
+        var tl = I().tilesBox({ p: p, pieces: I().pieces(p, rng.fork ? rng.fork('tiles') : rng), onSubmit: function (text) { scoreTyped(text); }, onIdk: idk });
+        area.appendChild(tl.el);
+      } else if (mode === 'letters') {
+        var lb = I().lettersBox({ p: p, onDone: function (r) {
+          if (r.idk) { out.idk = true; }
+          var res = opsFromWords(p, function (d) { return r.byWord[d] || 'given'; });
+          res.exact = r.first; res.near = r.second; res.share = r.total ? r.first / r.total : 0; res.total = r.total; res.adj = r.first;
+          // letters already give each word a second chance (amber): no separate second try
+          final(res, null);
+        } });
+        area.appendChild(lb.el); setTimeout(function () { if (lb.input.isConnected) lb.focus(); }, 0);
+      } else {
+        var sb = I().sayBox({ p: p, listener: t.frame && t.frame.listener ? T().nameOf(t.frame.listener) : null, onShow: function () { out.exposed = true; }, onDone: function (r) {
+          if (r.idk) out.idk = true;
+          var miss = {}; r.missed.forEach(function (i) { miss[i] = 1; });
+          var res = opsFromWords(p, function (d) { return miss[d] ? 'given' : 'ok'; });
+          final(res, null);
+        } });
+        area.appendChild(sb.el);
+      }
+      if (!t.force && !o.practice && t.cue > 1) {
+        var ms = P().modeSwitch(mode, MODES[p.lang] || MODES.en, function (m) { setPref(p.lang, m); mode = m; out.mode = m; withTutorial(m, answer); });
+        box.appendChild(ms);
+        box.appendChild(h('p.wf-modewhy.label', T().modeWhy[mode] || ''));
+      }
+    }
+    function idk() { out.idk = true; var res = M.wfwScore.score(p, '', { lang: p.lang }); res.share = 0; second(res); }
+    function scoreTyped(text) {
+      var res = M.wfwScore.score(p, text, { lang: p.lang });
+      out.answer = null; // the player's text stays on the device and out of the log
+      if (res.exact === res.total && !res.extra) { final(res, null); return; }
+      second(res);
+    }
+    function second(res) {
+      if (t.step === 'held' || o.noSecond) { final(res, null); return; }
+      var box = screen();
+      var st2 = I().secondTry({ p: p, res: res, tiles: mode === 'tiles', onDone: function (s) { out.hints = s.hints || 0; final(res, s); } });
+      box.appendChild(st2.el);
+    }
+    // ---- the complete line ----
+    function final(res, s) {
+      out.exposed = true;
+      var box = screen(), share = out.idk ? 0 : res.share;
+      out.first = { share: share, exact: out.idk ? 0 : res.exact, total: res.total, extra: res.extra || 0, near: res.near || 0, mk: res.meaning ? res.meaning.kept : 0, mo: res.meaning ? res.meaning.of : 0, ei: res.ei || 0 };
+      if (s) out.second = { given: s.given, hints: s.hints };
+      var at = Date.now(), known = false, coldOk = false;
+      if (!o.practice && t.step === 'cold' && M.store && M.store.state) {
+        var oo = { at: at, tz: o.tz || 0, step: 'cold', mode: out.mode, cue: t.cue, share: share, exact: out.first.exact, total: res.total, extra: res.extra || 0, hints: out.hints, sugg: out.sugg, idk: !!out.idk, exposed: false, ctx: out.ctx };
+        known = M.wfw.wouldKnow(M.store.state, p.id, oo);
+        coldOk = !known && M.wfw.cueFree(oo) && share === 1 && !res.extra;
+      }
+      var f = t.frame || {}, head = f.piece ? T().pieceOf(f) : (f.speaker || p.who) ? T().nameOf(f.speaker || p.who) : null;
+      var wc = P().wordClasses(p, res, s);
+      box.appendChild(h('figure.wf-card.is-done', { data: { wf: 'done' } }, head ? h('figcaption.wf-who', head) : null, P().finalLine(p, wc)));
+      box.appendChild(h('p.wf-legend.label', T().legend));
+      if (mode === 'type' || mode === 'tiles') box.appendChild(P().scores(res));
+      var meaningAll = res.meaning && res.meaning.of ? res.meaning.kept >= res.meaning.of : false;
+      box.appendChild(P().react(T().react({ known: known, share: share, cold: t.step === 'cold', meaningAll: meaningAll })));
+      var notes = [];
+      if (known) notes.push(T().knownCold);
+      else if (coldOk) notes.push(T().coldOne);
+      if (t.step === 'held') notes.push(T().heldNote);
+      if (out.sugg && (t.step === 'cold' || t.step === 'held7' || t.span)) notes.push(T().sugg);
+      if (!o.practice && t.cue === (o.recCue != null ? o.recCue : t.cue) && t.step !== 'new' && t.step !== 'held' && !out.idk) {
+        if (share >= M.wfw.params.cueUp && t.cue < M.wfw.params.cueMax) notes.push(T().cueUp);
+        else if (share < M.wfw.params.cueDown && t.cue > M.wfw.params.cueMin) notes.push(T().cueDown);
+      }
+      notes.forEach(function (n) { box.appendChild(h('p.wf-note' + (known ? '.is-known' : ''), { role: 'status' }, n)); });
+      if (p.lang === 'ja' && p.en) box.appendChild(h('p.wf-en.label', p.en));
+      var next = M.ui.button(o.practice ? T().next : T().next, function () { next.disabled = true; cleanups.forEach(function (f) { f(); }); onEnd(out, res); }, { cls: 'primary big wf-next', data: { act: 'next' } });
+      box.appendChild(next);
+      M.exu.focusSoon(next);
+    }
+    // start
+    if (t.step === 'new' || t.step === 'held' || o.practice) expose(1); else answer();
+    // a mode change in the middle of an attempt starts its tutorial first (only for modes never practised)
+    function withTutorial(m, then) {
+      if (o.practice || M.exu.seen('wfw-mode-' + m)) { then(); return; }
+      practiceMode(el, host, m, p.lang, then);
+    }
+  }
+
+  // ---------- tutorials ----------
+  function practicePassage(m, lang, content) {
+    if (lang === 'ja') {
+      var j = M.wfw.jaIndex(content || M.content).list.filter(function (q) { return q.chunks.length >= 3 && q.chunks.length <= 4 && q.nKana <= 14; });
+      return j.length ? j[0] : null;
+    }
+    var p = M.wfw.enPassage('practice-' + m, PRACTICE[m] || PRACTICE.type, { band: 1, who: null, kind: 'practice' });
+    return p;
+  }
+  // practiceMode(el, host, mode, lang, then): a card naming the mode, one practice line (not counted), then back.
+  function practiceMode(el, host, m, lang, then, first) {
+    var h = M.ui.h, p = practicePassage(m, lang, host.content);
+    M.exu.mark('wfw-mode-' + m);
+    if (!p) { then(); return; }
+    M.ui.clear(el); el.classList.add('is-prac');
+    var t = { id: 'prac-' + m, step: 'new', exp: 1, cue: 4, lang: lang, force: m, softCapMs: 20000, frame: { listener: 'yuki', speaker: null }, delayMs: 0 };
+    var go = M.ui.button(first ? 'Try one' : 'Try it', function () {
+      M.ui.clear(el);
+      el.appendChild(h('div.ex-prac-head', h('p.ex-prac-tag.label', 'Practice · this one does not count')));
+      var holder = h('div'); el.appendChild(holder);
+      runLine(holder, host, t, p, { practice: true }, function () { rule(); });
+    }, { cls: 'primary big', data: { prac: 'continue' } });
+    el.appendChild(h('div.wf-intro', h('p.ex-prac-tag.label', T().title + (first ? '' : ' · ' + T().modes[m])),
+      first ? h('p', T().intro) : null, h('p', modeText(m)), first ? h('p.muted', T().introTwo) : null, go));
+    M.exu.focusSoon(go);
+    function rule() {
+      M.ui.clear(el);
+      var showRule = !M.exu.seen('wfw-rule');
+      var nb = M.ui.button(showRule ? 'Got it' : 'Continue', function () { M.exu.mark('wfw-rule'); el.classList.remove('is-prac'); M.ui.clear(el); then(); }, { cls: 'primary big', data: { prac: 'continue' } });
+      el.appendChild(h('div.wf-intro', h('p.ex-prac-tag.label', showRule ? 'Ready' : T().modes[m]), showRule ? h('p.ex-rule', RULE) : h('p', 'Next: one that counts.'), nb));
+      M.exu.focusSoon(nb);
+    }
+  }
+  function modeText(m) {
+    return { type: 'Type the line back exactly. Hints, when there are any, show first letters.', letters: 'Type only the first letter of each word, in order; each word appears when its letter is right. A wrong letter gets one more chance.',
+      tiles: 'Tap the pieces of the line in order. Some pieces are look-alikes with another ending or a small word changed.', say: 'Say the line out loud, then tap the words you missed. You are the judge here.' }[m];
+  }
+
+  function render(t, host) {
+    var p = M.wfw.passage(host.content, t.pid);
+    if (!p) { t.out = { skipped: true }; host.done({ correct: false, skipFeedback: true, rtMs: null }); return; }
+    var st = M.store && M.store.state, r = st ? M.wfw.rec(st, p.id) : null;
+    var go = function () {
+      M.ui.clear(host.el);
+      runLine(host.el, host, t, p, { tz: new Date().getTimezoneOffset(), lastExp: r && r.lastExp, recCue: r ? r.cue : null }, function (out) {
+        t.out = out;
+        var f = out.first || { share: 0 };
+        var x = { sh: Math.round((f.share || 0) * 100), md: out.mode, cu: out.cue, st: t.step, arm: t.arm || null, sg: out.sugg ? 1 : 0, hn: out.hints || 0, lg: t.lang, wm: t.span ? 1 : 0, ex: f.exact || 0, of: f.total || 0 };
+        host.done({ correct: !out.idk && f.share === 1, near: !out.idk && f.share >= 0.6 && f.share < 1, idk: !!out.idk, skipFeedback: true, rtMs: null, x: x });
+      });
+      host.restamp();
+    };
+    var mode = modeFor(t), first = !M.exu.seen('wfw-intro');
+    if (first) { M.exu.mark('wfw-intro'); practiceMode(host.el, host, mode, t.lang, go, true); return; }
+    if (!M.exu.seen('wfw-mode-' + mode)) { practiceMode(host.el, host, mode, t.lang, go); return; }
+    go();
+  }
+  M.exWfw = { runLine: runLine, practiceMode: practiceMode, modeFor: modeFor, pref: pref, setPref: setPref, MODES: MODES, PRACTICE: PRACTICE, RULE: RULE,
+    start: function () { if (M.app && M.app.runner) M.app.runner.start({ mode: 'free', pick: 'wfw' }); } };
+  M.ex.register('wfw', { title: 'Word for word', tag: 'verbatim memory: delayed, cue-fading reproduction', render: render });
+})(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));
