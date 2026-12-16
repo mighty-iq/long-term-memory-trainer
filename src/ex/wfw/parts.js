@@ -123,6 +123,17 @@
     box.appendChild(h('p.wf-say', r.text));
     return box;
   }
-  M.exWfwParts = { jaText: jaText, lineCard: lineCard, frameLine: frameLine, cueLine: cueLine, note: note, gist: gist, filler: filler, modeSwitch: modeSwitch,
+  // A timer that counts only while the session runs (not paused, page visible): exposures never end behind the pause sheet.
+  function paused() { return !!document.querySelector('.session.paused') || document.hidden || !!(M.ui.dialog && M.ui.dialog.count && M.ui.dialog.count()); }
+  function timer(ms, fn) {
+    var left = ms, last = Date.now(), done = false;
+    var iv = setInterval(function () {
+      var now = Date.now(), dt = now - last; last = now;
+      if (!paused()) left -= dt;
+      if (left <= 0 && !done) { done = true; clearInterval(iv); fn(); }
+    }, 100);
+    return { stop: function () { done = true; clearInterval(iv); } };
+  }
+  M.exWfwParts = { timer: timer, paused: paused, jaText: jaText, lineCard: lineCard, frameLine: frameLine, cueLine: cueLine, note: note, gist: gist, filler: filler, modeSwitch: modeSwitch,
     wordClasses: wordClasses, finalLine: finalLine, scores: scores, react: react };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

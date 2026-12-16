@@ -24,7 +24,7 @@
     fillerAsk: 'Quick: tap the bigger number.',
     secondTitle: 'One more try',
     secondSub: 'Fill in only the gaps. Hint shows a little more each time.',
-    tilesAsk: 'Tap the pieces in order. Some pieces are look-alikes.',
+    tilesAsk: 'Tap the pieces in order. A few extra pieces are almost right: watch the endings.',
     lettersAsk: 'Type the first letter of each word. The word appears when it is right.',
     sayAsk: 'Say it out loud now, as if telling it to the listener. Then tap I said it.',
     sayTap: 'Here it is. Tap every word you missed or changed, then Done.',

@@ -1,5 +1,5 @@
 // Word for word: the answer widgets (src/ex/wfw/*). typeBox (full typing; Japanese through romaji with a live kana line),
-// tilesBox (chunk tiles with look-alike pieces: endings, articles, particles), lettersBox (first letter of each word),
+// tilesBox (chunk tiles with almost-right pieces: endings, articles, particles), lettersBox (first letter of each word),
 // sayBox (say it aloud, then tap missed words), secondTry (fill only the gaps, with the hint ladder), piece builders.
 // Keyboard-suggestion fills are noticed (a jump of 3+ characters in one input, a replacement or a paste) and reported.
 (function (M) { 'use strict';

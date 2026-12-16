@@ -12,9 +12,10 @@
     M.exWfwQuick._cur = { text: p.text, words: p.words, mode: mode }; // test hook
     M.ui.clear(el);
     el.appendChild(h('figure.wf-card.wf-quick', { data: { wf: 'line' } }, h('p.wf-line', p.text)));
-    var timer = setTimeout(answer, readMs);
+    // a fixed reading time that waits while the session is paused
+    var timer = M.exWfwParts.timer(readMs, answer);
     function answer() {
-      clearTimeout(timer);
+      timer.stop();
       M.ui.clear(el);
       var box = h('div.wf-answer');
       el.appendChild(box);
@@ -35,12 +36,12 @@
       el.appendChild(h('figure.wf-card.is-done.wf-quick', { data: { wf: 'done' } }, M.exWfwParts.finalLine(p, wc)));
       el.appendChild(h('p.wf-sub.label', r.exact + ' of ' + r.total + ' words exact'));
       // a short look, then the next line by itself (the same pace in every block); Next goes on at once
-      var gone = false, go = function () { if (gone) return; gone = true; clearTimeout(auto); nb.disabled = true; onEnd(r); };
+      var gone = false, go = function () { if (gone) return; gone = true; auto.stop(); nb.disabled = true; onEnd(r); };
       var nb = M.ui.button(T().next, go, { cls: 'primary big wf-next', data: { act: 'next' } });
-      var auto = setTimeout(go, M.wfwQuick.params.glanceMs);
+      var auto = M.exWfwParts.timer(M.wfwQuick.params.glanceMs, go);
       el.appendChild(nb); M.exu.focusSoon(nb);
     }
-    return { stop: function () { clearTimeout(timer); } };
+    return { stop: function () { timer.stop(); } };
   }
   function intro(t, host) {
     var h = M.ui.h, el = host.el, first = !M.exu.seen('wfw-quick');
@@ -97,7 +98,8 @@
     if (t.step === 'recall') { recall(t, host); return; }
     if (t.step === 'end') { end(t, host); return; }
     M.ui.clear(host.el);
-    line(host.el, t.text, t.readMs, t.mode, function (r) { done(host, t, { share: r.share, exact: r.exact, total: r.total, idk: !!r.idk, x: { st: 'line', qi: t.qi, rp: t.rep ? 1 : 0, sh: Math.round(r.share * 100), md: t.mode } }, r.share === 1); });
+    var mode = t.mode || (M.exu.touch() ? 'letters' : 'type');
+    line(host.el, t.text, t.readMs, mode, function (r) { done(host, t, { share: r.share, exact: r.exact, total: r.total, idk: !!r.idk, mode: mode, x: { st: 'line', qi: t.qi, rp: t.rep ? 1 : 0, sh: Math.round(r.share * 100), md: mode } }, r.share === 1); });
     host.restamp();
   }
   M.exWfwQuick = { line: line, PRACTICE: PRACTICE, _cur: null };

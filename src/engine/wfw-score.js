@@ -91,7 +91,7 @@
     'throw throws threw thrown throwing|catch catches caught catching|win wins won winning|forget forgets forgot forgotten forgetting|sell sells sold selling|' +
     'fight fights fought fighting|teach teaches taught teaching|eat eats ate eaten eating|sing sings sang sung singing|swim swims swam swum swimming|' +
     'drink drinks drank drunk drinking|fly flies flew flown flying|sleep sleeps slept sleeping|ride rides rode ridden riding|wake wakes woke woken waking|' +
-    'hang hangs hung hanging|feed feeds fed feeding|freeze freezes froze frozen freezing|hide hides hid hidden hiding|steal steals stole stolen stealing|' +
+    'hang hangs hung hanging|feed feeds fed feeding|hide hides hid hidden hiding|steal steals stole stolen stealing|' +
     'shake shakes shook shaken shaking|bear bears bore borne born bearing|lie lies lay lain lying|light lights lit lighting|sweep sweeps swept sweeping|' +
     'weep weeps wept weeping|bend bends bent bending|lend lends lent lending|shoot shoots shot shooting|strike strikes struck striking|' +
     'man men|woman women|child children|foot feet|tooth teeth|mouse mice|leaf leaves|life lives|wife wives|knife knives|half halves|shelf shelves|wolf wolves').split('|');

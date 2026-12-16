@@ -65,10 +65,11 @@
       go.disabled = true;
       box.appendChild(go);
       var en = setTimeout(function () { go.disabled = false; M.exu.focusSoon(go); }, 900);
-      var cap = setTimeout(hide, t.softCapMs || 15000);
+      // the soft cap: no countdown on screen, and it waits while the session is paused
+      var cap = P().timer(t.softCapMs || 15000, hide);
       var gone = false;
-      function hide() { if (gone) return; gone = true; clearTimeout(cap); clearTimeout(en); out.readMs = (out.readMs || 0) + (Date.now() - started); if (k < t.exp) expose(k + 1); else afterRead(); }
-      cleanups.push(function () { clearTimeout(cap); clearTimeout(en); });
+      function hide() { if (gone) return; gone = true; cap.stop(); clearTimeout(en); out.readMs = (out.readMs || 0) + (Date.now() - started); if (k < t.exp) expose(k + 1); else afterRead(); }
+      cleanups.push(function () { cap.stop(); clearTimeout(en); });
     }
     function afterRead() {
       if (t.gist && !o.practice) { var box = screen(); box.appendChild(P().gist(t.gist, function (g) { out.gist = g.ok ? 1 : 0; afterGist(); })); return; }
@@ -215,7 +216,7 @@
   }
   function modeText(m) {
     return { type: 'Type the line back exactly. Hints, when there are any, show first letters.', letters: 'Type only the first letter of each word, in order; each word appears when its letter is right. A wrong letter gets one more chance.',
-      tiles: 'Tap the pieces of the line in order. Some pieces are look-alikes with another ending or a small word changed.', say: 'Say the line out loud, then tap the words you missed. You are the judge here.' }[m];
+      tiles: 'Tap the pieces of the line in order. A few extra pieces are almost right, with another ending or a small word changed.', say: 'Say the line out loud, then tap the words you missed. You are the judge here.' }[m];
   }
 
   function render(t, host) {
