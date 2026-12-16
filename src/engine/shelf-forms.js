@@ -5,7 +5,7 @@
 // player's own question. Text is kept as pasted; NFKC is used only for matching. Japanese and Russian are split with
 // the browser's Intl.Segmenter (a regex fallback where it is missing). Pure: no DOM, no Date.now, no Math.random.
 (function (M) { 'use strict';
-  const params = { secMin: 70, secMax: 240, ideaMinWords: 4, ideaMaxWords: 70, termsMax: 3, stepsMin: 3, orWindow: 4, nxMaxWords: 40,
+  const params = { secMin: 70, secMax: 240, ideaMinWords: 4, ideaMaxWords: 70, termsMax: 3, stepsMin: 3, orWindow: 4, fillWindow: 4, nxMaxWords: 22,
     commonShare: 0.4, titleMax: 80, termMaxWords: 5 };
   const FORMS = ['cz', 'rv', 'nx', 'or', 'rc', 'rg', 'ak'];
   // how hard a form is to answer (recognition → cued → free): the session aims the mix at the player's success rate
@@ -496,10 +496,14 @@
         return Object.assign(base, { fmt: 'order', steps: win, shown, answer: win.join(' → '), quote: win.join('\n') });
       }
       if (arg === 'f') {
-        const w = Math.min(6, steps.length), s0 = Math.max(0, Math.min(steps.length - w, k - 2));
+        const w = Math.min(params.fillWindow, steps.length), s0 = Math.max(0, Math.min(steps.length - w, k - 1)); // fits a small phone
         const win = steps.slice(s0, s0 + w).map((x) => (x === idea ? BLANK : x.text));
+        // lures: steps of the same procedure that are not on screen (they fit the topic, not the place), then steps of
+        // the player's other procedures, then other sentences
+        const outside = steps.filter((x, j) => j < s0 || j >= s0 + w).map((x) => x.text);
         const other = (ctx.stepPool || []).filter((t) => t !== idea.text && steps.every((x) => x.text !== t));
-        let lures = rng.shuffle(other).slice(0, 2);
+        let lures = rng.shuffle(outside).slice(0, 2);
+        if (lures.length < 2) lures = lures.concat(rng.shuffle(other).slice(0, 2 - lures.length));
         if (lures.length < 2) lures = lures.concat(textLures(steps, 2 - lures.length));
         const c = choice(idea.text, lures, { steps: win });
         if (c) c.quote = steps.slice(s0, s0 + w).map((x) => x.text).join('\n');

@@ -6,6 +6,11 @@
   docx     : a .docx (python-docx) and a saved web page (.html) keep their headings, lists and text
   play     : a long run over several sources: every form a session deals renders, has a practice round the first time,
              and a right answer moves on; screenshots of each layout in night and day
+  texts    : ten texts the Shelf has never seen (tests/unit/fixtures/shelf-texts.json): paste (or open the HTML page),
+             its parts and ideas, then practice to a first scored answer for each
+  single   : the one offline file (dist/machi.html, built first): a PDF and a .docx from disk (libraries inline), and the
+             file inside a sandboxed iframe (documents last only for the visit: the Shelf says so)
+  fit      : every scored layout at 360×640 and 640×360 without a scroll
 Run: timeout 1800 tools/with-browser.sh python3 tests/e2e/ex_shelf.py [scenario …]   (outputs in out/shelf/)"""
 import asyncio, json, sys, time, pathlib
 from playwright.async_api import async_playwright
@@ -181,7 +186,10 @@ async def scenario_paste(browser):
 async def scenario_starter(browser):
     ctx, page, errors = await open_app(browser, "phone")
     t0 = time.perf_counter()
-    await go_shelf(page)
+    if await page.locator("[data-act=door-shelf]").count():   # the first-run door on Today (c2's home.js)
+        await click(page, "[data-act=door-shelf]"); await page.wait_for_selector(".page.shelf")
+    else:
+        fail("starter: no first-run door to the Shelf on Today"); await go_shelf(page)
     await click(page, "[data-way=starter] .btn")
     await click(page, "[data-starter=st-fridge]")
     await page.wait_for_selector("[data-act=read]")
@@ -311,7 +319,124 @@ async def scenario_play(browser):
     if errors: fail(f"play: {errors[:5]}")
     await ctx.close()
 
-SCEN = {"empty": scenario_empty, "paste": scenario_paste, "starter": scenario_starter, "pdf": scenario_pdf, "docx": scenario_docx, "play": scenario_play}
+FIX = json.loads((ROOT / "tests/unit/fixtures/shelf-texts.json").read_text(encoding="utf-8"))
+
+def fixture_text(t):
+    if t.get("text"): return t["text"]
+    if t.get("path"):
+        raw = (ROOT / t["path"]).read_text(encoding="utf-8"); at = raw.find(t["start"]) if t.get("start") else 0
+        return raw[max(0, at): max(0, at) + t["chars"]]
+    return None
+
+async def scenario_texts(browser):
+    ctx, page, errors = await open_app(browser, "phone", block_net=True)
+    rows = []
+    for t in FIX["texts"]:
+        if t.get("html"):
+            await go_shelf(page, {"view": "add", "mode": "file"})
+            await page.set_input_files(".sh-file", str(ROOT / t["path"]))
+        else:
+            text = fixture_text(t)
+            if text is None:
+                text = await page.evaluate("r => M.content.stories.slice(r[0], r[1]).map(s => '# ' + s.title.jp + '\\n\\n' + s.lines.map(l => l.parts.map(p => p.t).join('')).join('')).join('\\n\\n')", t["stories"])
+            await go_shelf(page, {"view": "add", "mode": "paste"})
+            await page.fill(".sh-paste", text)
+            await click(page, "[data-act=add]")
+        await page.wait_for_selector(".page.shelf[data-view=book]", timeout=30000)
+        info = await page.evaluate("() => { const ms = M.app.shelf.metas(), m = ms[ms.length - 1], d = M.shelf.cache.docs[m.id]; return { id: m.id, title: d.title, lang: d.lang, parts: d.sections.length, ideas: d.ideas.length }; }")
+        await page.evaluate("id => M.app.shelf.practise(id)", info["id"])
+        await page.wait_for_function("M.app.current() === 'session'", timeout=10000)
+        steps, st = await until_scored(page, 80)
+        info["scored"] = bool(st); info["src"] = t["id"]
+        rows.append(info)
+        if not st: fail(f"texts {t['id']}: no scored answer")
+        if info["lang"] != t["lang"]: fail(f"texts {t['id']}: language {info['lang']}")
+        await page.evaluate("() => M.app.runner.finish(true)")
+        await page.wait_for_function("M.app.current() === 'results'", timeout=10000)
+    for r in rows: print("  ", r)
+    if errors: fail(f"texts: {errors[:3]}")
+    await ctx.close()
+
+async def scenario_single(browser):
+    single = (ROOT / "dist/machi.html").as_uri()
+    OUTD.mkdir(parents=True, exist_ok=True)
+    pdf = OUTD / "three-pages.pdf"; make_pdf(pdf)
+    dx = OUTD / "starter.docx"; make_docx(dx)
+    ctx = await browser.new_context(viewport=VIEWPORTS["phone"], has_touch=True)
+    page = await ctx.new_page(); errors = []
+    page.on("pageerror", lambda e: errors.append("pageerror: " + str(e)))
+    await ctx.route("http://**/*", lambda r: r.abort()); await ctx.route("https://**/*", lambda r: r.abort())
+    await page.goto(single)
+    await page.wait_for_function("document.documentElement.getAttribute('data-ready') === '1'", timeout=60000)
+    await page.evaluate("() => { if (M.app.chimera && M.app.chimera.closeLight) M.app.chimera.closeLight(); M.ui.dialog.closeAll(); }")
+    inline = await page.evaluate("() => document.querySelectorAll('script[type=\"text/plain\"][data-vendor]').length")
+    if inline < 5: fail(f"single: {inline} inline libraries")
+    for f in (pdf, dx):
+        await go_shelf(page, {"view": "add", "mode": "file"})
+        t0 = time.perf_counter()
+        await page.set_input_files(".sh-file", str(f))
+        await page.wait_for_selector(".page.shelf[data-view=book]", timeout=60000)
+        print(f"single: {f.name} → book {time.perf_counter() - t0:.1f} s")
+    await page.evaluate("() => M.app.shelf.practise(M.app.shelf.metas()[0].id)")
+    await page.wait_for_function("M.app.current() === 'session'")
+    steps, st = await until_scored(page)
+    if not st: fail("single: no scored answer after the PDF")
+    if errors: fail(f"single: {errors[:3]}")
+    await ctx.close()
+    # inside a sandboxed iframe (opaque origin): documents last only for this visit, and the Shelf says so
+    ctx = await browser.new_context(viewport=VIEWPORTS["phone"])
+    page = await ctx.new_page()
+    html = (ROOT / "dist/machi.html").read_text(encoding="utf-8")
+    await page.set_content("<iframe id=f sandbox='allow-scripts' style='border:0;width:100vw;height:100vh'></iframe>")
+    await page.evaluate("h => { document.getElementById('f').srcdoc = h; }", html)
+    fr = page.frame_locator("#f")
+    frame = None
+    for _ in range(120):
+        frame = next((x for x in page.frames if x != page.main_frame), None)
+        if frame:
+            try:
+                if await frame.evaluate("document.documentElement.getAttribute('data-ready')") == "1": break
+            except Exception: pass
+        await page.wait_for_timeout(500)
+    await frame.evaluate("() => { M.ui.dialog.closeAll(); M.app.go('shelf'); }")
+    note = await frame.evaluate("() => { const n = document.querySelector('.sh-note.warn'); return n ? n.textContent : null; }")
+    print("sandboxed note:", note)
+    if not note: fail("sandboxed: no notice that texts last only for this visit")
+    await frame.evaluate("() => { M.app.shelf.addStarter('st-sky'); M.app.go('shelf'); }")
+    await page.screenshot(path=str(OUTD / "single-sandboxed.png"))
+    await ctx.close()
+
+async def scenario_fit(browser):
+    for vp in ("narrow", "sideways"):
+        ctx, page, errors = await open_app(browser, vp)
+        await page.evaluate("() => { for (const st of M.starterShelf) M.app.shelf.addStarter(st.id); M.store.save('t'); }")
+        bad, seen = [], set()
+        for day in range(0, 30, 2):
+            await page.evaluate("ms => window.__machiShift(ms)", 2 * 86400000)
+            await page.evaluate("() => M.app.shelf.practise(null)")
+            try: await page.wait_for_function("M.app.current() === 'session' || M.app.current() === 'results'", timeout=5000)
+            except Exception: continue
+            for k in range(120):
+                s = await page.evaluate(STATE)
+                if s["scr"] != "session": break
+                if s.get("phase") == "trial" and s.get("ex") == "shelf" and s.get("fmt") in ("type", "choice", "order", "recall", "self") and not s.get("prac") and not s.get("pracEnd"):
+                    tag = f"{s['fmt']}-{s.get('form')}"
+                    ok = await page.evaluate("() => document.documentElement.scrollHeight <= window.innerHeight + 1 && document.documentElement.scrollWidth <= window.innerWidth + 1")
+                    if not ok and tag not in bad:
+                        bad.append(tag); await shot(page, f"fit-{vp}-{tag}")
+                        over = await page.evaluate("() => { const H = innerHeight, out = []; document.querySelectorAll('.trial *').forEach(e => { const r = e.getBoundingClientRect(); if (r.bottom > H + 1 && r.height) out.push((e.className || e.tagName) + ':' + Math.round(r.bottom)); }); return out.slice(0, 4); }")
+                        print(f"  {vp} {tag} needs a scroll: {over}")
+                    if tag not in seen: seen.add(tag); await shot(page, f"fit-{vp}-{tag}-seen")
+                await act(page, (k % 4) != 3)
+                await page.wait_for_timeout(20)
+            await page.evaluate("() => M.app.go('home')")
+        print(f"fit {vp}: layouts {sorted(seen)}")
+        for b in bad: fail(f"fit {vp}: {b} needs a scroll")
+        if errors: fail(f"fit {vp}: {errors[:3]}")
+        await ctx.close()
+
+SCEN = {"empty": scenario_empty, "paste": scenario_paste, "starter": scenario_starter, "pdf": scenario_pdf, "docx": scenario_docx, "play": scenario_play,
+        "texts": scenario_texts, "single": scenario_single, "fit": scenario_fit}
 
 async def main(names):
     async with async_playwright() as p:

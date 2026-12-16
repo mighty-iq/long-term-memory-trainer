@@ -68,8 +68,9 @@
 .sh-help { justify-content: space-between; margin: 0; }
 .sh-help .opt-idk-row { flex: 1; }
 .choice.sh-stack { grid-template-columns: minmax(0, 1fr) !important; }
-.choice.sh-stack .opt { min-height: 48px; justify-content: flex-start; text-align: left; }
-.choice.sh-stack .opt-text { font-size: 15px; line-height: 1.35; font-weight: 500; }
+/* (.trial.sh-ex outranks the n3 option rules other exercises add for short words) */
+.trial.sh-ex .choice.sh-stack .opt { min-height: 48px; justify-content: flex-start; text-align: left; }
+.trial.sh-ex .choice.sh-stack .opt-text { font-size: 15px; line-height: 1.35; font-weight: 500; }
 .sh-order { display: flex; flex-direction: column; gap: 8px; }
 .sh-ord { display: flex; gap: 10px; align-items: center; min-height: 48px; padding: 8px 12px; border: 1.5px solid var(--ink); border-radius: var(--r); background: var(--paper); color: var(--ink);
   text-align: left; font-size: 15px; line-height: 1.35; cursor: pointer; touch-action: manipulation; }
@@ -84,5 +85,24 @@
 @media (orientation: landscape) and (max-height: 520px) {
   .sh-stem { font-size: 17px; }
   .sh-text p, .sh-cue { font-size: 15px; }
-  .choice.sh-stack .opt { min-height: 44px; }
+  .trial.sh-ex { gap: 8px 14px; }
+  .sh-top { gap: 6px; }
+  .sh-top .ex-ask { text-align: left; }
+  .trial.sh-ex { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); }
+  .choice.sh-stack { gap: 6px; }
+  .trial.sh-ex .choice.sh-stack .opt { min-height: var(--tap); padding: 5px 10px; }
+  .trial.sh-ex .choice.sh-stack .opt-text, .sh-ord, .sh-steps { font-size: 14px; line-height: 1.3; }
+  .trial.sh-ex .choice.sh-stack .opt-text { font-size: 13.5px; }
+  .sh-top p.label:not(.sh-tagline) { display: none; }
+  .trial.sh-ex[data-fmt="order"] .sh-tagline { display: none; } /* four steps to tap need the whole column */
+  .sh-steps { gap: 3px; padding: 6px 10px 6px 1.8em; }
+  .sh-order { gap: 6px; }
+  .sh-ord { min-height: var(--tap); padding: 5px 10px; }
+  .sh-ord-n { flex-basis: 24px; height: 24px; }
+  .sh-recall { min-height: 0; }
+}
+@media (max-height: 700px) and (orientation: portrait) {
+  .trial.sh-ex .choice.sh-stack .opt-text, .sh-ord, .sh-steps { font-size: 14px; line-height: 1.3; }
+  .trial.sh-ex .choice.sh-stack .opt { min-height: var(--tap); padding: 6px 10px; }
+  .sh-steps { gap: 3px; }
 }

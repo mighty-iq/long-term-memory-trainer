@@ -93,9 +93,11 @@
   }
   function order(t, el, host, finish) {
     var h = M.ui.h, picked = [], fin = false;
-    el.appendChild(top(t));
-    el.appendChild(M.exu.ask(askOf(t)));
-    el.appendChild(h('p.label', C().orderTap));
+    // the steps to tap sit with the question (the left column on sideways phones), the buttons beside them
+    var box = top(t);
+    box.appendChild(M.exu.ask(askOf(t)));
+    box.appendChild(h('p.label', C().orderTap));
+    el.appendChild(box);
     var list = h('div.sh-order', { role: 'group', 'aria-label': askOf(t) }), btns = [];
     var check = M.ui.button(C().orderCheck, function (ev) {
       if (fin || picked.length !== t.shown.length) return;
@@ -121,7 +123,7 @@
       });
       btns.push(b); list.appendChild(b);
     });
-    el.appendChild(list);
+    box.appendChild(list);
     var clear = M.ui.button(C().orderClear, function () { if (!fin) { picked = []; paint(); } }, { cls: 'quiet small', data: { act: 'order-clear' } });
     var idk = M.ui.idkButton({ onIdk: function (ev) { if (fin) return; fin = true; finish(M.ui.idkResult({ ev: ev })); } });
     el.appendChild(h('div.sh-row', clear, check));
