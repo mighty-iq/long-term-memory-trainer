@@ -2,7 +2,7 @@
 time (390x844 and 1366x768), each answer mode with its own practice, the second try with hints, the complete line,
 the next day's reviews with Spot the original, a Quick lines block (12-20 lines, about five minutes, a slope), answers
 above a 280 px keyboard at 360x640, no scroll on small screens, night and day screenshots, no page errors.
-Run: timeout 1800 tools/with-browser.sh python3 tests/e2e/ex_wfw.py [first|modes|fit|spot|quick|ja ...]"""
+Run: timeout 1800 tools/with-browser.sh python3 tests/e2e/ex_wfw.py [first|modes|fit|spot|quick|ja|cold ...]"""
 import asyncio, sys, pathlib, re, time
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from lib import async_playwright, OUT, VIEWPORTS, app_url
@@ -80,7 +80,8 @@ async def act(page, s, hu, right=True, mode_pick=None, shots=None, tag=""):
         txt = src["text"] if right else wrongish(src["text"])
         if src.get("lang") == "ja": txt = src["kana"] if right else src["kana"][:3]
         hu.read(s["text"], 1.0); hu.type(txt)
-        await page.fill('textarea.wf-in', txt); await page.click('[data-act="check"]')
+        # typed key by key (a fill would look like a keyboard suggestion and void a cold check)
+        await page.locator('textarea.wf-in').press_sequentially(txt); await page.click('[data-act="check"]')
     elif k == "letters":
         ws = s["cur"]["words"] if s["cur"] else s["quick"]["words"]
         letters = "".join(next((c for c in w.lower() if c.isalnum()), "") for w in ws)
@@ -290,9 +291,42 @@ async def japanese(b, c, vp="phone", scheme="dark"):
     c.ok(not errors, f"ja: errors {errors[:3]}")
     await ctx.close()
 
+async def cold(b, c, vp="phone", scheme="dark"):
+    """A line told cold once, a week ago: today's cold check (typed, no hints, no reading first) told exactly makes it
+    known cold, said on the spot; then "I don't know" on the next line opens the second try with every gap."""
+    ctx, page, errors = await open_app(b, vp, scheme)
+    if await page.locator('#welcome-go').count(): await page.click('#welcome-go')
+    if scheme == "light": await page.evaluate("() => M.store.setSettings({ theme: 'day' })")
+    await page.evaluate("""() => { const st = M.store.state, now = Date.now(), DAY = 86400000, W = M.wfw;
+      M.exu.mark('wfw-intro'); ['type', 'letters', 'tiles', 'say'].forEach(m => M.exu.mark('wfw-mode-' + m)); M.exu.mark('wfw-rule'); M.exu.mark('wfw-spot');
+      ['wfw/e101', 'wfw/e102'].forEach((id, k) => { W.newRec(st, id, now - 30 * DAY, { arm: 'pl', forced: false }, W.prof(st), false);
+        const r = st.items[id + '#vb']; r.cue = 4; r.vb = { S: 9, D: 5, last: now - 8 * DAY, reps: 4, lapses: 0 }; r.lastExp = now - 8 * DAY - k * 1000;
+        r.cold = k === 0 ? [[now - 16 * DAY, 'hana']] : []; r.h = []; });
+      M.exWfw.setPref('en', 'letters'); M.exWfw.start(); }""")
+    hu, known_note, idk_second = Human(), False, False
+    for i in range(40):
+        s = await page.evaluate(SCREEN)
+        if s["scr"] != "session": break
+        if s["kind"] == "type" and s["step"] == "cold" and s["cur"]["pid"] == "wfw/e102":
+            await page.click('.wf-type [data-act="idk"]')
+            await page.wait_for_selector('.wf-second', timeout=5000)
+            idk_second = await page.locator('input.wf-gap').count() >= 4
+            await page.screenshot(path=str(OUT / f"wfw-cold-{vp}-{scheme}-idk.png"))
+            continue
+        if s["kind"] == "final" and s["cur"] and s["cur"]["pid"] == "wfw/e101":
+            known_note = "Known cold" in s["text"]
+            await page.screenshot(path=str(OUT / f"wfw-cold-{vp}-{scheme}-known.png"))
+        k = await act(page, s, hu, True)
+        if k is None: c.ok(False, f"cold: stuck on {s['kind']}"); break
+    c.ok(known_note, f"cold {vp}: the second cold success says Known cold on the spot")
+    c.ok(await page.evaluate("() => !!M.store.state.items['wfw/e101#vb'].known"), f"cold {vp}: the record is known cold")
+    c.ok(idk_second, f"cold {vp}: I don't know opens the second try with every gap")
+    c.ok(not errors, f"cold: errors {errors[:3]}")
+    await ctx.close()
+
 async def main():
     c = Checks("ex_wfw")
-    want = set(a for a in sys.argv[1:]) or {"first", "modes", "fit", "spot", "quick", "ja"}
+    want = set(a for a in sys.argv[1:]) or {"first", "modes", "fit", "spot", "quick", "ja", "cold"}
     async with async_playwright() as p:
         b = await p.chromium.launch()
         if "first" in want:
@@ -306,6 +340,9 @@ async def main():
             await next_day(b, c, "desktop", "light")
         if "quick" in want:
             await quick(b, c, "desktop", "dark")
+        if "cold" in want:
+            await cold(b, c, "phone", "dark")
+            await cold(b, c, "desktop", "light")
         if "ja" in want:
             await japanese(b, c, "phone", "dark")
             await japanese(b, c, "narrow", "light")

@@ -139,13 +139,13 @@
     }
     // ---- the complete line ----
     function final(res, s) {
-      out.exposed = true;
+      // (out.exposed means the line was on screen before the attempt was judged: say mode only)
       var box = screen(), share = out.idk ? 0 : res.share;
       out.first = { share: share, exact: out.idk ? 0 : res.exact, total: res.total, extra: res.extra || 0, near: res.near || 0, mk: res.meaning ? res.meaning.kept : 0, mo: res.meaning ? res.meaning.of : 0, ei: res.ei || 0 };
       if (s) out.second = { given: s.given, hints: s.hints };
       var at = Date.now(), known = false, coldOk = false;
       if (!o.practice && t.step === 'cold' && M.store && M.store.state) {
-        var oo = { at: at, tz: o.tz || 0, step: 'cold', mode: out.mode, cue: t.cue, share: share, exact: out.first.exact, total: res.total, extra: res.extra || 0, hints: out.hints, sugg: out.sugg, idk: !!out.idk, exposed: false, ctx: out.ctx };
+        var oo = { at: at, tz: o.tz || 0, step: 'cold', mode: out.mode, cue: t.cue, share: share, exact: out.first.exact, total: res.total, extra: res.extra || 0, hints: out.hints, sugg: out.sugg, idk: !!out.idk, exposed: !!out.exposed, ctx: out.ctx };
         known = M.wfw.wouldKnow(M.store.state, p.id, oo);
         coldOk = !known && M.wfw.cueFree(oo) && share === 1 && !res.extra;
       }
@@ -237,6 +237,21 @@
     if (!M.exu.seen('wfw-mode-' + mode)) { practiceMode(host.el, host, mode, t.lang, go); return; }
     go();
   }
+  // The results sheet: a Word for word round says what it did in its own words (lines, not words and kana).
+  function resultsExtra() {
+    var R = M.app && M.app.results;
+    if (!R || !R.extras || R._wfw) return;
+    R.extras.push(function (sheet, r) {
+      var seg = (r && r.segs || []).filter(function (x) { return x.id === 'wfw'; })[0];
+      if (!seg || !(seg.lines && seg.lines.length)) return;
+      var h = M.ui.h;
+      sheet.appendChild(h('div.wf-res', { data: { res: 'wfw' } }, h('h2.res-sub', seg.title || T().title),
+        h('ul.res-events', seg.lines.map(function (l) { return h('li', l); })),
+        h('p.muted', 'Each line comes back on its own schedule, with fewer hints, until you can tell it cold a week later.')));
+    });
+    R._wfw = true;
+  }
+  resultsExtra();
   M.exWfw = { runLine: runLine, practiceMode: practiceMode, modeFor: modeFor, pref: pref, setPref: setPref, MODES: MODES, PRACTICE: PRACTICE, RULE: RULE,
     start: function () { if (M.app && M.app.runner) M.app.runner.start({ mode: 'free', pick: 'wfw' }); } };
   M.ex.register('wfw', { title: 'Word for word', tag: 'verbatim memory: delayed, cue-fading reproduction', render: render });

@@ -102,7 +102,7 @@
         exp: step === 'held' ? 1 : step === 'new' ? (dims.exp ? 1 : 2) : 0, delayMs: step === 'new' ? W().params.delays[dims.delay || 0] : 0,
         mod: lang === 'ja' ? dims.mod || 0 : 0, rate: lang === 'ja' ? W().params.rates[dims.rate || 0] : 1,
         force: cold || step === 'held' ? 'type' : null, arm: r ? r.arm : W().armOf(profileId, p.id, w, now, step === 'held').arm, softCapMs: W().softCapMs(p),
-        frame: frameFor(p, r, rng.fork('f' + p.id + step), cold, ix), isNew: step === 'new' || step === 'held' }, extra || {});
+        frame: frameFor(p, r, rng.fork('f' + p.id + step), cold, ix), fresh: step === 'new' || step === 'held' }, extra || {});
       if (step === 'new' && t.delayMs === 0) t.span = true;
       return t;
     };
@@ -189,7 +189,7 @@
       const ms = x.step === 'recital' ? est.recital : x.step === 'held' ? est.held : est.new + est.later;
       if (!room(ms) && queue.length) return false;
       const t = trialBase(x.p, x.step === 'recital' ? 'review' : x.step);
-      if (x.step === 'recital') { t.recital = true; t.isNew = true; t.cue = 3; t.exp = 0; }
+      if (x.step === 'recital') { t.recital = true; t.fresh = true; t.cue = 3; t.exp = 0; }
       add(t, ms);
       if (x.step === 'new') laters.push({ p: x.p, at: queue.length });
       return true;
@@ -243,7 +243,7 @@
       next(nowMs, segMs) {
         if (!queue.length || (segMs != null && segMs >= budgetMs - params.endSlackMs && !(queue[0] && queue[0].step === 'later'))) { close(nowMs); return null; }
         const t = queue.shift();
-        if (t.isNew && !(st.items || {})[t.pid + '#vb']) W().newRec(st, t.pid, nowMs, W().armOf(profileId, t.pid, w, now, t.step === 'held'), w, t.step === 'held');
+        if (t.fresh && !(st.items || {})[t.pid + '#vb']) W().newRec(st, t.pid, nowMs, W().armOf(profileId, t.pid, w, now, t.step === 'held'), w, t.step === 'held');
         issued.push(t); return t;
       },
       record(res) {

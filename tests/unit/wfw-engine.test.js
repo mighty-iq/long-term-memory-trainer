@@ -210,3 +210,27 @@ test('japanese sessions stay untouched: the segment is a district step of its ow
   assert.equal(d.role, 'district'); assert.equal(d.track, 'wfw');
   assert.ok(M.plan.list('free').some((x) => x.id === 'wfw'));
 });
+test('pieces: a Piece starts after a few lines, one new line of it a day, then recitals of its parts', () => {
+  const st = fresh();
+  for (let d = 0; d < 30; d++) play(st, T0 + d * DAY, perfect('type'));
+  const ix = W.index(C), pc = ix.pieces[0];
+  const lines = pc.lines.map((l) => st.items[l.id + '#vb']).filter(Boolean);
+  assert.ok(lines.length >= 3, 'piece lines met: ' + lines.length);
+  const days = lines.map((r) => Math.floor(r.first / DAY));
+  assert.equal(new Set(days).size, days.length, 'one new line of a Piece a day');
+  assert.ok(pc.recite.some((r) => st.items[r.id + '#vb']), 'a recital was dealt');
+  assert.ok(st.profile.wfw.pieces[pc.id], 'the Piece is in progress');
+});
+test('wouldKnow agrees with apply: the second cold success in another context makes a line known', () => {
+  const st = fresh(), id = 'wfw/e101', now = T0 + 30 * DAY;
+  W.newRec(st, id, T0, { arm: 'pl', forced: false }, W.prof(st), false);
+  const r = st.items[id + '#vb'];
+  r.cold = [[now - 8 * DAY, 'mika']]; r.lastExp = now - 8 * DAY; r.cue = 4; r.vb = { S: 20, D: 5, last: now - 8 * DAY, reps: 4, lapses: 0 };
+  const o = { at: now, tz: 0, step: 'cold', mode: 'type', cue: 4, share: 1, exact: 6, total: 6, extra: 0, hints: 0, sugg: false, idk: false, exposed: false, ctx: 'ken' };
+  assert.equal(W.wouldKnow(st, id, o), true);
+  assert.equal(W.wouldKnow(st, id, Object.assign({}, o, { ctx: 'mika' })), false, 'same context twice is not enough');
+  assert.equal(W.wouldKnow(st, id, Object.assign({}, o, { sugg: true })), false, 'keyboard suggestions never count');
+  assert.equal(W.wouldKnow(st, id, Object.assign({}, o, { mode: 'letters' })), false, 'first letters never count');
+  const a = W.apply(st, id, o);
+  assert.ok(a.known && st.items[id + '#vb'].known === now);
+});
