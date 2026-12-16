@@ -1,0 +1,372 @@
+// Word for word engine (CONTRACTS-4 §4; PLAN-v2 §3; R9 §4). Pure: time and randomness come in. Passages, their item
+// records (state.items['<id>#vb'], scheduling in rec.vb, never rec.fsrs: Word for word stays out of the word counts and due
+// piles), cue levels and the hint ladder, grades, known cold, held-out lines, Spot-the-original lure sets, the
+// meaning-first arm, and the player's difficulty profile (state.profile.wfw: dimensions stepped one at a time, a plateau
+// rule with a stated reason, the verbatim span). The segment lives in src/engine/wfw-seg.js, Quick lines in wfw-quick.js.
+//  • A passage: { id, track, lang, kind, text, words, toks, chunks: [[start, end)] over toks, units, swaps, band, who,
+//    place, cue, audioKey?, piece?: { id, line, n } }. English ids 'wfw/<line id>'; Japanese ids are the sentence or story
+//    line id (track ja).
+//  • Cue levels: 0 the full line, 1 tiles (every word shown), 2 first letters of every word, 3 first letter of each chunk,
+//    4 none. Only full typing at level 4 with no hint and no keyboard suggestion counts as cue-free.
+//  • Known cold: exact, cue-free reproduction at least 7 days after the last exposure, on two separate days in two
+//    contexts (listener or entry point); tiles and hints never count.
+(function (M) { 'use strict';
+  const DAY = 86400000;
+  const SC = () => M.wfwScore;
+  const params = {
+    retention: 0.85, target: [0.7, 0.85], cueStart: 3, cueUp: 0.9, cueDown: 0.5, cueMin: 1, cueMax: 4,
+    coldDays: 7, coldNeed: 2, coldCtx: 2, histKeep: 8, coldKeep: 6, roundMin: 4, roundMax: 8,
+    plateauN: 3, gainEps: 0.05, roundsKeep: 12, evKeep: 10, mfWeek: 7,
+    holdEvery: 6, jaWordsMin: 80, jaUnknownMax: 0.2, jaKana: [0, 12, 20, 99],
+    softCap: { base: 4000, perWord: 650, min: 6000, max: 30000 },
+    rates: [1, 1.1, 1.2], delays: [0, 4000, 8000],
+    listeners: ['yuki', 'mika', 'ken', 'hana']
+  };
+  // Difficulty dimensions per language (min..max); stepped one at a time in this order.
+  const DIMS = {
+    en: { len: [1, 3], exp: [0, 1], delay: [0, 2] },
+    ja: { len: [1, 3], exp: [0, 1], delay: [0, 2], mod: [0, 1], rate: [0, 2] }
+  };
+  const ORDER = ['len', 'exp', 'delay', 'mod', 'rate'];
+  const DIM_NAME = { len: 'longer lines', exp: 'one read instead of two', delay: 'a short pause before you answer', mod: 'listening without the text', rate: 'faster audio' };
+  const DIM_EASE = { len: 'shorter lines', exp: 'two reads again', delay: 'answering straight away', mod: 'the text with the audio again', rate: 'slower audio again' };
+
+  // ---------- passages ----------
+  // Markup → display text, display words, chunk ranges (over display words), units and swaps (over display words).
+  function parseMarkup(markup) {
+    let src = String(markup || ''), who = null;
+    const sp = /^([a-z]+):\s+/.exec(src);
+    if (sp) { who = sp[1]; src = src.slice(sp[0].length); }
+    const groups = [];
+    let text = '', i = 0, chunkStarts = [0];
+    while (i < src.length) {
+      const c = src[i];
+      if (src.startsWith(' / ', i)) { text += ' '; chunkStarts.push(text.length); i += 3; continue; }
+      if (c === '{' || c === '[') {
+        const close = src.indexOf(c === '{' ? '}' : ']', i);
+        const alts = src.slice(i + 1, close).split('|');
+        groups.push({ unit: c === '{', alts, at: text.length, len: alts[0].length });
+        text += alts[0]; i = close + 1; continue;
+      }
+      text += c; i++;
+    }
+    // display words with their character offsets
+    const words = [], offs = [];
+    const re = /\S+/g; let m;
+    while ((m = re.exec(text))) { words.push(m[0]); offs.push(m.index); }
+    const wordAt = (pos) => { let k = 0; while (k + 1 < offs.length && offs[k + 1] <= pos) k++; return k; };
+    const chunkW = chunkStarts.map((s) => wordAt(s));
+    const chunks = chunkW.map((s, k) => [s, k + 1 < chunkW.length ? chunkW[k + 1] : words.length]).filter((c) => c[1] > c[0]);
+    const span = (g) => [wordAt(g.at), wordAt(g.at + Math.max(0, g.len - 1)) + 1];
+    return { text, words, chunks, who,
+      units: groups.filter((g) => g.unit).map((g) => g.alts.slice()),
+      swaps: groups.filter((g) => g.alts.length > 1).map((g) => ({ w: span(g), alts: g.alts.slice() })) };
+  }
+  // Display-word ranges → scoring-token ranges.
+  function toTokRanges(ranges, toks) {
+    return ranges.map((r) => { let s = -1, e = -1; toks.forEach((t, i) => { if (t.d >= r[0] && t.d < r[1]) { if (s < 0) s = i; e = i + 1; } }); return s < 0 ? null : [s, e]; }).filter(Boolean);
+  }
+  function enPassage(id, markup, extra) {
+    const pm = parseMarkup(markup), et = SC().enTokens(pm.text);
+    return Object.assign({ id: 'wfw/' + id, local: id, track: 'wfw', lang: 'en', kind: 'line', text: pm.text, words: pm.words, toks: et.toks,
+      chunks: toTokRanges(pm.chunks, et.toks), chunkWords: pm.chunks, units: pm.units, swaps: pm.swaps, who: pm.who, nWords: pm.words.length }, extra || {});
+  }
+  // Japanese: chunks = a content word or name with the particles after it.
+  function jaChunks(toks) {
+    const out = [];
+    toks.forEach((t, i) => { if (!out.length || !t.g) out.push([i, i + 1]); else out[out.length - 1][1] = i + 1; });
+    return out;
+  }
+  function jaPassage(src, kind) {
+    const toks = SC().jaTokens(src.parts), kana = toks.reduce((s, t) => s + Array.from(t.kana).length, 0);
+    return { id: src.id, track: 'ja', lang: 'ja', kind: 'ja', src: kind, text: src.parts.map((p) => p.t).join(''), parts: src.parts, toks,
+      chunks: jaChunks(toks), en: src.en || '', who: src.who || null, words: src.words || [], audioKey: src.audio || null, nKana: kana,
+      band: kana <= params.jaKana[1] ? 1 : kana <= params.jaKana[2] ? 2 : 3, nWords: toks.length };
+  }
+  const ixCache = new WeakMap();
+  // index(content) → { lines, pieces, byId, all } for the English track (and Japanese on demand through jaIndex).
+  function index(content) {
+    const W = content && content.wfw;
+    if (!W) return { lines: [], pieces: [], byId: {}, quick: null };
+    let ix = ixCache.get(W);
+    if (ix) return ix;
+    ix = { lines: [], pieces: [], byId: {}, quick: W.quick || null, cast: W.cast || {}, places: W.places || {} };
+    for (const row of W.lines || []) {
+      const f = row.split('|');
+      const markup = f.slice(5).join('|');
+      const p = enPassage(f[0], markup, { band: +f[1], who: f[2], place: f[3], cue: f[4] });
+      ix.lines.push(p); ix.byId[p.id] = p;
+    }
+    for (const pc of W.pieces || []) {
+      const lines = pc.lines.map((mk, k) => {
+        const p = enPassage(pc.id + '.' + (k + 1), mk, { kind: 'piece', piece: { id: pc.id, line: k, n: pc.lines.length }, band: 0 });
+        p.band = p.nWords <= 8 ? 1 : p.nWords <= 13 ? 2 : 3;
+        ix.byId[p.id] = p; return p;
+      });
+      const recite = (pc.recite || [[0, pc.lines.length]]).map((r, k) => {
+        const mk = pc.lines.slice(r[0], r[1]).map((x) => x.replace(/^[a-z]+:\s+/, '')).join(' / ');
+        const p = enPassage(pc.id + '.r' + (k + 1), mk, { kind: 'recital', piece: { id: pc.id, from: r[0], to: r[1], n: pc.lines.length, recital: k }, band: 3 });
+        // a recital's chunks are its lines (the hint ladder works line by line)
+        let w = 0; const lw = pc.lines.slice(r[0], r[1]).map((x) => { const n = parseMarkup(x).words.length; const c = [w, w + n]; w += n; return c; });
+        p.chunks = toTokRanges(lw, p.toks); p.chunkWords = lw;
+        ix.byId[p.id] = p; return p;
+      });
+      ix.pieces.push({ id: pc.id, kind: pc.kind, title: pc.title, by: pc.by, year: pc.year, source: pc.source, lines, recite });
+    }
+    // every word of every passage is a real word for the typo rule
+    const lex = SC().lexOf({});
+    if (lex && lex.add) for (const id in ix.byId) for (const t of ix.byId[id].toks) lex.add(t.n.replace(/'s$/, ''));
+    ixCache.set(W, ix);
+    return ix;
+  }
+  const jaCache = new WeakMap();
+  function jaIndex(content) {
+    let j = jaCache.get(content);
+    if (j) return j;
+    j = { byId: {}, list: [] };
+    for (const s of content.sents || []) if (s.parts && s.parts.length) { const p = jaPassage(s, 'sent'); j.byId[p.id] = p; j.list.push(p); }
+    for (const st of content.stories || []) for (const l of st.lines || []) if (l.parts && l.parts.length) { const p = jaPassage(l, 'story'); p.story = st.id; j.byId[p.id] = p; j.list.push(p); }
+    jaCache.set(content, j);
+    return j;
+  }
+  function passage(content, id) {
+    if (!id) return null;
+    const ix = index(content);
+    if (ix.byId[id]) return ix.byId[id];
+    return jaIndex(content).byId[id] || null;
+  }
+  const keyOf = (id) => id + '#vb';
+
+  // ---------- the player's profile ----------
+  function dimsFor(lang) { const d = {}; for (const k in DIMS[lang]) d[k] = DIMS[lang][k][0]; return d; }
+  function prof(state) {
+    const p = (state.profile = state.profile || {});
+    if (!p.wfw || typeof p.wfw !== 'object') p.wfw = { v: 1, upd: 0 };
+    const w = p.wfw;
+    w.dims = w.dims || {}; w.rot = w.rot || {}; w.win = w.win || {}; w.rounds = w.rounds || {}; w.ev = w.ev || [];
+    w.span = w.span || {}; w.pieces = w.pieces || {}; w.arms = w.arms || { mf: 0, pl: 0 }; w.quick = w.quick || { blocks: [] };
+    for (const lang of ['en', 'ja']) { w.dims[lang] = Object.assign(dimsFor(lang), w.dims[lang] || {}); if (typeof w.rot[lang] !== 'number') w.rot[lang] = 0; w.win[lang] = w.win[lang] || []; w.rounds[lang] = w.rounds[lang] || []; }
+    w.plateau = w.plateau || { n: 0, act: 0 };
+    return w;
+  }
+  const dimsOf = (lang) => ORDER.filter((k) => DIMS[lang][k]);
+  // A round closes when enough first tries are in: the share decides one step on the current dimension (toward 70–85 %),
+  // then the rotation moves on. Returns the stated change or null.
+  function closeRound(w, lang, now) {
+    const win = w.win[lang];
+    if (win.length < params.roundMin) return null;
+    const share = win.reduce((s, x) => s + x, 0) / win.length, n = win.length;
+    w.win[lang] = [];
+    const list = dimsOf(lang), D = DIMS[lang], dims = w.dims[lang];
+    let ev = null, k = w.rot[lang] % list.length;
+    const lo = params.target[0], hi = params.target[1], pct = Math.round(share * 100);
+    if (share > hi || share < lo) {
+      const up = share > hi;
+      // the current dimension, or the next one that can still move this way
+      for (let t = 0; t < list.length; t++) {
+        const d = list[(k + t) % list.length], v = dims[d];
+        if (up ? v < D[d][1] : v > D[d][0]) {
+          dims[d] = v + (up ? 1 : -1);
+          ev = { kind: 'twist', dim: d, dir: up ? 1 : -1, to: dims[d], lang, at: now, label: up ? 'Twist: ' + DIM_NAME[d] : 'Easier: ' + DIM_EASE[d],
+            reason: pct + '% of words exact on the first try ' + (up ? 'is above ' + Math.round(hi * 100) + '%' : 'is below ' + Math.round(lo * 100) + '%') + ', so ' + (up ? DIM_NAME[d] : DIM_EASE[d]) + '.' };
+          k = (k + t) % list.length;
+          break;
+        }
+      }
+    }
+    w.rot[lang] = (k + 1) % list.length;
+    const rounds = w.rounds[lang];
+    rounds.push({ at: now, n, share: Math.round(share * 1000) / 1000, step: ev ? ev.dir : 0 });
+    if (rounds.length > params.roundsKeep) rounds.splice(0, rounds.length - params.roundsKeep);
+    const pl = plateauCheck(w, lang, now);
+    if (ev) { w.ev.push(ev); }
+    if (pl) w.ev.push(pl);
+    if (w.ev.length > params.evKeep) w.ev.splice(0, w.ev.length - params.evKeep);
+    w.upd = now;
+    return pl || ev;
+  }
+  // Plateau: no step up and no gain of 5 points over three rounds → switch dimension, shorten, or meaning first (in turn).
+  function plateauCheck(w, lang, now) {
+    const r = w.rounds[lang], N = params.plateauN;
+    if (r.length < N + 1) return null;
+    const last = r.slice(-N), before = r[r.length - N - 1];
+    const gain = last.some((x) => x.step > 0) || last[last.length - 1].share - before.share >= params.gainEps;
+    if (gain || (w.plateau.last && now - w.plateau.last < 2 * DAY && w.plateau.lang === lang)) return null;
+    const list = dimsOf(lang), cur = list[(w.rot[lang] + list.length - 1) % list.length];
+    const acts = ['switch', 'shorten', 'meaning'], act = acts[w.plateau.act % acts.length];
+    w.plateau.act++; w.plateau.n++; w.plateau.last = now; w.plateau.lang = lang;
+    let reason;
+    if (act === 'switch') { w.rot[lang] = (w.rot[lang] + 1) % list.length; reason = 'Three sessions without a gain on ' + DIM_NAME[cur] + ', so the next change comes from ' + DIM_NAME[list[w.rot[lang]]] + '.'; }
+    else if (act === 'shorten') { w.dims[lang].len = Math.max(DIMS[lang].len[0], w.dims[lang].len - 1); reason = 'Three sessions without a gain: shorter lines for a while, so more of each line sticks.'; }
+    else { w.mfUntil = now + params.mfWeek * DAY; reason = 'Three sessions without a gain: for a week every new line starts with its meaning, which helps some people keep the exact words.'; }
+    r.length = 0; // the next plateau needs three new rounds
+    return { kind: 'plateau', act, lang, at: now, label: 'Something new', reason };
+  }
+
+  // ---------- items ----------
+  function rec(state, id) { return (state.items || {})[keyOf(id)] || null; }
+  // The meaning-first arm of a passage: randomised per player and passage (a hash), meaning first for everything during a
+  // plateau week (marked as forced), plain for held-out lines (their protocol is fixed).
+  function armOf(profileId, id, w, now, hold) {
+    if (hold) return { arm: 'pl', forced: false };
+    if (w && w.mfUntil && now < w.mfUntil) return { arm: 'mf', forced: true };
+    return { arm: hash((profileId || 'local') + '/arm/' + id) % 2 ? 'mf' : 'pl', forced: false };
+  }
+  function newRec(state, id, now, armInfo, w, hold) {
+    state.items = state.items || {};
+    const r = { first: now, seen: now, upd: now, vb: null, cue: params.cueStart, arm: armInfo.arm, h: [], cold: [], lastExp: null };
+    if (armInfo.forced) r.armForced = 1;
+    if (hold) r.ho = { met: now };
+    if (w) w.arms[r.arm === 'mf' ? 'mf' : 'pl']++;
+    state.items[keyOf(id)] = r;
+    return r;
+  }
+  // Grade of an attempt for the schedule (FSRS grades 1–4): the first try's exact share, the cue level and any help.
+  function grade(o) {
+    if (o.idk || o.share < 0.5) return 1;
+    if (o.share < 0.9 || o.hints || o.cue <= 1 || o.mode === 'tiles') return 2;
+    if (o.share === 1 && o.cue >= 4 && !o.hints && o.mode === 'type') return 4;
+    return 3;
+  }
+  const dayOf = (t, tz) => Math.floor((t - (tz || 0) * 60000) / DAY);
+  // Retrievability of a passage's exact wording now (null before its first cross-day review).
+  function recall(r, now) { const f = r && r.vb; return f && f.S > 0 ? M.fsrs.R((now - f.last) / DAY, f.S) : null; }
+  function isDue(r, now, tz) {
+    if (!r || r.ho && !r.ho.done) return false;
+    if (r.known && !(r.vb && recall(r, now) < params.retention)) return false;
+    if (!r.vb) return dayOf(r.first, tz) < dayOf(now, tz);
+    if (dayOf(r.vb.last, tz) === dayOf(now, tz)) return false;
+    return r.vb.reps === 1 || recall(r, now) < params.retention;
+  }
+  // A cold check is due when the last exposure is a week old and the passage is not known cold yet.
+  const coldDue = (r, now) => !!r && !r.known && r.lastExp != null && now - r.lastExp >= params.coldDays * DAY && !(r.ho && !r.ho.done);
+  const heldDue = (r, now) => !!r && !!r.ho && !r.ho.done && now - r.ho.met >= params.coldDays * DAY;
+  // Counts for measurement and known cold: full typing, cue level 4, no hint, no keyboard suggestion, no exposure first.
+  function cueFree(o) { return o.mode === 'type' && o.cue >= params.cueMax && !o.hints && !o.sugg && !o.exposed && !o.idk; }
+  // Record one attempt. o: { at, tz, step, mode, cue, share, exact, total, extra, hints, sugg, idk, exposed, ctx, second }
+  // Returns { grade, cueTo, cold?: true, known?: true, ev? }.
+  function apply(state, id, o) {
+    const r = rec(state, id); if (!r) return null;
+    const now = o.at, out = { grade: grade(o) };
+    r.seen = now; r.upd = now;
+    // the schedule moves on the day's first attempt only (cross-day FSRS); held-out lines are never trained
+    const counts = !(r.ho && !r.ho.done) && o.step !== 'held';
+    if (counts && (!r.vb || dayOf(r.vb.last, o.tz) !== dayOf(now, o.tz))) r.vb = M.fsrs.review(r.vb, out.grade, now);
+    // cue level fades with success and comes back after a hard first try (tiles never move it up past 2 at once)
+    if (counts && !o.idk && o.cue === r.cue) {
+      if (o.share >= params.cueUp && r.cue < params.cueMax) r.cue++;
+      else if (o.share < params.cueDown && r.cue > params.cueMin) r.cue--;
+    }
+    out.cueTo = r.cue;
+    const flags = (o.hints ? 1 : 0) | (o.sugg ? 2 : 0) | (o.idk ? 4 : 0) | (o.exposed ? 8 : 0);
+    r.h.push([now, Math.round(o.share * 100), o.mode, o.cue, o.ctx || '', flags, o.step || '']);
+    if (r.h.length > params.histKeep) r.h.splice(0, r.h.length - params.histKeep);
+    // known cold
+    const coldTry = o.step === 'cold' && r.lastExp != null && now - r.lastExp >= params.coldDays * DAY;
+    if (coldTry && cueFree(o) && o.exact === o.total && !o.extra) {
+      r.cold.push([now, o.ctx || '']);
+      if (r.cold.length > params.coldKeep) r.cold.splice(0, r.cold.length - params.coldKeep);
+      out.cold = true;
+      const days = new Set(r.cold.map((c) => dayOf(c[0], o.tz))), ctxs = new Set(r.cold.map((c) => c[1]));
+      if (!r.known && days.size >= params.coldNeed && ctxs.size >= params.coldCtx) { r.known = now; out.known = true; }
+    }
+    // held-out: the one meeting, then the unannounced check a week later (afterwards it joins training)
+    if (r.ho && o.step === 'held') { r.ho.share = Math.round(o.share * 100); }
+    if (r.ho && o.step === 'held7') { r.ho.d7 = { at: now, share: Math.round(o.share * 100), free: cueFree(o) ? 1 : 0 }; }
+    if (r.ho && o.step === 'held7spot') { r.ho.d7 = Object.assign(r.ho.d7 || { at: now }, { spot: o.share === 1 ? 1 : 0 }); r.ho.done = now; }
+    // every attempt ends with the whole line on screen: that is an exposure
+    r.lastExp = now;
+    return out;
+  }
+  // The listener for a trial: a cold check picks one the passage has not been told to in a cold success yet.
+  function listenerFor(r, rng, cold) {
+    const L = params.listeners, used = new Set(((r && r.cold) || []).map((c) => String(c[1]).split(':')[0]));
+    const free = cold ? L.filter((x) => !used.has(x)) : L;
+    const pool = free.length ? free : L;
+    return pool[rng.int(pool.length)];
+  }
+  function softCapMs(p) {
+    const n = p.lang === 'ja' ? Math.ceil(p.nKana / 3) : p.nWords, c = params.softCap;
+    return Math.max(c.min, Math.min(c.max, c.base + c.perWord * n));
+  }
+
+  // ---------- cues and hints ----------
+  const firstChar = (s) => Array.from(String(s || '').replace(/^[^\p{L}\p{N}]+/u, ''))[0] || '';
+  // The cue line shown while typing at a cue level: an array of chunk strings ('' at level 4).
+  function cueLine(p, level) {
+    if (level >= 4) return [];
+    const W = chunkWordsOf(p);
+    if (level <= 0) return W.map((ws) => ws.join(' '));
+    if (level === 2) return W.map((ws) => ws.map((x) => firstChar(x) + '_').join(' '));
+    if (level === 3) return W.map((ws) => firstChar(ws[0]) + '…');
+    return W.map((ws) => ws.join(' '));
+  }
+  // Display words grouped by chunk (Japanese: each chunk's kana).
+  function chunkWordsOf(p) {
+    if (p.lang === 'ja') return p.chunks.map((c) => p.toks.slice(c[0], c[1]).map((t) => t.kana));
+    return (p.chunkWords || [[0, p.words.length]]).map((c) => p.words.slice(c[0], c[1]));
+  }
+  // The hint ladder for one chunk: 1 first letter of the chunk, 2 first letters of its words, 3 the chunk with gaps, 4 the chunk.
+  function hintFor(p, chunk, level) {
+    const ws = chunkWordsOf(p)[chunk] || [];
+    const sep = p.lang === 'ja' ? '' : ' ';
+    if (level <= 1) return firstChar(ws[0]) + '…';
+    if (level === 2) return ws.map((x) => firstChar(x) + '…').join(sep);
+    if (level === 3) return ws.map((x) => Array.from(x).map((ch, i) => (i === 0 || i % 2 === 0 || !/[\p{L}\p{N}]/u.test(ch) ? ch : '_')).join('')).join(sep);
+    return ws.join(sep);
+  }
+
+  // ---------- Spot the original ----------
+  // Original O, pivot P = O with change A, and two lures P + B, P + C: P is the centre and the per-position majority, so
+  // neither shortcut finds O. Needs three close paraphrases in the line.
+  function applySwaps(p, picks) {
+    const words = p.words.slice(), repl = [];
+    picks.forEach((x) => repl.push({ w: x.sw.w, alt: x.alt }));
+    repl.sort((a, b) => b.w[0] - a.w[0]);
+    for (const x of repl) {
+      let alt = x.alt;
+      const orig = words.slice(x.w[0], x.w[1]).join(' ');
+      const lead = /^[^A-Za-z0-9]*/.exec(orig)[0], trail = /[^A-Za-z0-9]*$/.exec(orig)[0];
+      if (/^[A-Z]/.test(orig.replace(/^[^A-Za-z]+/, '')) && x.w[0] === 0) alt = alt.charAt(0).toUpperCase() + alt.slice(1);
+      words.splice(x.w[0], x.w[1] - x.w[0], lead + alt + trail);
+    }
+    return words.join(' ');
+  }
+  function lureSet(p, rng) {
+    const sw = (p.swaps || []).filter((s) => s.alts.length > 1);
+    if (p.lang !== 'en' || sw.length < 3) return null;
+    const pick = rng.shuffle(sw.map((s, i) => i)).slice(0, 3).map((i) => ({ sw: sw[i], alt: sw[i].alts[1 + rng.int(sw[i].alts.length - 1)] }));
+    const O = p.text, P = applySwaps(p, [pick[0]]), L2 = applySwaps(p, [pick[0], pick[1]]), L3 = applySwaps(p, [pick[0], pick[2]]);
+    const set = [O, P, L2, L3];
+    if (new Set(set.map((x) => SC().enNorm(x).join(' '))).size < 4) return null;
+    const options = rng.shuffle(set.slice());
+    return { options, answerIdx: options.indexOf(O), pivot: options.indexOf(P) };
+  }
+
+  // ---------- meaning first ----------
+  // A quick gist tap before the words: the line's key words against two other lines' (English), or the meaning in English
+  // against two other sentences (Japanese).
+  function gistFor(p, pool, rng) {
+    const keyWords = (q) => (q.units || []).map((u) => u[0]).filter((x) => !/^[A-Z]/.test(x) || q.units.length < 4).slice(0, 3);
+    let right, others;
+    if (p.lang === 'ja') {
+      right = p.en; others = rng.shuffle(pool.filter((q) => q.id !== p.id && q.en && q.en !== p.en)).slice(0, 2).map((q) => q.en);
+    } else {
+      right = keyWords(p).join(' · ');
+      const used = new Set(keyWords(p));
+      others = rng.shuffle(pool.filter((q) => q.id !== p.id && (q.units || []).length >= 3 && !keyWords(q).some((x) => used.has(x)))).slice(0, 2).map((q) => keyWords(q).join(' · '));
+    }
+    if (!right || others.length < 2) return null;
+    const options = rng.shuffle([right].concat(others));
+    return { options, answerIdx: options.indexOf(right) };
+  }
+
+  // ---------- held-out lines ----------
+  function hash(s) { let h = 0x811c9dc5; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return h >>> 0; }
+  // One English line in six is held out (fixed per player and line): met once, checked unannounced a week later.
+  const isHeld = (profileId, id) => hash((profileId || 'local') + '/' + id) % params.holdEvery === 0;
+
+  M.wfw = Object.assign(M.wfw || {}, { params, DIMS, ORDER, DIM_NAME, DIM_EASE, parseMarkup, enPassage, jaPassage, jaChunks, index, jaIndex, passage, keyOf,
+    prof, closeRound, plateauCheck, rec, armOf, newRec, grade, recall, isDue, coldDue, heldDue, cueFree, apply, listenerFor, softCapMs,
+    cueLine, chunkWordsOf, hintFor, applySwaps, lureSet, gistFor, isHeld, hash, dayOf });
+})(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

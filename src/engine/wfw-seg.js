@@ -1,0 +1,320 @@
+// Word for word: the plan segment 'wfw' and the track 'wfw' (CONTRACTS-4 §4, §6). One segment serves the whole district:
+// passages (new lines with a later retry in the same session, reviews on an expanding schedule, cold checks a week after
+// the last exposure, Spot the original, held-out checks, Pieces line by line and their recitals; Japanese passages from
+// sentences and story lines once the player knows enough words) or, every few days, a Quick lines block. Trials carry what
+// the exercise needs; the exercise writes its outcome to t.out (src/ex/wfw/*) and record() reads it. Pure apart from the
+// guarded M.game.event call for a passage known cold.
+(function (M) { 'use strict';
+  const DAY = 86400000;
+  const params = { minMs: 120000, maxMs: 360000, grace: 60000, endSlackMs: 25000, newMax: 2, reviewMax: 6, coldMax: 2, laterGap: 2,
+    est: { new: 55000, later: 30000, review: 35000, cold: 35000, spot: 15000, held: 40000, held7: 35000, recital: 90000 }, pieceAfter: 6 };
+  const W = () => M.wfw, Q = () => M.wfwQuick;
+
+  function knownWords(state) {
+    const out = new Set();
+    for (const k in state.items || {}) if (/^w:\d+#mean$/.test(k) && state.items[k] && state.items[k].fsrs) out.add(k.slice(0, -5));
+    return out;
+  }
+  function vbRecords(state) {
+    const out = [];
+    for (const k in state.items || {}) if (k.slice(-3) === '#vb') out.push({ id: k.slice(0, -3), r: state.items[k] });
+    return out;
+  }
+  // Japanese passages the player can meet now: at most 20 % unknown words, short enough for the length dimension,
+  // lines of stories already read first.
+  function jaNext(state, content, w, known, exclude) {
+    if (known.size < W().params.jaWordsMin) return [];
+    const done = (id) => !!(M.stories && M.stories.completed && M.stories.completed(state, id));
+    const maxBand = w.dims.ja.len, out = [];
+    for (const p of W().jaIndex(content).list) {
+      if (p.band > maxBand || exclude.has(p.id) || (state.items || {})[p.id + '#vb']) continue;
+      const ws = p.words || [], unk = ws.filter((x) => !known.has(x)).length;
+      if (!ws.length || unk / ws.length > W().params.jaUnknownMax) continue;
+      out.push({ p, pri: (p.src === 'story' && p.story && done(p.story) ? 0 : 1) * 10 + (unk ? 1 : 0) });
+    }
+    out.sort((a, b) => a.pri - b.pri || a.p.band - b.p.band || (a.p.id < b.p.id ? -1 : 1));
+    return out.map((x) => x.p);
+  }
+  // The next English line: unmet lines of the current length band first, then shorter ones.
+  function enNext(state, ix, w, exclude) {
+    const band = w.dims.en.len, items = state.items || {};
+    const free = ix.lines.filter((p) => !items[p.id + '#vb'] && !exclude.has(p.id));
+    for (let b = band; b >= 1; b--) { const l = free.filter((p) => p.band === b); if (l.length) return l; }
+    return free.filter((p) => p.band <= band + 1);
+  }
+  // A Piece in progress: its next line once the line before was met on an earlier day; a recital once its lines are
+  // known with few cues.
+  function pieceNext(state, ix, w, now, tz) {
+    const items = state.items || {};
+    for (const pc of ix.pieces) {
+      const pr = w.pieces[pc.id];
+      if (!pr || pr.done) continue;
+      for (const r of pc.recite) {
+        if (items[r.id + '#vb']) continue;
+        const lines = pc.lines.slice(r.piece.from, r.piece.to);
+        if (lines.every((l) => { const x = items[l.id + '#vb']; return x && x.cue >= 3 && x.vb && x.vb.reps >= 2; })) return { p: r, recital: true, pc };
+      }
+      const k = pc.lines.findIndex((l) => !items[l.id + '#vb']);
+      if (k < 0) continue;
+      const prev = k > 0 ? items[pc.lines[k - 1].id + '#vb'] : null;
+      if (prev && W().dayOf(prev.first, tz) >= W().dayOf(now, tz)) return null; // one new line of a Piece a day
+      return { p: pc.lines[k], pc, prev: k > 0 ? pc.lines[k - 1] : null };
+    }
+    return null;
+  }
+  // Start the next Piece (in order) once the player has met enough lines and none is in progress.
+  function pieceStart(state, ix, w, now) {
+    if (ix.pieces.some((pc) => w.pieces[pc.id] && !w.pieces[pc.id].done)) return null;
+    const met = ix.lines.filter((p) => (state.items || {})[p.id + '#vb']).length;
+    if (met < params.pieceAfter) return null;
+    const pc = ix.pieces.find((x) => !w.pieces[x.id]);
+    if (!pc) return null;
+    w.pieces[pc.id] = { at: now }; w.upd = now;
+    return pc;
+  }
+
+  function frameFor(p, r, rng, cold, ix) {
+    const listener = W().listenerFor(r, rng, cold);
+    const f = { listener, speaker: p.who || null, place: p.place || null, cue: p.cue || null };
+    if (p.piece) {
+      const pc = ix.pieces.find((x) => x.id === p.piece.id);
+      f.piece = { id: p.piece.id, title: pc ? pc.title : '', by: pc ? pc.by : '', line: p.piece.line, n: p.piece.n, recital: p.kind === 'recital', from: p.piece.from, to: p.piece.to };
+      if (p.kind === 'piece' && p.piece.line > 0 && pc) f.prev = pc.lines[p.piece.line - 1].text;
+    }
+    return f;
+  }
+
+  function createSegment(ctx, budgetMs) {
+    const st = ctx.state, C = ctx.content, rng = ctx.rng, now = ctx.now, tz = ctx.tz || 0;
+    const w = W().prof(st), ix = W().index(C), issued = [], queue = [], stats = { n: 0, words: 0, exact: 0, lines: 0, cold: 0, known: 0, spot: 0, spotOk: 0, quick: 0 };
+    const events = [];
+    const profileId = (st.profile && st.profile.id) || 'local';
+    const known = knownWords(st);
+    const metLines = ix.lines.filter((p) => (st.items || {})[p.id + '#vb']).length;
+    let twist = null;
+    if (w.ev.length && (!w.evSeen || w.ev[w.ev.length - 1].at > w.evSeen)) twist = w.ev[w.ev.length - 1];
+    const trialBase = (p, step, extra) => {
+      const r = (st.items || {})[p.id + '#vb'] || null, cold = step === 'cold' || step === 'held7';
+      const lang = p.lang, dims = w.dims[lang] || {};
+      const t = Object.assign({ ex: 'wfw', fmt: 'wfw', key: p.id + '#vb', pid: p.id, track: p.track, lang, step,
+        cue: step === 'new' || step === 'held' ? 4 : cold ? 4 : r ? r.cue : W().params.cueStart,
+        exp: step === 'held' ? 1 : step === 'new' ? (dims.exp ? 1 : 2) : 0, delayMs: step === 'new' ? W().params.delays[dims.delay || 0] : 0,
+        mod: lang === 'ja' ? dims.mod || 0 : 0, rate: lang === 'ja' ? W().params.rates[dims.rate || 0] : 1,
+        force: cold || step === 'held' ? 'type' : null, arm: r ? r.arm : W().armOf(profileId, p.id, w, now, step === 'held').arm, softCapMs: W().softCapMs(p),
+        frame: frameFor(p, r, rng.fork('f' + p.id + step), cold, ix), isNew: step === 'new' || step === 'held' }, extra || {});
+      if (step === 'new' && t.delayMs === 0) t.span = true;
+      return t;
+    };
+    // what is waiting: held-out checks, cold checks (a week after the last exposure, whether or not the schedule asks,
+    // for lines practised down to few cues), reviews the schedule asks for
+    const recs = vbRecords(st);
+    const held7 = recs.filter((x) => W().heldDue(x.r, now)).map((x) => ({ p: W().passage(C, x.id), r: x.r })).filter((x) => x.p);
+    const due = recs.filter((x) => !(x.r.ho && !x.r.ho.done) && W().isDue(x.r, now, tz))
+      .map((x) => ({ p: W().passage(C, x.id), r: x.r, R: W().recall(x.r, now) })).filter((x) => x.p)
+      .sort((a, b) => (a.R == null ? -1 : a.R) - (b.R == null ? -1 : b.R) || (a.p.id < b.p.id ? -1 : 1));
+    const cold = recs.filter((x) => W().coldDue(x.r, now) && x.r.cue >= 3).map((x) => ({ p: W().passage(C, x.id), r: x.r })).filter((x) => x.p)
+      .sort((a, b) => a.r.lastExp - b.r.lastExp || (a.p.id < b.p.id ? -1 : 1));
+    const coldIds = new Set(cold.map((x) => x.p.id)), reviews = due.filter((x) => !coldIds.has(x.p.id));
+    // a Quick lines block every few days, on a day with little waiting (or when picked)
+    const quickMode = ctx.wfwPart === 'quick' || (ctx.wfwPart !== 'passages' && Q().due(w, now, metLines) && held7.length + cold.length + reviews.length <= 2);
+    // ---------- a Quick lines block ----------
+    if (quickMode) {
+      const open = Q().recallOpen(w, now);
+      if (open) queue.push({ ex: 'wfw-quick', fmt: 'quick', key: null, step: 'recall', qb: open.id, ago: Math.max(1, Math.round((now - open.at) / DAY)), force: 'type' });
+      const qid = 'q' + W().hash(profileId + '/' + now).toString(36);
+      const pl = Q().plan(rng.fork('quick'), ix.quick, Q().store(w).blocks.length);
+      const touchMode = ctx.touch ? 'letters' : 'type';
+      queue.push({ ex: 'wfw-quick', fmt: 'study', key: null, step: 'intro', qb: qid, n: pl.seq.length, skipFeedback: true });
+      pl.seq.forEach((li, i) => queue.push({ ex: 'wfw-quick', fmt: 'quick', key: null, step: 'line', qb: qid, qi: i, text: pl.lines[li], readMs: Q().readMs(pl.lines[li]), mode: touchMode, rep: li < 2 ? 1 : 0 }));
+      queue.push({ ex: 'wfw-quick', fmt: 'study', key: null, step: 'end', qb: qid, skipFeedback: true });
+      let begun = false;
+      return {
+        next(nowMs, segMs) {
+          if (!queue.length) return null;
+          const t = queue.shift();
+          if (t.step === 'intro' && !begun) { begun = true; Q().begin(w, qid, nowMs, pl, touchMode); }
+          if (t.step === 'end') t.block = Q().store(w).blocks.find((b) => b.id === qid) || null;
+          issued.push(t); return t;
+        },
+        record(res) {
+          const t = issued.find((x) => x.id === res.id) || issued.find((x) => !x.done); if (!t) return null;
+          t.done = true;
+          const o = t.out || {}, at = res.at || now;
+          if (t.step === 'line') { stats.quick++; stats.words += o.total || 0; stats.exact += o.exact || 0; Q().note(w, qid, t.qi, o.share || 0, at); }
+          if (t.step === 'recall') { const b = Q().store(w).blocks.find((x) => x.id === t.qb); if (b) Q().recallSave(w, b, o.match || null, at); }
+          return null;
+        },
+        summary() {
+          const b = Q().store(w).blocks.find((x) => x.id === qid), lines = [];
+          if (stats.quick) lines.push(stats.quick + ' quick lines · ' + stats.exact + ' of ' + stats.words + ' words exact');
+          if (b && b.slope) lines.push('Hidden repeats: ' + (b.slope.slope >= 0 ? '+' : '') + Math.round(b.slope.slope * 100) + ' points per repeat (revealed next time)');
+          return { title: 'Quick lines', lines, n: stats.quick, correct: stats.exact };
+        },
+        _queue: queue, _w: w, quick: true
+      };
+    }
+    // ---------- passages ----------
+    const est = params.est, used = new Set();
+    let planned = 0;
+    const room = (ms) => planned + ms <= budgetMs + params.grace;
+    const add = (t, ms) => { queue.push(t); used.add(t.pid); planned += ms; };
+    // new passages: a Piece line, an English line (one in six held out), a Japanese passage
+    const news = [];
+    let pn = pieceNext(st, ix, w, now, tz);
+    if (!pn && pieceStart(st, ix, w, now)) pn = pieceNext(st, ix, w, now, tz);
+    if (pn) news.push({ p: pn.p, step: pn.recital ? 'recital' : 'new' });
+    const jaList = jaNext(st, C, w, known, used), enList = enNext(st, ix, w, used);
+    const jaFirst = jaList.length && (metLines + recs.length) % 2 === 1;
+    const pushEn = () => { const p = enList.shift(); if (p) news.push({ p, step: W().isHeld(profileId, p.id) ? 'held' : 'new' }); };
+    const pushJa = () => { const p = jaList.shift(); if (p) news.push({ p, step: 'new' }); };
+    while (news.length < params.newMax + 1 && (enList.length || jaList.length)) { if (jaFirst) { pushJa(); pushEn(); } else { pushEn(); pushJa(); } }
+    // order: a warm review, the first new line, reviews and checks between, each new line's retry two or more trials later
+    // a quiet day (nothing to review) takes one more new line, so each retry still has two trials before it
+    const nNew = budgetMs < 180000 ? 1 : params.newMax + (reviews.length || cold.length ? 0 : 1);
+    const laters = [];
+    const takeReview = () => { const x = reviews.shift(); if (x && !used.has(x.p.id) && room(est.review)) { add(trialBase(x.p, 'review'), est.review); return true; } return false; };
+    const takeCold = () => { const x = cold.shift(); if (x && !used.has(x.p.id) && room(est.cold)) { add(trialBase(x.p, 'cold'), est.cold); return true; } return false; };
+    const takeHeld7 = () => {
+      const x = held7.shift(); if (!x || used.has(x.p.id) || !room(est.held7 + est.spot)) return false;
+      add(trialBase(x.p, 'held7'), est.held7);
+      const ls = W().lureSet(x.p, rng.fork('ho' + x.p.id));
+      if (ls) queue.push({ ex: 'wfw-spot', fmt: 'spot', key: x.p.id + '#vb', pid: x.p.id, step: 'held7spot', options: ls.options, answerIdx: ls.answerIdx, pivot: ls.pivot, frame: frameFor(x.p, x.r, rng.fork('hs' + x.p.id), false, ix) });
+      planned += est.spot; return true;
+    };
+    const takeNew = () => {
+      const x = news.shift(); if (!x || used.has(x.p.id)) return false;
+      const ms = x.step === 'recital' ? est.recital : x.step === 'held' ? est.held : est.new + est.later;
+      if (!room(ms) && queue.length) return false;
+      const t = trialBase(x.p, x.step === 'recital' ? 'review' : x.step);
+      if (x.step === 'recital') { t.recital = true; t.isNew = true; t.cue = 3; t.exp = 0; }
+      add(t, ms);
+      if (x.step === 'new') laters.push({ p: x.p, at: queue.length });
+      return true;
+    };
+    // a retry needs two other trials since its line; one that cannot get them waits for tomorrow's review
+    const flushLater = () => {
+      for (let i = 0; i < laters.length; i++) {
+        const l = laters[i];
+        if (queue.length - l.at >= params.laterGap) { queue.push(trialBase(l.p, 'later')); laters.splice(i, 1); i--; }
+      }
+    };
+    takeReview();
+    let nn = 0;
+    for (let guard = 0; guard < 40; guard++) {
+      let did = false;
+      if (nn < nNew && takeNew()) { nn++; did = true; }
+      flushLater();
+      if (takeHeld7()) did = true;
+      if (takeCold()) did = true;
+      if (takeReview()) did = true;
+      flushLater();
+      if (!did) break;
+    }
+    flushLater();
+    // Spot the original: one passage met before today, with three close paraphrases
+    // (a line also told back today gets its spot after that attempt, never before it)
+    const spotPool = recs.filter((x) => !(x.r.ho && !x.r.ho.done) && W().dayOf(x.r.first, tz) < W().dayOf(now, tz))
+      .map((x) => W().passage(C, x.id)).filter((p) => p && p.lang === 'en' && (p.swaps || []).length >= 3);
+    if (spotPool.length) {
+      const sp = spotPool[rng.int(spotPool.length)], ls = W().lureSet(sp, rng.fork('spot'));
+      let at = -1; queue.forEach((t, i) => { if (t.pid === sp.id) at = i; });
+      if (ls) queue.splice(at >= 0 ? at + 1 : Math.min(queue.length, 2), 0, { ex: 'wfw-spot', fmt: 'spot', key: sp.id + '#vb', pid: sp.id, step: 'spot', options: ls.options, answerIdx: ls.answerIdx, pivot: ls.pivot, frame: frameFor(sp, null, rng.fork('sf'), false, ix) });
+    }
+    // meaning first (randomised per passage; a plateau can turn it on for a week) and the first trial's twist note
+    const pool = ix.lines;
+    for (const t of queue) {
+      if (t.ex !== 'wfw') continue;
+      if (t.arm === 'mf' && t.step === 'new') {
+        const p = W().passage(C, t.pid);
+        const g = W().gistFor(p, p.lang === 'ja' ? W().jaIndex(C).list.slice(0, 400) : pool, rng.fork('g' + t.pid));
+        if (g) t.gist = g;
+      }
+    }
+    if (twist && queue.length) { queue[0].twist = { label: twist.label, reason: twist.reason }; w.evSeen = twist.at; }
+    let closed = false;
+    function close(at) {
+      if (closed) return; closed = true;
+      for (const lang of ['en', 'ja']) { const ev = W().closeRound(w, lang, at); if (ev) events.push(ev); }
+    }
+    return {
+      next(nowMs, segMs) {
+        if (!queue.length || (segMs != null && segMs >= budgetMs - params.endSlackMs && !(queue[0] && queue[0].step === 'later'))) { close(nowMs); return null; }
+        const t = queue.shift();
+        if (t.isNew && !(st.items || {})[t.pid + '#vb']) W().newRec(st, t.pid, nowMs, W().armOf(profileId, t.pid, w, now, t.step === 'held'), w, t.step === 'held');
+        issued.push(t); return t;
+      },
+      record(res) {
+        const t = issued.find((x) => x.id === res.id) || issued.find((x) => !x.done); if (!t) return null;
+        t.done = true;
+        const o = t.out || {}, at = res.at || now;
+        if (t.ex === 'wfw-spot') {
+          stats.spot++; if (res.correct) stats.spotOk++;
+          const r = (st.items || {})[t.key];
+          if (r) {
+            r.spot = r.spot || [0, 0]; r.spot[0]++; if (res.correct) r.spot[1]++;
+            if (t.step === 'held7spot') W().apply(st, t.pid, { at, tz, step: 'held7spot', mode: 'spot', cue: 4, share: res.correct ? 1 : 0, exact: 0, total: 0 });
+            else { r.lastExp = at; r.upd = at; }
+          }
+          return null;
+        }
+        const first = o.first || { share: 0, exact: 0, total: 0, extra: 0 };
+        const a = W().apply(st, t.pid, { at, tz, step: t.step, mode: o.mode || 'type', cue: o.cue != null ? o.cue : t.cue, share: o.idk ? 0 : first.share,
+          exact: first.exact, total: first.total, extra: first.extra, hints: o.hints || 0, sugg: !!o.sugg, idk: !!o.idk, exposed: !!o.exposed, ctx: o.ctx || (t.frame && t.frame.listener) || '' });
+        stats.n++; stats.lines++; stats.words += first.total || 0; stats.exact += o.idk ? 0 : first.exact || 0;
+        // the difficulty window: first tries with the words to produce (not tiles, not a recital)
+        if (!t.recital && (o.mode || 'type') !== 'tiles' && t.step !== 'held7') { w.win[t.lang] = w.win[t.lang] || []; w.win[t.lang].push(o.idk ? 0 : first.share || 0); }
+        // the verbatim span: immediate recall of a new line (working memory, never long-term memory)
+        if (t.span && !o.idk && o.mode === 'type') {
+          const sp = w.span[t.lang] = w.span[t.lang] || { best: 0, n: 0 };
+          sp.n++; if ((first.share || 0) >= 0.9 && (first.total || 0) > sp.best) { sp.best = first.total; sp.at = at; }
+        }
+        if (a && a.cold) stats.cold++;
+        if (a && a.known) {
+          stats.known++;
+          if (M.game && typeof M.game.event === 'function') { try { M.game.event({ type: 'vb-cold', track: t.track, id: t.pid }); } catch (e) { /* the game layer reports its own */ } }
+        }
+        // a Piece is done when its whole-piece recital is known cold
+        if (t.recital && a && a.known) { const p = W().passage(C, t.pid); if (p && p.piece) { const pr = w.pieces[p.piece.id]; if (pr && p.piece.to === p.piece.n && p.piece.from === 0) pr.done = at; } }
+        w.upd = at;
+        if (w.win[t.lang] && w.win[t.lang].length >= W().params.roundMax) { const ev = W().closeRound(w, t.lang, at); if (ev) { events.push(ev); return { event: ev }; } }
+        return a && a.known ? { event: { kind: 'known', id: t.pid } } : null;
+      },
+      summary() {
+        const lines = [];
+        if (stats.lines) lines.push(stats.lines + (stats.lines === 1 ? ' line' : ' lines') + ' told back · ' + stats.exact + ' of ' + stats.words + ' words exact on the first try');
+        if (stats.spot) lines.push('Spot the original: ' + stats.spotOk + ' of ' + stats.spot);
+        if (stats.known) lines.push('Known cold: ' + stats.known + (stats.known === 1 ? ' line' : ' lines') + ' you can now say exactly, a week or more later');
+        events.forEach((e) => lines.push((e.kind === 'plateau' ? 'Changed: ' : e.label + ': ') + e.reason));
+        return { title: 'Word for word', lines, n: stats.lines + stats.spot, correct: stats.exact };
+      },
+      _queue: queue, _w: w
+    };
+  }
+  function eligible(ctx) { return ctx && ctx.fixed ? 0 : 1; }
+  // Clips the segment may play: Japanese passages due or next (lazy packs load before the set).
+  function audio(ctx) {
+    const st = ctx.state, C = ctx.content, out = [];
+    for (const x of vbRecords(st)) { const p = W().passage(C, x.id); if (p && p.audioKey) out.push(p.audioKey); }
+    const w = W().prof(st);
+    jaNext(st, C, w, knownWords(st), new Set()).slice(0, 4).forEach((p) => { if (p.audioKey) out.push(p.audioKey); });
+    return out;
+  }
+  if (M.plan && M.plan.register) M.plan.register('wfw', { role: 'module', track: 'wfw', title: 'Word for word', blurb: 'Read a line, then tell it back exactly. It comes back over days until you can say it cold.',
+    ex: ['wfw', 'wfw-quick', 'wfw-spot'], modes: { free: 1 }, minMs: params.minMs, maxMs: params.maxMs, grace: params.grace, eligible, audio, create: createSegment });
+
+  // The track (CONTRACTS-4 §2): practice lines in English and Pieces, practised through the segment only.
+  function registerTrack() {
+    if (!M.track || typeof M.track.register !== 'function' || (M.track.get && M.track.get('wfw'))) return false;
+    try {
+      M.track.register({ id: 'wfw', kind: 'practice', title: 'Word for word', blurb: 'Tell lines back exactly, then again days later until you know them cold.', lang: 'en',
+        content: () => M.content, index: (content) => ({ byId: W().index(content).byId }),
+        teach: { nextBatch: () => [] }, facets: { of: () => ['vb'], canOpen: (f) => f === 'vb' },
+        build: () => null,
+        check: (input, target, kind, opts) => { const r = M.wfwScore.score(target, input, opts); return { ok: r.exact === r.total && !r.extra, near: r.near > 0, diag: null, score: r }; },
+        segments: ['wfw'] });
+      return true;
+    } catch (e) { if (M.errors && M.errors.add) M.errors.add('wfw.track', e.message); return false; }
+  }
+  registerTrack();
+  M.wfwSeg = { params, knownWords, vbRecords, jaNext, enNext, pieceNext, pieceStart, createSegment, eligible, audio, registerTrack };
+})(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));
