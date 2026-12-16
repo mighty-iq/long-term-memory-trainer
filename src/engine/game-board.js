@@ -65,7 +65,10 @@
   // ---------- quests ----------
   const KINDS = ['back', 'pair', 'organic', 'story', 'meet'];
   const GAPS = [21, 7, 3, 1];
-  const scopeOf = (id) => (G.isWord(id) ? 'words' : G.isKana(id) ? 'kana' : null);
+  // Japanese words and kana only (v2.0 first half): another district's record, or a Word for word passage (facet vb), never
+  // counts for a quest; district-aware quests come with M5. key: the record's key when the caller has it.
+  const japanese = (k) => typeof k !== 'string' || (M.track && M.track.rowOf ? M.track.rowOf(k) === 'ja' : true);
+  const scopeOf = (id, key) => (!japanese(id) || (key != null && !japanese(key)) ? null : G.isWord(id) ? 'words' : G.isKana(id) ? 'kana' : null);
   const noun = (scope, n) => (scope === 'kana' ? 'kana' : n === 1 ? 'word' : 'words');
   const gapText = (g) => (g >= 21 ? 'three weeks' : g >= 7 ? 'a week' : g > 1 ? g + ' days' : 'a day');
   // A quest counts from the moment it appears, and its words say so ("5 more"): a quest offered at the end of a session
@@ -96,7 +99,7 @@
     const target = num(state && state.profile && state.profile.settings && state.profile.settings.retention, 0.85);
     const back = { words: {}, kana: {} }, near = { words: {}, kana: {} }, met = { words: {}, kana: {} };
     for (const k in items) {
-      const r = items[k], id = G.itemOf(k), sc = scopeOf(id);
+      const r = items[k], id = G.itemOf(k), sc = scopeOf(id, k);
       if (!r || !sc) continue;
       met[sc][id] = 1;
       if (r.fsrs && typeof r.seen === 'number' && dueish(r, now, target)) {
@@ -131,7 +134,7 @@
       const seen = {};
       for (const k in items) {
         const id = G.itemOf(k);
-        if (seen[id] || scopeOf(id) !== q.scope) continue;
+        if (seen[id] || scopeOf(id, k) !== q.scope) continue;
         const succ = (items[k] && items[k].succ) || [];
         if (succ.some((s) => Array.isArray(s) && s[0] >= from && num(s[1], 0) >= q.gap - 0.5)) seen[id] = 1;
       }
@@ -142,7 +145,7 @@
     if (q.kind === 'story') { let c = 0; const game = (state && state.game) || {}; for (const k in game) if (k.indexOf('story:') === 0 && game[k] && num(game[k].fin, -1) >= from) c++; return c; }
     if (q.kind === 'meet') {
       const seen = {};
-      for (const k in items) { const id = G.itemOf(k); if (scopeOf(id) === q.scope && items[k] && num(items[k].first, -1) >= from) seen[id] = 1; }
+      for (const k in items) { const id = G.itemOf(k); if (scopeOf(id, k) === q.scope && items[k] && num(items[k].first, -1) >= from) seen[id] = 1; }
       return Object.keys(seen).length;
     }
     return 0;

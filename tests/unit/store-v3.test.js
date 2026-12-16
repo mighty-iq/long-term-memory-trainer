@@ -158,7 +158,7 @@ test('schema 3: totals count one district (Japanese by default, without Word for
   assert.equal(SC.derive(s, T0, {}).facets, 3);
   assert.equal(SC.derive(s, T0, { track: 'mat' }).met, 2);
   assert.equal(SC.derive(s, T0, { track: 'mat' }).due, 1);
-  assert.equal(SC.derive(s, T0, { track: 'wfw' }).met, 1);
+  assert.equal(SC.derive(s, T0, { track: 'wfw' }).met, 2, 'Word for word holds its line and the Japanese passage');
   assert.equal(SC.derive(s, T0, { track: '*' }).met, 6);
   assert.equal(SC.inTrack('s:00001#vb', {}), false);
   assert.equal(SC.inTrack('s:00001#vb', { track: '*' }), true);

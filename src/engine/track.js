@@ -46,6 +46,9 @@
     if (i > 0 && i <= 8) { const t = id.slice(0, i); if (t !== 'ja' && known(t)) return t; }
     return 'ja';
   }
+  // The district a record or log row belongs to: of(key), except that Word for word's Japanese passages (facet vb on a
+  // Japanese id: 's:…#vb', 'sl:…#vb') belong to Word for word, so they never count as Japanese rows or records.
+  function rowOf(key) { const t = of(key); return t === 'ja' && typeof key === 'string' && key.slice(-3) === '#vb' ? 'wfw' : t; }
   // The id without its track prefix (Japanese ids are returned as they are).
   function local(id) { const t = of(id); return t === 'ja' ? id : id.slice(t.length + 1); }
   // A scoped id for a track's local id (Japanese: the local id itself).
@@ -87,10 +90,10 @@
     else { t[id].active = !!on; t[id].upd = Math.max(now, (t[id].upd || 0) + 1); }
     return t[id];
   }
-  // Time of the last log row of a track (null when it has none).
+  // Time of the last log row of a district (null when it has none; rows by rowOf).
   function lastPlayed(state, id) {
     const log = (state && state.log) || [];
-    for (let i = log.length - 1; i >= 0; i--) { const e = log[i]; if (e && typeof e.at === 'number' && of(e.key) === id) return e.at; }
+    for (let i = log.length - 1; i >= 0; i--) { const e = log[i]; if (e && typeof e.at === 'number' && rowOf(e.key) === id) return e.at; }
     return null;
   }
   // The track's content object (null when the track is not registered or has none).
@@ -120,5 +123,5 @@
     logMax: 2000
   });
 
-  M.track = { CODES, KINDS, register, get, list, of, local, scoped, kindOf, segOf, block, followed, follows, setFollow, lastPlayed, contentOf, logMax };
+  M.track = { CODES, KINDS, register, get, list, of, rowOf, local, scoped, kindOf, segOf, block, followed, follows, setFollow, lastPlayed, contentOf, logMax };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

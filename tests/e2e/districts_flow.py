@@ -113,6 +113,12 @@ async def v11_flow(browser):
     check(next(c for c in cards if c["track"] == add)["only"], "the remaining district is now the only one and cannot rest")
     await tap(page, 'button[data-act="follow"][data-track="ja"]')
     check(await page.evaluate(FOLLOWED) == ["ja", add], "Japanese followed again, first in the order")
+    # Play lists the followed district in its own group, with its plain name
+    await page.evaluate("() => M.app.go('free', null, { replace: true })")
+    play = await page.evaluate("() => Array.from(document.querySelectorAll('section.free-group')).map(g => [g.dataset.group, Array.from(g.querySelectorAll('li.free-card')).map(c => c.dataset.card)])")
+    check(any(g == "districts" and add in cards for g, cards in play) and not any(add in cards for g, cards in play if g == "more"), f"Play: {add} under Other districts ({play})")
+    await shot(page, "v11-play-phone-night")
+    await page.evaluate("() => M.app.go('districts', null, { replace: true })")
     for vp in ["phone", "narrow", "sideways", "desktop"]:
         for t in ["night", "day"]:
             await page.set_viewport_size(VIEWPORTS[vp])
@@ -171,6 +177,10 @@ async def docstore_flow(browser):
     ctx, page, errors = await open_app(browser, "desktop", "dark")
     r = await page.evaluate("async d => { const m = await M.docstore.ready(); const p = await M.docstore.put('e2e-doc', d); return { m, p }; }", DOC)
     check(r["m"]["mode"] == "idb" and r["p"]["kept"] == "device", f"document store: IndexedDB on this device ({r})")
+    bk = await page.evaluate("""async () => { const now = Date.now(); M.store.state.mat = { docs: { 'e2e-doc': { id: 'e2e-doc', title: 'E2E', added: now, upd: now, sections: 1, held: [], learnAll: false, src: 'paste' } } };
+      const o = JSON.parse(await M.store.exportFull()), r = await M.app.backup.exportBackup(null);
+      return { docs: Object.keys(o.matDocs || {}), text: o.matDocs && o.matDocs['e2e-doc'] ? o.matDocs['e2e-doc'].text : null, plain: 'matDocs' in JSON.parse(M.store.exportText()), how: r && r.how }; }""")
+    check(bk["docs"] == ["e2e-doc"] and bk["text"] == DOC["text"] and not bk["plain"] and bk["how"], f"backup: the button's backup carries the Shelf's documents; the save alone does not ({bk})")
     await page.reload(timeout=180000)
     await page.wait_for_function(READY, timeout=180000)
     got = await page.evaluate("async () => { await M.docstore.ready(); const d = M.docstore.peek('e2e-doc'); const g = await M.docstore.get('e2e-doc'); await M.docstore.del('e2e-doc'); return { peek: d && d.ideas[0].id, get: g && g.text, after: M.docstore.peek('e2e-doc') }; }")

@@ -62,14 +62,18 @@
     twins: ['Similar pairs', 'Tell apart kana, kanji and words that are easy to mix up.'],
     flow: ['Speed round', 'Quick answers on what you already know well: kana, verb forms and particles.'],
     wayfind: ['Find your way', 'Learn a route through a Japanese town by its signs, then walk it from memory.'],
-    drift: ['Calm recall', 'Words come to mind at your own pace, a story to listen to, nothing timed.']
+    drift: ['Calm recall', 'Words come to mind at your own pace, a story to listen to, nothing timed.'],
+    // v2.0 districts (listed when the player follows them; src/app/districts.js)
+    wfw: ['Word for word', 'Read a line, then tell it back exactly; it comes back over days until you know it cold.'],
+    shelf: ['Your own texts', 'What you added comes back in new forms until it stays with you.']
   };
   var PLAY_GROUPS = [
     ['words', 'Words and kana', ['review', 'guided']],
     ['sounds', 'Sounds', ['ear']],
     ['reading', 'Reading and stories', ['story']],
     ['pairs', 'Similar pairs and speed', ['twins', 'flow']],
-    ['world', 'Real-world recall', ['wayfind', 'drift']]
+    ['world', 'Real-world recall', ['wayfind', 'drift']],
+    ['districts', 'Other districts', ['wfw', 'shelf']]
   ];
   // An exercise's length in plain words from its own plan bounds (so the intro's number matches the code):
   // span('flow') → '1 to 2½ minutes'. Null when the exercise is not registered.

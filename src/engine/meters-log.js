@@ -13,8 +13,8 @@
 (function (M) { 'use strict';
   const HOUR = 3600000, DAY = 86400000;
   const params = { minEnc: 3, minItems: 2, minClose: 3, minNext: 3, ndLo: 12, ndHi: 72, cacheDays: 4, orgMin: 5 };
-  const trackOf = (k) => (M.track && M.track.of ? M.track.of(k) : 'ja');
-  const core = (e, t) => e && (t && t !== 'ja' ? true : !e.seg || e.seg === 'core') && !e.ns && !e.fixed && typeof e.at === 'number' && e.key && trackOf(e.key) === (t || 'ja');
+  const rowOf = (k) => (M.track && M.track.rowOf ? M.track.rowOf(k) : 'ja');
+  const core = (e, t) => e && (t && t !== 'ja' ? true : !e.seg || e.seg === 'core') && !e.ns && !e.fixed && typeof e.at === 'number' && e.key && rowOf(e.key) === (t || 'ja');
   const sidOf = (e) => String(e.id || '').replace(/-\d+$/, '');
   function groups(log, t) {
     const by = new Map();

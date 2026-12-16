@@ -16,7 +16,7 @@ test('track meters: Japanese series read Japanese rows only; a named district re
   assert.deepEqual(ja.map((g) => [g.sid, g.es.map((e) => e.key)]), [['s1', ['w:0001#mean', 'w:0002#mean']], ['s2', ['k:h:あ#kana']]]);
   const mat = L.groups(log, 'mat');
   assert.deepEqual(mat.map((g) => [g.sid, g.es.length]), [['s1', 2], ['s2', 1]]);
-  assert.deepEqual(L.groups(log, 'wfw').map((g) => g.es.map((e) => e.key)), [['wfw/l1#vb']]);
+  assert.deepEqual(L.groups(log, 'wfw').map((g) => g.es.map((e) => e.key)), [['wfw/l1#vb', 's:00001#vb']], 'Word for word reads its Japanese passages too');
   assert.equal(L.fmtMedians(log, 'mat').type, undefined, 'fewer than five rows of a format: no median of its own');
   assert.ok(L.fmtMedians(log)._all < 1510, 'Japanese medians from Japanese rows');
 });

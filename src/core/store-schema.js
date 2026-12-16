@@ -491,20 +491,27 @@
     var i = id.indexOf('/');
     return i > 0 && TRACK_CODES[id.slice(0, i)] === 1 ? id.slice(0, i) : 'ja';
   }
+  // The district of a log row or record: trackOf, except Word for word's Japanese passages (facet vb on a Japanese id),
+  // which are Word for word's (src/engine/track.js rowOf)
+  function rowTrack(key) {
+    if (M.track && typeof M.track.rowOf === 'function') return M.track.rowOf(key);
+    var t = trackOf(key);
+    return t === 'ja' && typeof key === 'string' && key.slice(-3) === '#vb' ? 'wfw' : t;
+  }
   function logCap(t) { return M.track && typeof M.track.logMax === 'function' ? M.track.logMax(t) : LOG_MAX; }
   // The log keeps its last entries per track (Japanese 2,000, as in v1.1): drops the oldest entries of a track over its
   // cap, in place, keeping the order. A log of one track is trimmed exactly like v1.1's slice(-2000). keep scales caps.
   function trimLog(log, keep) {
     if (!Array.isArray(log)) return log;
     var cnt = {}, over = false, t, i;
-    for (i = 0; i < log.length; i++) { t = trackOf(log[i] && log[i].key); cnt[t] = (cnt[t] || 0) + 1; }
+    for (i = 0; i < log.length; i++) { t = rowTrack(log[i] && log[i].key); cnt[t] = (cnt[t] || 0) + 1; }
     var cap = function (x) { return keep != null ? Math.min(keep, logCap(x)) : logCap(x); };
     for (t in cnt) if (cnt[t] > cap(t)) over = true;
     if (!over) return log;
     var drop = {};
     for (t in cnt) drop[t] = Math.max(0, cnt[t] - cap(t));
     var w = 0;
-    for (i = 0; i < log.length; i++) { t = trackOf(log[i] && log[i].key); if (drop[t] > 0) { drop[t]--; continue; } log[w++] = log[i]; }
+    for (i = 0; i < log.length; i++) { t = rowTrack(log[i] && log[i].key); if (drop[t] > 0) { drop[t]--; continue; } log[w++] = log[i]; }
     log.length = w;
     return log;
   }
@@ -539,9 +546,7 @@
   // for word's passages, facet vb, so its totals stay words, kana and grammar).
   function inTrack(key, opts) {
     var t = (opts && opts.track) || 'ja';
-    if (t === '*') return true;
-    if (trackOf(key) !== t) return false;
-    return !(t === 'ja' && key.slice(-3) === '#vb');
+    return t === '*' || rowTrack(key) === t;
   }
   function organicIds(state, opts) {
     var out = {}, items = (state && state.items) || {};
@@ -613,5 +618,5 @@
     fixSetting: fixSetting, v11Blank: v11Blank, normV11: normV11, mergeV11: mergeV11, mergeGame: mergeGame, organicIds: organicIds, organicOf: organicOf,
     MIGRATIONS: MIGRATIONS, blank: blank, normalise: normalise, migrate: migrate, merge: merge, derive: derive, compact: compact,
     exportable: exportable, parseImport: parseImport, cmpVer: cmpVer, itemOf: itemOf, isSecured: isSecured, logId: logId, isObj: isObj,
-    trackOf: trackOf, trimLog: trimLog, inTrack: inTrack, normTracks: normTracks, mergeTracks: mergeTracks, normMat: normMat, mergeMat: mergeMat, jaTracks: jaTracks };
+    trackOf: trackOf, rowTrack: rowTrack, trimLog: trimLog, inTrack: inTrack, normTracks: normTracks, mergeTracks: mergeTracks, normMat: normMat, mergeMat: mergeMat, jaTracks: jaTracks };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

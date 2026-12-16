@@ -1,6 +1,7 @@
 // You › Training (the v1 Settings screen, split in v1.1): how to train (modes, with the Exam set-up), session length,
 // retention target with projected minutes per day, romaji crutch, memory checks (extras), playtest switch. Also the
-// backup helpers (M.app.exportBackup, used by the "not saved" banner, and M.app.backup for You › Backup).
+// backup helpers (M.app.exportBackup, used by the "not saved" banner, and M.app.backup for You › Backup); v2.0: the
+// backup carries the Shelf's documents (M.store.exportFull).
 (function (M) { 'use strict';
   function seg(name, label, opts, value, onPick) {
     var h = M.ui.h, group = h('div.seg', { role: 'radiogroup', 'aria-label': label, data: { name: name } });
@@ -21,8 +22,14 @@
   }
   function localDate() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 
+  // The backup: the save plus the Shelf's documents (M.store.exportFull, read from the document store); the save alone
+  // when there are none or reading them fails, without waiting (a download keeps the tap that asked for it)
   function exportBackup(msgEl) {
-    var text = M.store.exportText();
+    var st = M.store.state, docs = st && st.mat && st.mat.docs ? Object.keys(st.mat.docs).length : 0;
+    if (!docs || typeof M.store.exportFull !== 'function') return saveBackup(M.store.exportText(), msgEl);
+    return M.store.exportFull().then(null, function () { return M.store.exportText(); }).then(function (text) { return saveBackup(text, msgEl); });
+  }
+  function saveBackup(text, msgEl) {
     return M.save.file('machi-backup-' + localDate() + '.json', text).then(function (r) {
       var msg = r.how === 'downloads' || r.how === 'blob' ? 'Backup saved as a file.' : r.how === 'copy' ? 'Copied to the clipboard. Downloads are blocked here, so paste it into a file (a text file or a note) and keep it.' : r.why === 'declined' ? 'Backup not saved.' : null;
       if (!msg) { showText(text); msg = 'Copying is blocked here: select the text in the box and save it yourself.'; }
