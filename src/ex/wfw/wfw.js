@@ -245,10 +245,22 @@
     R.extras.push(function (sheet, r) {
       var seg = (r && r.segs || []).filter(function (x) { return x.id === 'wfw'; })[0];
       if (!seg || !(seg.lines && seg.lines.length)) return;
-      var h = M.ui.h;
-      sheet.appendChild(h('div.wf-res', { data: { res: 'wfw' } }, h('h2.res-sub', seg.title || T().title),
+      var h = M.ui.h, st = M.store && M.store.state;
+      var box = h('div.wf-res', { data: { res: 'wfw' } }, h('h2.res-sub', seg.title || T().title),
         h('ul.res-events', seg.lines.map(function (l) { return h('li', l); })),
-        h('p.muted', 'Each line comes back on its own schedule, with fewer hints, until you can tell it cold a week later.')));
+        h('p.muted', 'Each line comes back on its own schedule, with fewer hints, until you can tell it cold a week later.'));
+      // a round from the first-run door: one tap keeps the lines coming back in every session (the district is followed)
+      var T2 = M.track;
+      if (st && T2 && T2.follows && T2.setFollow && T2.get && T2.get('wfw') && !T2.follows(st, 'wfw')) {
+        var row = h('div.wf-follow', { data: { act: 'wfw-follow-offer' } }, h('p', h('b', 'Keep these lines coming back? '), 'Follow Word for word and it gets a few minutes of every session. You can rest it any time in You › Districts.'));
+        var yes = M.ui.button('Follow Word for word', function () {
+          try { T2.setFollow(st, 'wfw', true, Date.now()); M.store.save('district-follow'); } catch (e) { if (M.errors) M.errors.add('wfw.follow', e.message); }
+          M.ui.clear(row); row.appendChild(h('p', { role: 'status' }, '✓ Following Word for word. Your lines come back from tomorrow.'));
+        }, { cls: 'primary', data: { act: 'wfw-follow' } });
+        row.appendChild(yes);
+        box.appendChild(row);
+      }
+      sheet.appendChild(box);
     });
     R._wfw = true;
   }

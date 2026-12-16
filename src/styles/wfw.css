@@ -111,6 +111,11 @@ input.wf-gap { width: 5.5em; }
 .wf-reveal { display: flex; flex-direction: column; gap: 8px; }
 .wf-reveal p, .wf-reps { margin: 0; }
 .wf-reps { padding-left: 18px; }
+/* the results sheet's Word for word block */
+.wf-res { display: flex; flex-direction: column; gap: 8px; }
+.wf-res p { margin: 0; }
+.wf-follow { display: flex; flex-direction: column; gap: 8px; border: 1.5px solid var(--rule); border-radius: var(--r); padding: 10px 12px; }
+.wf-follow .btn { align-self: flex-start; }
 /* small screens and sideways phones: one column, tighter */
 @media (max-height: 700px) {
   .wf-screen { gap: 9px; }

@@ -233,6 +233,9 @@ async def next_day(b, c, vp="phone", scheme="dark"):
     await play_on(page, c, hu, f"d0-{vp}-{scheme}", shots=shots)
     c.ok(await page.evaluate("() => M.app.current()") == "results", f"{vp}: the first round ends on the results screen")
     await page.screenshot(path=str(OUT / f"wfw-d0-{vp}-{scheme}-results.png"))
+    if await page.locator('[data-act="wfw-follow"]').count():
+        await page.click('[data-act="wfw-follow"]')
+    c.ok(await page.evaluate("() => !M.track || M.track.follows(M.store.state, 'wfw')"), f"{vp}: one tap on the results follows Word for word")
     await page.evaluate("ms => window.__machiShift(ms)", DAY + 3600000)
     await page.evaluate("() => M.exWfw.start()")
     kinds = await play_on(page, c, hu, f"d1-{vp}-{scheme}", shots=shots, fit_small=vp in ("narrow", "sideways"))
