@@ -15,7 +15,7 @@
   const params = { firstFive: 5, novelShare: 0.1, retention: 0.85, holdEvery: 4, probeDays: [7, 28], probesPerSession: 10, newPerDay: 2, checks: 2,
     relearnAfter: 3, relearnMax: 2, wdKeep: 12, ctxKeep: 12, ctxOkKeep: 8, succKeep: 6, accWindow: 30, accLow: 0.7, accHigh: 0.85,
     organicGap: 7, organicForms: 3, organicHintFree: 3, askAfterSucc: 2, askShare: 1 / 6, bridgeEvery: 3, feMinMs: 120000, backlogMax: 25,
-    splitDays: 3, splitForms: 2, splitKeep: 6, splitMinWords: 4, splitAgainDays: 30,
+    splitDays: 3, splitForms: 2, splitKeep: 6, splitMinWords: 4, splitAgainDays: 30, calmLevel: 1,
     byReadShare: 0.6, byPaceMax: 6, byFarDays: 30, byFarRet: 0.92, byNearRet: 0.95, byMargin: 7,
     minMs: 60000, maxMs: 900000, grace: 150000, reviewsKeep: 600, breakDays: 4, welcomePile: 12, welcomeFirst: 2 };
   const HOME = { fact: 'cz', definition: 'rv', step: 'or', exact: 'vb' };
@@ -332,10 +332,11 @@
         focus: d.idea.text, lang: d.doc.lang });
     }
     const avail = F().available(d.idea, d.doc, ctxFor(state, e, d.doc, d.idea));
-    let p = pick(rec, d.idea, avail, rng, levelFor(state, rec)), q = null;
+    const lv = () => (e.calm ? Math.min(params.calmLevel, levelFor(state, rec)) : levelFor(state, rec));
+    let p = pick(rec, d.idea, avail, rng, lv()), q = null;
     for (let g = 0; g < 4 && p && !q; g++) {
       q = question(state, e, d.doc, d.idea, p.wid, p.novel, rng.fork('q' + g), stage);
-      if (!q) { avail.splice(avail.indexOf(p.wid), 1); p = pick(rec, d.idea, avail, rng.fork('p' + g), levelFor(state, rec)); }
+      if (!q) { avail.splice(avail.indexOf(p.wid), 1); p = pick(rec, d.idea, avail, rng.fork('p' + g), lv()); }
     }
     if (q) { q.nAvail = avail.length; out.push(q); }
     return q ? out : [];
@@ -382,8 +383,12 @@
     if (!ctx.shelfDocs && ctx.track === 'mat') offerStarter(state, now);
     const docs = ctx.shelfDocs || docsFor(state);
     const e = env(state, docs);
+    // Calm: no time pressure (none here anyway), the gentler forms (recognition and cued), no memory checks (no scores in
+    // Calm, as for Japanese: they wait for the next other session) and no writing prompts (Bridge, your own question)
+    const calm = ctx.mode === 'calm';
+    e.calm = calm;
     const focus = ctx.shelfFocus || (M.shelf && M.shelf.takeFocus ? M.shelf.takeFocus() : null);
-    const probes = rng.shuffle(probesDue(state, e, now)).slice(0, params.probesPerSession);
+    const probes = calm ? [] : rng.shuffle(probesDue(state, e, now)).slice(0, params.probesPerSession);
     // welcome back after the Shelf's own break (R5 2.5, as Japanese does it): the ideas most likely kept first (the highest
     // stability), memory checks after the first few, no new part on top of a long wait; no counts anywhere
     const due0 = due(state, e, now, tz, retention);
@@ -438,7 +443,7 @@
         // now and then, after a review of an idea that has held a few times: "make your own question" (A21: generating
         // a question is about as good as answering one; stems guide it, A11)
         const r = d.rec || recOf(state, d.doc.id, d.idea);
-        if (!asked && r && (r.succ || []).length >= params.askAfterSucc && !r.ak && !((d.idea.forms && d.idea.forms.ak) || []).length && rng.next() < params.askShare) {
+        if (!asked && !calm && r && (r.succ || []).length >= params.askAfterSucc && !r.ak && !((d.idea.forms && d.idea.forms.ak) || []).length && rng.next() < params.askShare) {
           asked = true;
           queue.push({ ex: 'shelf', fmt: 'study', step: 'ask', key: d.key, doc: d.doc.id, idea: d.idea.id, quote: d.idea.text, title: d.doc.title, lang: d.doc.lang });
         }
@@ -447,7 +452,7 @@
       return false;
     }
     function bridgeTrial() {
-      if (bridged || sessionsN % params.bridgeEvery !== 0) return null;
+      if (bridged || calm || sessionsN % params.bridgeEvery !== 0) return null;
       bridged = true;
       const cands = Object.keys(state.items).filter((k) => isMat(k) && e.byKey[k] && (state.items[k].succ || []).length >= params.askAfterSucc && !state.items[k].br).sort();
       if (!cands.length) return null;
@@ -906,7 +911,8 @@
   catch (err) { if (M.errors && M.errors.add) M.errors.add('shelf.track', err.message); }
   if (M.plan && M.plan.register) M.plan.register('shelf', {
     role: 'district', track: 'mat', title: 'The Shelf', blurb: 'What you added comes back in new forms until it stays with you.', ex: ['shelf', 'shelf-first', 'wfw'],
-    modes: { free: 1 }, minMs: params.minMs, maxMs: params.maxMs, grace: params.grace, eligible, create: createSegment
+    // a followed Shelf takes its turn in every session mode (PLAN-v2 §2); Calm keeps to the gentler forms (createSegment)
+    modes: { guided: 1, stories: 1, calm: 1, free: 1 }, minMs: params.minMs, maxMs: params.maxMs, grace: params.grace, eligible, create: createSegment
   });
 
   M.shelf = Object.assign(M.shelf || {}, { params, HOME, PLATEAU, TRACK, homeFacet, itemId, key, parse, isMat, metaOf, sample, heldNow, reservedTerm, metAt, nextSection, meta,
