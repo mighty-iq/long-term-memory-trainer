@@ -88,15 +88,18 @@
     if (!s || !M.game) return null;
     var list = M.game.quests.list(s), box = h('div.qboard');
     box.appendChild(h('p.qboard-intro.muted', 'Pick what to chase: swap any quest for another, at any time. Quests never run out.'));
+    // fix round 1 (fp2-ret): the empty slots say it once ("A new quest appears…" twice read as a glitch)
+    var empty = 0;
     for (var i = 0; i < M.game.params.slots; i++) {
       var q = list[i];
-      if (!q) { box.appendChild(h('div.qslot.qslot-empty', h('p.muted', 'A new quest appears as you learn.'))); continue; }
+      if (!q) { empty++; continue; }
       (function (q) {
         box.appendChild(h('div.qslot' + (q.resting ? '.is-resting' : ''), { data: { kind: q.kind, id: q.id, track: q.track } }, multi(s) || q.resting ? h('p.q-dist', dname(q.track) + (q.resting ? ' \u00b7 resting: this quest waits for you' : '')) : null,
           h('p.q-text', q.text), bar(q.have, q.target), h('p.q-why.muted', q.why),
           M.ui.button('Swap', function () { try { M.game.quests.swap(s, M.content, q.id, Date.now()); M.store.save('quest'); board(el); } catch (e) { err('quest.swap', e); } }, { cls: 'quiet small', aria: 'Swap this quest: ' + q.text })));
       })(q);
     }
+    if (empty) box.appendChild(h('div.qslot.qslot-empty', { data: { empty: empty } }, h('p.muted', empty === 1 ? 'A new quest appears as you learn.' : empty + ' more quests appear as you learn.')));
     var n = M.game.quests.doneCount(s);
     if (n) box.appendChild(h('p.qboard-done.muted', plural(n, 'quest', 'quests') + ' done: each one strings a lantern over your street.'));
     return put(el, box);

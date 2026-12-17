@@ -149,6 +149,10 @@
       var mine = !jaOn && qs && ((qs.wfw && (qs.wfw.on || qs.wfw.rest)) || (qs.mat && (qs.mat.on || qs.mat.rest)));
       page.appendChild(h('p.label.tv-key', mine ? 'Every line and every idea has its window or its book here. Lit ones come back by themselves; tap a quarter to look inside.'
         : 'Every word is a window. Lit windows are words that come back by themselves; tap a district to see its houses.'));
+      // v2: districts not added yet, as one quiet line (never an empty plot), above the map so it is seen (fp2-ret)
+      var notYet = [];
+      try { if (M.track && M.track.list) M.track.list().forEach(function (d) { if ((d.id === 'ja' && mine) || (d.id !== 'ja' && !M.track.block(st, d.id))) notYet.push(d.title); }); } catch (e) { notYet = []; }
+      if (notYet.length && M.app.screens.districts) page.appendChild(h('p.label.tv-more', 'More quarters can open in your town: ' + notYet.join(', ') + '. ', M.app.link('districts', 'See districts', 'tap-link')));
       var town = h('div.tv-town');
       if (!guard(M.ui.town && M.ui.town.full, town, 'full', { onDistrict: districtSheet }) && typeof M.ui.town === 'function') {
         var model = null;
@@ -156,10 +160,6 @@
         town.appendChild(M.ui.town(model || t, { onDistrict: districtSheet }));
       }
       page.appendChild(h('section.tv-plan', { 'aria-label': 'Your memory town' }, town));
-      // v2: districts not added yet, as one quiet line (never an empty plot)
-      var notYet = [];
-      try { if (M.track && M.track.list) M.track.list().forEach(function (d) { if ((d.id === 'ja' && mine) || (d.id !== 'ja' && !M.track.block(st, d.id))) notYet.push(d.title); }); } catch (e) { notYet = []; }
-      if (notYet.length && M.app.screens.districts) page.appendChild(h('p.label.tv-more', 'More quarters can open in your town: ' + notYet.join(', ') + '. ', M.app.link('districts', 'See districts', 'tap-link')));
       if (mine) {
         // the quarters' own numbers (never the player's text): lines met and known cold, ideas met and coming back
         var qn = [];
