@@ -48,7 +48,10 @@ source. Build-time tools that leave no data in the app are listed at the end.
 - Copy used: `wordfreq` 3.1.1 (PyPI). Data CC BY-SA 4.0; code Apache-2.0 (build time only, not shipped).
   https://github.com/rspeer/wordfreq
 - Used: the Japanese "large" list, re-counted by UniDic lemma; the app ships each word's frequency rank only.
-- Also used (v2.0): the English words with a Zipf frequency of 3 or more, joined into Word for word's typo list `src/content/wfw-lex.js` (words only, no frequencies).
+- Also used (v2.0): the English words with a Zipf frequency of 3 or more, joined into Word for word's typo list `src/content/wfw-lex.js` (words only), and English Zipf bands in `src/content/wfw-freq.js` (the Shelf ranks which word to blank). Attribution for the English data:
+
+  > English word frequencies from wordfreq by Robyn Speer (CC BY-SA 4.0), including SUBTLEX-US and SUBTLEX-UK by Marc
+  > Brysbaert et al.
 - Attribution:
 
   > Word frequencies derived from wordfreq by Robyn Speer (CC BY-SA 4.0), which uses Wikipedia, OpenSubtitles 2018
