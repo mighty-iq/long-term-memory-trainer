@@ -19,12 +19,16 @@
 // the first ones (logitShift), looked at after every session from day 7 and read up only when two looks in a row agree.
 // "Kept because you trained" contrasts trained with held-out checks per district (contrast), looked at when checks
 // arrive, two looks in a row.
-// Result 2026-12-17 (z 2.33, windows a third of the days each, 3 districts): 0.4 SD improvers read "up" by day 28 in 1.5 %
-// (gain over days 0–14) / 2 % (gain at once on day 10), by day 56 in 4–6 %; non-learners false "up" 2.5 %, false "down"
-// 4.5 % over 8 weeks; a gain moves a player's checks by 0.02–0.08 logits against an interval of ±0.9 at day 28 (SE 0.46), so
-// the general readout cannot meet ≥ 50 % by day 28 (it shows the bound and the projected wait). "Kept because you trained"
-// reads up by day 28 in 62.5 % (Japanese) and 86.5 % (the Shelf), by day 56 in 94.5–99 % (Word for word from weeks 5–8),
-// false "up" without a training benefit 0–1.5 %. Two districts (Japanese + the Shelf): kept by day 28 78.5 % / 94 %.
+// Result of the current code (rerun 2026-12-17 after fix round 1; z 2.33, windows a third of the days each, 3 districts,
+// --wfwArm twins, 200 players). "Getting better at keeping new things": 0.4 SD improvers read "up" by day 28 in 0.5 %
+// (gain over days 0–14) / 1.5 % (gain at once on day 10, --step), by day 56 in 3 % / 4.5 %; non-learners false "up" 3 %,
+// false "down" 1 % over 8 weeks; at day 28 a gain moves a player's checks by about 0.03–0.08 logits more than a
+// non-learner's, against a standard error of 0.44–0.45 (an interval of about ±1.0), so the general readout cannot meet
+// ≥ 50 % by day 28 (it shows the bound, and the projected wait when that is within four weeks, else a pointer to "Kept
+// because you trained" and pooled results). "Kept because you trained" reads up by day 28 in 64.5 % (Japanese), 75.5 %
+// (Word for word) and 86.5 % (the Shelf), by day 56 in 93.5 % / 99.5 % / 100 %; false "up" without a training benefit
+// 4 % / 0.5 % / 0 %. Two districts (Japanese + the Shelf, --districts 2): kept by day 28 78.5 % / 94 %, by day 56 95 % /
+// 100 %, false "up" 5.5 % / 2.5 %; the general readout up by day 28 in 0.5 %, false "up" 2 %, false "down" 2.5 %.
 // Fix round 1 (S2), Word for word's trained arm with cue levels and cold checks modelled, the sham drawn at the held arm's
 // 7-day delay so only the selection can differ: cue-selected cold checks (--wfwArm select) false "up" 2.0 % over 8 weeks,
 // up by day 28 78.5 % with the benefit; twins met the same day as a held line (--wfwArm twins, the design) false "up"
