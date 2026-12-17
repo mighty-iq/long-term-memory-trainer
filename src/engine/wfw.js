@@ -47,8 +47,10 @@
       if (src.startsWith(' / ', i)) { text += ' '; chunkStarts.push(text.length); i += 3; continue; }
       if (c === '{' || c === '[') {
         const close = src.indexOf(c === '{' ? '}' : ']', i);
-        const alts = src.slice(i + 1, close).split('|');
-        groups.push({ unit: c === '{', alts, at: text.length, len: alts[0].length });
+        // an alternative marked ^ reads as naturally as the original in this line (judged by hand; Spot the original
+        // balances on it, review2-items I2 and blind round 2): the mark is never shown or scored
+        const raw = src.slice(i + 1, close).split('|'), alts = raw.map((a) => a.replace(/\^$/, '')), nat = raw.map((a, k) => k === 0 || /\^$/.test(a));
+        groups.push({ unit: c === '{', alts, nat, at: text.length, len: alts[0].length });
         text += alts[0]; i = close + 1; continue;
       }
       text += c; i++;
@@ -63,7 +65,7 @@
     const span = (g) => [wordAt(g.at), wordAt(g.at + Math.max(0, g.len - 1)) + 1];
     return { text, words, chunks, who,
       units: groups.filter((g) => g.unit).map((g) => g.alts.slice()),
-      swaps: groups.filter((g) => g.alts.length > 1).map((g) => ({ w: span(g), alts: g.alts.slice() })) };
+      swaps: groups.filter((g) => g.alts.length > 1).map((g) => ({ w: span(g), alts: g.alts.slice(), nat: g.nat.slice() })) };
   }
   // Display-word ranges → scoring-token ranges.
   function toTokRanges(ranges, toks) {
@@ -385,10 +387,11 @@
   // Fix round 1 (review2-items I1-I3). The original O and three rewordings with no centre and no per-position majority:
   // either a square of two swaps (O, O+A, O+B, O+A+B: every option one change from two others, two from the third) or a
   // simplex of three (O, O+A+B, O+A+C, O+B+C: every pair two changes apart); at every swap half the options keep the
-  // original word. Among all such sets the line allows, one is drawn aiming at O being the shortest option one time in
-  // four, the longest one in four, the commonest-worded (mean Zipf of its words, English wordfreq) one in four and the
-  // rarest one in four, as any option is; a line whose paraphrases leave O stuck in one place on either measure is not
-  // used for Spot. pivot: the option farthest from O in letters (logged as pv).
+  // original word. Every change in a set reads as naturally as the original (alternatives marked ^ in the content), so a
+  // reader's sense of the natural phrasing has nothing to go on (blind round 2). Among such sets, one is drawn aiming at
+  // O being the shortest option one time in four, the longest one in four, the commonest-worded (mean Zipf of its words,
+  // English wordfreq) one in four and the rarest one in four, as any option is; a line whose paraphrases leave O stuck
+  // in one place on either measure is not used for Spot. pivot: the option farthest from O in letters (logged as pv).
   function applySwaps(p, picks) {
     const words = p.words.slice(), repl = [];
     picks.forEach((x) => repl.push({ w: x.sw.w, alt: x.alt }));
@@ -411,7 +414,7 @@
     const sw = (p.swaps || []).filter((s) => s.alts.length > 1), out = [];
     const meanZ = (t) => { const zs = SC().enNorm(t).map((w) => zipfOf(w)); return zs.some((z) => z == null) ? null : zs.reduce((a, b) => a + b, 0) / zs.length; };
     const picks = [];
-    sw.forEach((s, i) => s.alts.slice(1).forEach((alt) => picks.push({ i, sw: s, alt })));
+    sw.forEach((s, i) => s.alts.slice(1).forEach((alt, k) => picks.push({ i, sw: s, alt, nat: !!(s.nat && s.nat[k + 1]) })));
     const sets = [];
     for (let x = 0; x < picks.length; x++) for (let y = x + 1; y < picks.length; y++) {
       if (picks[x].i === picks[y].i) continue;
@@ -430,8 +433,14 @@
       const ov = cw.map((a, k) => cw.reduce((t, b, j) => t + (j === k ? 0 : [...a].filter((w) => b.has(w)).length), 0));
       const ls = texts.map((x) => x.length), tie = ls.slice(1).some((v) => v === ls[0] && (v === Math.min.apply(null, ls) || v === Math.max.apply(null, ls)));
       const strict = (v) => (v[0] < Math.min.apply(null, v.slice(1)) ? 0 : v[0] > Math.max.apply(null, v.slice(1)) ? 2 : 1); // shared-word counts tie often
-      out.push({ texts, len: classOf(ls), z: zs.some((v) => v == null) ? null : classOf(zs), ov: strict(ov), tie });
+      // naturalness: rewordings made only of changes that read as naturally as the original (marked ^); a set whose three
+      // rewordings are all natural leaves a reader's sense of the natural phrasing nothing to go on
+      const natural = lures.every((ps) => ps.every((q) => q.nat));
+      out.push({ texts, len: classOf(ls), z: zs.some((v) => v == null) ? null : classOf(zs), ov: strict(ov), natural, tie });
     }
+    // only sets whose rewordings are all natural are used (blind round 2: readers who guessed by the natural wording found
+    // the original 5 times in 8)
+    out.splice(0, out.length, ...out.filter((c) => c.natural));
     // where O can sit on each measure; usable only when it can sit between and at one end at least (stuck in one place,
     // or only at the two ends, O would stand out)
     const reach = (k) => { const r = new Set(out.map((c) => c[k])); return r.has(null) ? '012' : [0, 1, 2].filter((v) => r.has(v)).join(''); };

@@ -154,7 +154,7 @@ test('spot the original: no shortcut finds the original (review2-items I1-I3), p
   const pooled = {}, per = {};
   let sets = 0;
   const usable = ix.lines.filter((p) => W.spotSets(p));
-  assert.ok(usable.length >= 20, 'lines usable for Spot ' + usable.length);
+  assert.ok(usable.length >= 18, 'lines usable for Spot ' + usable.length);
   for (const p of usable) for (let s = 0; s < 60; s++) {
     const ls = W.lureSet(p, M.rng.make('spot/' + p.id + '/' + s));
     assert.ok(ls, 'a set for a usable line ' + p.id);
@@ -167,7 +167,10 @@ test('spot the original: no shortcut finds the original (review2-items I1-I3), p
     const len = o.map((x) => x.length);
     const cen = tot.map((v, j) => (v === minT ? j : -1)).filter((j) => j >= 0), rest = o.map((x, j) => j).filter((j) => cen.length === 4 || cen.indexOf(j) < 0);
     const rz = rest.map((j) => mz[j]), win = rest.filter((j, k) => rz[k] === Math.max.apply(null, rz));
-    const r = { dropCentre: rest.indexOf(a) >= 0 ? 1 / rest.length : 0, dropCentreCommon: win.indexOf(a) >= 0 ? 1 / win.length : 0, centre: share(tot, Math.min, a),
+    // the hand-judged naturalness (alternatives marked ^ read as naturally as the original): a reader's prior picks the
+    // option with the fewest changes that read less naturally (blind round 2: 5 of 8 by "guessing")
+    const unnat = o.map((x) => { let c = 0; for (const sw of p.swaps) sw.alts.forEach((alt, k) => { if (!k || (sw.nat && sw.nat[k])) return; const t = W.applySwaps(p, [{ sw, alt }]), ow = p.text.split(' '), ch = t.split(' ').filter((w, j) => w !== ow[j]).join(' '); if (ch && x.indexOf(ch) >= 0 && p.text.indexOf(ch) < 0) c++; }); return c; });
+    const r = { natural: share(unnat, Math.min, a), dropCentre: rest.indexOf(a) >= 0 ? 1 / rest.length : 0, dropCentreCommon: win.indexOf(a) >= 0 ? 1 / win.length : 0, centre: share(tot, Math.min, a),
       common: share(mz, Math.max, a), commonRarestWord: share(minz, Math.max, a), shortest: share(len, Math.min, a), longest: share(len, Math.max, a),
       fewestShared: share(ov, Math.min, a), oddOne: share(tot, Math.max, a), first: a === 0 ? 1 : 0, last: a === 3 ? 1 : 0, middleLength: middle(len, a), middleFrequency: middle(mz, a) };
     for (const k of Object.keys(r)) { pooled[k] = (pooled[k] || 0) + r[k]; per[k] = per[k] || {}; per[k][p.id] = (per[k][p.id] || 0) + r[k] / 60; }
@@ -177,8 +180,9 @@ test('spot the original: no shortcut finds the original (review2-items I1-I3), p
     const worst = Object.entries(per[k]).sort((x, y) => y[1] - x[1])[0];
     assert.ok(worst[1] <= 0.7, k + ' per line ' + worst[0] + ' ' + worst[1].toFixed(2));
   }
-  // the structure alone (square or simplex): O is the centre, the odd one out and the "drop the centre" pick at chance
-  for (const k of ['centre', 'oddOne', 'dropCentre']) assert.ok(Math.abs(pooled[k] / sets - 0.25) < 0.02, k + ' ' + (pooled[k] / sets).toFixed(3));
+  // the structure alone (square or simplex) and the natural-only sets: O is the centre, the odd one out, the "drop the
+  // centre" pick and the most natural wording at chance
+  for (const k of ['centre', 'oddOne', 'dropCentre', 'natural']) assert.ok(Math.abs(pooled[k] / sets - 0.25) < 0.02, k + ' ' + (pooled[k] / sets).toFixed(3));
 });
 test('quick lines: a block of 12–20 trials with two hidden repeats and a slope', () => {
   const pl = Q.plan(M.rng.make('q'), C.wfw.quick);

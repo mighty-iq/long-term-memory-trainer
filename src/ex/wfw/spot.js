@@ -4,7 +4,7 @@
 // part. First time: a card and one practice set (not counted).
 (function (M) { 'use strict';
   function T() { return M.exWfwCopy; }
-  var PRACTICE = 'The {little|small} dog / {ran|hurried} home / {before|ahead of} the {storm|rain}.';
+  var PRACTICE = 'The {little|small^} dog / {ran|hurried^} home / {before|ahead of^} the {storm|rain^}.';
   // the picked option with the words that are not in the original marked
   function diffLine(orig, pick) {
     var h = M.ui.h, N = M.wfwScore.enNorm, have = {};

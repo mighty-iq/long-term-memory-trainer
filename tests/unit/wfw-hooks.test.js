@@ -157,7 +157,9 @@ test('twins (S2): lines first met on a held line’s day get one unannounced cue
   const twinTrials = steps.filter((x) => x[1] === 'twin7');
   assert.deepEqual(twinTrials.map((x) => x[0]), [tw.id], 'one twin check ' + JSON.stringify(steps));
   assert.equal(twinTrials[0][2], 'type'); assert.equal(twinTrials[0][3], 4);
-  assert.ok(!steps.some((x) => x[0] === tw.id && x[1] !== 'twin7'), 'the twin check stands in for the review');
+  // no other told-back attempt of the line that day (a Spot the original may follow the check: it never comes before it)
+  const mine = steps.filter((x) => x[0] === tw.id);
+  assert.ok(mine[0][1] === 'twin7' && !mine.some((x) => x[1] !== 'twin7' && x[1] !== 'spot'), 'the twin check stands in for the review ' + JSON.stringify(mine));
   assert.ok(st.items[tw.id + '#vb'].tw && st.items[tw.id + '#vb'].tw.done, 'recorded');
   // done once: the next week deals no second twin check
   const seg2 = SEG.createSegment({ state: st, content: C, rng: M.rng.make('tw2'), now: T0 + 14 * DAY, tz: 0 }, 600000);
