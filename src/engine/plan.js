@@ -179,7 +179,8 @@
     }
     if (mode === 'free' && opts.pick && segments[opts.pick]) {
       const d = segments[opts.pick];
-      steps.push(seg(opts.pick, d.role === 'opener' || d.role === 'closer' ? d.role : 'module', Math.min(T, d.maxMs)));
+      // a district's own block picked in Play (opts.part, e.g. Word for word's Quick lines) reaches its segment as ctx.wfwPart
+      steps.push(seg(opts.pick, d.role === 'opener' || d.role === 'closer' ? d.role : 'module', Math.min(T, d.maxMs), typeof opts.part === 'string' && opts.part ? { wfwPart: opts.part } : null));
       return steps;
     }
     let used = 0;
@@ -252,7 +253,8 @@
   }
 
   // create(state, content, now, rng, opts) → { id, next(nowMs, activeMs), record(res, meta), summary(), cueActive() }
-  // opts = { minutes, retention, tz, mode, pick, cup, probe, has }. activeMs counts from this plan's start.
+  // opts = { minutes, retention, tz, mode, pick, cup, probe, has, part }. activeMs counts from this plan's start. part: a
+  // district's own block chosen in Play (Free play only), passed to the picked segment as ctx.wfwPart.
   function create(state, content, now, rng, opts) {
     opts = opts || {};
     const U = M.util;
@@ -332,7 +334,8 @@
       st.budget = st.fixed ? st.plan : Math.min(d.maxMs, Math.max(st.plan, avail));
       if (!st.fixed && st.budget < d.minMs * 0.5 && st.role !== 'main') return false; // no room left: skip it
       st.grace = d.grace || 0;
-      const extra = st.fixed ? { fixed: Object.assign({}, opts.cup, { part: st.part }) } : districtExtra(st, nowMs);
+      let extra = st.fixed ? { fixed: Object.assign({}, opts.cup, { part: st.part }) } : districtExtra(st, nowMs);
+      if (st.wfwPart) extra = Object.assign({}, extra || {}, { wfwPart: st.wfwPart });
       st.src = guard(() => d.create(ctxFor(st.id + ':' + cur, extra), st.budget), null, st.id + '.create', err);
       return !!st.src;
     }
@@ -516,6 +519,7 @@
     }));
   }
 
+  // parts: Free play passes a picked district segment its part (Play's "Start Quick lines" waits for this flag)
   M.plan = Object.assign(M.plan || {}, { register, inline, segments, inlines, create, list, listFor, params, MODES, known, moduleShare, segHistory, lpOf, examOpts, compose, composeOne, awayDays,
-    awayTrack, trackSegment, trackOfSeg, scalars, canRun });
+    awayTrack, trackSegment, trackOfSeg, scalars, canRun, parts: true });
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

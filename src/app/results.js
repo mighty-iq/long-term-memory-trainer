@@ -45,7 +45,8 @@
     else head = run.n ? 'Session saved' : 'No answers this time';
     // a Cup ended before its fresh words were all recalled is not stored and stays open to play this week (M.cup.complete)
     var cupDone = !(M.cup && M.cup.complete) || M.cup.complete(sum);
-    if (run.mode === 'cup' && run.cup) head = 'Weekly Cup ' + run.cup.week + (!cupDone ? ' not finished: it stays open to play this week' : run.cup.parts.some(function (p) { return p.phase === 'test3'; }) ? ': three days on' : ' played');
+    // a Cup left before its first answer was never started (g2, fp2-shelf 076: players opened it unawares)
+    if (run.mode === 'cup' && run.cup) head = !(run.n > 0) ? 'Weekly Cup not started: it stays open to play this week' : 'Weekly Cup ' + run.cup.week + (!cupDone ? ' not finished: it stays open to play this week' : run.cup.parts.some(function (p) { return p.phase === 'test3'; }) ? ': three days on' : ' played');
     if (y.n && older.n) subs.push('From earlier sessions: ' + older.ok + ' of ' + older.n);
     // first comebacks by district (g2's M.game.firsts): Japanese-only sessions keep the v1.1 words
     var fg = M.game && M.game.firsts && typeof run.start === 'number' ? M.game.firsts(st, run.start) : null;

@@ -143,3 +143,15 @@ test('S15: after every story has run, the one with the longest gap comes back, m
   assert.equal(M.meters.probeValue('wrg', run), null);
   assert.equal(M.meters.probeValue('wrg', Object.assign({}, run, { form: { set: 1, rep: 0 } })), 0.5);
 });
+
+test('plan: Free play passes the picked district segment its part (ctx.wfwPart) and says so (M.plan.parts)', () => {
+  load('src/engine/plan.js');
+  let seen = null;
+  M.track = Object.assign({}, M.track, { segOf: (id) => (id === 'wfwP' ? 'wfw' : 'ja'), lastPlayed: () => null, contentOf: () => ({}), followed: () => ['ja', 'wfw'] });
+  M.plan.register('wfwP', { role: 'district', track: 'wfw', modes: { free: 1 }, minMs: 60000, maxMs: 600000, create: (ctx) => { seen = ctx.wfwPart; return { next: () => null }; } });
+  const st = { profile: { id: 'q4', settings: {} }, sessions: [], probes: {}, items: {}, log: [] };
+  M.plan.create(st, M.content, T0, M.rng.make('pp'), { minutes: 5, mode: 'free', pick: 'wfwP', part: 'quick' }).next(T0, 0);
+  assert.equal(seen, 'quick'); assert.equal(M.plan.parts, true);
+  seen = 'x'; M.plan.create(st, M.content, T0, M.rng.make('pq'), { minutes: 5, mode: 'free', pick: 'wfwP' }).next(T0, 0);
+  assert.equal(seen, undefined);
+});

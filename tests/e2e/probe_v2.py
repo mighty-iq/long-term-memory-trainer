@@ -185,6 +185,8 @@ async def results_town(browser, vp, scheme):
     n = await page.locator('.res-districts li').count()
     check(n == 3, f"{tag}: one results line per district ({n})")
     await page.screenshot(path=str(OUT / f"pb2-results-{tag}.png"))
+    cup = await page.evaluate("() => { const t = M.store.totals(Date.now()); return M.app.results.compute({ id: 'runC', start: Date.now() - 9000, eng: ['RC1'], n: 0, mode: 'cup', cup: { week: '2026-W51', parts: [] }, activeMs: 5000 }, { segs: [] }, t, t, { counted: false }).head; }")
+    check(cup == "Weekly Cup not started: it stays open to play this week", f"{tag}: a Cup left before any answer reads as not started ({cup})")
     check(not errors, f"{tag}: no page errors {errors[:3]}")
     await ctx.close()
 
