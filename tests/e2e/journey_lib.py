@@ -74,7 +74,13 @@ async def shift(page, ms):
 async def fits(page):
     return await page.evaluate("""() => { const inScroller = e => { for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) { const o = getComputedStyle(p).overflowY; if ((o === 'auto' || o === 'scroll') && p.scrollHeight > p.clientHeight) return true; } return false; }; const H = innerHeight, W = innerWidth; const out = [];
       document.querySelectorAll('.trial *, .fb *').forEach(e => { const r = e.getBoundingClientRect(); if ((r.bottom > H + 1 || r.right > W + 1) && r.height && getComputedStyle(e).position !== 'fixed' && !inScroller(e)) out.push((typeof e.className === 'string' ? e.className : e.tagName) + ':' + Math.round(r.bottom) + '/' + Math.round(r.right)); });
-      return { ok: document.documentElement.scrollHeight <= H + 1 && document.documentElement.scrollWidth <= W + 1 && !out.length, sh: document.documentElement.scrollHeight, ih: H, out: out.slice(0, 5) }; }""")
+      const sh = document.documentElement.scrollHeight, below = [];
+      // when the page is taller than the screen, name what reaches below it anywhere on the page (a toast or card outside the trial too)
+      if (sh > H + 1) document.querySelectorAll('body *').forEach(e => { const r = e.getBoundingClientRect(); if (!r.height || r.bottom <= H + 1 || getComputedStyle(e).position === 'fixed') return;
+        let d = 0; for (let p = e.parentElement; p; p = p.parentElement) d++;
+        below.push([d, (typeof e.className === 'string' && e.className ? e.className : e.tagName).slice(0, 40) + ':' + Math.round(r.top) + '-' + Math.round(r.bottom)]); });
+      below.sort((a, b) => b[0] - a[0]);
+      return { ok: sh <= H + 1 && document.documentElement.scrollWidth <= W + 1 && !out.length, sh, ih: H, out: out.slice(0, 5), below: below.slice(0, 5).map(x => x[1]) }; }""")
 
 FAST = "() => { if (window.M && M.probeTasks) { M.probeTasks.n2.params.cardMs = 60; M.probeTasks.m1.params.learnMs = 6000; M.probeTasks.m1.params.cardMs = 60; M.probeTasks.f2.params.studyMs = 300; } }"
 
