@@ -328,7 +328,7 @@
     heard.filter(function (x) { return x.at >= start && x.e.type === 'holdout-ready'; }).slice(0, 1).forEach(function (x) {
       var ho = holdoutOf(x.e.docId || x.e.id);
       if (!ho) return;
-      out.push(moment('Your memory check after ' + ho.day + ' days', 'Ideas you trained: ' + ho.trained[0] + ' of ' + ho.trained[1] + '. Ideas set aside: ' + ho.held[0] + ' of ' + ho.held[1] + '. The gap is what training did.',
+      out.push(moment('Your memory check after ' + ho.day + ' days', 'Ideas you trained: ' + ho.trained[0] + ' of ' + ho.trained[1] + '. Ideas set aside: ' + ho.held[0] + ' of ' + ho.held[1] + '. The set-aside ideas show what you would have kept without training.',
         M.share ? M.share.button('holdout', ho, { label: 'Copy the memory-check card' }) : null));
       invite = invite || 'Compare memory checks with the Chimera community on Discord';
     });

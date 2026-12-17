@@ -2,6 +2,11 @@
   tools/with-browser.sh python3 tests/e2e/journey.py [--quick] [--days N] [--vps phone,narrow,sideways] [--seed S] [--file]
 Default: a 30-day run at 390x844 over http (index.html built from src/), then 5-day runs at 360x640 and 640x360 and a
 two-tab run; --quick: 5 days at 390x844 plus a 2-day run at each small size. --file plays dist/machi.html from file://.
+v2.0 (CONTRACTS-5 §4 g2): the main player follows two more districts through their own doors (Word for word from
+You › Districts on day 2, the Shelf with a starter text on day 3), rests Word for word for 14 days (days 12-25) and
+follows it again on day 26: the resting district deals nothing, the return opens with a welcome-back round, no screen
+shows a count of what is due, and every registered segment and exercise is met (the --quick run follows both districts
+from days 2 and 3, without the rest). The small-screen runs follow Word for word from day 2.
 Writes out/journey.json (per-trial records, coverage, stalls) and prints the coverage table and the checks."""
 import asyncio, sys, json, random, argparse, socket, subprocess, time, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
@@ -11,6 +16,15 @@ from journey_player import Player
 
 DAY = 86400000
 FAILS = []
+# a count of something waiting, on any screen the player sees: "3 items are due", "5 words ready to come back" …
+import re as _re
+DUE = _re.compile(r"\b\d+\s+(?:items?|words?|kana|lines?|ideas?|reviews?|cards?|questions?)\s+(?:are|is)?\s*(?:due|ready|waiting|left to review|to review)\b", _re.I)
+# district days (the main run): what the player does before the day's session
+def district_days(days, main):
+    if not main: return {2: ["follow-wfw"]}
+    ev = {2: ["follow-wfw"], 3: ["shelf-starter"]}
+    if days >= 26: ev.update({12: ["rest-wfw"], 26: ["follow-wfw"]})
+    return ev
 def check(ok, msg):
     print(("ok   " if ok else "FAIL ") + msg, flush=True)
     if not ok: FAILS.append(msg)
@@ -105,7 +119,37 @@ async def start_kind(page, kind, spec):
     elif kind["kind"] == "free":
         await page.evaluate("p => M.app.runner.start({ mode: 'free', pick: p })", kind["pick"])
 
-async def play_days(browser, url, vp, days, seed, rec, full, minutes=10):
+async def district_step(page, what, tag, d):
+    """Follow or rest a district through its own screen (You › Districts), or open the Shelf with a starter text (its
+    empty Shelf, the starter list, the book, Read: that starts the day's session). Returns True when a session started."""
+    if what in ("follow-wfw", "rest-wfw"):
+        act = "follow" if what == "follow-wfw" else "rest"
+        await page.evaluate("() => M.app.go('districts')"); await page.wait_for_selector(".page.districts", timeout=5000)
+        sel = f'.dist-card [data-act="{act}"][data-track="wfw"]'
+        ok = await page.locator(sel).count() > 0
+        check(ok, f"{tag} day {d}: Districts offers to {act} Word for word")
+        if ok: await page.click(sel); await asyncio.sleep(0.2)
+        st = await page.evaluate("() => M.track.follows(M.store.state, 'wfw')")
+        check(st == (act == "follow"), f"{tag} day {d}: Word for word is {'followed' if act == 'follow' else 'resting'} after the tap")
+        await page.evaluate("() => M.app.go('home', null, { replace: true })"); await asyncio.sleep(0.2)
+        return False
+    if what == "shelf-starter":
+        await page.evaluate("() => M.app.go('shelf')"); await page.wait_for_selector(".page.shelf", timeout=5000)
+        await page.click("[data-way=starter] .btn"); await asyncio.sleep(0.2)
+        await page.locator("[data-starter]").first.click()
+        await page.wait_for_selector("[data-act=read]", timeout=5000); await page.click("[data-act=read]")
+        await page.wait_for_function("M.app.current() === 'session'", timeout=10000)
+        check(await page.evaluate("() => M.track.follows(M.store.state, 'mat')"), f"{tag} day {d}: a starter text adds the Shelf to the sessions")
+        return True
+    return False
+
+async def due_scan(page, rec, where, tag, d):
+    """No screen shows a count of what is due (PLAN-v2 §2)."""
+    txt = await page.evaluate("() => (document.getElementById('app') || document.body).innerText")
+    m = DUE.search(txt or "")
+    if m: rec.duecounts.append({"tag": tag, "day": d, "where": where, "text": m.group(0)})
+
+async def play_days(browser, url, vp, days, seed, rec, full, minutes=10, main=False):
     tag = vp
     rng = random.Random(seed)
     ctx, page = await open_player(browser, vp, url, rec, tag)
@@ -113,11 +157,18 @@ async def play_days(browser, url, vp, days, seed, rec, full, minutes=10):
     await fast_probes(page)
     free_ids = await page.evaluate("() => (M.plan.list ? M.plan.list('free') : []).map(s => s.id)")
     plan = schedule(days, free_ids if full else free_ids[:2])
+    events = district_days(days, main)
+    # the return from the rest is a Guided day (the plan deals every followed district; the welcome-back round shows there)
+    for d, evs in events.items():
+        if "follow-wfw" in evs and d > 2 and d in plan: plan[d] = {"kind": "guided"}
     await page.evaluate("m => M.store.setSettings({ minutes: m })", minutes)
-    log = {"vp": vp, "days": [], "free_ids": free_ids}
+    log = {"vp": vp, "days": [], "free_ids": free_ids, "events": {str(k): v for k, v in events.items()}}
     await onboard(pl, page)
-    prev = None; played = set(); forces = ['m1', 'm2', 'f1', 'f2'] if full else []
+    # every memory check the build registers is forced once in the full run (v2 adds Word for word's far probe and the span)
+    probes = await page.evaluate("() => Object.keys(M.plan.segments).filter(k => k.indexOf('probe-') === 0 && k !== 'probe-n2').map(k => k.slice(6))")
+    prev = None; played = set(); forces = probes if full else []
     for d in range(1, days + 1):
+        pl.day = d
         spec = plan[d]
         if spec["kind"] == "free":
             # the first registered segment that Free play offers as playable today and has not been played yet (the rest show as "not yet")
@@ -125,8 +176,9 @@ async def play_days(browser, url, vp, days, seed, rec, full, minutes=10):
             nxt = [x for x in ok if x not in played]
             if nxt: spec = plan[d] = {"kind": "free", "pick": nxt[0]}; played.add(nxt[0])
             else: spec = plan[d] = {"kind": "guided"}
-        if spec["kind"] == "guided" and d >= 9 and forces:
+        if spec["kind"] == "guided" and d >= 9 and forces and not events.get(d):
             spec = plan[d] = {"kind": "guided", "force": forces.pop(0)}
+        started = False
         if d > 1:
             await page.evaluate("ms => window.__machiDay(ms)", DAY + rng.randint(-3, 3) * 3600000)
             # back on Home
@@ -139,7 +191,14 @@ async def play_days(browser, url, vp, days, seed, rec, full, minutes=10):
                 for k in ("met", "secured", "organic", "deep"):
                     if ro.get(k) is not None and prev.get(k) is not None and ro[k] < prev[k]:
                         check(False, f"{tag} day {d}: readout {k} fell {prev[k]} -> {ro[k]} (before today's session)")
-            await start_kind(page, spec, plan)
+            for what in events.get(d, []):
+                if await district_step(page, what, tag, d):
+                    started = True; spec = plan[d] = {"kind": "shelf"}
+                elif what == "follow-wfw" and d == 2:
+                    spec = plan[d] = {"kind": "free", "pick": "wfw"}  # the day a district is added, a round of it
+            if not started:
+                await due_scan(page, rec, "today", tag, d)
+                await start_kind(page, spec, plan)
         res = await run_session(pl, page, rec, spec, f"{tag} d{d}")
         s = await pl.snap()
         head = await page.evaluate("() => { const e = document.querySelector('.res-head'); return e ? e.textContent : null; }")
@@ -154,6 +213,9 @@ async def play_days(browser, url, vp, days, seed, rec, full, minutes=10):
         if await page.evaluate("M.app.current()") == "results":
             rl = await page.evaluate("() => document.body.innerText")
             if spec["kind"] in ("guided",) and d > 3: log["days"][-1]["retention"] = ("From yesterday" in rl) or ("came back" in rl) or ("recalled" in rl.lower())
+            m = DUE.search(rl or "")
+            if m: rec.duecounts.append({"tag": tag, "day": d, "where": "results", "text": m.group(0)})
+            log["days"][-1]["welcome"] = "Welcome back" in (rl or "")
             await page.click(".res-back")
         await page.wait_for_function("M.app.current() === 'home'", timeout=5000)
         prev = await home_readouts(page)
@@ -257,7 +319,7 @@ async def main():
             for i, vp in enumerate(vps):
                 if a.only and vp != a.only: continue
                 days = a.days or ((5 if a.quick else 30) if i == 0 else (2 if a.quick else 5))
-                ctx, page, pl, log = await play_days(b, url, vp, days, a.seed + vp, rec, full=(i == 0 and not a.quick), minutes=(5 if (a.quick or i > 0) else 10))
+                ctx, page, pl, log = await play_days(b, url, vp, days, a.seed + vp, rec, full=(i == 0 and not a.quick), minutes=(5 if (a.quick or i > 0) else 10), main=(i == 0))
                 logs.append(log)
                 # districts this player does not follow (v2: Word for word, the Shelf); the journey's player follows only Japanese
                 log["registered"] = await page.evaluate("""() => { const S = M.plan.segments || {}, st = M.store.state;
@@ -344,7 +406,7 @@ def a_quick(): return QUICK
 
 def report(rec, logs):
     OUT.mkdir(exist_ok=True)
-    (OUT / "journey.json").write_text(json.dumps({"logs": logs, "cover": rec.cover, "stalls": rec.stalls, "layout": rec.layout, "small": rec.small[:200], "errors": rec.errors, "trials": rec.trials[-4000:]}, ensure_ascii=False, indent=1), encoding="utf-8")
+    (OUT / "journey.json").write_text(json.dumps({"logs": logs, "cover": rec.cover, "stalls": rec.stalls, "layout": rec.layout, "small": rec.small[:200], "errors": rec.errors, "welcome": rec.welcome, "duecounts": rec.duecounts, "trials": rec.trials[-4000:]}, ensure_ascii=False, indent=1), encoding="utf-8")
     print("\nCoverage (trials seen):")
     for k in sorted(rec.cover): print(f"  {k:28s} {rec.cover[k]}")
     if rec.notes:
@@ -364,7 +426,9 @@ def report(rec, logs):
             met_off = sorted((off_seg & seg_met) | (off_ex & ex_met))
             check(not met_off, f"a player who follows only Japanese never meets another district (met: {met_off})")
         rare = {"forecast"}  # a rationed closer (weekly at most); in --quick runs and short runs it may not appear
-        if a_quick(): miss_ex = [x for x in miss_ex if x not in rare | {"cue", "spark", "moment", "story", "flow", "ear", "wayfind", "probe", "drift", "twins", "cup-study", "cup-test"}]; miss_seg = [x for x in miss_seg if x not in rare | {"cues", "sparks", "moment-note", "moment-replay", "story", "flow", "ear", "wayfind", "drift", "twins", "cup-words"} and not x.startswith("probe-")]
+        # v2: in five days Word for word's Quick lines (every few days) and Spot the original (lines met on an earlier day)
+        # may not come yet
+        if a_quick(): miss_ex = [x for x in miss_ex if x not in rare | {"cue", "spark", "moment", "story", "flow", "ear", "wayfind", "probe", "drift", "twins", "cup-study", "cup-test", "wfw-quick", "wfw-spot"}]; miss_seg = [x for x in miss_seg if x not in rare | {"cues", "sparks", "moment-note", "moment-replay", "story", "flow", "ear", "wayfind", "drift", "twins", "cup-words"} and not x.startswith("probe-")]
         if miss_ex == ["forecast"]: print("note: forecast (rationed closer) not met in this run"); miss_ex = []
         if miss_seg == ["forecast"]: miss_seg = []
         check(not miss_ex, f"every registered exercise met at least once (missing: {miss_ex}; of {len(reg.get('ex', []))})")
@@ -374,6 +438,22 @@ def report(rec, logs):
         pat = re.compile(r"came back|stayed|remembered|recalled", re.I)
         bad = [h for h in heads if not (h[2] and pat.search(h[2]))]
         check(len(bad) <= max(1, len(heads) // 6), f"results show the delayed-retention headline after sessions from day 3 on ({len(heads) - len(bad)}/{len(heads)}; without: {bad[:4]})")
+    # v2 districts: the main player's rest and return (full runs), and no count of what is due on any screen
+    for lg in logs[:1]:
+        ev = lg.get("events") or {}
+        rest = next((int(k) for k, v in ev.items() if "rest-wfw" in v), None)
+        back = next((int(k) for k, v in ev.items() if "follow-wfw" in v and int(k) > 2), None)
+        if rest and back:
+            during = [t for t in rec.trials if t.get("tag") == lg["vp"] and t.get("day") and rest < t["day"] < back and (t.get("seg") == "wfw" or str(t.get("ex") or "").startswith("wfw"))]
+            check(not during, f"a resting district deals nothing: no Word for word trial on days {rest + 1}-{back - 1} ({len(during)})")
+            wb = [w for w in rec.welcome if w.get("tag") == lg["vp"] and w.get("seg") == "wfw" and (w.get("day") or 0) >= back]
+            res_wb = [x["d"] for x in lg["days"] if x["d"] >= back and x.get("welcome")]
+            check(bool(wb) and bool(res_wb), f"after {back - rest - 1} days of rest, Word for word opens with a welcome-back round (trials {[(w['day'], w['seg']) for w in wb][:3]}; results on days {res_wb[:3]})")
+        fol = [k for k, v in ev.items() if "shelf-starter" in v]
+        if fol:
+            shelf = sorted({t["day"] for t in rec.trials if t.get("tag") == lg["vp"] and t.get("seg") == "shelf" and t.get("day")})
+            check(len(shelf) >= 2, f"the Shelf takes turns in the sessions after its starter text (days {shelf[:12]})")
+    check(not rec.duecounts, f"no count of what is due on Today or the results ({len(rec.duecounts)}: {rec.duecounts[:3]})")
     sm = {}
     for x in rec.small: sm.setdefault((x["ex"], x["step"], tuple(x["small"][:1])), 0); sm[(x["ex"], x["step"], tuple(x["small"][:1]))] += 1
     check(not sm, f"every control on a scored screen is at least 44 px ({len(sm)} kinds: {list(sm)[:4]})")

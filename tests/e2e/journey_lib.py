@@ -28,7 +28,8 @@ SNAP = r"""() => {
   if (R && R.trial) {
     const t = R.trial;
     o.t = { id: t.id, ex: t.ex, seg: t.seg, fmt: t.fmt, step: t.step || null, tphase: t.phase || null, facet: t.facet || null, answerIdx: t.answerIdx == null ? null : t.answerIdx,
-      answer: typeof t.answer === 'string' ? t.answer : null, nopt: (t.options || []).length, cueBtn: !!t.cueBtn, stake: !!t.stake };
+      answer: typeof t.answer === 'string' ? t.answer : null, nopt: (t.options || []).length, cueBtn: !!t.cueBtn, stake: !!t.stake,
+      wb: !!t.welcome || (typeof t.note === 'string' && /welcome back/i.test(t.note)) };
   }
   o.text = (document.querySelector('.session') || document.body).innerText.replace(/\s+/g, ' ').slice(0, 160);
   return o;
@@ -53,6 +54,7 @@ class Rec:
     """Everything the journey measures, kept as plain lists."""
     def __init__(self):
         self.small = []; self.trials = []; self.errors = []; self.stalls = []; self.cover = {}; self.layout = []; self.notes = []
+        self.welcome = []; self.duecounts = []
     def met(self, key):
         self.cover[key] = self.cover.get(key, 0) + 1
 
