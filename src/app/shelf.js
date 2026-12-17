@@ -483,7 +483,9 @@
       box.read().then(function (r) { add.disabled = false; done(addText(r.text, { title: title.value.trim() || null, fallbackTitle: r.title, src: 'paste' })); },
         function () { add.disabled = false; done(addText(box.el.value, { title: title.value.trim() || null })); });
     }, { cls: 'primary big', data: { act: 'add' } });
-    page.appendChild(h('label.sh-lab', C().pasteLabel));
+    // the label is the box's own (fix round 3, fp3-ret: tapping "Your text" did nothing)
+    if (!box.el.id) box.el.id = 'sh-paste-in';
+    page.appendChild(h('label.sh-lab', { for: box.el.id }, C().pasteLabel));
     page.appendChild(box.el);
     page.appendChild(title);
     page.appendChild(h('div.sh-row', add));

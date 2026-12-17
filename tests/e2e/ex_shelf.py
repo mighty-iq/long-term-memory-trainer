@@ -172,6 +172,10 @@ async def scenario_empty(browser):
 async def scenario_paste(browser):
     ctx, page, errors = await open_app(browser, "phone", block_net=True)
     await go_shelf(page, {"view": "add", "mode": "paste"})
+    # the label is the box's own: tapping it puts the cursor in the box (fix round 3, fp3-ret)
+    await page.evaluate("() => document.activeElement && document.activeElement.blur()")
+    await page.locator("label.sh-lab").first.click()
+    if not await page.evaluate("() => document.activeElement === document.querySelector('.sh-paste')"): fail("paste: tapping the label does not reach the box")
     await page.fill(".sh-paste", EN_TEXT)
     t0 = time.perf_counter()
     await click(page, "[data-act=add]")
