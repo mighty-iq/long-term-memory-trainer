@@ -78,7 +78,7 @@
       var volOut = h('output.label', { for: 'sfx-vol' }, vol.value + '%');
       vol.addEventListener('input', function () { volOut.textContent = vol.value + '%'; });
       vol.addEventListener('change', function () { M.store.setSettings({ sfx: Math.max(0, Math.min(1, Number(vol.value) / 100)) }); });
-      page.appendChild(U.field('Sound effects', 'Short notes on right answers and between blocks; never over a Japanese clip.', h('div.vol-row', vol, volOut)));
+      page.appendChild(U.field('Sound effects', 'Short notes on right answers and between blocks; never over a spoken clip.', h('div.vol-row', vol, volOut)));
       page.appendChild(U.field('Melody', 'Each right answer plays the next note of a short tune; a miss plays nothing and never resets it.',
         sw('melody-switch', s.melody !== false, 'Play the block melody', function (v) { M.store.setSettings({ melody: v }); })));
       page.appendChild(U.field('Vibration', 'A short tap on right answers, where your phone supports it.',
@@ -86,7 +86,7 @@
       page.appendChild(U.field('Captions', 'Shows what each clip says, for when you cannot listen. Listening questions then become reading questions.',
         sw('captions-switch', !!s.captions, 'Show captions', function (v) { M.store.setSettings({ captions: v }); })));
       // Disclosure the Supertonic 3 licence asks for (OpenRAIL-M, Attachment A (e)); DATA-LICENSES.md and the guide say it too
-      page.appendChild(h('p.label.voices-note', 'Every Japanese voice in Machi is machine-generated: computer speech, not a recording of a person. Credits are under Sources and licences.'));
+      page.appendChild(h('p.label.voices-note', 'Every voice in Machi, Japanese and English, is machine-generated: computer speech, not a recording of a person. Credits are under Sources and licences.'));
       root.appendChild(page);
       return null;
     },

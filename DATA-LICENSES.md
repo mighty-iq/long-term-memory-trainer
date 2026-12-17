@@ -117,11 +117,18 @@ and (for neural clips) the build-time gate results; `src/content/voices.js` list
 - Processing: every clip trimmed, 70 Hz high-passed, loudness-matched to −16 LUFS with peaks at or below −1.5 dBFS,
   and encoded as MP3 (mono) at two sets of bitrates: the website's lazy packs (sentences and story lines 48 kbps at
   32 kHz; words and kana 40 kbps at 24 kHz) and the single file's compact packs (sentences and story lines 24 kbps at 16 kHz with a 7.5 kHz low-pass; words and kana 32 kbps at 22.05 kHz).
+- English speech (Word for word, v2.0): six Supertonic 3 English voices (three women's, three men's), chosen by a recogniser
+  test for clarity; 353 clips for 136 lines (practice lines, Piece lines and overheard lines), each through the recogniser
+  gate (Whisper small, English) on both decoded MP3s, the rule recorded in `src/audio/wfw-index.js`; one line without a
+  passing clip stays text only. Made by `tools/content/wfw_audio.py`; the website's lazy packs `src/audio/wfw-01.js` …
+  `wfw-09.js` and the single file's compact packs `src/audio/wfw-c01.js` … `wfw-c05.js`. Every clip trimmed, loudness-matched
+  and compressed to MP3.
 - Attribution:
 
   > Japanese speech synthesised with Open JTalk (modified BSD) and the HTS voices "Mei" by Nagoya Institute of
   > Technology (CC BY 3.0) and "Tohoku F01" by Tohoku University (CC BY 4.0), and with Supertonic 3 by Supertone Inc.
-  > (OpenRAIL-M). The audio is machine-generated.
+  > (OpenRAIL-M). English speech for Word for word synthesised with Supertonic 3 by Supertone Inc. (OpenRAIL-M).
+  > The audio is machine-generated.
 
 ### English Speller Database (ESDB, formerly SCOWL) — Kevin Atkinson
 

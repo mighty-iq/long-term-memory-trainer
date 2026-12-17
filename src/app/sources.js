@@ -26,6 +26,11 @@
           v.licence ? h('div.label', v.licence) : null,
           v.attribution || v.note ? h('p.src-att', M.ui.txt([v.attribution, v.note].filter(Boolean).join(' '))) : null));
       });
+      // the English voices of Word for word (rendered by tools/content/wfw_audio.py; the Japanese credits above come from voices.js)
+      list.appendChild(h('li.src', { data: { src: 'voice' } },
+        h('div.src-name', M.ui.ext('https://huggingface.co/Supertone/supertonic-3', 'Supertonic 3 (English voices of Word for word)')),
+        h('div.label', 'BigScience OpenRAIL-M licence (model); MIT (sample code)'),
+        h('p.src-att', M.ui.txt('Copyright 2025 Supertone Inc. The English lines of Word for word were synthesised with six Supertonic 3 voices, three women\u2019s and three men\u2019s, chosen by a recogniser test for clarity. This audio is machine-generated. Audio processed (trimmed, loudness-matched, compressed).'))));
       [['https://github.com/jpt/barlow', 'Barlow typeface', 'Copyright 2017 The Barlow Project Authors. A subset is embedded in the app.'],
         ['https://github.com/EkType/Baloo2', 'Baloo 2 typeface', 'Copyright 2019 The Baloo 2 Project Authors. A subset is embedded in the app.'],
         ['https://github.com/googlefonts/zen-marugothic', 'Zen Maru Gothic typeface', 'Copyright 2021 The Zen Maru Gothic Authors. A subset of the characters of the display texts is embedded in the app.']
