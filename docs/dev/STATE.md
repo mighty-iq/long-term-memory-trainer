@@ -1,9 +1,9 @@
 # STATE (rewritten at every milestone; under 100 lines; times UTC)
 
-Updated: 2026-12-17 20:14 UTC
+Updated: 2026-12-17 22:26 UTC
 
 ## Phase
-v2.0 — **release gate**. Release candidate on `build` (see Last verified), waiting for the owner's yes to merge into `main`. v1.1 stays live on `main` (c9949e3) until then.
+v2.0 **released** 2026-12-17 22:24 UTC on the owner's go (22:19 UTC): `build` merged into `main` (2f9d733, "Release Machi v2.0"), `build` fast-forwarded to it, both pushed; GitHub Pages deployed 2f9d733 at 22:25 UTC. Idle until the owner's next word (v2.1: the install update, the online layer, Russian; see PLAN-v2.1).
 
 ## Done in v2.0
 - First half (2026-12-16): districts core (track registry, scoped ids, save schema 3, IndexedDB document store, district segments in one minutes budget, identity fixture for Japanese-only saves); Word for word; the Shelf without AI; first playable test build.
@@ -15,14 +15,12 @@ v2.0 — **release gate**. Release candidate on `build` (see Last verified), wai
 - `docs/dev/VERIFICATION-v2.md`: full run on a clean worktree of 5a7fe90 (both builds, unit, every browser suite), the full 30-day journey on 5a7fe90, and after the last fix (549eca9) ai_shelf, ex_shelf, ex_shelf_v2, districts_flow and journey --quick on a clean worktree of 549eca9; guide checks (claims, PDF metadata and links, OCR for clock times); privacy check over the history; six-word shingles against the brief.
 - The private test build carries the final app code (549eca9).
 
-## At the owner's yes (in this order)
-1. `node tools/build.mjs` on `build`, then commit `dist/machi.html` once (the single file is never committed before the release).
-2. Merge `build` into `main` with a release commit; push both; check the Pages deployment and CI in the Actions and deployments lists.
-3. Fast-forward `build` to `main`; update the project status note and the brief; tell the owner the release is live.
-- The Cup's seed uses the content version (unchanged); the release label is `rel` 2.0 in the build info and session rows. No release-day constants need moving.
+## Release record
+- Single file `dist/machi.html` (39.4 MB) committed once in dbaca76, booted from disk at 390x844 and 1366x768 with no page errors; privacy check clean over the history and over the 236 pushed commits.
+- No answers on the release checklist page and no playtest reports; the owner's chat message is the release decision.
 
 ## Open questions
-- None blocking. Optional: a public copy of the app on claude.ai (recommended not now).
+- Optional: a public copy of the app on claude.ai (recommended not now).
 - The owner's question of 18:33 UTC (online features and a phone app; at 22:01 UTC he said it is about Machi, not Parallax) is answered in chat; the plan sits in PLAN-v2.1 and nothing is built for it until his word.
 
 ## Next version (PLAN-v2.1)
