@@ -16,6 +16,7 @@
     relearnAfter: 3, relearnMax: 2, wdKeep: 12, ctxKeep: 12, ctxOkKeep: 8, succKeep: 6, accWindow: 30, accLow: 0.7, accHigh: 0.85,
     organicGap: 7, organicForms: 3, organicHintFree: 3, askAfterSucc: 2, askShare: 1 / 6, bridgeEvery: 3, feMinMs: 120000, backlogMax: 25,
     splitDays: 3, splitForms: 2, splitKeep: 6, splitMinWords: 4, splitAgainDays: 30,
+    byReadShare: 0.6, byPaceMax: 6, byFarDays: 30, byFarRet: 0.92, byNearRet: 0.95, byMargin: 7,
     minMs: 60000, maxMs: 900000, grace: 150000, reviewsKeep: 600, breakDays: 4, welcomePile: 12, welcomeFirst: 2 };
   const HOME = { fact: 'cz', definition: 'rv', step: 'or', exact: 'vb' };
   const RESERVE = ['rv', 'nx', 'or', 'cz', 'rg'];
@@ -240,8 +241,8 @@
       const m = metaOf(state, hit.doc.id);
       if (!m || m.rest || m.gone) continue;
       if (dayOf(r.fsrs.last, tz) === today) continue;
-      const R = M.fsrs.R((now - r.fsrs.last) / DAY, r.fsrs.S);
-      if (R < retention || r.fsrs.reps === 1) out.push({ key: k, R, doc: hit.doc, idea: hit.idea, rec: r });
+      const R = M.fsrs.R((now - r.fsrs.last) / DAY, r.fsrs.S), by = typeof m.by === 'number' ? byInfo(m, null, state, now, tz) : null;
+      if (R < (by ? Math.max(retention, by.retention) : retention) || r.fsrs.reps === 1) out.push({ key: k, R, doc: hit.doc, idea: hit.idea, rec: r });
     }
     return out.sort((a, b) => a.R - b.R || (a.key < b.key ? -1 : 1));
   }
@@ -373,9 +374,16 @@
     for (const k of Object.keys(state.items)) { if (!isMat(k)) continue; const r = state.items[k]; if (r && typeof r.first === 'number' && dayOf(r.first, tz) === today) { const p = parse(k); if (p) metToday.add(p.docId + '/' + (e.byKey[k] ? e.byKey[k].idea.section : '?')); } }
     // the next section: the focused document first, else the oldest document with sections left
     let fe = null;
-    const order = Object.keys(e.docs).map((id) => ({ id, m: metaOf(state, id) })).filter((x) => x.m && !x.m.rest && !x.m.gone).sort((a, b) => (a.id === focus ? -1 : b.id === focus ? 1 : (a.m.added || 0) - (b.m.added || 0)));
+    // a source learned toward a date comes first (the soonest date first), then the focused one, then the oldest
+    const byOf = {};
+    const order = Object.keys(e.docs).map((id) => ({ id, m: metaOf(state, id) })).filter((x) => x.m && !x.m.rest && !x.m.gone);
+    order.forEach((x) => { const b = byInfo(x.m, e.docs[x.id], state, now, tz); if (b && b.secLeft) byOf[x.id] = b; });
+    order.sort((a, b) => (byOf[a.id] ? byOf[a.id].left : 1e9) - (byOf[b.id] ? byOf[b.id].left : 1e9) || (a.id === focus ? -1 : b.id === focus ? 1 : (a.m.added || 0) - (b.m.added || 0)));
     for (const x of order) { const sec = nextSection(state, e.docs[x.id]); if (sec) { fe = { doc: e.docs[x.id], sec }; break; } }
-    const feAllowed = !!fe && (metToday.size < params.newPerDay || (focus && fe.doc.id === focus)) && reviews.length <= params.backlogMax && !(welcome && reviews.length > params.welcomePile);
+    const metDoc = (id) => Array.from(metToday).filter((x) => x.indexOf(id + '/') === 0).length;
+    const paced = (x) => !!x && !!byOf[x.doc.id] && metDoc(x.doc.id) < byOf[x.doc.id].pace;
+    const feAllowed = !!fe && (metToday.size < params.newPerDay || (focus && fe.doc.id === focus) || paced(fe)) && reviews.length <= params.backlogMax && !(welcome && reviews.length > params.welcomePile);
+    let feMore = 0; // parts read in this segment beyond the first (a dated source that needs more than one a day)
     const queue = [], issued = [], relearn = [], tally = { n: 0, ok: 0, probes: 0, probesOk: 0, fresh: null, self: 0 };
     let feState = feAllowed ? 'ready' : 'none', ri = 0, n = 0, bridged = false;
     const sessionsN = (state.sessions || []).length;
@@ -426,7 +434,13 @@
       const over = segMs != null && segMs >= budgetMs;
       for (let guard = 0; guard < 40; guard++) {
         if (queue.length) { const t = queue.shift(); if (welcome && !n) t.note = WELCOME; issued.push(t); n++; return t; }
-        if (feState === 'on') { feState = 'done'; checksAfterFirst(); if (queue.length) continue; }
+        if (feState === 'on') {
+          feState = 'done'; checksAfterFirst();
+          // a source toward a date that needs more parts today: its next part, while there is time
+          const b = byOf[fe.doc.id], nx = b && nextSection(state, fe.doc);
+          if (nx && metDoc(fe.doc.id) + feMore + 1 < b.pace && budgetMs - (segMs || 0) >= params.feMinMs) { feMore++; fe = { doc: fe.doc, sec: nx }; feState = 'ready'; }
+          if (queue.length) continue;
+        }
         if (over) return null;
         const due0 = relearn.findIndex((r) => r.at <= n);
         if (due0 >= 0) { const r = relearn.splice(due0, 1)[0]; const ts = reviewTrials(state, e, r.d, rng.fork('rl' + r.d.key + n), 'relearn'); ts.forEach((t) => queue.push(t)); if (queue.length) continue; }
@@ -576,6 +590,14 @@
       rec.upd = at;
       s.tally.probes++; if (ok) s.tally.probesOk++;
       if (t.probe === 28 && t.held && !rec.fsrs) { rec.fsrs = M.fsrs.review(null, ok ? 3 : 1, at); rec.seen = at; delete rec.held; } // joins training
+      // learning toward a date: a set-aside idea joins practice right after its 7-day check when its 28-day check would
+      // leave too little time before the date (the 7-day comparison is kept; this idea has no 28-day check)
+      if (t.probe === 7 && t.held && !rec.fsrs) {
+        const m = metaOf(state, hit.doc.id), t0 = metAt(state, hit.doc, hit.idea.section);
+        if (m && typeof m.by === 'number' && t0 != null && dayOf(t0 + params.probeDays[1] * DAY, tz) + params.byMargin > m.by) {
+          rec.fsrs = M.fsrs.review(null, ok ? 3 : 1, at); rec.seen = at; delete rec.held; rec.ho.early = at;
+        }
+      }
       return { event: 'probe' };
     }
     const before = organic(rec).organic;
@@ -632,6 +654,18 @@
   }
   function setMeta(state, docId, field, value, now) { const d = mat(state).docs[docId]; if (!d) return null; d[field] = value; d.upd = now; return d; }
   const setLearnAll = (state, docId, on, now) => setMeta(state, docId, 'learnAll', !!on, now);
+  // learn all of this one by a date: day = the local day number of the date, or null to clear it
+  const setBy = (state, docId, day, now) => setMeta(state, docId, 'by', typeof day === 'number' && isFinite(day) ? Math.round(day) : null, now);
+  // The date's pacing for one source (null without a date or once it has passed): days left, parts not read yet, parts a
+  // day to read them all within byReadShare of the days left (at most byPaceMax), and the recall its ideas aim at.
+  function byInfo(meta, doc, state, now, tz) {
+    if (!meta || typeof meta.by !== 'number') return null;
+    const left = meta.by - dayOf(now, tz);
+    if (left < 0) return null;
+    const secLeft = doc ? doc.sections.filter((sec) => doc.ideas.some((it) => it.section === sec.id && it.kind !== 'exact') && metAt(state, doc, sec.id) == null).length : 0;
+    const readDays = Math.max(1, Math.floor(left * params.byReadShare));
+    return { left, secLeft, pace: secLeft ? Math.min(params.byPaceMax, Math.max(1, Math.ceil(secLeft / readDays))) : 0, retention: left > params.byFarDays ? params.byFarRet : params.byNearRet };
+  }
   const setRest = (state, docId, on, now) => setMeta(state, docId, 'rest', !!on, now);
   // "This question is wrong": free, unpaid, reversible; retires one wording of the idea, never the idea.
   function flag(state, k, wid, on, now) {
@@ -648,7 +682,7 @@
   // ---- readouts for the book and the hold-out line ----
   function book(state, doc, now, tz) {
     const m = metaOf(state, doc.id), s = sample(doc), out = { parts: doc.sections.length, read: 0, ideas: 0, met: 0, kept: 0, organic: 0, due: 0,
-      held: m && !m.learnAll ? s.held.length : 0, checks: { 7: { t: [0, 0], h: [0, 0] }, 28: { t: [0, 0], h: [0, 0] } }, nextCheck: null };
+      held: m && !m.learnAll ? s.held.length : 0, checks: { 7: { t: [0, 0], h: [0, 0] }, 28: { t: [0, 0], h: [0, 0] } }, nextCheck: null, by: byInfo(m, doc, state, now, tz) };
     for (const sec of doc.sections) if (metAt(state, doc, sec.id) != null) out.read++;
     for (const it of doc.ideas) {
       if (it.kind === 'exact') continue;
@@ -817,5 +851,5 @@
   M.shelf = Object.assign(M.shelf || {}, { params, HOME, PLATEAU, TRACK, homeFacet, itemId, key, parse, isMat, metaOf, sample, heldNow, reservedTerm, metAt, nextSection, meta,
     newRec, overt, selfGraded, organic, kept, env, ctxFor, accuracy, levelFor, reserveForm, pick, due, interleave, probesDue, visibleText, question, reviewTrials, probeTrial,
     firstTrials, createSegment, recordTrial, add, remove, setLearnAll, setRest, flag, flagged, book, holdout, eligible, cache, put, drop, docsFor, offerStarter, starter, focus, takeFocus,
-    on, emit, measureData, splitDue, splitParts, split, applySplit, declineSplit, SPLIT_WHY, WELCOME });
+    on, emit, measureData, splitDue, splitParts, split, applySplit, declineSplit, SPLIT_WHY, WELCOME, setBy, byInfo });
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

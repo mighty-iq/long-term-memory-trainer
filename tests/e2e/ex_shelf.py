@@ -11,6 +11,8 @@
   single   : the one offline file (dist/machi.html, built first): a PDF and a .docx from disk (libraries inline), and the
              file inside a sandboxed iframe (documents last only for the visit: the Shelf says so)
   fit      : every scored layout at 360×640 and 640×360 without a scroll
+  cjk      : a Japanese PDF whose font has no Unicode map of its own imports through pdf.js's character maps (web build
+             with the network blocked, and the single file with the maps inline)
 Run: timeout 1800 tools/with-browser.sh python3 tests/e2e/ex_shelf.py [scenario …]   (outputs in out/shelf/)"""
 import asyncio, json, sys, time, pathlib
 from playwright.async_api import async_playwright
@@ -239,6 +241,54 @@ def make_pdf(path):
         c.showPage()
     c.save()
 
+JA_LINES = ["冷蔵庫は冷たさを作るのではなく、食べ物から熱を外へ運び出します。", "冷媒という液体が管の中を回り、熱を台所へ移します。",
+            "扉を開けたままにすると、中の温度はすぐに上がります。", "多くの冷蔵庫は中をおよそ四度に保ちます。"]
+
+def make_ja_pdf(path):
+    # a CID font that is not embedded (HeiseiMin-W3, UniJIS-UCS2-H): the PDF has no ToUnicode map, so text comes out only
+    # through the Adobe character maps
+    from reportlab.pdfgen import canvas
+    from reportlab.pdfbase import pdfmetrics
+    from reportlab.pdfbase.cidfonts import UnicodeCIDFont
+    pdfmetrics.registerFont(UnicodeCIDFont("HeiseiMin-W3"))
+    c = canvas.Canvas(str(path))
+    c.setFont("HeiseiMin-W3", 16); c.drawString(72, 780, "冷蔵庫のしくみ")
+    c.setFont("HeiseiMin-W3", 11)
+    y = 740
+    for line in JA_LINES: c.drawString(72, y, line); y -= 24
+    c.showPage(); c.save()
+
+async def scenario_cjk(browser):
+    OUTD.mkdir(parents=True, exist_ok=True)
+    pdf = OUTD / "japanese.pdf"; make_ja_pdf(pdf)
+    raw = pdf.read_bytes()
+    if b"ToUnicode" in raw: fail("cjk: the test PDF carries its own Unicode map")
+    for where in ("web", "single"):
+        if where == "web":
+            ctx, page, errors = await open_app(browser, "phone", block_net=True)
+        else:
+            ctx = await browser.new_context(viewport=VIEWPORTS["phone"], has_touch=True); page = await ctx.new_page(); errors = []
+            page.on("pageerror", lambda e: errors.append("pageerror: " + str(e)))
+            await ctx.route("http://**/*", lambda r: r.abort()); await ctx.route("https://**/*", lambda r: r.abort())
+            await page.goto((ROOT / "dist/machi.html").as_uri())
+            await page.wait_for_function("document.documentElement.getAttribute('data-ready') === '1'", timeout=60000)
+            await page.evaluate("() => { if (M.app.chimera && M.app.chimera.closeLight) M.app.chimera.closeLight(); M.ui.dialog.closeAll(); }")
+            if not await page.evaluate("() => !!document.querySelector('script[type=\"text/plain\"][data-vendor=\"cmaps\"]')"): fail("cjk single: the character maps are not inline")
+        await go_shelf(page, {"view": "add", "mode": "file"})
+        await page.set_input_files(".sh-file", str(pdf))
+        await page.wait_for_selector(".page.shelf[data-view=book]", timeout=60000)
+        info = await page.evaluate("() => { const id = Object.keys(M.store.state.mat.docs)[0], d = M.shelf.cache.docs[id]; return { lang: d.lang, title: d.title, text: d.text, ideas: d.ideas.length, maps: Object.keys(window.MachiPdfCMaps || {}).length }; }")
+        print(f"cjk {where}:", {k: v for k, v in info.items() if k != "text"}, info["text"][:60])
+        want = "".join(JA_LINES).replace("、", "").replace("。", "")
+        got = info["text"].replace("
+", "").replace(" ", "").replace("、", "").replace("。", "")
+        if info["lang"] != "ja": fail(f"cjk {where}: language {info['lang']}")
+        if want[:20] not in got or "四度" not in got: fail(f"cjk {where}: text not read: {info['text'][:80]!r}")
+        if not info["maps"]: fail(f"cjk {where}: the character maps were not loaded")
+        await shot(page, f"cjk-book-{where}")
+        if errors: fail(f"cjk {where}: {errors[:3]}")
+        await ctx.close()
+
 async def scenario_pdf(browser):
     OUTD.mkdir(parents=True, exist_ok=True)
     pdf = OUTD / "three-pages.pdf"; make_pdf(pdf)
@@ -454,7 +504,7 @@ async def scenario_desktop(browser):
         await ctx.close()
 
 SCEN = {"empty": scenario_empty, "paste": scenario_paste, "starter": scenario_starter, "pdf": scenario_pdf, "docx": scenario_docx, "play": scenario_play,
-        "texts": scenario_texts, "single": scenario_single, "fit": scenario_fit, "desktop": scenario_desktop}
+        "texts": scenario_texts, "single": scenario_single, "fit": scenario_fit, "desktop": scenario_desktop, "cjk": scenario_cjk}
 
 async def main(names):
     async with async_playwright() as p:

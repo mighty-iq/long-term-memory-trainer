@@ -14,7 +14,36 @@
     splitInto: 'As two smaller ideas:',
     splitYes: 'Split it in two',
     splitKeep: 'Keep it as one',
-    splitDone: 'Split: the two smaller ideas come back on their own, starting tomorrow.'
+    splitDone: 'Split: the two smaller ideas come back on their own, starting tomorrow.',
+    longHead: function (n) { return 'A long text: ' + n.toLocaleString('en') + ' words'; },
+    longLine: function (max) { return 'Machi takes up to ' + max.toLocaleString('en') + ' words at a time, so this text comes as a series of parts. Choose where to start; the other parts wait on the book’s page.'; },
+    longCut: 'The text is larger than one source can hold on this device, so its end is left out.',
+    partWords: function (n) { return n.toLocaleString('en') + ' words'; },
+    partOf: function (k, n) { return 'part ' + k + ' of ' + n; },
+    startHere: 'Start here',
+    seriesLine: function (k, n) { return 'Part ' + k + ' of ' + n + ' of a longer text.'; },
+    seriesNext: function (k) { return 'Add part ' + k; },
+    seriesNextLine: function (title, words) { return 'Next: ' + (title ? '“' + title + '”, ' : '') + words.toLocaleString('en') + ' words.'; },
+    seriesGone: 'The other parts of this text are no longer on this device.',
+    byLabel: 'Learn all of this one by a date',
+    byLine: 'For an exam, a talk or a trip: set the day. Its parts come first, more than one a day when the day needs it, and its ideas aim higher as the day comes closer.',
+    bySet: 'Set the date', byClear: 'Clear the date', byDateLabel: 'The date',
+    byOn: function (date, b) {
+      var P = M.shelf.params;
+      return 'By ' + date + ': ' + (b.secLeft ? 'about ' + b.pace + (b.pace === 1 ? ' part' : ' parts') + ' a day until every part is read, then reviews. ' : 'every part is read; now reviews. ') +
+        'Its ideas aim at ' + Math.round(P.byNearRet * 100) + '% recall (' + Math.round(P.byFarRet * 100) + '% while the day is more than ' + P.byFarDays + ' days away).';
+    },
+    byHold: 'Set-aside ideas still get their 7-day check; then any whose 28-day check would come too close to the day join your practice.',
+    readyHead: 'Your memory check is ready',
+    readyHome: function (title) { return 'A memory check is ready for “' + title + '”.'; },
+    readySee: 'See it',
+    revealHead: function (d) { return d + ' days later'; },
+    revealTrained: function (x) { return 'Ideas you practised: ' + x[0] + ' of ' + x[1] + ' came back.'; },
+    revealHeld: function (x) { return 'Ideas you read once and set aside: ' + x[0] + ' of ' + x[1] + ' came back.'; },
+    revealMore: 'Practice kept more of them. Every new part adds checks, so the comparison gets surer.',
+    revealSame: 'So far the two groups are close. Every new part adds checks, so the comparison gets surer.',
+    revealGot: 'Got it',
+    revealInvite: 'Compare your checks with the Chimera community on Discord'
   };
   var mem = {};
   var MEM = { memory: true,
@@ -65,6 +94,9 @@
   // addText(text, { title, src }) → { doc, meta, cut, already } or { error }
   function addText(text, o) {
     o = o || {};
+    // a text over the importer's limit comes as a series: the player chooses the part to start with (addPart)
+    var vols = !o.part && M.importer && M.importer.volumes ? M.importer.volumes(String(text || '').trim()) : null;
+    if (vols) return { chooser: vols, title: o.title || null, fallbackTitle: o.fallbackTitle || null, src: o.src || 'paste' };
     var capd = M.importer ? M.importer.cap(String(text || '')) : { text: String(text || ''), cut: false };
     var t = capd.text.trim();
     if (M.shelfForms.wordCount(t, M.shelfForms.langOf(t)) < 25) return { error: C().tooShort };
@@ -74,6 +106,51 @@
     var have = M.shelf.metaOf(state(), doc.id);
     if (have) return { doc: M.shelf.cache.docs[doc.id] || doc, meta: have, already: true };
     return { doc: doc, meta: addDoc(doc), cut: capd.cut ? capd.words : 0 };
+  }
+  // A series: the chosen part becomes a source; every part's text waits in the document store beside the first part
+  // chosen ('<docId>~series', a sidecar that the player's backup carries and that goes with that document).
+  function seriesTitle(r) {
+    var head = r.chooser.parts.map(function (x) { return x.title; }).filter(Boolean)[0];
+    return String(r.title || r.fallbackTitle || head || r.chooser.parts[0].first || 'Untitled').slice(0, 60);
+  }
+  function partDoc(parts, k, base, src) {
+    var v = parts[k], t = base + ' · ' + (v.title && v.title !== base ? v.title.slice(0, 40) : W3.partOf(k + 1, parts.length));
+    return M.shelfForms.build(v.text, { title: t.slice(0, 80), src: src });
+  }
+  function addPart(r, k) {
+    var parts = r.chooser.parts, base = seriesTitle(r), doc = partDoc(parts, k, base, r.src);
+    var have = M.shelf.metaOf(state(), doc.id);
+    if (have) return { doc: M.shelf.cache.docs[doc.id] || doc, meta: have, already: true };
+    var meta = addDoc(doc), sid = doc.id + '~series';
+    meta.series = { id: sid, k: k, n: parts.length, title: base }; meta.upd = now();
+    M.store.save('shelf-series');
+    Promise.resolve().then(function () { return store().put(sid, { text: '', title: base, src: r.src, made: now(), parts: parts.map(function (v) { return { title: v.title, words: v.words, text: v.text }; }) }); })
+      .catch(function (e) { if (M.errors) M.errors.add('shelf.series', (e && e.message) || String(e)); });
+    return { doc: doc, meta: meta, cut: r.chooser.cut ? r.chooser.words : 0 };
+  }
+  // the next part of a series, from its stored texts
+  function addNextPart(m) {
+    var sr = m && m.series;
+    if (!sr) return Promise.resolve(null);
+    return Promise.resolve().then(function () { return store().get(sr.id); }).then(function (rec) {
+      if (!rec || !Array.isArray(rec.parts) || !rec.parts[sr.k + 1]) return null;
+      var k = sr.k + 1, doc = partDoc(rec.parts, k, rec.title || sr.title || m.title, rec.src || m.src);
+      var have = M.shelf.metaOf(state(), doc.id);
+      if (have) return { doc: M.shelf.cache.docs[doc.id] || doc, meta: have, already: true };
+      var meta = addDoc(doc);
+      meta.series = { id: sr.id, k: k, n: rec.parts.length, title: rec.title || sr.title }; meta.upd = now();
+      M.store.save('shelf-series');
+      return { doc: doc, meta: meta };
+    });
+  }
+  function nextPartInfo(m) {
+    var sr = m && m.series;
+    if (!sr || sr.k + 1 >= sr.n) return Promise.resolve(null);
+    return Promise.resolve().then(function () { return store().get(sr.id); }).then(function (rec) {
+      if (!rec || !Array.isArray(rec.parts)) return { gone: true };
+      var v = rec.parts[sr.k + 1];
+      return v ? { k: sr.k + 2, title: v.title, words: v.words } : null;
+    }, function () { return { gone: true }; });
   }
   function addStarter(id) {
     var doc = starterDoc(id);
@@ -155,6 +232,69 @@
     page.appendChild(sec);
   }
 
+  // ---- learn all of this one by a date (a day number in state.mat.docs[id].by) ----
+  function dayOfDate(v) { var x = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v || '')); if (!x) return null; var t = new Date(+x[1], +x[2] - 1, +x[3], 12).getTime(); return M.util.dayIndex(t, new Date(t).getTimezoneOffset()); }
+  function dateOfDay(day) { var t = day * 86400000 + 12 * 3600000; return t + new Date(t).getTimezoneOffset() * 60000; }
+  function isoOf(t) { var d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function byControl(box, m, b) {
+    var wrap = h('div.sh-by', { data: { sec: 'by' } }, h('p', h('b', W3.byLabel)));
+    if (b.by) {
+      wrap.appendChild(h('p.sh-result', W3.byOn(fmtDay(dateOfDay(m.by)), b.by)));
+      if (b.held && !m.learnAll) wrap.appendChild(h('p.label', W3.byHold));
+      wrap.appendChild(h('div.sh-row', M.ui.button(W3.byClear, function () { M.shelf.setBy(state(), m.id, null, now()); M.store.save('shelf-by'); M.app.go('shelf', { view: 'book', id: m.id }, { keepFocus: true }); }, { cls: 'quiet small', data: { act: 'by-clear' } })));
+    } else {
+      wrap.appendChild(h('p.label', W3.byLine));
+      var inp = h('input.sh-date', { type: 'date', 'aria-label': W3.byDateLabel, min: isoOf(Date.now() + 86400000) });
+      var set = M.ui.button(W3.bySet, function () {
+        var day = dayOfDate(inp.value);
+        if (day == null || day <= M.util.dayIndex(now(), tz())) { M.ui.focus(inp); return; }
+        M.shelf.setBy(state(), m.id, day, now()); M.store.save('shelf-by'); M.app.go('shelf', { view: 'book', id: m.id }, { keepFocus: true });
+      }, { cls: 'small', data: { act: 'by-set' } });
+      wrap.appendChild(h('div.sh-row', inp, set));
+    }
+    box.appendChild(wrap);
+  }
+
+  // ---- the hold-out moment: a source's first 7-day result, revealed once, calmly, on its book page ----
+  function readyOf(m, d) {
+    if (!m || !d || m.learnAll) return null;
+    var b = M.shelf.book(state(), d, now(), tz()), c = b.checks[7];
+    if (!(c.t[1] >= 1 && c.h[1] >= 1)) return null;
+    return { day: 7, trained: c.t.slice(), held: c.h.slice(), seen: !!(m.hr && m.hr[7]) };
+  }
+  function reveal(page, m, d) {
+    var r = readyOf(m, d);
+    if (!r || r.seen) return;
+    var sec = h('section.sh-reveal', { data: { sec: 'reveal' }, role: 'region', 'aria-label': W3.readyHead },
+      h('h2.sh-h', W3.revealHead(r.day)), h('p.sh-result', W3.revealTrained(r.trained)), h('p.sh-result', W3.revealHeld(r.held)),
+      h('p', r.trained[0] / r.trained[1] > r.held[0] / r.held[1] ? W3.revealMore : W3.revealSame));
+    var row = h('div.sh-row');
+    if (M.share && typeof M.share.button === 'function') { try { var sb = M.share.button('holdout', { day: r.day, trained: r.trained, held: r.held }, {}); if (sb) row.appendChild(sb); } catch (e) { if (M.errors) M.errors.add('shelf.share', e.message); } }
+    row.appendChild(M.ui.button(W3.revealGot, function () {
+      m.hr = Object.assign({}, m.hr || {}, { 7: now() }); m.upd = now(); M.store.save('shelf-reveal');
+      M.app.go('shelf', { view: 'book', id: m.id }, { keepFocus: true });
+    }, { cls: 'primary', data: { act: 'reveal-got' } }));
+    sec.appendChild(row);
+    // a high point: the community invitation (fixed rule), never during practice
+    if (M.app.chimera && M.app.chimera.invite) { try { sec.appendChild(M.app.chimera.invite(W3.revealInvite)); } catch (e) { /* optional */ } }
+    page.appendChild(sec);
+  }
+
+  function seriesRow(page, m) {
+    var sec = h('section.sh-series', { data: { sec: 'series' } }, h('p', W3.seriesLine(m.series.k + 1, m.series.n)));
+    page.appendChild(sec);
+    nextPartInfo(m).then(function (nx) {
+      if (!nx || !sec.isConnected) return;
+      if (nx.gone) { sec.appendChild(h('p.label', W3.seriesGone)); return; }
+      sec.appendChild(h('p.label', W3.seriesNextLine(nx.title, nx.words)));
+      var b = M.ui.button(W3.seriesNext(nx.k), function () {
+        b.disabled = true;
+        addNextPart(m).then(function (r) { if (r) M.app.go('shelf', { view: 'book', id: r.doc.id, fresh: !r.already, already: !!r.already }); else b.disabled = false; }, function () { b.disabled = false; });
+      }, { cls: 'small', data: { act: 'series-next' } });
+      sec.appendChild(h('div.sh-row', b));
+    });
+  }
+
   // ---- split the idea (the plateau action, PLAN-v2 §4): offered on the book page with its reason ----
   function splitOffers(page, m, d) {
     var st = state(), offers = d.ideas.filter(function (it) { var r = (st.items || {})[M.shelf.key(d.id, it)]; return r && r.sp && !r.split && M.shelf.splitParts(it, d.lang); });
@@ -219,6 +359,12 @@
       page.appendChild(ways('starter'));
       return;
     }
+    // a memory check result ready to see (never shown during practice)
+    list.forEach(function (m) {
+      var d = M.shelf.cache.docs[m.id], r = d ? readyOf(m, d) : null;
+      if (r && !r.seen) page.appendChild(h('section.sh-ready', { data: { ready: m.id } }, h('p', W3.readyHome(m.title)),
+        M.ui.button(W3.readySee, function () { M.app.go('shelf', { view: 'book', id: m.id }); }, { cls: 'small primary', data: { act: 'see-ready' } })));
+    });
     var can = eligibleNow();
     var next = list.map(function (m) { var d = M.shelf.cache.docs[m.id]; return d && !m.rest && M.shelf.nextSection(state(), d) ? m : null; }).filter(Boolean)[0];
     var act = h('section.sh-now');
@@ -246,6 +392,7 @@
     var msg = h('div.sh-msg', { role: 'status', 'aria-live': 'polite' });
     var done = function (r) {
       if (r.error) { M.ui.clear(msg); msg.appendChild(note(r.error, 'warn')); return; }
+      if (r.chooser) { chooser(page, r, done); return; }
       M.app.go('shelf', { view: 'book', id: r.doc.id, fresh: !r.already, already: !!r.already, cut: r.cut || 0 });
     };
     if (mode === 'starter') {
@@ -290,12 +437,28 @@
     setTimeout(function () { if (box.el.isConnected) M.ui.focus(box.el); }, 0);
   }
 
+  // the series chooser: every part with its words and first words, one tap starts there
+  function chooser(page, r, done) {
+    M.ui.clear(page);
+    var v = r.chooser;
+    page.appendChild(head(W3.longHead(v.words), [function () { M.app.go('shelf'); }, C().backTo]));
+    page.appendChild(h('p.muted', W3.longLine(M.importer.params.maxWords)));
+    if (v.cut) page.appendChild(note(W3.longCut, 'warn'));
+    page.appendChild(h('ol.sh-chooser', { data: { sec: 'chooser' } }, v.parts.map(function (x, k) {
+      var b = M.ui.button(W3.startHere, function () { done(addPart(r, k)); }, { cls: 'small' + (k === 0 ? ' primary' : ''), data: { part: String(k) } });
+      return h('li.sh-starter', h('span.sh-book-t', h('b', x.title || W3.partOf(k + 1, v.parts.length)), h('span.label', W3.partWords(x.words) + ' · ' + x.first + '…')), b);
+    })));
+    var first = page.querySelector('[data-part="0"]');
+    if (first) M.ui.focus(first);
+  }
+
   function bookView(page, p) {
     var m = M.shelf.metaOf(state(), p.id), d = m && M.shelf.cache.docs[p.id];
     page.appendChild(head(m ? m.title : C().name, [function () { M.app.go('shelf'); }, C().backTo]));
     if (!m) { page.appendChild(note(C().noText, 'warn')); return; }
     if (p.already) page.appendChild(note(C().already));
     if (p.split) page.appendChild(note(W3.splitDone));
+    if (d) reveal(page, m, d);
     if (p.cut) page.appendChild(note(C().tooLong(p.cut, M.importer.params.maxWords), 'warn'));
     if (!d) {
       page.appendChild(note(missing[m.id] ? C().noText : '…', missing[m.id] ? 'warn' : null));
@@ -321,11 +484,13 @@
         [7, 28].forEach(function (dd) { var c = b.checks[dd]; if (c.h[1] || c.t[1]) hold.appendChild(h('p.sh-result', C().holdResult(dd, c.t, c.h))); });
         if (b.nextCheck) hold.appendChild(h('p.label', C().holdNext(fmtDay(b.nextCheck))));
       }
+      byControl(hold, m, b);
       var la = h('input#sh-learnall', { type: 'checkbox', checked: !!m.learnAll });
       la.addEventListener('change', function () { M.shelf.setLearnAll(state(), m.id, la.checked, now()); M.store.save('shelf-learnall'); M.app.go('shelf', { view: 'book', id: m.id }, { keepFocus: true }); });
       hold.appendChild(h('label.switch', la, h('span', C().learnAll)));
       hold.appendChild(h('p.label', C().learnAllLine));
       page.appendChild(hold);
+      if (m.series) seriesRow(page, m);
       splitOffers(page, m, d);
       bookActions(page, m, d);
       page.appendChild(h('h2.sh-h', C().parts));
@@ -372,5 +537,6 @@
   });
 
   M.app.shelf = { load: load, addText: addText, addStarter: addStarter, remove: remove, practise: practise, addQuestion: addQuestion, addBridge: addBridge, split: doSplit,
+    addPart: addPart, addNextPart: addNextPart, nextPartInfo: nextPartInfo, readyOf: readyOf, dayOfDate: dayOfDate,
     store: store, lasting: lasting, storeNotice: storeNotice, metas: metas, _mem: MEM };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

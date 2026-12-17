@@ -4,5 +4,5 @@
   "content": ["src/content/starter-shelf.js"],
   "shell": ["src/ui/import.js", "src/app/shelf.js"],
   "ex": ["src/ex/shelf/copy.js", "src/ex/shelf/first.js", "src/ex/shelf/review.js"],
-  "vendorLazy": ["src/vendor/pdfjs/pdf.worker.min.js", "src/vendor/pdfjs/pdf.min.js", "src/vendor/mammoth/mammoth.browser.min.js", "src/vendor/readability/Readability.js", "src/vendor/dompurify/purify.min.js"]
+  "vendorLazy": ["src/vendor/pdfjs/pdf.worker.min.js", "src/vendor/pdfjs/pdf.min.js", "src/vendor/pdfjs/cmaps.js", "src/vendor/mammoth/mammoth.browser.min.js", "src/vendor/readability/Readability.js", "src/vendor/dompurify/purify.min.js"]
 }

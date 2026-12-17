@@ -43,6 +43,18 @@
 .sh-part { display: flex; justify-content: space-between; gap: 10px; }
 .sh-part.is-read .sh-part-t { color: var(--ink-2); }
 .sh-more { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--rule); display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+/* learn by a date; the hold-out moment */
+.sh-by { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--rule); }
+.sh-date { min-height: var(--tap); border: 1.5px solid var(--rule); border-radius: var(--r); background: var(--paper); color: var(--ink); padding: 6px 10px; font-size: 16px; }
+.sh-reveal { margin: 10px 0; padding: 12px 14px; border: 1.5px solid var(--glow); border-radius: var(--r); background: var(--paper-2); }
+.sh-reveal .sh-h { margin-top: 0; }
+.sh-reveal p { margin: 0 0 6px; }
+.sh-ready { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin: 8px 0; padding: 10px 12px; border-left: 3px solid var(--glow); background: var(--paper-2); border-radius: 0 var(--r) var(--r) 0; }
+.sh-ready p { margin: 0; }
+/* a long text as a series: the chooser and the book's next part */
+.sh-chooser { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.sh-series { margin: 8px 0; padding: 10px 12px; border-left: 3px solid var(--sepia); background: var(--paper-2); border-radius: 0 var(--r) var(--r) 0; }
+.sh-series p { margin: 0 0 4px; }
 /* split the idea: the offer, its reason and the two halves */
 .sh-split { margin: 8px 0; }
 .sh-split-one { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1.5px solid var(--rule); border-radius: var(--r); background: var(--paper-2); }

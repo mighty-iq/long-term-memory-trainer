@@ -10,7 +10,8 @@
     'pdf.min': { path: 'src/vendor/pdfjs/pdf.min.js', ready: function () { return !!window.pdfjsLib; } },
     'mammoth.browser.min': { path: 'src/vendor/mammoth/mammoth.browser.min.js', ready: function () { return !!window.mammoth; } },
     Readability: { path: 'src/vendor/readability/Readability.js', ready: function () { return typeof window.Readability === 'function'; } },
-    'purify.min': { path: 'src/vendor/dompurify/purify.min.js', ready: function () { return !!(window.DOMPurify && window.DOMPurify.sanitize); } }
+    'purify.min': { path: 'src/vendor/dompurify/purify.min.js', ready: function () { return !!(window.DOMPurify && window.DOMPurify.sanitize); } },
+    cmaps: { path: 'src/vendor/pdfjs/cmaps.js', ready: function () { return !!window.MachiPdfCMaps; } }
   };
   var loading = {};
   var params = { maxWords: 20000, maxBytes: 2000000, pageYieldMs: 0 };
@@ -131,10 +132,25 @@
       }, '');
     }).join('\n\n');
   }
+  // pdf.js asks for a character map by name when a font has no Unicode map of its own (many Chinese, Japanese and Korean
+  // PDFs): the maps come from the embedded copy (src/vendor/pdfjs/cmaps.js), loaded only then; nothing is fetched (file://
+  // and the single file cannot fetch), and nothing else (fonts, wasm) is handed out
+  function b64bytes(s) { var bin = atob(s), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
+  function CMapData(o) { this.cMapUrl = (o && o.cMapUrl) || 'cmaps/'; this.standardFontDataUrl = null; this.wasmUrl = null; }
+  CMapData.prototype.fetch = function (q) {
+    if (!q || q.kind !== 'cMapUrl') return Promise.reject(new Error('not bundled: ' + (q && q.kind)));
+    var name = String(q.filename || '').replace(/\.bcmap$/, '');
+    return ensure('cmaps').then(function () {
+      var b = window.MachiPdfCMaps && window.MachiPdfCMaps[name];
+      if (!b) throw new Error('no character map ' + name);
+      return b64bytes(b);
+    });
+  };
   function fromPdf(buf, onProgress) {
     return ensure('pdf.worker.min').then(function () { return ensure('pdf.min'); }).then(function () {
       var lib = window.pdfjsLib;
-      var task = lib.getDocument({ data: new Uint8Array(buf), isEvalSupported: false, disableFontFace: true, useSystemFonts: false, disableAutoFetch: true, disableStream: true, stopAtErrors: false });
+      var task = lib.getDocument({ data: new Uint8Array(buf), isEvalSupported: false, disableFontFace: true, useSystemFonts: false, disableAutoFetch: true, disableStream: true, stopAtErrors: false,
+        cMapUrl: 'cmaps/', cMapPacked: true, useWorkerFetch: false, useWasm: false, BinaryDataFactory: CMapData });
       return task.promise.then(function (pdf) {
         var n = pdf.numPages, pages = [], k = 0;
         function nextPage() {
@@ -193,6 +209,47 @@
       return r;
     }, function (e) { if (e && e.player) throw e; if (M.errors) M.errors.add('shelf.import', (e && e.message) || String(e)); throw err(copy().fileFail); });
   }
+  // Words in a text (Japanese and Chinese: characters / 2.5, the Shelf's own measure)
+  function countWords(text) {
+    var n = String(text || '').split(/\s+/).filter(Boolean).length;
+    var ja = /[぀-ヿ㐀-鿿]/.test(text) ? Array.from(String(text).replace(/\s+/g, '')).length / 2.5 : 0;
+    return Math.round(Math.max(n, ja));
+  }
+  // A text over maxWords comes as a series of parts of at most maxWords words each, cut at headings and paragraphs: the
+  // player chooses where to start and the rest waits on the book's page (PLAN-v2 §4: long sources enter as a series).
+  // volumes(text) → null when it fits, else { parts: [{ title, words, text, first }], words, cut } (cut: over the 2 MB a
+  // source may hold on the device, so the end was left out)
+  function volumes(text) {
+    text = String(text || '');
+    var n = countWords(text);
+    if (n <= params.maxWords) return null;
+    var size = typeof TextEncoder !== 'undefined' ? new TextEncoder().encode(text).length : text.length * 3, cut = false;
+    if (size > params.maxBytes * 0.95) {
+      var keep = text.slice(0, Math.floor(text.length * (params.maxBytes * 0.95) / size)), end = keep.lastIndexOf('\n\n');
+      text = end > keep.length * 0.8 ? keep.slice(0, end) : keep; cut = true;
+    }
+    var blocks = text.split(/\n{2,}/), parts = [], cur = [], curN = 0;
+    function flush() {
+      if (!cur.length) return;
+      var t = cur.join('\n\n').trim(), head = cur.filter(function (b) { return /^# /.test(b); })[0];
+      parts.push({ title: head ? head.slice(2).trim().slice(0, 80) : null, words: countWords(t), text: t, first: t.replace(/^# .*\n+/, '').split(/\s+/).slice(0, 12).join(' ') });
+      cur = []; curN = 0;
+    }
+    blocks.forEach(function (b) {
+      var bn = countWords(b);
+      // a part closes at a heading once it is half full, or before a block that would overflow it
+      if (cur.length && (curN + bn > params.maxWords || (/^# /.test(b) && curN >= params.maxWords / 2))) flush();
+      if (bn > params.maxWords) { // one huge paragraph: cut it at sentence ends
+        var sents = b.match(/[^.!?。！？]+[.!?。！？]*\s*/g) || [b], chunk = [], cn = 0; // (no look-behind: older Safari)
+        sents.forEach(function (x) { var xn = countWords(x); if (chunk.length && cn + xn > params.maxWords) { cur.push(chunk.join(' ')); curN += cn; flush(); chunk = []; cn = 0; } chunk.push(x); cn += xn; });
+        if (chunk.length) { cur.push(chunk.join(' ')); curN += cn; }
+        return;
+      }
+      cur.push(b); curN += bn;
+    });
+    flush();
+    return parts.length > 1 ? { parts: parts, words: n, cut: cut } : null;
+  }
   // A long text keeps its first maxWords words (the player adds the rest as another source).
   function cap(text) {
     var words = String(text || '').split(/\s+/).filter(Boolean), n = words.length;
@@ -233,6 +290,6 @@
     };
   }
 
-  M.importer = { params: params, VENDOR: VENDOR, ensure: ensure, htmlToText: htmlToText, fromHtml: fromHtml, fromPdf: fromPdf, fromDocx: fromDocx, fromFile: fromFile,
-    pdfLines: pdfLines, unwrap: unwrap, cap: cap, pasteBox: pasteBox };
+  M.importer = { params: params, VENDOR: VENDOR, ensure: ensure, htmlToText: htmlToText, fromHtml: fromHtml, fromPdf: fromPdf, fromDocx: fromDocx, fromFile: fromFile, CMapData: CMapData,
+    pdfLines: pdfLines, unwrap: unwrap, cap: cap, pasteBox: pasteBox, volumes: volumes, countWords: countWords };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

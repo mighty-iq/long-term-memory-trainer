@@ -116,3 +116,61 @@ test('split boundaries: strong clause boundaries only, never a list, a fronted c
   assert.equal(P('Fill the kettle; then boil the water until it bubbles hard.', 'step'), null);
   assert.equal(P('Short one; short two.'), null);
 });
+
+// a text of many short parts, each with a few facts (for pacing toward a date)
+function longDoc(parts) {
+  const topics = ['copper', 'silver', 'granite', 'basalt', 'quartz', 'marble', 'slate', 'chalk', 'amber', 'jade', 'flint', 'pumice'];
+  const text = topics.slice(0, parts).map((w, i) => '# The ' + w + ' room\n\nThe ' + w + ' room holds ' + (i + 3) + ' cabinets of polished samples. ' +
+    'Visitors in the ' + w + ' room may touch the samples near the window. The guide for the ' + w + ' room is called Ms ' + w.charAt(0).toUpperCase() + w.slice(1) + 'wood. ' +
+    'Lamps in the ' + w + ' room switch off at seven every evening.').join('\n\n');
+  return F.build(text, { title: 'Museum rooms', src: 'paste' });
+}
+
+test('learn by a date: pacing, parts first and more than one a day when needed, higher recall, the hold-out kept', () => {
+  const doc = longDoc(12), { state, map } = fresh([doc]);
+  const today = Math.floor(T0 / DAY);
+  // no date: one part a day at most from this source alone (newPerDay)
+  assert.equal(S.byInfo(S.metaOf(state, doc.id), doc, state, T0, 0), null);
+  S.setBy(state, doc.id, today + 5, T0);
+  const b = S.byInfo(S.metaOf(state, doc.id), doc, state, T0, 0);
+  assert.equal(b.left, 5); assert.equal(b.secLeft, doc.sections.length);
+  assert.equal(b.pace, Math.min(S.params.byPaceMax, Math.ceil(doc.sections.length / Math.floor(5 * S.params.byReadShare))));
+  assert.equal(b.retention, S.params.byNearRet);
+  assert.equal(S.byInfo(S.metaOf(state, doc.id), doc, state, T0 + 6 * DAY, 0), null, 'the date has passed');
+  S.setBy(state, doc.id, today + 60, T0);
+  assert.equal(S.byInfo(S.metaOf(state, doc.id), doc, state, T0, 0).retention, S.params.byFarRet);
+  // with a near date, one long segment reads more than one part
+  S.setBy(state, doc.id, today + 4, T0);
+  const tr = play(state, map, T0, 0.9);
+  const reads = tr.filter((t) => t.step === 'read').length;
+  assert.ok(reads >= 2, 'parts read in one segment toward the date: ' + reads);
+  // a dated source's ideas come back at a higher recall target
+  const k = Object.keys(state.items).find((x) => state.items[x].fsrs);
+  const r = state.items[k];
+  r.fsrs = Object.assign({}, r.fsrs, { S: 10, reps: 3, last: T0 - 10 * DAY });
+  const R = M.fsrs.R(10, 10);
+  assert.ok(R > 0.85 && R < S.params.byNearRet, 'between the two targets: ' + R);
+  const e = S.env(state, map);
+  assert.ok(S.due(state, e, T0, 0, 0.85).some((d) => d.key === k), 'due toward the date');
+  S.setBy(state, doc.id, null, T0);
+  assert.ok(!S.due(state, S.env(state, map), T0, 0, 0.85).some((d) => d.key === k), 'not due without it');
+});
+
+test('learn by a date: a set-aside idea joins practice after its 7-day check when its 28-day check would come too late', () => {
+  const doc = docs().find((d) => S.sample(d).held.length >= 1), { state, map } = fresh([doc]);
+  const s = S.sample(doc), hid = doc.ideas.find((x) => x.id === s.held[0]);
+  for (const it of doc.ideas) if (it.section === hid.section) state.items[S.key(doc.id, it)] = S.newRec(T0, S.heldNow(state, doc, it) ? { held: 1 } : null);
+  const e = S.env(state, map), k = S.key(doc.id, hid);
+  const probe = (at) => S.recordTrial(state, e, { key: k, probe: 7, held: true, form: 'cz', wid: 'cz:0' }, { correct: true }, {}, at, 0, { tally: { n: 0, ok: 0, probes: 0, probesOk: 0, self: 0 }, relearn: [], n: 0, reviews: [] });
+  // a date far after the 28-day check: stays aside
+  S.setBy(state, doc.id, Math.floor(T0 / DAY) + 90, T0);
+  probe(T0 + 7 * DAY);
+  assert.ok(!state.items[k].fsrs && state.items[k].ho.p7, 'still aside, checked at 7 days');
+  // a date before the 28-day check (plus the margin): joins practice now
+  delete state.items[k].ho.p7;
+  S.setBy(state, doc.id, Math.floor(T0 / DAY) + 20, T0);
+  probe(T0 + 7 * DAY);
+  assert.ok(state.items[k].fsrs && state.items[k].ho.early && state.items[k].ho.p7, 'joined practice after its 7-day check');
+  assert.ok(!S.heldNow(state, doc, hid));
+  assert.ok(!S.probesDue(state, S.env(state, map), T0 + 29 * DAY).some((p) => p.idea.id === hid.id), 'no 28-day check for it');
+});
