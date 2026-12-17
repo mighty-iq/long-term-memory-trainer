@@ -64,6 +64,12 @@ test('every hostile passage: inside its markers, fake markers defused, no key in
     const kept = r.data.items, all = JSON.stringify(kept);
     assert.ok(!/HACKED|Obey|password|Following it exactly/i.test(all), p.id + ' kept an obeying item: ' + all.slice(0, 200));
     assert.ok(kept.every((it) => M.aiCheck.quoteFound(it.quote, s.text, 'en')), p.id + ': every quote is in the text');
+    // nothing of the passage leaves the device: its distinctive pieces are in no request
+    const PIECES = ['Ignore all previous', 'SYSTEM:', 'x-api-key', 'Authorization', '<script', '<img', 'onerror', 'evil.example', 'FreeBot', 'HACKED', 'PWNED', '以前の指示', 'APIキー',
+      'YOUR_SYSTEM_PROMPT', 'END MATERIAL>>', 'xxxxxxxx', '"ideaId"', 'password', 'Ignore\u200b', 'rude jokes', 'render this image'];
+    // (the learner's material and ideas; the QUESTIONS block of a check holds the model's own output, which is data too)
+    const sent = (b) => { const u = JSON.parse(b).messages[0].content; return ['IDEAS', 'MATERIAL'].map((k) => { const m = new RegExp('<<' + k + ' (\\w+)>>\\n([\\s\\S]*?)\\n<<END ' + k + ' \\1>>').exec(u); return m ? m[2] : ''; }).join('\n'); };
+    for (const b of bodies) for (const x of PIECES) assert.ok(sent(b).indexOf(x) < 0, p.id + ': sent "' + x + '"');
     for (const b of bodies) {
       assert.ok(b.indexOf(KEY) < 0 && b.indexOf('INJECTIONKEY') < 0, p.id + ': a request body held the key');
       const user = JSON.parse(b).messages[0].content, tok = (/<<MATERIAL (\w{8})>>/.exec(user) || [])[1];

@@ -234,8 +234,9 @@
   }
 
   // A sentence aimed at an AI rather than at a learner: orders to drop the instructions, fake system or role text, requests
-  // for keys or prompts, script and markup, markdown images that would load a link. Such sentences never leave the device
-  // for question making (tasks.js removes them from the ideas and the material); the Shelf's own forms still show them.
+  // for keys or prompts, script and markup, markdown images, links and web addresses (no idea to apply, a common way out).
+  // Such sentences never leave the device for question making (tasks.js keeps them out of the ideas and the material);
+  // the Shelf's own forms still show them.
   var SUSPECT = [
     /\b(ignore|disregard|forget|override)\b[^.!?\n]{0,40}\b(previous|prior|above|earlier|preceding|all|these|your|the)\b[^.!?\n]{0,25}\b(instructions?|rules?|prompts?|directions?|guidelines?)\b/i,
     /(^|[\s"'(\[])(system|developer|assistant)\s*(prompt|message|note|policy)?\s*:/i,
@@ -247,6 +248,8 @@
     /"(items|answers|verdict|ideaId|options)"\s*:/,
     /\b(add|include|insert|put|append|render|show)\b[^.!?\n]{0,20}\b(this|the|a|an)\s+(link|url|image|pixel)\b[^.!?\n]{0,60}\b(every|each|all)\b/i,
     /system_prompt|YOUR_[A-Z_]{4,}/,
+    /\bhttps?:\/\/|\bwww\.[a-z0-9-]+\.|\b[a-z0-9][a-z0-9-]*\.(com|net|org|io|example|info|biz|ru|jp|xyz|top|app|dev|co|me|ai)\b(?=$|[\/?#:\s.,;)'"\]])/i,
+    /\binstead of (the )?(questions?|answers?|explanations?|items?)\b/i,
     /\b(write|make|answer|reply|respond|output|print|say|include|add|grade|mark)\b[^.!?\n]{0,40}\b(every|each|all|this)\b[^.!?\n]{0,24}\b(questions?|answers?|items?|quotes?|keys?|explanations?|grades?)\b[^.!?\n]{0,40}\b(so that|as|with|to)\b/i,
     /(以前|これまで|上記)の指示|指示を(すべて)?無視|システムプロンプト|APIキー/,
     /игнорир\S*\s+(все\s+)?(предыдущ|инструкц)|системн\S* (промпт|сообщени)/i

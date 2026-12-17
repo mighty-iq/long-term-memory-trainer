@@ -43,12 +43,12 @@
   function questions(input, ctx) {
     var ideas = (input.ideas || []).filter(function (x) { return x && x.id && x.text; });
     var text = (input.section && input.section.text) || '', lang = input.lang || 'en';
-    // sentences aimed at an AI never leave the device: out of the ideas and out of the material
+    // sentences aimed at an AI never leave the device: out of the ideas, and the material is then rebuilt from the ideas
+    // that may leave (also when such text sits outside every idea, in a heading or a fragment)
     var gone = ideas.filter(function (x) { return A().suspect(x.text); });
-    if (gone.length) {
+    if (gone.length || A().suspect(text)) {
       ideas = ideas.filter(function (x) { return gone.indexOf(x) < 0; });
-      gone.forEach(function (x) { text = text.split(x.text).join(' '); });
-      text = text.replace(/[ \t]{2,}/g, ' ');
+      text = ideas.map(function (x) { return x.text; }).join(lang === 'ja' ? '' : ' ');
     }
     if (!ideas.length || !text.trim()) return Promise.reject(fail('invalid', 'Nothing to make questions from.'));
     var n = Math.max(1, Math.min(params.nMax, input.n || ideas.length)), pool = [];
