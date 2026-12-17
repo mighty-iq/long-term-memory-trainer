@@ -194,12 +194,12 @@
       const open = Q().recallOpen(w, now);
       if (open) queue.push({ ex: 'wfw-quick', fmt: 'quick', key: null, step: 'recall', qb: open.id, ago: Math.max(1, Math.round((now - open.at) / DAY)), force: 'type' });
       const qid = 'q' + W().hash(profileId + '/' + now).toString(36);
-      const pl = Q().plan(rng.fork('quick'), ix.quick, Q().store(w).blocks.length);
+      const pl = Q().plan(rng.fork('quick'), ix.quick);
       // the answer mode of a block: first letters on touch screens, typing elsewhere (the exercise decides when the plan
       // does not say; the block keeps the mode of its first line)
       const touchMode = ctx.touch == null ? null : ctx.touch ? 'letters' : 'type';
       queue.push({ ex: 'wfw-quick', fmt: 'study', key: null, step: 'intro', qb: qid, n: pl.seq.length, skipFeedback: true });
-      pl.seq.forEach((li, i) => queue.push({ ex: 'wfw-quick', fmt: 'quick', key: null, step: 'line', qb: qid, qi: i, text: pl.lines[li], readMs: Q().readMs(pl.lines[li]), mode: touchMode, rep: li < 2 ? 1 : 0 }));
+      pl.seq.forEach((li, i) => queue.push({ ex: 'wfw-quick', fmt: 'quick', key: null, step: 'line', qb: qid, qi: i, text: pl.lines[li], readMs: Q().readMs(pl.lines[li]), mode: touchMode, rep: pl.rep.indexOf(li) >= 0 ? 1 : 0 }));
       queue.push({ ex: 'wfw-quick', fmt: 'study', key: null, step: 'end', qb: qid, skipFeedback: true });
       let begun = false;
       return {

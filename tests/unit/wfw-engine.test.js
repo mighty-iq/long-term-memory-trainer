@@ -181,19 +181,44 @@ test('spot the original: no shortcut finds the original (review2-items I1-I3), p
   for (const k of ['centre', 'oddOne', 'dropCentre']) assert.ok(Math.abs(pooled[k] / sets - 0.25) < 0.02, k + ' ' + (pooled[k] / sets).toFixed(3));
 });
 test('quick lines: a block of 12–20 trials with two hidden repeats and a slope', () => {
-  const pl = Q.plan(M.rng.make('q'), C.wfw.quick, 0);
+  const pl = Q.plan(M.rng.make('q'), C.wfw.quick);
   assert.ok(pl.seq.length >= 12 && pl.seq.length <= 20);
   const counts = {}; pl.seq.forEach((i) => { counts[i] = (counts[i] || 0) + 1; });
-  assert.equal(counts[0], Q.params.occ); assert.equal(counts[1], Q.params.occ);
+  assert.equal(counts[pl.rep[0]], Q.params.occ); assert.equal(counts[pl.rep[1]], Q.params.occ);
   assert.equal(Object.keys(counts).length, pl.lines.length);
   assert.equal(new Set(pl.lines).size, pl.lines.length);
   pl.lines.forEach((l) => { const n = l.split(/\s+/).length; assert.ok(n >= Q.params.minWords && n <= Q.params.maxWords, l); });
-  for (const L of Q.LAYOUTS) for (const r of L) for (let k = 1; k < r.length; k++) assert.ok(r[k] - r[k - 1] >= 2 && r[k] - r[k - 1] <= 5);
-  // a learner who improves on the repeats: positive slope; flat: about zero
-  const up = pl.seq.map((li, i) => (li < 2 ? 0.5 + 0.15 * pl.seq.slice(0, i + 1).filter((x) => x === li).length : 0.6));
+  // fix round 1 (review2-items Q1): which lines recur and where is drawn per block: 2–5 trials apart, and a repeat's first
+  // meeting falls anywhere it fits, not only among the first lines met
+  const firsts = new Set(), which = new Set();
+  for (let s = 0; s < 200; s++) {
+    const p = Q.plan(M.rng.make('q' + s), C.wfw.quick);
+    for (const li of p.rep) {
+      const pos = p.seq.map((x, i) => (x === li ? i : -1)).filter((i) => i >= 0);
+      assert.equal(pos.length, Q.params.occ);
+      for (let k = 1; k < pos.length; k++) assert.ok(pos[k] - pos[k - 1] >= 2 && pos[k] - pos[k - 1] <= 5, 'gap ' + pos);
+      firsts.add(pos[0]); which.add(li);
+    }
+  }
+  assert.ok(Math.max.apply(null, [...firsts]) >= 4 && firsts.size >= 5, 'first meetings ' + [...firsts].sort((a, b) => a - b));
+  assert.ok(which.size >= 8, 'repeated line indices ' + [...which]);
+  // a learner who improves on the repeats: positive slope and gain; flat: zero
+  const up = pl.seq.map((li, i) => (pl.rep.indexOf(li) >= 0 ? 0.5 + 0.15 * pl.seq.slice(0, i + 1).filter((x) => x === li).length : 0.6));
   const flat = pl.seq.map(() => 0.6);
-  assert.ok(Q.slope(pl.seq, up).slope > 0.1);
-  assert.equal(Q.slope(pl.seq, flat).slope, 0);
+  assert.ok(Q.slope(pl.seq, up, pl.rep).slope > 0.1);
+  assert.equal(Q.slope(pl.seq, flat, pl.rep).slope, 0);
+  // review2-science S3 / review2-items Q2: a warm-up alone (every line better later in the block) or tiring alone reads
+  // about zero, in slope and in gain
+  let sumS = 0, sumG = 0, nB = 0;
+  for (let s = 0; s < 100; s++) {
+    const p = Q.plan(M.rng.make('w' + s), C.wfw.quick);
+    for (const dir of [1, -1]) {
+      const sh = p.seq.map((li, i) => 0.6 + dir * 0.02 * (i - 7.5));
+      const r = Q.slope(p.seq, sh, p.rep);
+      sumS += Math.abs(r.slope); sumG += Math.abs(r.gain); nB++;
+    }
+  }
+  assert.ok(sumS / nB < 0.01 && sumG / nB < 0.01, 'warm-up reads ' + (sumS / nB).toFixed(3) + ' / ' + (sumG / nB).toFixed(3));
   // a whole block through the segment fits in five minutes at about 15 s a line
   const st = fresh();
   play(st, T0, perfect('type'));
