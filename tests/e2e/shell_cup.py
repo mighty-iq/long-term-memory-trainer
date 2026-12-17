@@ -52,7 +52,7 @@ async def main():
         await page.evaluate("() => M.app.runner.finish(true)")
         await page.wait_for_selector('.results')
         head0 = await page.inner_text('.res-head')
-        c.ok("not finished" in head0 and "played" not in head0, f"an unfinished Cup says so ({head0})")
+        c.ok(("not finished" in head0 or "not started" in head0) and "stays open" in head0 and "played" not in head0, f"an unfinished Cup says so ({head0})")
         c.ok(await page.evaluate("() => !M.cup.record(M.store.state, M.cup.week(Date.now()))"), "an unfinished Cup is not stored")
         await page.click('.res-back')
         await page.wait_for_selector('[data-act="cup-play"]')
