@@ -8,6 +8,13 @@
   var DAY = 86400000;
   function dayOf(t) { return Math.floor((t - new Date(t).getTimezoneOffset() * 60000) / DAY); }
 
+  // "2 words, 1 line and 3 ideas came back by themselves for the first time" (a Piece known by heart counts as a Piece)
+  function byDistrict(fg) {
+    var bits = [], add = function (n, one, many) { if (n > 0) bits.push(n + ' ' + (n === 1 ? one : many)); };
+    add(fg.ja.words + fg.ja.kana + fg.ja.other, 'word', 'words'); add(fg.wfw.lines, 'line', 'lines'); add(fg.wfw.pieces, 'Piece', 'Pieces'); add(fg.mat.ideas, 'idea', 'ideas');
+    var many = fg.total > 1, list = bits.length > 1 ? bits.slice(0, -1).join(', ') + ' and ' + bits[bits.length - 1] : bits[0];
+    return list + (many ? ' came back by themselves for the first time' : ' came back by itself for the first time');
+  }
   // compute(run, engineSummary, totalsBefore, totalsAfter, { early, counted, rated, exCount })
   function compute(run, sum, t0, t1, o) {
     o = o || {};
@@ -40,7 +47,11 @@
     var cupDone = !(M.cup && M.cup.complete) || M.cup.complete(sum);
     if (run.mode === 'cup' && run.cup) head = 'Weekly Cup ' + run.cup.week + (!cupDone ? ' not finished: it stays open to play this week' : run.cup.parts.some(function (p) { return p.phase === 'test3'; }) ? ': three days on' : ' played');
     if (y.n && older.n) subs.push('From earlier sessions: ' + older.ok + ' of ' + older.n);
-    if (orgGain > 0 && (y.n || older.n)) subs.push(orgGain + (orgGain === 1 ? ' word came back by itself for the first time' : ' words came back by themselves for the first time'));
+    // first comebacks by district (g2's M.game.firsts): Japanese-only sessions keep the v1.1 words
+    var fg = M.game && M.game.firsts && typeof run.start === 'number' ? M.game.firsts(st, run.start) : null;
+    var firstsLine = fg && (fg.wfw.lines + fg.wfw.pieces + fg.mat.ideas) > 0 ? byDistrict(fg) : null;
+    var firstsText = firstsLine || orgGain + (orgGain === 1 ? ' word came back by itself for the first time' : ' words came back by themselves for the first time');
+    if (orgGain > 0 && (y.n || older.n)) subs.push(firstsText);
     var sub = subs.length ? subs.join(' · ') : null;
     // a session with other districts (Word for word, the Shelf): the headline counts every district's comebacks and each
     // district gets its own line (M.measure.headline; a Japanese-only session keeps the headline above exactly)
@@ -48,7 +59,7 @@
     if (M.measure && M.measure.headline && run.mode !== 'cup') {
       try { dh = M.measure.headline(st, Date.now(), { id: eng[0], eng: eng, start: run.start, tz: new Date(run.start || Date.now()).getTimezoneOffset() }); } catch (e) { if (M.errors) M.errors.add('measure.headline', e.message); dh = null; }
     }
-    if (dh && dh.text) { head = dh.text; sub = null; }
+    if (dh && dh.text) { head = dh.text; sub = orgGain > 0 ? firstsText : null; }
     var SK = { 'mean:word': 'Meaning', 'form:word': 'Saying it in Japanese', 'listen:word': 'Listening', 'read:word': 'Kanji reading', 'kana:h': 'Hiragana', 'kana:k': 'Katakana' };
     var events = ((sum && sum.events) || []).filter(function (e) { return e && e.reason; }).map(function (e) { return (SK[e.skill] || e.skill || 'Practice') + ': ' + (M.plain ? M.plain.change(e.reason) : e.reason); });
     var milestone = null;

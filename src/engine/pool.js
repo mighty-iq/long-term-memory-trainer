@@ -116,7 +116,7 @@
       const ids = Object.keys((state.mat && state.mat.docs) || {}).sort();
       let mat = null; try { mat = ids.length ? M.measure.extData(copy, 'mat', now, opts.tz || 0) : null; } catch (e) { mat = null; }
       for (const id of ids) {
-        try { const h = M.measure.holdout(copy, id, now, { tz: opts.tz || 0, data: mat || undefined }); if (h.d7.h[1] || h.d7.t[1] || h.d28.h[1] || h.d28.t[1]) out.holdout.push({ src: oneWay(String(id)), d7: h.d7, d28: h.d28 }); } catch (e) { /* counts only or nothing */ }
+        try { const h = M.measure.holdout(copy, id, now, { tz: opts.tz || 0, data: mat || undefined }); if (h.d7.h[1] || h.d7.t[1] || h.d28.h[1] || h.d28.t[1]) out.holdout.push({ src: oneWay(String(id)), d7: { t: h.d7.t, h: h.d7.h }, d28: { t: h.d28.t, h: h.d28.h } }); } catch (e) { /* counts only or nothing */ }
       }
     }
     out.made = out.days;

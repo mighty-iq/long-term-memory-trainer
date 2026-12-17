@@ -128,8 +128,9 @@ test('holdout per source and the holdout-ready event once', () => {
   M.game = { event: (e) => evs.push(e) };
   const h = MS.holdout(st, 'd1', now);
   assert.deepEqual(h.d7.h[1], 5); assert.deepEqual(h.d7.t[1], 5); assert.equal(h.ready7, true); assert.equal(h.ready28, false);
+  assert.equal(h.d7.held, h.d7.h); assert.equal(h.d7.trained, h.d7.t); assert.equal(h[7], h.d7);
   const first = MS.events(st, now);
-  assert.ok(first.some((e) => e.track === 'mat' && e.id === 'd1' && e.d === 7)); assert.ok(evs.some((e) => e.type === 'holdout-ready' && e.id === 'd1'));
+  assert.ok(first.some((e) => e.track === 'mat' && e.id === 'd1' && e.d === 7)); assert.ok(evs.some((e) => e.type === 'holdout-ready' && e.id === 'd1' && e.docId === 'd1'));
   assert.deepEqual(MS.events(st, now), []);
   delete M.game;
 });

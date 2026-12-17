@@ -195,6 +195,9 @@
     }
     out.ready7 = out.d7.h[1] > 0 && out.d7.t[1] > 0;
     out.ready28 = out.d28.h[1] > 0 && out.d28.t[1] > 0;
+    // the same counts under the names other owners read (g2: d7.trained / d7.held, or [7])
+    for (const k of ['d7', 'd28']) { out[k].trained = out[k].t; out[k].held = out[k].h; }
+    out[7] = out.d7; out[28] = out.d28;
     return out;
   }
   // Newly ready hold-out results since the last call (marks kept in state.probes['hr:<track>:<id>:<d>']); emits the game
@@ -211,7 +214,7 @@
       const k = keptOf(state, t, now, tz);
       if (k.status === 'ready' && k.read === 'up') mark(t, t, 7);
     }
-    for (const e of out) if (M.game && M.game.event) { try { M.game.event({ type: 'holdout-ready', track: e.track, id: e.id, d: e.d }); } catch (x) { /* a listener's error never reaches here */ } }
+    for (const e of out) if (M.game && M.game.event) { try { M.game.event(Object.assign({ type: 'holdout-ready', track: e.track, id: e.id, d: e.d }, e.track === 'mat' ? { docId: e.id } : null)); } catch (x) { /* a listener's error never reaches here */ } }
     return out;
   }
   // The district a session row belongs to (Word for word's Japanese passages count as Word for word, as everywhere).
