@@ -1,9 +1,13 @@
 # STATE (rewritten at every milestone; under 100 lines; times UTC)
 
-Updated: 2026-12-17 00:11 UTC
+Updated: 2026-12-17 08:26 UTC
 
 ## Phase
-v2.0 — phase 2 (build). **First half done; paused.** The owner's go (2026-12-16 21:40 UTC) was "about half of v2.0", then wait until he says resume (his weekly usage). Do not start the second half before that. Plan `docs/dev/PLAN-v2.md` (approved), contracts `docs/dev/CONTRACTS-4.md`. v1.1 stays live on `main` (c9949e3).
+v2.0 — phase 2 (build), **second half** since the owner's go of 2026-12-17 08:17 UTC ("finish v2.0"), then phase 3 (review, fix, release) up to the release gate. Plan `docs/dev/PLAN-v2.md` (approved), contracts `docs/dev/CONTRACTS-5.md` (second half) and `CONTRACTS-4.md`. v1.1 stays live on `main` (c9949e3).
+
+## In progress
+- Builders (briefs `tmp/briefs/v2b/build-common.md` + `<owner>.md`; progress notes `tmp/notes/<owner>-progress.md`): a2 AI helper and the Shelf's question views (M4), w3 Word for word and the Shelf second half (English audio, welcome-back, hooks), g2 town and game (M5, journey), m2 measurement (M6, simulate first). Requests in `docs/dev/REQUESTS.md`.
+- Lead next: watch REQUESTS.md; run the model stand-in and blind judge for a2's 5-text measurement; integrate; second test build (declare `sample` first); then the guide, reviews, fresh players, fix rounds, release candidate and checklist.
 
 ## Done in the first half
 - M1 districts core (c2): track registry `M.track` (ja, wfw, mat), scoped ids `<track>/<id>`, save schema 3 (the v1.1 app refuses it; migration byte-equal), `M.docstore` (IndexedDB, memory fallback, 2 MB per source), district segments in every session, Districts card, first-run doors on Today, "See all districts", Play entries. Identity fixture: a save that follows only Japanese deals exactly the v1.1 picks. Plateau, readouts and quests count Japanese only.
@@ -34,7 +38,7 @@ v2.0 — phase 2 (build). **First half done; paused.** The owner's go (2026-12-1
 - Taken: AI helper as a player's opt-in; AI-only features allowed where AI really helps; no size limit for the offline file (owner, 18:38 UTC); v2.0 before Russian; the name stays Machi.
 
 ## Running subagents
-- None. c2, w2 and s2 finished; their progress notes are container-only (`tmp/notes/`, git-ignored), and their decisions are in DECISIONS.md.
+- a2, w3, g2, m2 (started 08:26 UTC); notes in tmp/notes/<owner>-progress.md. First-half builders c2, w2, s2 finished; their decisions are in DECISIONS.md.
 
 ## Dead ends
 - WebFetch returns a model summary capped near 100k characters (R0); ask it for verbatim quotes when wording matters. It drops script tags, so check a deploy by fetching a file that only the new version has.
