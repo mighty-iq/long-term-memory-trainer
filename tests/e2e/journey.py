@@ -3,10 +3,10 @@
 Default: a 30-day run at 390x844 over http (index.html built from src/), then 5-day runs at 360x640 and 640x360 and a
 two-tab run; --quick: 5 days at 390x844 plus a 2-day run at each small size. --file plays dist/machi.html from file://.
 v2.0 (CONTRACTS-5 §4 g2): the main player follows two more districts through their own doors (Word for word from
-You › Districts on day 2, the Shelf with a starter text on day 3), rests Word for word for 14 days (days 12-25) and
+You › Districts on day 2, the Shelf with a starter text on day 4), rests Word for word for 14 days (days 12-25) and
 follows it again on day 26: the resting district deals nothing, the return opens with a welcome-back round, no screen
 shows a count of what is due, and every registered segment and exercise is met (the --quick run follows both districts
-from days 2 and 3, without the rest). The small-screen runs follow Word for word from day 2.
+from days 2 and 4, without the rest). The small-screen runs follow Word for word from day 2.
 Writes out/journey.json (per-trial records, coverage, stalls) and prints the coverage table and the checks."""
 import asyncio, sys, json, random, argparse, socket, subprocess, time, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
@@ -22,7 +22,9 @@ DUE = _re.compile(r"\b\d+\s+(?:items?|words?|kana|lines?|ideas?|reviews?|cards?|
 # district days (the main run): what the player does before the day's session
 def district_days(days, main):
     if not main: return {2: ["follow-wfw"]}
-    ev = {2: ["follow-wfw"], 3: ["shelf-starter"]}
+    ev = {2: ["follow-wfw"], 4: ["shelf-starter"]}  # day 3 stays a Calm day with Word for word followed
+    # a Quick lines block (Word for word's rare part: every few days, and only with few lines waiting) is forced once
+    if days >= 9: ev[9] = ["quick-wfw"]
     if days >= 26: ev.update({12: ["rest-wfw"], 26: ["follow-wfw"]})
     return ev
 def check(ok, msg):
@@ -165,7 +167,7 @@ async def play_days(browser, url, vp, days, seed, rec, full, minutes=10, main=Fa
     log = {"vp": vp, "days": [], "free_ids": free_ids, "events": {str(k): v for k, v in events.items()}}
     await onboard(pl, page)
     # every memory check the build registers is forced once in the full run (v2 adds Word for word's far probe and the span)
-    probes = await page.evaluate("() => Object.keys(M.plan.segments).filter(k => k.indexOf('probe-') === 0 && k !== 'probe-n2').map(k => k.slice(6))")
+    probes = await page.evaluate("() => Object.keys(M.plan.segments).filter(k => k.indexOf('probe-') === 0).map(k => k.slice(6))")
     prev = None; played = set(); forces = probes if full else []
     for d in range(1, days + 1):
         pl.day = d
@@ -196,10 +198,14 @@ async def play_days(browser, url, vp, days, seed, rec, full, minutes=10, main=Fa
                     started = True; spec = plan[d] = {"kind": "shelf"}
                 elif what == "follow-wfw" and d == 2:
                     spec = plan[d] = {"kind": "free", "pick": "wfw"}  # the day a district is added, a round of it
+                elif what == "quick-wfw":
+                    await page.evaluate("() => { M.wfwSeg.params.forcePart = 'quick'; }")
+                    spec = plan[d] = {"kind": "free", "pick": "wfw"}
             if not started:
                 await due_scan(page, rec, "today", tag, d)
                 await start_kind(page, spec, plan)
         res = await run_session(pl, page, rec, spec, f"{tag} d{d}")
+        if "quick-wfw" in events.get(d, []): await page.evaluate("() => { M.wfwSeg.params.forcePart = null; }")
         s = await pl.snap()
         head = await page.evaluate("() => { const e = document.querySelector('.res-head'); return e ? e.textContent : null; }")
         n_after = await page.evaluate("() => M.store.state.sessions.length")
@@ -324,7 +330,9 @@ async def main():
                 # districts this player does not follow (v2: Word for word, the Shelf); the journey's player follows only Japanese
                 log["registered"] = await page.evaluate("""() => { const S = M.plan.segments || {}, st = M.store.state;
                     const off = Object.keys(S).filter(k => S[k].role === 'district' && S[k].track && !(M.track && M.track.follows(st, S[k].track)));
-                    return { seg: Object.keys(S), ex: M.ex.ids(), offSeg: off, offEx: [].concat(...off.map(k => S[k].ex || [])) }; }""")
+                    // Overheard lines play a line's English clip: without English clips in this build they cannot come
+                    const enClips = !!(M.wfw && M.wfw.enAudio && M.wfw.index(M.content).lines.some(p => M.wfw.enAudio(p)));
+                    return { seg: Object.keys(S), ex: M.ex.ids(), offSeg: off, offEx: [].concat(...off.map(k => S[k].ex || [])), enClips }; }""")
                 await after_checks(b, ctx, page, rec, log, url, vp, quick=(i > 0))
                 await ctx.close()
             if not a.only and vps:
@@ -429,8 +437,9 @@ def report(rec, logs):
         # v2: in five days Word for word's Quick lines (every few days) and Spot the original (lines met on an earlier day)
         # may not come yet
         if a_quick(): miss_ex = [x for x in miss_ex if x not in rare | {"cue", "spark", "moment", "story", "flow", "ear", "wayfind", "probe", "drift", "twins", "cup-study", "cup-test", "wfw-quick", "wfw-spot"}]; miss_seg = [x for x in miss_seg if x not in rare | {"cues", "sparks", "moment-note", "moment-replay", "story", "flow", "ear", "wayfind", "drift", "twins", "cup-words"} and not x.startswith("probe-")]
-        if miss_ex == ["forecast"]: print("note: forecast (rationed closer) not met in this run"); miss_ex = []
-        if miss_seg == ["forecast"]: miss_seg = []
+        if "forecast" in miss_ex: print("note: forecast (rationed closer) not met in this run"); miss_ex = [x for x in miss_ex if x != "forecast"]
+        miss_seg = [x for x in miss_seg if x != "forecast"]
+        if "wfw-over" in miss_ex and not reg.get("enClips"): print("note: Overheard lines (wfw-over) need English clips, which this build does not have"); miss_ex = [x for x in miss_ex if x != "wfw-over"]
         check(not miss_ex, f"every registered exercise met at least once (missing: {miss_ex}; of {len(reg.get('ex', []))})")
         check(not miss_seg, f"every registered segment met at least once (missing: {miss_seg}; of {len(reg.get('seg', []))})")
         heads = [(d["d"], d["kind"], d["head"]) for d in lg["days"] if d["d"] >= 3 and d["kind"] in ("guided", "stories", "exam", "calm")]

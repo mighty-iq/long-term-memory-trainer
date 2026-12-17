@@ -76,6 +76,21 @@ async def axe_scan(pg, sel, what):
     bad = [v for v in vs if v["impact"] in ("serious", "critical")]
     for v in vs: print("   axe %s %s %s x%d %s | %s" % (what, v["impact"], v["id"], v["n"], v["ex"][:60], v["msg"][:120]))
     check(not bad, f"{what}: no serious or critical axe violations ({[(v['id'], v['n']) for v in bad]})")
+# a block wrap after a Shelf step: worded by its district (ideas), its windows lit by the Shelf's rule
+WRAPD = r"""async () => {
+  let box = document.getElementById('gl'); if (box) box.remove();
+  box = document.createElement('div'); box.id = 'gl'; document.getElementById('app').style.display = 'none';
+  box.style.cssText = 'background:var(--paper);display:flex;align-items:center;justify-content:center;min-height:100vh';
+  document.body.appendChild(box);
+  const keys = Object.keys(M.store.state.items).filter(k => k.indexOf('mat/') === 0).slice(0, 6);
+  M.juice.reset();
+  const sum = { scored: 6, right: 6, tiers: [0, 3, 2, 0, 1], keys, points: 60, seg: 'shelf', sid: 'x', ids: ['gdw-1', 'gdw-2'] };
+  for (let i = 0; i < 40 && M.experiments.wrapArm(M.store.state, sum.ids[0] + '+' + sum.ids.length, sum, Date.now(), 0) !== 'wrap'; i++) sum.ids[0] = 'gdw-' + i;
+  window.__wrapP = M.juice.blockEnd(box, sum);
+  await new Promise(r => setTimeout(r, 1200));
+  const head = (box.querySelector('.jz-head') || {}).textContent || '', cap = (box.querySelector('.jz-wins-cap') || {}).textContent || '';
+  return { head, cap, lit: box.querySelectorAll('.jz-win.w-o').length };
+}"""
 # a count of something waiting: "3 items are due", "5 words ready to come back", "2 lines ready" …
 DUE = re.compile(r"\b\d+\s+(?:items?|words?|kana|lines?|ideas?|reviews?|cards?)\s+(?:are|is)?\s*(?:due|ready|waiting|left to review)", re.I)
 
@@ -144,6 +159,10 @@ async def main():
                     check(mo["n"] >= 5, f"{theme}: the results moments ({mo['heads']})")
                     check({"known-by-heart", "holdout", "longest-line"} <= set(mo["shares"]) and mo["invite"], f"{theme}: share cards and a Chimera invitation at the high points ({mo['shares']})")
                     await axe_scan(pg, '#gl', f"{theme}: results moments")
+                    wd = await pg.evaluate(WRAPD)
+                    await pg.screenshot(path=str(shots / ("wrap-shelf-%s.png" % name)))
+                    await pg.evaluate("() => window.__wrapP")
+                    check("idea" in wd["head"] and "kana" not in wd["head"] + wd["cap"] and wd["lit"] >= 1, f"{theme}: a Shelf block's wrap speaks of ideas and lights them by the Shelf's rule ({wd})")
                 await pg.screenshot(path=str(shots / ("moments-%s.png" % name)), full_page=True)
                 first = False
             # rest Word for word: the hall stays, lit, and says it rests; Today no longer lists it

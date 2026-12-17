@@ -267,12 +267,12 @@
   function pieceInfo(id) { try { var ix = M.wfw && M.wfw.index ? M.wfw.index(M.content) : null, p = ix && ix.pieces ? ix.pieces.filter(function (x) { return x.id === id; })[0] : null; return p || null; } catch (e) { return null; } }
   // the 7-day memory check of a source: { trained: [ok, n], held: [ok, n] } from m2's readout when it has one, else from
   // the Shelf's own book line
-  function holdoutOf(docId) {
-    var s = st(), now = Date.now();
+  function holdoutOf(docId, day) {
+    var s = st(), now = Date.now(), dd = day === 28 ? 28 : 7;
     try {
       if (M.measure && typeof M.measure.holdout === 'function') {
-        var m = M.measure.holdout(s, docId, now), d = m && (m.d7 || m[7] || m.day7);
-        if (d && Array.isArray(d.trained) && Array.isArray(d.held)) return { day: 7, trained: d.trained, held: d.held };
+        var m = M.measure.holdout(s, docId, now, { tz: new Date().getTimezoneOffset() }), d = m && (m['d' + dd] || m[dd]);
+        if (d && Array.isArray(d.trained) && Array.isArray(d.held) && d.trained[1] && d.held[1]) return { day: dd, trained: d.trained, held: d.held };
       }
       var docs = M.shelf && M.shelf.docsFor ? M.shelf.docsFor(s) : {}, doc = docs && docs[docId];
       if (doc && M.shelf.book) { var b = M.shelf.book(s, doc, now, new Date().getTimezoneOffset()), c = b.checks && b.checks[7]; if (c && c.t[1] && c.h[1]) return { day: 7, trained: c.t, held: c.h }; }
@@ -324,9 +324,20 @@
       });
       if (M.store.mode === 'local') M.store.save('books');
     }
-    // a memory check result that became ready during the session (the Shelf shows the moment itself; here its card)
-    heard.filter(function (x) { return x.at >= start && x.e.type === 'holdout-ready'; }).slice(0, 1).forEach(function (x) {
-      var ho = holdoutOf(x.e.docId || x.e.id);
+    // a memory check result that became ready during the session (m2's M.measure.events emits it from the results screen;
+    // the Shelf shows its own moment on the book's page): a source's 7- or 28-day result, or a district's "Kept because
+    // you trained" reading up for the first time
+    heard.filter(function (x) { return x.at >= start && x.e.type === 'holdout-ready'; }).slice(0, 2).forEach(function (x) {
+      var e = x.e;
+      if (e.track && e.track !== 'mat' && e.id === e.track) {
+        var k = null; try { k = M.measure && M.measure.district ? M.measure.district(s, e.track, now, { tz: new Date().getTimezoneOffset() }).kept : null; } catch (er) { k = null; }
+        if (!k) return;
+        var nT = k.n && k.n.trained | 0, nH = k.n && k.n.held | 0, card = nT && nH && typeof k.trained === 'number' && typeof k.held === 'number' ? { day: e.d || 7, trained: [Math.round(k.trained * nT), nT], held: [Math.round(k.held * nH), nH] } : null;
+        out.push(moment('Kept because you trained: ' + dname(e.track), k.text || 'Your trained items now beat the ones set aside.', card && M.share ? M.share.button('holdout', card, { label: 'Copy the memory-check card' }) : null));
+        invite = invite || 'Compare memory checks with the Chimera community on Discord';
+        return;
+      }
+      var ho = holdoutOf(e.docId || e.id, e.d);
       if (!ho) return;
       out.push(moment('Your memory check after ' + ho.day + ' days', 'Ideas you trained: ' + ho.trained[0] + ' of ' + ho.trained[1] + '. Ideas set aside: ' + ho.held[0] + ' of ' + ho.held[1] + '. The set-aside ideas show what you would have kept without training.',
         M.share ? M.share.button('holdout', ho, { label: 'Copy the memory-check card' }) : null));
@@ -340,7 +351,11 @@
     if (invite && M.app.chimera) box.appendChild(M.app.chimera.invite(invite));
     sheet.appendChild(box);
   }
-  if (M.app && M.app.results && Array.isArray(M.app.results.extras)) M.app.results.extras.push(function (sheet, r) { try { moments(sheet, r); } catch (e) { err('moments', e); } });
+  // built a moment after the other extras ran (m2's results extras emit 'holdout-ready'), in the place this extra holds
+  if (M.app && M.app.results && Array.isArray(M.app.results.extras)) M.app.results.extras.push(function (sheet, r) {
+    var spot = M.ui.h('div.moments-spot'); sheet.appendChild(spot);
+    setTimeout(function () { try { if (spot.isConnected) moments(spot, r); } catch (e) { err('moments', e); } }, 0);
+  });
 
   M.ui = M.ui || {};
   M.ui.level = { chip: chip, looks: looks };

@@ -13,6 +13,10 @@
 // Quiet (Calm mode, Drift): no melody and no wraps. Reduced motion keeps colour, text and sound, without motion.
 // Probes, placement, Sparks and the Weekly Cup get no juice. Nothing decorative moves while a stimulus is on screen:
 // every effect here runs after an answer or between trials.
+// v2.0 (g2 from 2026-12-17; CONTRACTS-5): a block of another district is worded by its district (ideas for the Shelf,
+// M.game.nounOf) and its windows light by that district's own rule (M.game.organicNow); a finale after a session with
+// Word for word or the Shelf (M.measure.headline is non-null) counts "new things met", adds the district headline under
+// its numbers and counts every quarter's lit windows. A Japanese-only block or session keeps its v1.1 words exactly.
 (function (M) { 'use strict';
   var WRAP_MS = 3600, CALM_MS = 4200, POP_MS = 400, FIN_MAX = 30000;
   var NO_JUICE = { probe: 1, spark: 1, placement: 1, gate: 1, wayfind: 1 };
@@ -158,9 +162,15 @@
   }
   // The headline is a memory event, never practice accuracy (review S17): came back by itself; back after three weeks;
   // back after a week; back from an earlier day; new words met; else a plain "Block done".
+  // v2: is any item of this block from another district? (then the block is worded by its district)
+  function otherDistrict(items) { return !!(M.game && M.game.rowOf) && items.some(function (x) { return M.game.rowOf(x.key) !== 'ja'; }); }
+  function blockNoun(items) {
+    if (otherDistrict(items) && M.game.nounOf) return M.game.nounOf(items.map(function (x) { return x.key; }));
+    return items.some(function (x) { return x.id.indexOf('w:') === 0; }) ? ['word', 'words'] : ['kana', 'kana'];
+  }
   function wrapCard(ov, sum, tiers, state, started) {
-    var h = M.ui.h, t = sum.tiers || [], items = distinctItems(sum.keys), words = items.filter(function (x) { return x.id.indexOf('w:') === 0; }).length;
-    var noun = words ? ['word', 'words'] : ['kana', 'kana'], since = started || 0, back = 0, met = 0;
+    var h = M.ui.h, t = sum.tiers || [], items = distinctItems(sum.keys);
+    var noun = blockNoun(items), since = started || 0, back = 0, met = 0;
     items.forEach(function (x) {
       var r = state.items[x.key];
       if (!r) return;
@@ -198,9 +208,10 @@
     try { lk = M.game.look(state, level || 1); } catch (e) { lk = null; }
     var row = h('div.jz-wins.lt.lt-' + ((lk && lk.lantern) || 'amber'), { 'aria-hidden': 'true' });
     var orgIds = M.storeSchema && M.storeSchema.organicIds ? M.storeSchema.organicIds(state) : {};
-    var shown = items.slice(0, 10), word = shown.some(function (x) { return x.id.indexOf('w:') === 0; });
+    var shown = items.slice(0, 10), word = shown.some(function (x) { return x.id.indexOf('w:') === 0; }), other = otherDistrict(shown), noun = blockNoun(shown);
     shown.forEach(function (x) {
-      var org = !!orgIds[x.id], got = state.game && state.game.v11 && state.game.v11.got && state.game.v11.got[x.id] != null;
+      var mine = other && M.game.rowOf(x.key) !== 'ja', gk = mine && M.game.gotKey ? M.game.gotKey(x.key) : x.id;
+      var org = mine && M.game.organicNow ? M.game.organicNow(state, x.key) : !!orgIds[x.id], got = state.game && state.game.v11 && state.game.v11.got && state.game.v11.got[gk] != null;
       var tr = (tiers && tiers[x.key]) || 0, cls = org ? 'o' : got ? 'e' : 'm';
       if (cls === 'm') dark++;
       var w = h('span.jz-win.w-' + cls + (tr >= 2 ? '.w-new' : ''));
@@ -208,7 +219,7 @@
       row.appendChild(w);
     });
     if (!dark) return row;
-    return h('div.jz-wins-box', row, h('p.jz-wins-cap', { 'aria-hidden': 'true' }, 'A window lights up when its ' + (word ? 'word' : 'kana') + ' comes back by itself on a later day.'));
+    return h('div.jz-wins-box', row, h('p.jz-wins-cap', { 'aria-hidden': 'true' }, 'A window lights up when its ' + (other ? noun[0] : word ? 'word' : 'kana') + ' comes back by itself on a later day.'));
   }
   // The calm beat shows the block's words again, except a word met in this session whose end-of-session re-test is still to
   // come: that re-test feeds the near meter, so it must not get an extra look first (review S20).
@@ -292,12 +303,17 @@
         var nMet = Object.keys(met).length;
         // the lit windows are the results' number: one rule, one function (review S5)
         var lit = 0; try { lit = M.store.totals(now).organic; } catch (e) { lit = 0; }
+        // v2: a session with Word for word or the Shelf (m2's district headline is non-null): its own words, its headline,
+        // and every quarter's lit windows (the hall's lines known cold, the workshop's ideas)
+        var hl = null; try { hl = M.measure && M.measure.headline ? M.measure.headline(state, now, { id: sids[0], eng: sids, start: start, tz: new Date().getTimezoneOffset() }) : null; } catch (e) { err('juice.headline', e); hl = null; }
+        if (hl) { try { var qz = M.ui.town && M.ui.town.quarters ? M.ui.town.quarters({ now: now }) : {}; lit += (qz.wfw ? qz.wfw.lit : 0) + (qz.mat ? qz.mat.lit : 0); } catch (e) { err('juice.quarters', e); } }
         // Calm mode shows no score (its description promises none): no points, no level bar (points still count, unseen)
         var calm = sum.mode === 'calm', showPts = pts > 0 && !calm;
         var num = h('span.jz-pts-n', '+0'), stats = h('div.jz-fin-stats',
-          showPts ? h('p.jz-fin-stat', num, h('span.jz-pts-l', ' depth points')) : h('p.jz-fin-stat', h('b', String(nMet)), nMet === 1 ? ' new word or kana met' : ' new words and kana met'),
+          showPts ? h('p.jz-fin-stat', num, h('span.jz-pts-l', ' depth points')) : h('p.jz-fin-stat', h('b', String(nMet)), hl ? (nMet === 1 ? ' new thing met' : ' new things met') : nMet === 1 ? ' new word or kana met' : ' new words and kana met'),
           h('p.jz-fin-stat', h('b', String(lit)), lit === 1 ? ' window lit' : ' windows lit'));
         box.appendChild(stats);
+        if (hl && hl.text) box.appendChild(h('p.jz-fin-head', hl.text));
         if (!calm) box.appendChild(levelBar(tot, pts));
         var lvUp = !calm && tot.level > lvFrom;
         if (lvUp) { var un = M.game.unlocked(tot.level).filter(function (u) { return u.level > lvFrom; }).map(function (u) { return u.name; }); box.appendChild(h('p.jz-level', 'Level ' + tot.level + '!' + (un.length ? ' Unlocked: ' + un.join(', ') + '.' : ''))); }
