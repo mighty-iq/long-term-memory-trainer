@@ -42,6 +42,7 @@
       var theme = { night: 'Night', day: 'Day', system: 'Matches your device' }[s.theme] || 'Night';
       var list = h('ul.you-list',
         M.app.screens.districts && M.app.districts ? row('districts', 'Districts', M.app.districts.summary()) : null,
+        M.app.screens.ai && M.app.ai ? row('ai', 'AI helper', M.app.ai.summary()) : null,
         row('settings', 'Training', mode.name + ' · ' + s.minutes + ' min · keep ' + Math.round(s.retention * 100) + '%'),
         row('look', 'Look and sound', theme + ' · effects ' + (s.sfx === 0 ? 'off' : Math.round((s.sfx == null ? 0.6 : s.sfx) * 100) + '%')),
         row('backup', 'Backup and import', 'Your progress lives only on this device'),

@@ -14,7 +14,7 @@
   var HASH = { home: 'today', free: 'play', settings: 'training', you: 'you', town: 'town', sources: 'sources', session: 'session', results: 'results' };
   var NO_TABS = { session: 1, placement: 1, results: 1 };
   // the tab each screen belongs to; a screen reached from several tabs (cues, moments) keeps the tab it was opened from
-  var TAB_OF = { home: 'today', town: 'town', meters: 'town', free: 'play', you: 'you', settings: 'you', look: 'you', backup: 'you', experiments: 'you', pool: 'you', sources: 'you',
+  var TAB_OF = { ai: 'you', home: 'today', town: 'town', meters: 'town', free: 'play', you: 'you', settings: 'you', look: 'you', backup: 'you', experiments: 'you', pool: 'you', sources: 'you',
     districts: 'you' };
   var ICON = {
     today: ['M3 19h18', 'M7.5 19a4.5 4.5 0 0 1 9 0', 'M12 5v2.5', 'M5.2 9.2l1.7 1.7', 'M18.8 9.2l-1.7 1.7'],
