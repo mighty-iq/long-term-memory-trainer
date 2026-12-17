@@ -394,14 +394,19 @@
   // Clips the segment may play: Japanese passages due or next (lazy packs load before the set); none in the Cup.
   function audio(ctx) {
     if (ctx && ctx.fixed) return [];
-    const st = ctx.state, C = ctx.content, out = [];
+    const st = ctx.state, C = ctx.content, out = [], now = ctx.now, tz = ctx.tz || 0;
+    // English clips load by pack (about a megabyte each), so only what this session may play: passages waiting today
+    // (their final view can play the line), the next new lines and the next line of the Piece in progress
     const en = (p) => { const a = W().enAudio(p); if (a) { out.push(a.home); a.others.forEach((k) => out.push(k)); } };
-    for (const x of vbRecords(st)) { const p = W().passage(C, x.id); if (p && p.audioKey) out.push(p.audioKey); else if (p) en(p); }
+    const waiting = (r) => typeof now !== 'number' || W().isDue(r, now, tz) || (W().coldDue(r, now) && r.cue >= 3) || W().heldDue(r, now);
+    for (const x of vbRecords(st)) { const p = W().passage(C, x.id); if (p && p.audioKey) out.push(p.audioKey); else if (p && waiting(x.r)) en(p); }
     const w = W().prof(st), ix = W().index(C);
     jaNext(st, C, w, knownWords(st), new Set()).slice(0, 4).forEach((p) => { if (p.audioKey) out.push(p.audioKey); });
-    // English: the next new lines of the current length band, and the next line of each Piece
     enNext(st, ix, w, new Set()).slice(0, 4).forEach(en);
-    for (const pc of ix.pieces) { const k = pc.lines.findIndex((l) => !(st.items || {})[l.id + '#vb']); if (k >= 0) en(pc.lines[k]); }
+    const items = st.items || {}, prog = ix.pieces.find((pc) => w.pieces[pc.id] && !w.pieces[pc.id].done);
+    const metN = ix.lines.filter((p) => items[p.id + '#vb']).length;
+    const pc = prog || (metN >= params.pieceAfter ? ix.pieces.find((x) => !w.pieces[x.id]) : null);
+    if (pc) { const k = pc.lines.findIndex((l) => !items[l.id + '#vb']); if (k >= 0) en(pc.lines[k]); }
     return out;
   }
   // ---------- passages another segment deals (the Shelf's word-for-word ideas, track mat): Word for word's own rules ----------

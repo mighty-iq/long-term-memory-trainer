@@ -127,6 +127,12 @@ test('English audio dimensions exist only with clips; voice, mod and rate reach 
     // the clips a session may play include English lines (all their voices)
     const keys = SEG.audio({ state: fresh(), content: C, now: T0 });
     assert.ok(keys.some((k) => /^en:e1\d\d$/.test(k)) && keys.some((k) => /^en:e1\d\d@v3$/.test(k)));
+    assert.ok(!keys.some((k) => /^en:(wind|hope|gettysburg|key|knee)\./.test(k)), 'no Piece before the player has met enough lines');
+    // a player with many lines met: only the passages waiting today, the next lines and the Piece in progress
+    const st3 = fresh(); for (let d = 0; d < 6; d++) play(st3, T0 + d * DAY, perfect);
+    const met = SEG.vbRecords(st3).filter((x) => x.id.indexOf('wfw/e') === 0), k3 = SEG.audio({ state: st3, content: C, now: T0 + 6 * DAY + 3600000, tz: 0 });
+    const waitingIds = met.filter((x) => W.isDue(x.r, T0 + 6 * DAY + 3600000, 0) || (W.coldDue(x.r, T0 + 6 * DAY + 3600000) && x.r.cue >= 3) || W.heldDue(x.r, T0 + 6 * DAY + 3600000)).map((x) => x.id);
+    waitingIds.forEach((id) => assert.ok(k3.indexOf('en:' + W.passage(C, id).local) >= 0, id + ' waiting: its clip may play'));
   } finally { delete C.wfwAudio; }
 });
 
