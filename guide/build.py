@@ -15,6 +15,10 @@ def content_version():
     m = json.loads((ROOT / "src/manifest.json").read_text())
     return m.get("version", "0")
 
+def release():
+    m = json.loads((ROOT / "src/manifest.json").read_text())
+    return m.get("release", "")
+
 def sync_refs():
     """Rewrite the reference list in parts/10a-refs.html from refs.json (one source for keys, texts, links and read
     levels). Returns the number of references."""
@@ -62,7 +66,7 @@ def assemble(pages=None, built=None):
     toc.append("</ol></section>")
     text = autolink(text)
     text = text.replace("<!--TOC-->", "\n".join(toc))
-    text = text.replace("__BUILT__", built).replace("__CONTENTV__", content_version())
+    text = text.replace("__BUILT__", built).replace("__CONTENTV__", content_version()).replace("__RELEASE__", release())
     text += "\n</body>\n</html>\n"
     return text, items
 
@@ -105,7 +109,7 @@ def set_meta(pdf, built_dt):
         d.docinfo["/Creator"] = "Chimera community"
         d.docinfo["/Producer"] = "Chimera community (Chromium PDF output)"
         d.docinfo["/Subject"] = "Player's guide to Machi, built by the Chimera community on Discord: https://discord.gg/chmr. Licence CC BY-SA 4.0."
-        d.docinfo["/Keywords"] = "Machi, long-term memory, Japanese, Chimera"
+        d.docinfo["/Keywords"] = "Machi, long-term memory, Japanese, Word for word, the Shelf, Chimera"
         d.docinfo["/CreationDate"] = stamp; d.docinfo["/ModDate"] = stamp
         with d.open_metadata(set_pikepdf_as_editor=False) as meta:
             for k in list(meta.keys()): del meta[k]
