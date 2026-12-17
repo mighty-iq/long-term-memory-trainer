@@ -1,45 +1,35 @@
 # STATE (rewritten at every milestone; under 100 lines; times UTC)
 
-Updated: 2026-12-17 11:47 UTC
+Updated: 2026-12-17 20:14 UTC
 
 ## Phase
-v2.0 — **phase 3 (review, fix, release)** since 11:47 UTC. All second-half builders finished (a2 AI helper, w3 Word for word and the Shelf incl. English audio and Overheard lines, g2 town and game, m2 measurement, gd2 guide). Review freeze 45f1340 (pushed 9678a6c + docs). v1.1 stays live on `main` (c9949e3).
+v2.0 — **release gate**. Release candidate on `build` (see Last verified), waiting for the owner's yes to merge into `main`. v1.1 stays live on `main` (c9949e3) until then.
 
-## In progress
-- Reviewers on frozen worktrees of 45f1340 (outside the repository): rv2-code, rv2-science, rv2-items, rv2-play (briefs `tmp/briefs/v2b/review-*.md`; findings `tmp/notes/review2-<name>.md`). Fresh players fp2-wfw (phone), fp2-shelf (desktop); fp2-ret and fp2-ai next.
-- Test build updated for the owner (link in BRIEF.md; declares `sample` so he can try the AI helper inside claude.ai).
-- Next: blind readers for rv2-items if asked; fix rounds by the original builders (resume a2, w3, g2, m2 with their findings and an explicit file list); rerun suites; release candidate (playtest off by default, single file, guide PDF committed once, announcement, build log, playbook lessons); release checklist page; verification table; stop for the owner's yes.
-
-## Done in the first half
-- M1 districts core (c2): track registry `M.track` (ja, wfw, mat), scoped ids `<track>/<id>`, save schema 3 (the v1.1 app refuses it; migration byte-equal), `M.docstore` (IndexedDB, memory fallback, 2 MB per source), district segments in every session, Districts card, first-run doors on Today, "See all districts", Play entries. Identity fixture: a save that follows only Japanese deals exactly the v1.1 picks. Plateau, readouts and quests count Japanese only.
-- M2 Word for word (w2): 60 English lines, Pieces (three public-domain texts), Japanese passages inside the district, answer modes (tiles, first letters, say-aloud self-check, typing), four-step hint ladder, scorer with the ESDB word list, schedule in `rec.vb`, known cold, held-out lines (1 in 6), Quick lines, Spot the original, meaning-first arm, difficulty rounds and plateau actions.
-- M3 the Shelf without AI (s2): starter shelf (8 original texts), paste / PDF / DOCX / web page imports (pdf.js, mammoth, Readability, DOMPurify, loaded lazily), first encounter, rotating forms, procedures, hold-out (1 in 4 ideas, checks at 7 and 28 days), organic rule, self-grades unpaid until an overt answer confirms them; sim of 40 learners over 60 days.
-- Lead: build group `vendorLazy` and `--vendor-files`; size guard fails at 95 MiB, warns at 50 MB; runner feedback nodes; Sources credits for ESDB and the libraries; Play card fixes; builders' decisions copied into DECISIONS.md.
-- First playable test build: a private page with playtest mode, link in BRIEF.md; the owner has the link.
+## Done in v2.0
+- First half (2026-12-16): districts core (track registry, scoped ids, save schema 3, IndexedDB document store, district segments in one minutes budget, identity fixture for Japanese-only saves); Word for word; the Shelf without AI; first playable test build.
+- Second half (2026-12-17): the AI helper (claude.ai `sample` and own-key routes, keys in memory, optional passphrase-locked copy, question maker with an independent checking pass, grader, explainer, injection screens, CSP); Word for word and the Shelf second half (English audio, Overheard lines, Cup round, split an idea, long texts, learn by a date, CJK maps for PDFs); town and game across districts (quarters, books, cards, quests, the Cup's Word for word part, share cards, no due counts); measurement (two readouts per district, held-out checks, Line span, Story check, baselines, pooled export v2, district-aware results); the guide (76 pages).
+- Phase 3: four reviews of 45f1340, eight fresh players, blind readers in three rounds, AI stand-in rounds 1–3, three fix rounds, re-checks; release fixes from the clean-worktree runs and the full 30-day journey (string waits, the README text's first session, the Shelf's reading and feedback screens on phones, Word for word sideways, 44 px Spot options, difficulty notices in plain words, the shared test player's Stakes steps, a long AI-made case sideways).
+- Release candidate: guide HTML and PDF committed once; verification table `docs/dev/VERIFICATION-v2.md`; announcement `docs/announcement-v2.md`; backlog `docs/dev/PLAN-v2.1.md`.
 
 ## Last verified
-- 2026-12-16 23:31–23:47 UTC on 4a19b85: unit 557/0 (74 files); browser ex_wfw 62/0, ex_shelf 0 fails, districts_flow 47/0, shell_boot 194/0, shell_strings 143 files/0, shell_twotab 15/0, shell_sandbox 28/0; the staged test page from disk boots with no errors, tracks ja/mat/wfw, vendor map present.
-- 2026-12-17 00:11 UTC: journey --quick all checks passed, with its coverage check leaving out the districts its Japanese-only player does not follow and asserting that player never meets them.
-- Pushed through the push gate: aeace49 (unit 557/0, privacy clean), then the closing commit of this half.
+- `docs/dev/VERIFICATION-v2.md`: full run on a clean worktree of 5a7fe90 (both builds, unit, every browser suite), the full 30-day journey on 5a7fe90, and after the last fix (549eca9) ai_shelf, ex_shelf, ex_shelf_v2, districts_flow and journey --quick on a clean worktree of 549eca9; guide checks (claims, PDF metadata and links, OCR for clock times); privacy check over the history; six-word shingles against the brief.
+- The private test build carries the final app code (549eca9).
 
-## Second half (only after the owner says resume)
-1. M4 AI helper: routes (claude.ai `sample`, Chrome's built-in model, own key: Anthropic first, OpenRouter, Gemini adults only, OpenAI-compatible), keys in memory with an optional passphrase-encrypted remember, question maker with quote and second-pass checks measured on 5 open texts, grader, explainer, injection tests, no key in saves, reports or logs, Next never waits on a grade.
-2. M5 Town and game: districts on the map, book bindings, cards, quests, weekly challenge board, share cards (Word for word "known by heart", recital card, vb-cold points); flags pay 0 and are reversible; 30-day sim with two districts, one rested 14 days → welcome-back round, no due count anywhere.
-3. M6 Measurement and release: both readouts in every district (held-out day-7 checks, Quick slopes, span, the Shelf's hold-out moment), baselines, simulation acceptance, pooled export v2 (pool.js tags for wfw and the Shelf), district-aware results headline; guide; reviews by agents that did not build; fresh players; release candidate and checklist page; merge only on the owner's yes.
-- Cut line if usage runs short (cut first): Overheard lines, the Reading Cup, Pieces' recital card, Chrome's built-in model route. Never cut the hold-out, the no-AI path or the two readouts.
-- v2.1: the Russian district (parity table, PLAN-v2 §5); the Russian voice host is still open.
+## At the owner's yes (in this order)
+1. `node tools/build.mjs` on `build`, then commit `dist/machi.html` once (the single file is never committed before the release).
+2. Merge `build` into `main` with a release commit; push both; check the Pages deployment and CI in the Actions and deployments lists.
+3. Fast-forward `build` to `main`; update the project status note and the brief; tell the owner the release is live.
+- The Cup's seed uses the content version (unchanged); the release label is `rel` 2.0 in the build info and session rows. No release-day constants need moving.
 
-## Open items carried into the second half
-- From c2: Exam, Free play review and the Cup compose Japanese only; probes and openers do not run when Japanese is rested (M6 decides person-level probes with track '*'); readouts.afterSession and game-board scopeOf may mix districts.
-- From w2: Overheard lines not built; English lines have no audio yet; the finale says "new words and kana"; the results headline is Japanese-shaped; interference is folded into the filled pause; one clip per Japanese line.
-- From s2: `exact` ideas should become Word for word passages; the "split the idea" plateau action; pdf.js CJK cMaps for Japanese PDFs; a section chooser for texts over 20,000 words (cut with a note today).
-- The test page is staged by the lead's script outside the repository: `node tools/build.mjs --test --vendor-files`, plus the claude:search meta, with the `src/vendor` files beside the page.
+## Open questions
+- None blocking. Optional: a public copy of the app on claude.ai (recommended not now).
+- The owner's question of 18:33 UTC (Parallax online and on phones) is answered in chat at the release gate; nothing is built for it until his word.
 
-## Decisions
-- Taken: AI helper as a player's opt-in; AI-only features allowed where AI really helps; no size limit for the offline file (owner, 18:38 UTC); v2.0 before Russian; the name stays Machi.
+## Next version (PLAN-v2.1)
+- The Russian district (parity table; voice host open), the AI story writer for languages, the Reading Cup, Chrome's built-in model route, a per-player general readout that can show a gain, the Japanese-only review-tail cycle, Spot lure validation, the Shelf's what-comes-next cue.
 
 ## Running subagents
-- Reviewers rv2-code, rv2-science, rv2-items, rv2-play; fresh players fp2-wfw, fp2-shelf (notes in tmp/notes/). Builders a2, w3, g2, m2, gd2 finished (resumable by the lead for fix rounds).
+- None at the release gate.
 
 ## Dead ends
 - WebFetch returns a model summary capped near 100k characters (R0); ask it for verbatim quotes when wording matters. It drops script tags, so check a deploy by fetching a file that only the new version has.
@@ -48,4 +38,6 @@ v2.0 — **phase 3 (review, fix, release)** since 11:47 UTC. All second-half bui
 - Committing the single file or audio re-renders on `build` bloats the history: the single file is committed once, at release.
 - `git commit -- <path>` in the shared tree commits other agents' uncommitted hunks in that file; one active editor per file.
 - The push gate moves `build` with update-ref, which left the shared index holding the old index.html; the gate now resets that entry after the move. Do not commit while the gate runs.
-- Artifact pages take 32 MiB per file: the test page keeps the vendored libraries as separate files (`--vendor-files`).
+- Artifact pages take 32 MiB per file: the test page keeps the vendored libraries and compact audio packs as separate files (`--vendor-files --audio-files`).
+- A page CSP without 'unsafe-eval' breaks Playwright string predicates; every wait is a function.
+- Suites that pass only in a builder's checkout (axe-core in tmp/axe, the test page in dist/) fail in a clean worktree: build `--test` and install axe-core there first.
