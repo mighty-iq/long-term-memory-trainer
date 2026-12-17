@@ -185,6 +185,16 @@
     if (otherDistrict(items) && M.game.nounOf) return M.game.nounOf(items.map(function (x) { return x.key; }));
     return items.some(function (x) { return x.id.indexOf('w:') === 0; }) ? ['word', 'words'] : ['kana', 'kana'];
   }
+  // what the finale met, named by its district: ' new ideas met', ' new lines met', ' new words and kana met'; several
+  // districts: ' new things met: 3 words and kana, 2 lines, 5 ideas' (fix round 3)
+  var MET = { ja: ['word or kana', 'words and kana'], wfw: ['line', 'lines'], mat: ['idea', 'ideas'] };
+  function metNoun(n, by, hl) {
+    var ks = ['ja', 'wfw', 'mat'].filter(function (k) { return (by[k] | 0) > 0; });
+    var nm = function (k, x) { return MET[k] ? (x === 1 ? MET[k][0] : MET[k][1]) : (x === 1 ? 'thing' : 'things'); };
+    if (ks.length > 1) return ' new things met: ' + ks.map(function (k) { return by[k] + ' ' + nm(k, by[k]); }).join(', ');
+    var k = ks[0] || (hl && hl.parts && hl.parts.length === 1 && hl.parts[0].track) || (hl ? null : 'ja');
+    return ' new ' + nm(k, n) + ' met';
+  }
   function wrapCard(ov, sum, tiers, state, started) {
     var h = M.ui.h, t = sum.tiers || [], items = distinctItems(sum.keys);
     var noun = blockNoun(items), since = started || 0, back = 0, met = 0;
@@ -316,7 +326,13 @@
         if (M.ui.town && M.ui.town.mini) M.ui.town.mini(town, { fresh: newGot, level: tot.level });
         box.appendChild(town);
         // a session without a recall after a gap (every first day) shows what it did build: the new words and kana met
-        var met = {}; for (var mk in state.items) { var mr = state.items[mk]; if (mr && typeof mr.first === 'number' && mr.first >= start) met[M.game.itemOf(mk)] = 1; }
+        // fix round 3 (fp3-ret: "5 new words and kana met" after reading a Shelf text): counted, and then named, by district
+        var met = {}, metBy = {};
+        for (var mk in state.items) {
+          var mr = state.items[mk], mid = M.game.itemOf(mk);
+          if (!mr || typeof mr.first !== 'number' || mr.first < start || met[mid]) continue;
+          met[mid] = 1; var mt = M.game.rowOf ? M.game.rowOf(mk) : 'ja'; metBy[mt] = (metBy[mt] || 0) + 1;
+        }
         var nMet = Object.keys(met).length;
         // the lit windows are the results' number: one rule, one function (review S5)
         var lit = 0; try { lit = M.store.totals(now).organic; } catch (e) { lit = 0; }
@@ -326,11 +342,14 @@
         if (hl) { try { var qz = M.ui.town && M.ui.town.quarters ? M.ui.town.quarters({ now: now }) : {}; lit += (qz.wfw ? qz.wfw.lit : 0) + (qz.mat ? qz.mat.lit : 0); } catch (e) { err('juice.quarters', e); } }
         // fix round 1 (fp2-shelf: "8 new things met" here, "2 new things met" in the results): one source for the number,
         // m2's headline (the things met for the first time and answered or studied in this session)
-        if (hl && Array.isArray(hl.parts)) nMet = hl.parts.reduce(function (a, p) { return a + ((p && p.n && p.n.fresh) | 0); }, 0);
+        if (hl && Array.isArray(hl.parts)) {
+          nMet = hl.parts.reduce(function (a, p) { return a + ((p && p.n && p.n.fresh) | 0); }, 0);
+          metBy = {}; hl.parts.forEach(function (p) { if (p && p.track && p.n && p.n.fresh) metBy[p.track] = (metBy[p.track] || 0) + (p.n.fresh | 0); });
+        }
         // Calm mode shows no score (its description promises none): no points, no level bar (points still count, unseen)
         var calm = sum.mode === 'calm', showPts = pts > 0 && !calm;
         var num = h('span.jz-pts-n', '+0'), stats = h('div.jz-fin-stats',
-          showPts ? h('p.jz-fin-stat', num, h('span.jz-pts-l', ' depth points')) : h('p.jz-fin-stat', h('b', String(nMet)), hl ? (nMet === 1 ? ' new thing met' : ' new things met') : nMet === 1 ? ' new word or kana met' : ' new words and kana met'),
+          showPts ? h('p.jz-fin-stat', num, h('span.jz-pts-l', ' depth points')) : h('p.jz-fin-stat', h('b', String(nMet)), metNoun(nMet, metBy, hl)),
           h('p.jz-fin-stat', h('b', String(lit)), lit === 1 ? ' window lit' : ' windows lit'));
         box.appendChild(stats);
         if (hl && hl.text) box.appendChild(h('p.jz-fin-head', hl.text));
