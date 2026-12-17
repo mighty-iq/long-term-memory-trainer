@@ -324,6 +324,9 @@
         // and every quarter's lit windows (the hall's lines known cold, the workshop's ideas)
         var hl = null; try { hl = M.measure && M.measure.headline ? M.measure.headline(state, now, { id: sids[0], eng: sids, start: start, tz: new Date().getTimezoneOffset() }) : null; } catch (e) { err('juice.headline', e); hl = null; }
         if (hl) { try { var qz = M.ui.town && M.ui.town.quarters ? M.ui.town.quarters({ now: now }) : {}; lit += (qz.wfw ? qz.wfw.lit : 0) + (qz.mat ? qz.mat.lit : 0); } catch (e) { err('juice.quarters', e); } }
+        // fix round 1 (fp2-shelf: "8 new things met" here, "2 new things met" in the results): one source for the number,
+        // m2's headline (the things met for the first time and answered or studied in this session)
+        if (hl && Array.isArray(hl.parts)) nMet = hl.parts.reduce(function (a, p) { return a + ((p && p.n && p.n.fresh) | 0); }, 0);
         // Calm mode shows no score (its description promises none): no points, no level bar (points still count, unseen)
         var calm = sum.mode === 'calm', showPts = pts > 0 && !calm;
         var num = h('span.jz-pts-n', '+0'), stats = h('div.jz-fin-stats',
