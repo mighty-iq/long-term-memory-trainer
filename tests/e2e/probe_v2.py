@@ -114,7 +114,7 @@ STUB = r"""() => {
   for (const t of ['wfw', 'mat']) M.track.setFollow(st, t, true, now - 50 * DAY);
   let s = 7;
   const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
-  const items = (track, nT, nH, pT, pH) => { const out = []; for (let i = 0; i < nT; i++) out.push({ id: track + '/t' + i, track, doc: 'd1', held: false, firstMet: now - (45 - i) * DAY, checks: [{ at: now - (37 - i) * DAY, day: 7, ok: track === 'wfw' ? Math.min(1, pT + 0.1 * rnd()) : (rnd() < pT ? 1 : 0), form: 'cz', cueFree: true }] });
+  const items = (track, nT, nH, pT, pH) => { const out = []; for (let i = 0; i < nT; i++) out.push({ id: track + '/t' + i, track, doc: 'd1', held: false, kind: track === 'wfw' ? 'twin' : undefined, firstMet: now - (45 - i) * DAY, checks: [{ at: now - (37 - i) * DAY, day: 7, ok: track === 'wfw' ? Math.min(1, pT + 0.1 * rnd()) : (rnd() < pT ? 1 : 0), form: 'cz', cueFree: true }] });
     for (let i = 0; i < nH; i++) out.push({ id: track + '/h' + i, track, doc: 'd1', held: true, firstMet: now - (45 - i) * DAY, checks: [{ at: now - (38 - i) * DAY, day: 7, ok: track === 'wfw' ? Math.max(0, pH + 0.1 * rnd()) : (rnd() < pH ? 1 : 0), form: 'cz', cueFree: true }] }); return out; };
   const firsts = (track) => { const a = []; for (let d = 1; d < 40; d++) for (let i = 0; i < 3; i++) a.push({ id: track + '/f' + d + i, track, firstMet: now - (41 - d) * DAY, at: now - (40 - d) * DAY + i * 60000, ok: rnd() < 0.6 ? 1 : 0, form: 'cz', cueFree: true, d: 1 }); return a; };
   const reviews = (track) => { const a = []; for (let d = 1; d < 40; d++) for (let i = 0; i < 6; i++) a.push({ id: track + '/r' + i, track, at: now - (40 - d) * DAY + i * 90000, gap: 2, S: 4, ok: rnd() < 0.8 ? 1 : 0, form: 'cz', cueFree: true }); return a; };
@@ -136,6 +136,12 @@ async def meters(browser, vp, scheme):
     for t in fol:
         n = await page.locator(f'.mt-dist[data-district="{t}"] .mt-ro').count()
         check(n == (2 if t != "*" else 1), f"{tag}: {t} shows its readouts ({n})")
+    order = await page.evaluate("() => Array.from(document.querySelectorAll('.mt-dist')).map(e => e.getAttribute('data-district'))")
+    check(order == ['ja', 'wfw', 'mat', '*'], f"{tag}: districts in one order: Japanese, Word for word, the Shelf ({order})")
+    jt = await page.locator('.mt-dist[data-district="ja"] [data-ro="kept"] .mt-sen').inner_text()
+    check("Word keeper" in jt, f"{tag}: Japanese kept says it compares with the Word keeper's words: {jt[:80]}")
+    xp = await page.locator('.mt-dist[data-district="wfw"] [data-xp="arm"]').count()
+    check(xp == 1, f"{tag}: Word for word shows its meaning-first experiment line ({xp})")
     n_all = await page.locator('.mt-dist[data-district="*"]').count()
     check(n_all == 1, f"{tag}: all districts together get their own card")
     kept = await page.locator('.mt-dist[data-district="wfw"] [data-ro="kept"] .mt-sen').inner_text()

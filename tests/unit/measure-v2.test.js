@@ -212,3 +212,17 @@ test('S5: the meaning-first experiment reads once each arm has 20 outcomes, by t
   assert.ok(Math.abs(MS.fisher(5, 20, 15, 20) - 0.0018) < 0.002);
   assert.ok(MS.district(st, 'wfw', now).experiment);
 });
+
+test('fp2-shelf 4: the headline counts new things by the finale\u2019s rule (records first met since the start, one per item)', () => {
+  const st = { profile: { id: 'pm' }, items: {}, log: [], probes: {} };
+  M.track = { followed: () => ['ja', 'mat'], rowOf: (k) => (k.indexOf('mat/') === 0 ? 'mat' : 'ja') };
+  for (let i = 0; i < 8; i++) st.items['mat/d1.i' + i + '#cz'] = { first: T0 + 1000 + i }; // eight ideas met in the reading
+  st.items['w:0005#mean'] = { first: T0 + 50 }; st.items['w:0005#form'] = { first: T0 + 60 }; // one word, two facets: one thing
+  st.items['w:0006#mean'] = { first: T0 - DAY };
+  st.log.push({ id: 'S-1', key: 'mat/d1.i0#cz', ex: 'shelf', fmt: 'study', correct: true, at: T0 + 2000 });
+  st.log.push({ id: 'S-2', key: 'mat/d1.i1#cz', ex: 'shelf', fmt: 'cz', correct: true, at: T0 + 3000 });
+  const h = MS.headline(st, T0 + 9000, { id: 'S', start: T0 });
+  assert.equal(h.met, 9); assert.equal(h.text, '9 new things met. Tomorrow shows what stayed');
+  assert.deepEqual(MS.metSince(st, T0), { total: 9, by: { mat: 8, ja: 1 } });
+  assert.ok(/8 new/.test(h.parts.find((p) => p.track === 'mat').text));
+});

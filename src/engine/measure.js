@@ -159,7 +159,7 @@
     }
     out.status = 'ready';
     out.eta = r.read === 'unclear' && r.eta != null ? r.eta : null;
-    out.text = COPY.keptText(r) + COPY.keptMore(d.extra);
+    out.text = COPY.keptText(r) + COPY.keptMore(d.extra) + (track === 'ja' ? COPY.keptJa : '');
     if (d.extra) out.extra = d.extra;
     return out;
   }
@@ -262,6 +262,9 @@
     const tracks = Object.keys(by);
     if (!tracks.length || (tracks.length === 1 && tracks[0] === 'ja')) return null;
     const parts = [], recs = state.items || {}, tz = (summary && summary.tz) || 0, today = M.util.dayIndex((summary && summary.start) || now, tz);
+    // new things met: the finale's rule (records first met since the session started, one per item), so both say the
+    // same number (fp2-shelf item 4)
+    const met = metSince(state, typeof (summary && summary.start) === 'number' ? summary.start : now);
     let backN = 0, backOk = 0;
     const order = ['ja', 'wfw', 'mat'].filter((t) => by[t]).concat(tracks.filter((t) => ['ja', 'wfw', 'mat'].indexOf(t) < 0));
     for (const t of order) {
@@ -274,14 +277,30 @@
         if (seen[e.key]) continue;
         if (e.fmt === 'study' || (e.x && e.x.self) || (e.ns && share == null)) { if (!older && e.fmt === 'study') { seen[e.key] = 1; n.fresh++; } continue; }
         seen[e.key] = 1;
-        if (older) { n.back++; if (ok) n.ok++; } else n.fresh++;
+        if (older) { n.back++; if (ok) n.ok++; }
       }
+      n.fresh = met.by[t] || 0;
       backN += n.back; backOk += n.ok;
       parts.push({ track: t, title: TITLE[t] || t, text: COPY.part(t, n), n });
     }
     const main = parts.slice().sort((a, b) => (b.n.back + b.n.fresh) - (a.n.back + a.n.fresh))[0];
-    const text = backN ? COPY.headBack(backOk, backN) : COPY.headNew(parts.reduce((s, p) => s + p.n.fresh, 0));
-    return { text, track: main ? main.track : null, parts };
+    const text = backN ? COPY.headBack(backOk, backN) : COPY.headNew(met.total);
+    return { text, track: main ? main.track : null, parts, met: met.total };
+  }
+  // New things met since a time, one per item (M.game.itemOf: a word's facets are one thing), by district: the rule the
+  // session finale uses, shared so the results and the finale never disagree. → { total, by: { <track>: n } }
+  function metSince(state, start) {
+    const out = { total: 0, by: {} }, seen = {}, recs = state.items || {};
+    const itemOf = (k) => (M.game && M.game.itemOf ? M.game.itemOf(k) : String(k).replace(/#[^#]*$/, ''));
+    for (const k of Object.keys(recs)) {
+      const r = recs[k];
+      if (!r || typeof r.first !== 'number' || r.first < start) continue;
+      const id = itemOf(k);
+      if (seen[id]) continue;
+      seen[id] = 1; out.total++;
+      const t = rowOf(k); out.by[t] = (out.by[t] || 0) + 1;
+    }
+    return out;
   }
   // Baselines (PLAN-v2 §8): the district's own memory checks before its training counts. Japanese: the Word keeper's
   // baseline runs; Word for word: the story check and the sentence span; the Shelf: the story check. → { done, runs, need, probes }
@@ -355,6 +374,8 @@
       const x = Math.max(Math.abs(pct(r.lo)), Math.abs(pct(r.hi)));
       return a + 'No difference larger than ' + x + ' points so far' + (r.eta != null ? '; about ' + r.eta + ' more set-aside checks can tell.' : '.');
     },
+    // review S10: Japanese compares two different sets of words, unlike the other districts' set-aside items
+    keptJa: ' The set-aside words are the Word keeper\u2019s: another set of words, studied once and checked by typing, while your trained words come in your usual formats.',
     keptMore: (x) => {
       if (!x) return '';
       let t = '';
@@ -364,8 +385,8 @@
     keepNone: 'Starts once you have answers from a day or more after meeting something new.',
     keepWait: (n) => 'Building your start line: about ' + n + ' more ' + (n === 1 ? 'day' : 'days') + ' of practice until a first reading.',
     keepText: (o) => {
-      if (o.read === 'up') return 'Up: you keep new things better than in your first days (' + (o.pts >= 0 ? '+' : '') + o.pts + ' points), beyond day-to-day ups and downs.';
-      if (o.read === 'down') return 'Down: you keep new things less well than in your first days (' + o.pts + ' points). A tired week can do this; it reads again every day.';
+      if (o.read === 'up') return 'Up: new things come back better than in your first days (' + (o.pts >= 0 ? '+' : '') + o.pts + ' points), beyond day-to-day ups and downs.';
+      if (o.read === 'down') return 'Down: new things come back less well than in your first days (' + o.pts + ' points). A tired week can do this; it reads again every day.';
       if (o.lean) return 'Pointing ' + o.lean + ': it reads ' + o.lean + ' if the next day agrees.';
       const a = 'No change larger than ' + o.bound + ' points so far in what comes back a day or more later. ';
       const b = o.sessionsTo10 != null ? 'It can tell a change of 10 points in about ' + o.eta + ' more days. ' : '';
@@ -391,5 +412,5 @@
       return bits.join(', ') || 'practised';
     }
   };
-  M.measure = { params, TITLE, COPY, BASE, jaData, extData, dataOf, keptOf, keepingOf, obsOf, sessionsOf, district, holdout, events, headline, baseline, span, experiment, fisher, pts };
+  M.measure = { params, TITLE, COPY, BASE, jaData, extData, dataOf, keptOf, keepingOf, obsOf, sessionsOf, district, holdout, events, headline, baseline, span, experiment, fisher, metSince, pts };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

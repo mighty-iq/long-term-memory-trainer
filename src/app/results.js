@@ -67,7 +67,10 @@
     else if (t0.met < 50 && t1.met >= 50) milestone = '50 items met';
     var segs = ((sum && sum.segs) || []).filter(function (x) { return x && (x.n > 0 || (x.lines && x.lines.length)); })
       .map(function (x) { return { id: x.id, title: x.title || x.id, lines: (x.lines || []).slice(0, 3).map(function (l) { return M.plain ? M.plain.line(l) : l; }), n: x.n || 0, correct: x.correct || 0, role: x.role }; });
-    return { head: head, sub: sub, districts: dh ? dh.parts : null, jaRows: !dh || dh.parts.some(function (p) { return p.track === 'ja'; }), organic: orgGain, organicTotal: t1.organic || 0, secured: secGain, newN: newN, answers: run.n || 0,
+    // answers: the ones each part of the session counts (its own line says "N answers"), never study cards or check steps,
+    // so the number agrees with the lines under it (fp2-shelf item 4)
+    var answersShown = sum && typeof sum.n === 'number' ? sum.n + ((sum.segs || []).reduce(function (a, x) { return a + (x && x.n > 0 ? x.n : 0); }, 0)) : run.n || 0;
+    return { head: head, sub: sub, answersShown: answersShown, districts: dh ? dh.parts : null, jaRows: !dh || dh.parts.some(function (p) { return p.track === 'ja'; }), organic: orgGain, organicTotal: t1.organic || 0, secured: secGain, newN: newN, answers: run.n || 0,
       activeMs: run.activeMs || 0, events: events.slice(-4), early: !!o.early, counted: !!o.counted, milestone: milestone,
       segs: segs, mode: (sum && sum.mode) || run.mode || 'guided', run: { id: run.id, start: run.start, eng: (run.eng || []).slice() },
       plateau: (o.plateau || []).map(function (f) { return M.plateau ? M.plateau.text(f) : null; }).filter(Boolean),
@@ -143,7 +146,7 @@
       });
       // the engine's lines, one tap away: what ran, what changed, the counts
       var det = h('div.res-det');
-      det.appendChild(h('dl.res-facts', h('div', h('dt', 'Answers'), h('dd.num', String(r.answers))), h('div', h('dt', 'Active time'), h('dd.num', M.ui.fmtMs(r.activeMs)))));
+      det.appendChild(h('dl.res-facts', h('div', h('dt', 'Answers'), h('dd.num', String(r.answersShown != null ? r.answersShown : r.answers))), h('div', h('dt', 'Active time'), h('dd.num', M.ui.fmtMs(r.activeMs)))));
       if (r.segs && r.segs.length) {
         det.appendChild(h('h3.res-sub', 'Also in this session'));
         det.appendChild(h('ul.res-segs', r.segs.map(function (x) {

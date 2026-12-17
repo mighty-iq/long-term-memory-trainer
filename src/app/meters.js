@@ -26,7 +26,9 @@
   function districts() {
     var st = M.store.state, now = Date.now(), key = (st.sessions || []).length + ':' + (st.log || []).length + ':' + Object.keys(st.probes || {}).length;
     if (dcache.key === key && dcache.v && now - dcache.at < 600000) return dcache.v;
-    var tz = new Date().getTimezoneOffset(), fol = M.track && M.track.followed ? M.track.followed(st) : ['ja'], out = [], data = {};
+    // one order everywhere (review P2): Japanese, Word for word, the Shelf, then any other district
+    var ORDER = ['ja', 'wfw', 'mat'], rank = function (t) { var i = ORDER.indexOf(t); return i < 0 ? ORDER.length : i; };
+    var tz = new Date().getTimezoneOffset(), fol = (M.track && M.track.followed ? M.track.followed(st) : ['ja']).slice().sort(function (a, b) { return rank(a) - rank(b); }), out = [], data = {};
     try {
       fol.forEach(function (t) { out.push(M.measure.district(st, t, now, { tz: tz, data: data })); });
       if (fol.length > 1) out.push(M.measure.district(st, '*', now, { tz: tz, data: data }));
