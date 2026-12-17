@@ -592,4 +592,20 @@
   M.app.shelf = { load: load, addText: addText, addStarter: addStarter, remove: remove, practise: practise, addQuestion: addQuestion, addBridge: addBridge, split: doSplit,
     addPart: addPart, addNextPart: addNextPart, nextPartInfo: nextPartInfo, readyOf: readyOf, dayOfDate: dayOfDate,
     store: store, lasting: lasting, storeNotice: storeNotice, metas: metas, _mem: MEM };
+  // The next step after a first reading (the segment deals it when the round would otherwise end with time left): the
+  // next part, another text on the shelf, or done for now. Fix round 2: the round no longer just stops.
+  if (M.ex && M.ex.register && !M.ex.get('shelf-more')) M.ex.register('shelf-more', { title: 'The Shelf: what next', tag: 'shelf', render: function (t, host) {
+    var h = M.ui.h, box = h('div.sh-more', { data: { step: 'more' } });
+    box.appendChild(h('p.ex-prac-tag.label', 'The Shelf'));
+    box.appendChild(h('p.ex-ask', 'That was today’s reading. What next?'));
+    box.appendChild(h('p.muted', 'What you just read comes back from tomorrow, spaced out so it stays.'));
+    var row = h('div.sh-more-opts');
+    (t.options || []).forEach(function (o, i) {
+      row.appendChild(M.ui.button(o.label, function () { t.out = { pick: o.pick }; host.done({ correct: true, skipFeedback: true }); },
+        { cls: i === 0 ? 'primary big' : o.pick === 'done' ? 'big quiet' : 'big', data: { more: o.pick } }));
+    });
+    box.appendChild(row);
+    host.el.appendChild(box);
+    var first = row.querySelector('button'); if (first && M.exu && M.exu.focusSoon) M.exu.focusSoon(first);
+  } });
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

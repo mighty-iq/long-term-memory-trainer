@@ -135,3 +135,7 @@
 }
 /* a starter text's first sentence under its title (fix round 1) */
 .sh-preview { display: block; font-size: var(--s-label, 13px); line-height: 1.35; margin-top: 2px; }
+/* the next step after a first reading (fix round 2) */
+.sh-more { display: flex; flex-direction: column; gap: 10px; }
+.sh-more p { margin: 0; }
+.sh-more-opts { display: flex; flex-direction: column; gap: 8px; }

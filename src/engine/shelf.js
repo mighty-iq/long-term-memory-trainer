@@ -12,7 +12,7 @@
 (function (M) { 'use strict';
   const DAY = 86400000;
   const F = () => M.shelfForms;
-  const params = { firstFive: 5, novelShare: 0.1, retention: 0.85, holdEvery: 4, probeDays: [7, 28], probesPerSession: 10, newPerDay: 2, checks: 2,
+  const params = { firstFive: 5, novelShare: 0.1, retention: 0.85, holdEvery: 4, probeDays: [7, 28], probesPerSession: 10, newPerDay: 2, checks: 2, firstRoundMax: 12,
     relearnAfter: 3, relearnMax: 2, wdKeep: 12, ctxKeep: 12, ctxOkKeep: 8, succKeep: 6, accWindow: 30, accLow: 0.7, accHigh: 0.85,
     organicGap: 7, organicForms: 3, organicHintFree: 3, askAfterSucc: 2, askShare: 1 / 6, bridgeEvery: 3, feMinMs: 120000, backlogMax: 25,
     splitDays: 3, splitForms: 2, splitKeep: 6, splitMinWords: 4, splitAgainDays: 30, calmLevel: 1,
@@ -362,13 +362,13 @@
     const s = sample(doc), m = metaOf(state, doc.id), learnAll = !!(m && m.learnAll);
     const held = learnAll ? [] : its.filter((x) => (Array.isArray(m && m.held) ? m.held : s.held).indexOf(x.id) >= 0);
     const trained = its.filter((x) => held.indexOf(x) < 0);
-    const out = [], c = (x) => ctxFor(state, e, doc, x);
+    const out = [], c = (x) => ctxFor(state, e, doc, x), guessed = {};
     const guessable = rng.shuffle(trained.filter((x) => (x.forms.terms || []).length));
     let g = 0;
     for (const x of guessable) {
       if (g >= 2) break;
       const q = F().make(x, doc, 'rg:' + (reservedTerm(state, doc, x) === 0 && x.forms.terms.length > 1 ? 1 : 0), c(x), rng.fork('g' + g));
-      if (q) { out.push(Object.assign(q, { ex: 'shelf-first', fmt: 'study', step: 'guess', key: null, k: g + 1, title: doc.title, part: sec.title || null })); g++; }
+      if (q) { out.push(Object.assign(q, { ex: 'shelf-first', fmt: 'study', step: 'guess', key: null, k: g + 1, title: doc.title, part: sec.title || null })); guessed[x.id] = q.wid; g++; }
     }
     const procedure = its.some((x) => x.kind === 'step');
     const firstEver = !Object.keys(state.items || {}).some((k) => isMat(k));
@@ -377,7 +377,7 @@
       heldN: held.length, firstEver, partN: doc.sections.indexOf(sec) + 1, partOf: doc.sections.length });
     if (trained.length) out.push({ ex: 'shelf-first', fmt: 'study', step: 'tick', key: null, doc: doc.id, section: sec.id, title: doc.title, part: sec.title || null, lang: doc.lang,
       ideas: trained.map((x) => ({ id: x.id, text: x.text })), quote: trained.map((x) => x.text).join('\n') });
-    return { trials: out, trained, held };
+    return { trials: out, trained, held, guessed };
   }
 
   // ---- the `shelf` segment ----
@@ -423,20 +423,35 @@
     const vb = vbWaiting(state, e, now, tz), vbTrial = (x) => M.wfwSeg.passageTrial(state, x.p, x.step || 'new', { rng: rng.fork('vb' + x.p.id), part: x.part });
     let vbNewDone = false;
     let feState = feAllowed ? 'ready' : 'none', ri = 0, n = 0, bridged = false;
+    // after a first reading with time left and nothing else waiting: an offer of the next part or another text (or done)
+    let firstDone = false, offered = false, morePick = null;
+    const otherText = () => { for (const x of order) { if (fe && x.id === fe.doc.id) continue; const sec = nextSection(state, e.docs[x.id]); if (sec) return { doc: e.docs[x.id], sec }; } return null; };
     const sessionsN = (state.sessions || []).length;
     function startFirst() {
       const f = firstTrials(state, e, fe.doc, fe.sec, rng.fork('fe'), now);
       f.trials.forEach((t) => queue.push(t));
-      feState = 'on'; fe.trained = f.trained; fe.held = f.held;
+      feState = 'on'; fe.trained = f.trained; fe.held = f.held; fe.guessed = f.guessed || {}; firstDone = true;
       tally.fresh = { title: fe.doc.title, part: fe.doc.sections.indexOf(fe.sec) + 1, of: fe.doc.sections.length };
     }
+    // Fix round 2 (fresh players: a whole new text gave two scored answers and the session ended after a minute): right
+    // after the first reading, one retrieval of every trained idea of the part (the dose: each once, never a held idea,
+    // in the recognition and cued forms a reader can manage straight after reading, never the wording of its guess),
+    // then the usual spacing from that answer on (retrieval right after study, then spacing).
     function checksAfterFirst() {
-      const pickN = rng.fork('chk').shuffle(fe.trained.filter((x) => x.kind !== 'exact')).slice(0, params.checks);
+      const pickN = rng.fork('chk').shuffle(fe.trained.filter((x) => x.kind !== 'exact')).slice(0, params.firstRoundMax);
       for (const x of pickN) {
         const rec = recOf(state, fe.doc.id, x);
-        const avail = F().available(x, fe.doc, ctxFor(state, e, fe.doc, x)).filter((w) => /^(cz|rg|or|rv)/.test(w));
-        const p = pick(rec, x, avail, rng.fork('c' + x.id), 1);
-        const q = p && question(state, e, fe.doc, x, p.wid, false, rng.fork('cq' + x.id), 'new');
+        const g = (fe.guessed || {})[x.id];
+        const all = F().available(x, fe.doc, ctxFor(state, e, fe.doc, x)).filter((w) => /^(cz|rg|or|rv)/.test(w));
+        const avail = all.filter((w) => w !== g).length ? all.filter((w) => w !== g) : all;
+        // a wording that cannot be made (too few fair lures) gives way to another one of the idea
+        let q = null;
+        for (let k = 0; k < 4 && avail.length && !q; k++) {
+          const p = pick(rec, x, avail, rng.fork('c' + x.id + k), 1);
+          if (!p) break;
+          q = question(state, e, fe.doc, x, p.wid, false, rng.fork('cq' + x.id + k), 'new');
+          if (!q) avail.splice(avail.indexOf(p.wid), 1);
+        }
         if (q) queue.push(q);
       }
     }
@@ -469,6 +484,12 @@
     }
     function next(nowMs, segMs) {
       const over = segMs != null && segMs >= budgetMs;
+      if (morePick) {
+        const pickNow = morePick; morePick = null;
+        const nx = pickNow === 'next' && fe ? nextSection(state, fe.doc) : null, ot = pickNow === 'other' ? otherText() : null;
+        if (nx || ot) { feMore++; fe = nx ? { doc: fe.doc, sec: nx } : ot; offered = false; startFirst(); }
+        else if (pickNow === 'done') return null;
+      }
       for (let guard = 0; guard < 40; guard++) {
         if (queue.length) {
           const t = queue.shift();
@@ -496,14 +517,30 @@
         if (relearn.length) { const r = relearn.shift(); reviewTrials(state, e, r.d, rng.fork('rl2' + r.d.key + n), 'relearn').forEach((t) => queue.push(t)); if (queue.length) continue; }
         const b = bridgeTrial();
         if (b) { queue.push(b); continue; }
+        const o = offerTrial(segMs);
+        if (o) { queue.push(o); continue; }
         return null;
       }
       return null;
+    }
+    // The next step after a first reading, when the round would end with time left: the next part, another text on the
+    // shelf, or done for now (fix round 2: the session used to stop after a minute of a fifteen-minute round)
+    function offerTrial(segMs) {
+      if (!firstDone || offered || calm || !fe || budgetMs - (segMs || 0) < params.feMinMs * 0.5) return null;
+      const nx = nextSection(state, fe.doc), ot = otherText();
+      if (!nx && !ot) return null;
+      offered = true;
+      const opts = [];
+      if (nx) opts.push({ pick: 'next', label: 'Read part ' + (fe.doc.sections.indexOf(nx) + 1) + ' of “' + fe.doc.title + '”' });
+      if (ot) opts.push({ pick: 'other', label: 'Start “' + ot.doc.title + '”' + (ot.doc.sections.length > 1 ? ', part ' + (ot.doc.sections.indexOf(ot.sec) + 1) : '') });
+      opts.push({ pick: 'done', label: 'Done for now' });
+      return { ex: 'shelf-more', fmt: 'study', step: 'more', key: null, title: fe.doc.title, options: opts, skipFeedback: true };
     }
     function record(res) {
       const t = res && issued.find((x) => x.id === res.id && !x.rec);
       if (!t) return null;
       t.rec = 1;
+      if (t.step === 'more') { morePick = (t.out && t.out.pick) || 'done'; return null; }
       const at = typeof res.at === 'number' ? res.at : now, out = t.out || {};
       return recordTrial(state, e, t, res, out, at, tz, { tally, relearn, n, fe, reviews });
     }
@@ -928,7 +965,7 @@
   try { if (M.track && typeof M.track.register === 'function' && !(M.track.get && M.track.get('mat'))) M.track.register(TRACK); }
   catch (err) { if (M.errors && M.errors.add) M.errors.add('shelf.track', err.message); }
   if (M.plan && M.plan.register) M.plan.register('shelf', {
-    role: 'district', track: 'mat', title: 'The Shelf', blurb: 'What you added comes back in new forms until it stays with you.', ex: ['shelf', 'shelf-first', 'wfw'],
+    role: 'district', track: 'mat', title: 'The Shelf', blurb: 'What you added comes back in new forms until it stays with you.', ex: ['shelf', 'shelf-first', 'shelf-more', 'wfw'],
     // a followed Shelf takes its turn in every session mode (PLAN-v2 §2); Calm keeps to the gentler forms (createSegment)
     modes: { guided: 1, stories: 1, calm: 1, free: 1 }, minMs: params.minMs, maxMs: params.maxMs, grace: params.grace, eligible, create: createSegment
   });
