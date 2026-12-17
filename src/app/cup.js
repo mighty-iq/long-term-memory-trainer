@@ -97,7 +97,9 @@
       el.appendChild(h('h3', 'Weekly Cup \u00b7 ' + sp.week, h('span.label', ' \u00b7 about ' + mins + ' min')));
       el.appendChild(h('p', jaOn ? 'The same set for everyone in your group this week (group ' + sp.tier + ', ' + GROUP[sp.tier] + '), in one go:' : 'The same set for everyone this week:'));
       el.appendChild(board(sp, null, !!(ctx && ctx.where === 'play')));
-      el.appendChild(M.ui.button('Play the Cup', start(sp), { cls: 'small primary', data: { act: 'cup-play' } }));
+      // "Start", not "Play": next to the Play tab, "Play the Cup" was tapped for the tab and began the Cup unawares
+      // (fix round 1: fp2-shelf, fp2-wfw, fp2-ret)
+      el.appendChild(M.ui.button('Start the Cup', start(sp), { cls: 'small primary', data: { act: 'cup-play' } }));
       return;
     }
     el.appendChild(h('h3', 'Your Cup \u00b7 ' + sp.week));
