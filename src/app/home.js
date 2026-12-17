@@ -125,7 +125,8 @@
   // Japanese opens Play (its exercises are there; Start already begins with it)
   function rowGo(x) {
     if (x.id === 'mat' && M.app.screens.shelf) return function () { M.app.go('shelf'); };
-    if (x.pick && M.plan && M.plan.canRun && M.plan.canRun(M.store.state, M.content, Date.now(), new Date().getTimezoneOffset(), x.pick, 'free')) return function () { M.app.runner.start({ mode: 'free', pick: x.pick }); };
+    // a round with its own length and, on the district's first round today, one line on what it is (M.app.round, Play)
+    if (x.pick && M.plan && M.plan.canRun && M.plan.canRun(M.store.state, M.content, Date.now(), new Date().getTimezoneOffset(), x.pick, 'free')) return function () { if (M.app.round) M.app.round(x.pick); else M.app.runner.start({ mode: 'free', pick: x.pick }); };
     return function () { M.app.go('free'); };
   }
   function nextList(st, now, tz) {

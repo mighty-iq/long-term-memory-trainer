@@ -23,7 +23,7 @@
   // v2: a quarter's sheet (Word for word, the Shelf): what lights it, its Pieces or books, one way in
   function quarterSheet(d) {
     var h = M.ui.h, q = d.quarter, acts = [{ label: 'Close', kind: q.on ? '' : 'primary' }];
-    if (q.on && q.id === 'wfw' && M.plan && M.plan.segments && M.plan.segments.wfw) acts.unshift({ label: 'Play Word for word', kind: 'primary', keep: true, onClick: function (close) { close(); M.app.runner.start({ mode: 'free', pick: 'wfw' }); } });
+    if (q.on && q.id === 'wfw' && M.plan && M.plan.segments && M.plan.segments.wfw) acts.unshift({ label: 'Play Word for word', kind: 'primary', keep: true, onClick: function (close) { close(); if (M.app.round) M.app.round('wfw'); else M.app.runner.start({ mode: 'free', pick: 'wfw' }); } });
     if (q.on && q.id === 'mat' && M.app.screens.shelf) acts.unshift({ label: 'Open the Shelf', kind: 'primary', keep: true, onClick: function (close) { close(); M.app.go('shelf'); } });
     M.ui.dialog({ title: d.name, cls: 'district-sheet quarter-sheet', sheet: true, dismiss: true,
       body: function (b) {

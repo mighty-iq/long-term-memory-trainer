@@ -196,10 +196,30 @@ async def main():
                 txt = await screen(pg, "free")
                 await pg.screenshot(path=str(shots / ("play-%s.png" % name)), full_page=True)
                 if first:
-                    pl = await pg.evaluate("() => ({ rows: Array.from(document.querySelectorAll('.free-rec .free-card')).map(e => e.dataset.card), cup: Array.from(document.querySelectorAll('.cup-row')).map(e => e.dataset.part) })")
-                    check(any(r.startswith("review-") for r in pl["rows"]), f"{theme}: Play has a review row for another district ({pl['rows']})")
+                    pl = await pg.evaluate("""() => ({ secs: Array.from(document.querySelectorAll('.page.free > section')).map(e => e.classList.contains('free-rec') ? 'rec' : e.dataset.group),
+                      mine: Array.from(document.querySelectorAll('.free-mine .free-card')).map(e => e.dataset.card), rec: Array.from(document.querySelectorAll('.free-rec .free-card')).map(e => e.dataset.card),
+                      labels: Array.from(document.querySelectorAll('.free-mine .free-card > button')).map(e => e.textContent), len: (document.querySelector('.free-mine [data-card=wfw] .free-len') || {}).textContent || '',
+                      cup: Array.from(document.querySelectorAll('.cup-row')).map(e => e.dataset.part) })""")
+                    # fix round 2 (fp3-wfw): the followed districts right after the recommended row; one with something ready
+                    # offers Review on its own card (no second review row)
+                    check(pl["secs"][:2] == ["rec", "districts"] and pl["mine"] == ["wfw", "shelf"] and len(pl["rec"]) == 1, f"{theme}: Play lists the districts the player follows right after the recommended row ({pl['secs'][:3]}, {pl['mine']}, {pl['rec']})")
+                    check("Review" in pl["labels"], f"{theme}: a district with something ready offers Review on its own card ({pl['labels']})")
                     check("wfw" in pl["cup"], f"{theme}: the week's board lists the Word for word round ({pl['cup']})")
                     check(not DUE.search(txt), f"{theme}: no due count on Play ({(DUE.search(txt) or [''])[0]})")
+                    # a round from Play runs for the length its row states, and a district played before but not today says
+                    # first, in one line, what its round is
+                    rd = await pg.evaluate("""async () => { const S = M.store.state, k = Object.keys(S.items).find(x => x.slice(-3) === '#vb' && M.track.rowOf(x) === 'wfw');
+                      S.log.push({ id: 'gdx-1', ex: 'wfw', seg: 'wfw', key: k, fac: 'vb', fmt: 'wfw', correct: true, at: Date.now() - 2 * 86400000 });
+                      document.querySelector('.free-mine [data-card=wfw] > button').click(); await new Promise(r => setTimeout(r, 300));
+                      const d = document.querySelector('.round-intro'), txt = d ? d.innerText : '', go = d ? Array.from(d.querySelectorAll('button')).find(b => b.textContent === 'Start') : null;
+                      if (go) go.click();
+                      for (let i = 0; i < 60 && !(M.app.current() === 'session' && M.app.runner._R() && M.app.runner._R().trial); i++) await new Promise(r => setTimeout(r, 250));
+                      const R = M.app.runner._R();
+                      return { txt, minutes: R ? R.run.minutes : null, bar: R && R.ui && R.ui.count ? R.ui.count.textContent : null, scr: M.app.current() }; }""")
+                    await pg.screenshot(path=str(shots / ("round-%s.png" % name)))
+                    check("tell it back exactly" in rd["txt"] and "6 minutes" in rd["txt"] and "6 minutes" in pl["len"], f"{theme}: the round's one-line intro and its stated length ({rd['txt'][:120]!r}; row {pl['len']!r})")
+                    check(rd["scr"] == "session" and rd["minutes"] == 6 and "6 min left" in (rd["bar"] or ""), f"{theme}: the round runs for the stated 6 minutes, not the session's ({rd['minutes']}, {rd['bar']!r})")
+                    await pg.evaluate("() => { try { M.app.runner.finish(true); } catch (e) {} }"); await pg.wait_for_timeout(600)
                 if first:
                     report["moments"] = mo = await pg.evaluate(MOMENTS)
                     check(mo["n"] >= 5, f"{theme}: the results moments ({mo['heads']})")
