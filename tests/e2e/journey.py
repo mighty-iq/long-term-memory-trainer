@@ -436,8 +436,9 @@ def report(rec, logs):
         rare = {"forecast"}  # a rationed closer (weekly at most); in --quick runs and short runs it may not appear
         # v2: in five days Word for word's Quick lines (every few days), Spot the original (lines met on an earlier day) and
         # Overheard lines (four lines met before a later round; English clips are in the build now) may not come yet; the
-        # 30-day run requires them
-        if a_quick(): miss_ex = [x for x in miss_ex if x not in rare | {"cue", "spark", "moment", "story", "flow", "ear", "wayfind", "probe", "drift", "twins", "cup-study", "cup-test", "wfw-quick", "wfw-spot", "wfw-over"}]; miss_seg = [x for x in miss_seg if x not in rare | {"cues", "sparks", "moment-note", "moment-replay", "story", "flow", "ear", "wayfind", "drift", "twins", "cup-words"} and not x.startswith("probe-")]
+        # 30-day run requires them; the Shelf's what-next offer (shelf-more) comes only when a first reading ends with time
+        # left and another part or text waits, so the 30-day run requires it too
+        if a_quick(): miss_ex = [x for x in miss_ex if x not in rare | {"cue", "spark", "moment", "story", "flow", "ear", "wayfind", "probe", "drift", "twins", "cup-study", "cup-test", "wfw-quick", "wfw-spot", "wfw-over", "shelf-more"}]; miss_seg = [x for x in miss_seg if x not in rare | {"cues", "sparks", "moment-note", "moment-replay", "story", "flow", "ear", "wayfind", "drift", "twins", "cup-words"} and not x.startswith("probe-")]
         if "forecast" in miss_ex: print("note: forecast (rationed closer) not met in this run"); miss_ex = [x for x in miss_ex if x != "forecast"]
         miss_seg = [x for x in miss_seg if x != "forecast"]
         if "wfw-over" in miss_ex and not reg.get("enClips"): print("note: Overheard lines (wfw-over) need English clips, which this build does not have"); miss_ex = [x for x in miss_ex if x != "wfw-over"]
