@@ -44,8 +44,12 @@ test('sidecars: beside their document, never listed, deleted with it, carried by
   assert.equal(m.items.i1.find((x) => x.id === 'a1').flagged, true, 'a flag on either side stays');
   assert.equal(m.items.i1.find((x) => x.id === 'a1').made, 1, 'the newer copy otherwise');
   assert.deepEqual(Object.keys(m.gen).sort(), ['s1', 's2']); assert.equal(m.gen.s1.at, 1);
+  await D.put('d1~notes', { text: '', any: 1 });
+  assert.deepEqual(D.list().map((x) => x.id), ['d1'], 'any ~name is a sidecar');
+  assert.ok(Object.keys(await D.gather(['d1'])).indexOf('d1~notes') >= 0, 'and travels in the backup');
   await D.del('d1');
   assert.equal(D.peek('d1'), null); assert.equal(D.peek('d1~ai'), null, 'the sidecar leaves with its document');
+  assert.equal(D.peek('d1~notes'), null, 'every sidecar leaves with it');
   await D.init({ idb: fakeIDB(), again: true, channel: false });
 });
 

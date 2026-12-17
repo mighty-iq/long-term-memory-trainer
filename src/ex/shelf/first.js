@@ -82,10 +82,12 @@
     el.appendChild(area);
   }
 
+  // a one-line note the segment gives a trial (the welcome-back round's first trial): above the reading, never over it
+  function noteOn(t, el) { if (t && t.note && el) el.insertBefore(M.ui.h('p.sh-note.sh-role', { role: 'note' }, String(t.note)), el.firstChild); }
   M.ex.register('shelf-first', { title: 'The Shelf: first reading', tag: 'shelf', render: function (t, host) {
-    if (t.step === 'guess') return guess(t, host);
-    if (t.step === 'tick') return tick(t, host);
-    return read(t, host);
+    var r = t.step === 'guess' ? guess(t, host) : t.step === 'tick' ? tick(t, host) : read(t, host);
+    noteOn(t, host.el);
+    return r;
   } });
-  M.exShelf = Object.assign(M.exShelf || {}, { stem: stem, paragraphs: paragraphs, txt: txt, tagLine: tagLine });
+  M.exShelf = Object.assign(M.exShelf || {}, { stem: stem, paragraphs: paragraphs, txt: txt, tagLine: tagLine, noteOn: noteOn });
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

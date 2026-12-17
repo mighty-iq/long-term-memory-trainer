@@ -8,10 +8,10 @@
 // back (restore); pooled exports and share cards never read this store.
 // doc = { text, sections: [{ id, title, text }], ideas: [{ id, section, text, kind, forms: {…} }], … } (more fields
 // travel unchanged). A source's text may hold up to maxBytes (UTF-8); estimate() warns past warnBytes overall.
-// v2.0 (CONTRACTS-5 §3): sidecar records '<docId>~<kind>' live beside their document — the AI helper's questions
-// ('<docId>~ai' = { items: { <ideaId>: [item] }, gen: { <sectionId>: {…} } }) and a series' waiting parts ('~series'):
-// list() skips them, del(docId) removes them too, a backup's gather() carries them, restore() merges '~ai' item by item;
-// pooled exports never read this store.
+// v2.0 (CONTRACTS-5 §3): every record '<docId>~<name>' is a sidecar of its document — the AI helper's questions
+// ('<docId>~ai' = { items: { <ideaId>: [item] }, gen: { <sectionId>: {…} } }), a series' waiting parts ('~series'), any
+// other: list() skips them, del(docId) removes them all, a backup's gather() carries them, restore() puts them back
+// ('~ai' merged item by item); pooled exports never read this store.
 (function (M) { 'use strict';
   var DB = 'machi-docs', STORE = 'docs', VERSION = 1, CHANNEL = 'machi-docs';
   var params = { maxBytes: 2 * 1048576, warnBytes: 50 * 1048576, warnShare: 0.8, openMs: 4000 };
@@ -29,6 +29,12 @@
   var SIDES = ['ai', 'series']; // the AI helper's questions (a2); a series' waiting parts (w3)
   var isSide = function (id) { return typeof id === 'string' && id.indexOf('~') > 0; };
   var sideId = function (docId, kind) { return docId + '~' + (kind || 'ai'); };
+  // every sidecar of a document: the ones held in memory ('<docId>~<any name>') and the known names
+  function sidesOf(docId) {
+    var out = SIDES.map(function (k) { return sideId(docId, k); }).filter(okId);
+    Object.keys(rt.cache).forEach(function (id) { if (id.indexOf(docId + '~') === 0 && out.indexOf(id) < 0) out.push(id); });
+    return out;
+  }
   function emit(ev) { rt.subs.slice().forEach(function (fn) { try { fn(ev); } catch (e) { if (M.errors) M.errors.add('docstore-listener', e.message); } }); }
   function fail(why) { if (M.errors) M.errors.add('docstore', why); }
 
@@ -131,7 +137,7 @@
   function peek(id) { return okId(id) && Object.prototype.hasOwnProperty.call(rt.cache, id) ? rt.cache[id] : null; }
   function del(id) {
     if (!okId(id)) return Promise.resolve(false);
-    var ids = [id].concat(isSide(id) ? [] : SIDES.map(function (k) { return sideId(id, k); }).filter(okId));
+    var ids = [id].concat(isSide(id) ? [] : sidesOf(id));
     ids.forEach(function (x) { delete rt.cache[x]; delete rt.sizes[x]; delete rt.failed[x]; });
     return ready().then(function () {
       if (rt.mode !== 'idb') return true;
@@ -159,7 +165,7 @@
     var out = {};
     return ready().then(function () {
       var want = Array.isArray(ids) ? ids.filter(okId) : Object.keys(rt.cache);
-      want = want.concat.apply(want, want.filter(function (id) { return !isSide(id); }).map(function (id) { return SIDES.map(function (k) { return sideId(id, k); }).filter(function (sd) { return okId(sd) && sd in rt.cache && want.indexOf(sd) < 0; }); }));
+      want = want.concat.apply(want, want.filter(function (id) { return !isSide(id); }).map(function (id) { return sidesOf(id).filter(function (sd) { return sd in rt.cache && want.indexOf(sd) < 0; }); }));
       return Promise.all(want.map(function (id) { return get(id).then(function (d) { if (d) out[id] = d; }); }));
     }).then(function () { return out; });
   }
@@ -204,6 +210,6 @@
   // in a browser the store opens at once, so documents are in memory before a session needs them
   if (typeof window !== 'undefined' && typeof document !== 'undefined') { try { init(); } catch (e) { fail('init ' + e.message); } }
   M.docstore = { params: params, init: init, ready: ready, put: put, get: get, peek: peek, del: del, refresh: refresh, list: list, estimate: estimate, gather: gather, restore: restore,
-    notice: notice, bytes: bytes, on: function (fn) { rt.subs.push(fn); }, isSide: isSide, sideId: sideId, mergeSide: mergeSide,
+    notice: notice, bytes: bytes, on: function (fn) { rt.subs.push(fn); }, isSide: isSide, sideId: sideId, sidesOf: sidesOf, mergeSide: mergeSide,
     get mode() { return rt.mode; }, get reason() { return rt.reason; }, _rt: rt };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

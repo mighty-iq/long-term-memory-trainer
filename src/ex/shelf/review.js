@@ -323,7 +323,7 @@
   function render(t, host) {
     var el = host.el;
     el.classList.add('sh-ex');
-    if (t.fmt === 'study') return study(t, el, host);
+    if (t.fmt === 'study') { study(t, el, host); if (X().noteOn) X().noteOn(t, el); return; }
     var lay = LAYOUT[t.fmt];
     if (!lay) { host.done({ correct: false, skipFeedback: true }); return; }
     var draw = function () {
@@ -333,6 +333,7 @@
         r.x = { form: t.form || null, nov: t.novel ? 1 : 0, pr: t.probe || 0, held: t.held ? 1 : 0, self: r.skipFeedback ? 1 : 0, stage: t.stage || null, ai: t.form === 'ap' || (t.out && t.out.ai) ? 1 : 0 };
         host.done(r);
       });
+      if (X().noteOn) X().noteOn(t, el); // the segment's one-line note (a welcome back), above the question
     };
     if (M.exTutor && M.exTutor.wrap) M.exTutor.wrap(host, layoutKey(t), function () { return practiceSpec(t, host.rng); }, draw);
     else draw();

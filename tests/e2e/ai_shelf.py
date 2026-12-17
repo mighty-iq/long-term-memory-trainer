@@ -293,7 +293,7 @@ async def flow(browser):
 # Grade my answer on a recall, as a component: the runner's host stands in, the provider answers slowly or at once
 RECALL = """async (o) => {
   const host = document.createElement('div'); host.className = 'trial'; document.body.innerHTML = ''; document.body.appendChild(host);
-  const t = { ex: 'shelf', fmt: 'recall', form: 'rc', part: 'The Fresnel lens', title: 'Lighthouses', lang: 'en', key: 'mat/x.i3#cz', quote: 'In 1822 Augustin Fresnel designed a lens made of rings of glass.\\nEach lighthouse flashes in its own pattern, so sailors can tell which one they see.',
+  const t = { ex: 'shelf', fmt: 'recall', form: 'rc', part: 'The Fresnel lens', note: 'Welcome back! First, ideas you most likely still know.', title: 'Lighthouses', lang: 'en', key: 'mat/x.i3#cz', quote: 'In 1822 Augustin Fresnel designed a lens made of rings of glass.\\nEach lighthouse flashes in its own pattern, so sailors can tell which one they see.',
     ideas: [{ id: 'i3', text: 'In 1822 Augustin Fresnel designed a lens made of rings of glass.', terms: ['Fresnel'] }, { id: 'i4', text: 'Each lighthouse flashes in its own pattern, so sailors can tell which one they see.', terms: ['pattern'] }, { id: 'i5', text: 'Today most lights run by themselves.', terms: ['themselves'] }] };
   window.__done = null;
   ['rule', 'lay:sh-recall', 'first-end'].forEach((n) => M.store.flag('ex:' + n, true));
@@ -309,6 +309,8 @@ async def recall(browser):
     if not ok:
         check(False, "the Shelf exercise is registered"); await ctx.close(); return
     await page.evaluate(RECALL, {})
+    note = await page.evaluate("() => { const n = document.querySelector('.trial .sh-role'), q = document.querySelector('.trial .sh-recall'); return n ? { text: n.textContent, above: !!(n.compareDocumentPosition(q) & Node.DOCUMENT_POSITION_FOLLOWING) } : null; }")
+    check(note is not None and note["text"].startswith("Welcome back") and note["above"], f"a trial's one-line note shows above the question ({note})")
     await page.fill(".sh-recall", "Fresnel made a glass lens in rings. Each lighthouse blinks its own way so sailors know it.")
     await click(page, "[data-act=rc-show]")
     await click(page, "[data-act=ai-grade]")
