@@ -1,0 +1,131 @@
+// The AI helper's tasks (PLAN-v2 §6; CONTRACTS-5 §2–§3; R10 Q2; R11 §4). Each task is a declared record: the tier of
+// model it needs, its prompt builder and JSON schema, a token cap, a time limit, the calls it may spend, its validator
+// and what the app does without it (fallback, shown by the helper screen). `questions` is a pipeline: 2 generations
+// (a third when the first two leave ideas uncovered), each followed by rule checks and an independent checking pass
+// that answers every item without its key; only items whose quote is in the text, that break no rule and that the
+// checker answered the same way survive, and the best of them are kept (one per idea first, at most two per idea).
+// Pure apart from the `call` and `rnd` functions core.js passes in.
+(function (M) { 'use strict';
+  var A = function () { return M.aiCheck; }, P = function () { return M.aiPrompts; };
+  var params = { gens: 2, gensMax: 3, perIdea: 2, nMax: 12, longQ: 300 };
+  function fail(code, msg) { var e = new Error(msg || code); e.code = code; e.ai = true; return e; }
+  // a cleaned answer that fits the schema, or an 'invalid' failure
+  function fitted(r, schema) { var f = A().fit(r && r.data, schema); if (!f.ok) throw fail('invalid', 'The answer did not have the expected shape (' + f.why + ').'); return f.value; }
+  function shuffle(list, rnd) { var a = list.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+
+  // ---- questions ----
+  // the quality of one checked item: its quote sits inside its own idea, a choice question, not overlong
+  function score(it, ideas) {
+    var idea = ideas.filter(function (x) { return x.id === it.ideaId; })[0], s = 1;
+    if (idea) { var q = A().norm(it.quote), t = A().norm(idea.text); if (t.indexOf(q) >= 0 || q.indexOf(t) >= 0) s += 0.5; }
+    if (it.kind === 'mc') s += 0.2;
+    if (it.q.length > params.longQ) s -= 0.3;
+    return s;
+  }
+  // select(pool, ideas, n): one item per idea first (best first, ideas in reading order), then the next best, two per idea at most
+  function select(pool, ideas, n) {
+    var by = {}, out = [], count = {};
+    pool.forEach(function (it) { (by[it.ideaId] = by[it.ideaId] || []).push(it); });
+    Object.keys(by).forEach(function (k) { by[k].sort(function (a, b) { return score(b, ideas) - score(a, ideas) || a.gen - b.gen; }); });
+    var order = ideas.map(function (x) { return x.id; }).filter(function (id) { return by[id]; });
+    for (var round = 0; round < params.perIdea && out.length < n; round++) {
+      for (var i = 0; i < order.length && out.length < n; i++) {
+        var id = order[i], it = by[id][round];
+        if (it) { out.push(it); count[id] = (count[id] || 0) + 1; }
+      }
+    }
+    return out;
+  }
+  var covered = function (pool, ideas) { var s = {}; pool.forEach(function (it) { s[it.ideaId] = 1; }); return ideas.filter(function (x) { return s[x.id]; }).length; };
+  // input: { title, section: { id, text }, ideas: [{ id, text }], n, lang, have?: [{ q }] }
+  // → { items: [{ ideaId, kind, q, options?, key, quote }], stats: { gens, generated, kept, dropped: { <why>: n }, checked, agreed, partial } }
+  function questions(input, ctx) {
+    var ideas = (input.ideas || []).filter(function (x) { return x && x.id && x.text; });
+    var text = (input.section && input.section.text) || '', lang = input.lang || 'en';
+    if (!ideas.length || !text) return Promise.reject(fail('invalid', 'Nothing to make questions from.'));
+    var n = Math.max(1, Math.min(params.nMax, input.n || ideas.length)), pool = [];
+    var st = { gens: 0, generated: 0, kept: 0, dropped: {}, checked: 0, agreed: 0, partial: null }, answered = { gen: 0, check: 0 }, lastErr = null;
+    var drop = function (why) { st.dropped[why] = (st.dropped[why] || 0) + 1; };
+    var hard = function (e) { return e && /^(off|refused|rate|budget|aborted)$/.test(e.code); };
+    function gen(g) {
+      st.gens++;
+      var req = P().questions({ title: input.title, section: { id: input.section.id, text: text }, ideas: ideas, n: n, lang: lang }, { rnd: ctx.rnd, gen: g });
+      return ctx.call(req).then(function (r) {
+        var list = fitted(r, req.schema).items || [];
+        answered.gen++;
+        st.generated += list.length;
+        var v = A().items(list, { text: text, lang: lang, ideas: ideas, have: pool.concat(input.have || []) });
+        v.dropped.forEach(function (d) { drop(d.why); });
+        if (!v.kept.length) return null;
+        // the checking pass: every item answered without its key, options in a new order
+        var sent = v.kept.map(function (it, k) { return { n: k + 1, kind: it.kind, q: it.q, options: it.kind === 'mc' ? shuffle(it.options, ctx.rnd) : [] }; });
+        var creq = P().check({ section: { text: text }, lang: lang, items: sent }, { rnd: ctx.rnd });
+        return ctx.call(creq).then(function (cr) {
+          var ans = {};
+          (fitted(cr, creq.schema).answers || []).forEach(function (a) { if (a && !ans[a.n]) ans[a.n] = a; });
+          answered.check++;
+          v.kept.forEach(function (it, k) {
+            st.checked++;
+            if (A().agree(it, ans[k + 1], sent[k].options, lang)) { st.agreed++; it.gen = g; pool.push(it); }
+            else drop('checker disagreed');
+          });
+          return null;
+        }).catch(function (e) { if (hard(e)) throw e; lastErr = e; v.kept.forEach(function () { drop('not checked'); }); return null; }); // never keep an unchecked item
+      }).catch(function (e) { if (hard(e)) throw e; lastErr = lastErr || e; drop('generation failed'); return null; });
+    }
+    var chain = Promise.resolve();
+    for (var g = 0; g < params.gens; g++) chain = chain.then((function (k) { return function () { return gen(k); }; })(g));
+    return chain.then(function () {
+      if (params.gensMax > params.gens && (pool.length < n || covered(pool, ideas) < ideas.length)) return gen(params.gens);
+      return null;
+    }).then(function () { return finish(); }, function (e) {
+      if (pool.length && hard(e) && e.code !== 'aborted') { st.partial = e.code; return finish(); } // keep what was checked before a limit hit
+      throw e;
+    });
+    function finish() {
+      // nothing came back at all (every generation or every check failed): the caller hears the error and may try later
+      if (!pool.length && lastErr && (!answered.gen || !answered.check) && !st.partial) throw lastErr;
+      var items = select(pool, ideas, n).map(function (it) { var o = { ideaId: it.ideaId, kind: it.kind, q: it.q, key: it.key, quote: it.quote }; if (it.kind === 'mc') o.options = it.options.slice(); return o; });
+      st.kept = items.length;
+      return { items: items, stats: st };
+    }
+  }
+
+  // ---- check (also offered alone): answers items without keys → { answers: { <n>: { pick, answer, single } } }
+  function check(input, ctx) {
+    var req = P().check(input, { rnd: ctx.rnd });
+    return ctx.call(req).then(function (r) { var o = {}; (fitted(r, req.schema).answers || []).forEach(function (a) { if (a && !o[a.n]) o[a.n] = { pick: a.pick, answer: a.answer, single: a.single }; }); return { answers: o }; });
+  }
+  // ---- grade: { question, key, answer, source, lang, ideas? } → { verdict, missing, quote, ideas: { <id>: verdict } }
+  function grade(input, ctx) {
+    if (!String(input.answer || '').trim()) return Promise.resolve({ verdict: 'wrong', missing: '', quote: '', ideas: {} }); // nothing typed: no call
+    var req = P().grade(input, { rnd: ctx.rnd });
+    return ctx.call(req).then(function (r) { return A().grade(fitted(r, req.schema), { source: input.source, lang: input.lang, ideas: input.ideas }); });
+  }
+  // ---- explain: { target, answer, diff, lang, source? } → { text }
+  function explain(input, ctx) {
+    var req = P().explain(input, { rnd: ctx.rnd });
+    return ctx.call(req).then(function (r) { var v = A().explain(fitted(r, req.schema)); if (!v) throw fail('invalid', 'The explanation was empty.'); return v; });
+  }
+  function test(input, ctx) {
+    var req = P().test();
+    return ctx.call(req).then(function (r) { var v = fitted(r, req.schema); if (v.ok !== true) throw fail('invalid', 'The test answer was not as expected.'); return { ok: true }; });
+  }
+
+  // The records. calls: the most model calls one run may spend (the budget is checked before a run starts).
+  var TASKS = {
+    questions: { id: 'questions', tier: 'mid', checkTier: 'small', maxOut: 3200, checkOut: 1400, timeoutMs: 180000, calls: 6, run: questions,
+      fallback: 'Without the helper the Shelf asks its own kinds of question: gaps, names, what comes next, steps in order, recall a part.' },
+    check: { id: 'check', tier: 'small', maxOut: 1400, timeoutMs: 60000, calls: 1, run: check, fallback: 'Items that were not checked are never kept.' },
+    grade: { id: 'grade', tier: 'small', maxOut: 450, timeoutMs: 30000, calls: 1, run: grade, fallback: 'Without the helper you check your own answer against the text.' },
+    explain: { id: 'explain', tier: 'small', maxOut: 420, timeoutMs: 30000, calls: 1, run: explain, fallback: 'Without the helper the marked differences are the explanation.' },
+    test: { id: 'test', tier: 'small', maxOut: 40, timeoutMs: 25000, calls: 1, run: test, fallback: '' }
+  };
+  // the cap and tier a request gets: generation on the mid tier, the checking pass on the small one
+  function shape(rec, req) {
+    if (req.task === 'check') return { tier: rec.checkTier || 'small', maxOut: rec.checkOut || TASKS.check.maxOut };
+    return { tier: rec.tier, maxOut: rec.maxOut };
+  }
+
+  M.aiTasks = { params: params, TASKS: TASKS, get: function (id) { return Object.prototype.hasOwnProperty.call(TASKS, id) ? TASKS[id] : null; }, shape: shape, select: select, score: score };
+})(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));
