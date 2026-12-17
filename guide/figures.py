@@ -222,7 +222,7 @@ async def main():
 # Shelf, one bound), read from that file so that the guide shows the player the test checks. The install id is fixed
 # first, so the hold-out picks and every hash stay the same run to run.
 # heights (raw pixels at 2x) that end each session screen just below its last control
-CROP_H = {"wfw-read": 578, "wfw-final": 705, "wfw-gist": 700, "wfw-spot": 860, "shelf-q": 720, "shelf-probe": 820}
+CROP_H = {"wfw-read": 578, "wfw-final": 705, "wfw-gist": 785, "wfw-spot": 890, "shelf-q": 800, "shelf-probe": 880}
 V2_FIGS = ("districts", "hall", "workshop", "meters-districts", "ai", "shelf-book", "shelf-q", "shelf-probe", "wfw-read", "wfw-final", "wfw-gist", "wfw-spot")
 def g2_seed():
     import re
@@ -270,7 +270,7 @@ async def district_figs(browser, end_ms):
         await go(page, 'meters')
         save(await shot(page, "meters-districts", '.mt-card.mt-dist[data-district="mat"]'), "meters-districts", width=520)
     if want("ai"):
-        await go(page, 'ai'); save(await shot(page, "ai"), "ai", crop=(0, 0, 780, 1560), width=520)
+        await go(page, 'ai'); save(await shot(page, "ai"), "ai", crop=(0, 0, 780, 1044), width=520)
     if want("shelf-book"):
         await page.evaluate("id => { M.app.go('shelf', { view: 'book', id }); window.scrollTo(0, 0); }", docs[0])
         await page.wait_for_selector('.page.shelf[data-view="book"]'); await page.wait_for_timeout(600)
@@ -300,11 +300,12 @@ async def district_figs(browser, end_ms):
         await ctx.close()
     if any(want(n) for n in ("wfw-read", "wfw-final", "wfw-gist", "wfw-spot")):
         ctx, page = await district_page(browser, out)
-        # this player's light day would bring a Quick lines block: ask the round for passages instead, and finish the
-        # Pieces so that the round opens with ordinary lines in their scenes
+        # this player's light day would bring a Quick lines block: ask the round for passages instead, finish the
+        # Pieces so that the round opens with ordinary lines in their scenes, and leave Overheard lines out of this round
+        # (their listening moment is not driven here, and it would stall the walk before Spot the original)
         await page.evaluate("""() => { const S = M.store.state, w = M.wfw.prof(S), NOW = Date.now();
           M.wfw.index(M.content).pieces.forEach((p) => { w.pieces[p.id] = Object.assign({ at: NOW - 5 * 86400000 }, w.pieces[p.id] || {}, { done: (w.pieces[p.id] && w.pieces[p.id].done) || NOW - 86400000 }); });
-          M.wfwSeg.params.forcePart = 'passages'; M.app.go('home'); M.app.runner.start({ mode: 'free', pick: 'wfw' }); }""")
+          M.wfwSeg.params.forcePart = 'passages'; if (M.wfwOver) M.wfwOver.params.minLines = 9999; M.app.go('home'); M.app.runner.start({ mode: 'free', pick: 'wfw' }); }""")
         await page.wait_for_function("() => M.app.current() === 'session'")
         hu, got, typed_wrong = ex_wfw.Human(), set(), False
         want_all = {n for n in ("wfw-read", "wfw-final", "wfw-gist", "wfw-spot") if want(n)}
@@ -318,7 +319,7 @@ async def district_figs(browser, end_ms):
             if real and s.get("ex") == "wfw" and s["kind"] == "read" and "said this" in (s.get("text") or ""): name = "wfw-read"
             elif real and s.get("ex") == "wfw" and s["kind"] == "final" and typed_wrong: name = "wfw-final"
             elif real and s["kind"] == "gist": name = "wfw-gist"
-            elif real and s.get("ex") == "wfw-spot" and s["kind"] == "spot": name = "wfw-spot"
+            elif s.get("ex") == "wfw-spot" and s["kind"] == "spot" and not (s.get("spot") or {}).get("practice") and "PRACTICE" not in (s.get("text") or "").upper(): name = "wfw-spot"
             if name and name in want_all and name not in got:
                 await page.wait_for_timeout(600); save(await shot(page, name), name, crop=(0, 0, 780, CROP_H[name]), width=520); got.add(name)
             right = not (real and s.get("ex") == "wfw" and s["kind"] in ("type", "letters", "tiles") and not typed_wrong)
