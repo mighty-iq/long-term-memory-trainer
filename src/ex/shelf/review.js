@@ -25,7 +25,10 @@
     if (t.form === 'rv') return t.fmt === 'type' ? A.rvt : A.rvc;
     if (t.form === 'nx') return t.dir === 'p' ? A.nxp : A.nxn;
     if (t.form === 'or') return t.fmt === 'order' ? A.orw : t.steps ? A.orf : A.orm;
-    return A[t.form] || '';
+    var ask = A[t.form] || '', B = M.shelfForms && M.shelfForms.BLANK;
+    // a term that occurs twice leaves two gaps for one answer: say so (fresh players typed two words; w3's fix item 9)
+    if (t.stem && B && String(t.stem).split(B).length > 2) ask += ' ' + (C().sameWord || '(The same word fills both gaps.)');
+    return ask;
   }
   function tagOf(t) { var T = C().tags || {}; return t.probe ? T.probe : (T[t.form] || '') + (t.form === 'ap' ? ' · ' + ((C().ai || {}).made || 'AI-made') : '') + (t.novel ? ' · ' + C().novelTag : ''); }
   var aiOn = function () { return !!(M.ai && M.ai.status && M.ai.status().ready); };
@@ -334,15 +337,17 @@
     recall: 'Type or just think what you remember, then check yourself: ideas whose key words you typed count by themselves.',
     self: 'Answer in your head, show your own answer, then say how it went.'
   };
+  // a practice round uses a made-up text (bees and nectar): it says so first (fresh players took it for their own text)
+  var lead = function () { return C().practiceLead || 'A practice example first, not from your text. '; };
   function practiceSpec(t, rng) {
     var fmt = t.probe ? 'type' : t.form === 'ap' ? (t.fmt === 'choice' ? 'apc' : 'apt') : t.fmt, d = demo(fmt, rng);
     if (fmt === 'apc' || fmt === 'apt') {
       var A = C().ai || {}, lay = fmt === 'apc' ? LAYOUT.choice : LAYOUT.type;
-      return { key: layoutKey(t), caption: fmt === 'apc' ? A.practiceC : A.practiceT, answerIdx: d.answerIdx, answer: d.answer,
+      return { key: layoutKey(t), caption: lead() + (fmt === 'apc' ? A.practiceC : A.practiceT), answerIdx: d.answerIdx, answer: d.answer,
         build: function (el, finish) { lay(d, el, { hint: function () {} }, function (r) { finish({ correct: !!r.correct, idk: !!r.idk }); }); } };
     }
     if (!d) return null;
-    return { key: layoutKey(t), caption: CAPTION[fmt], answerIdx: d.answerIdx, answer: fmt === 'order' ? d.answer : d.answer || 'nectar',
+    return { key: layoutKey(t), caption: lead() + CAPTION[fmt], answerIdx: d.answerIdx, answer: fmt === 'order' ? d.answer : d.answer || 'nectar',
       build: function (el, finish) {
         if (fmt === 'recall') { d.out = null; LAYOUT.recall(d, el, { hint: function () {} }, function (r) { finish({ correct: true }); }); return; }
         if (fmt === 'self') { LAYOUT.self(d, el, { hint: function () {} }, function () { finish({ correct: true }); }); return; }
