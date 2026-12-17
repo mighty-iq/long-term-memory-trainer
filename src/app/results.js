@@ -31,7 +31,10 @@
       g.n++; if (e.correct) g.ok++;
     });
     // the headline is delayed retention, never practice accuracy (PLAN §5); new organic memories come next to it
-    var newN = run.newN || 0, head, subs = [];
+    // new things met: the finale's count (M.measure.metSince: one per item, first met since the session began), here
+    // Japanese only like the two numbers beside it, named as the finale names them (g2, fix round 3)
+    var ms = M.measure && M.measure.metSince && typeof run.start === 'number' ? M.measure.metSince(st, run.start) : null;
+    var newN = ms ? (ms.by.ja || 0) : run.newN || 0, newWord = ms ? (newN === 1 ? 'word or kana' : 'words and kana') : (newN === 1 ? 'item' : 'items'), head, subs = [];
     // first times from the game's record of first comebacks (v11.got: item → when it first came back by itself; the
     // finale reads the same set), so an item that regains the status, or one lost elsewhere, does not change the count
     // (review S12); without that record, the net change as in v1
@@ -41,7 +44,7 @@
     var secGain = Math.max(0, (t1.secured || 0) - (t0.secured || 0));
     if (y.n) head = 'Yesterday’s words: ' + y.ok + ' of ' + y.n + ' came back today';
     else if (older.n) head = 'Words from earlier sessions: ' + older.ok + ' of ' + older.n + ' came back today';
-    else if (newN) head = newN + ' new ' + (newN === 1 ? 'item' : 'items') + ' met. Tomorrow shows what stayed';
+    else if (newN) head = newN + ' new ' + newWord + ' met. Tomorrow shows what stayed';
     else head = run.n ? 'Session saved' : 'No answers this time';
     // a Cup ended before its fresh words were all recalled is not stored and stays open to play this week (M.cup.complete)
     var cupDone = !(M.cup && M.cup.complete) || M.cup.complete(sum);
@@ -71,7 +74,7 @@
     // answers: the ones each part of the session counts (its own line says "N answers"), never study cards or check steps,
     // so the number agrees with the lines under it (fp2-shelf item 4)
     var answersShown = sum && typeof sum.n === 'number' ? sum.n + ((sum.segs || []).reduce(function (a, x) { return a + (x && x.n > 0 ? x.n : 0); }, 0)) : run.n || 0;
-    return { head: head, sub: sub, answersShown: answersShown, securedTotal: t1.secured || 0, districts: dh ? dh.parts : null, jaRows: !dh || dh.parts.some(function (p) { return p.track === 'ja'; }), organic: orgGain, organicTotal: t1.organic || 0, secured: secGain, newN: newN, answers: run.n || 0,
+    return { head: head, sub: sub, answersShown: answersShown, securedTotal: t1.secured || 0, districts: dh ? dh.parts : null, jaRows: !dh || dh.parts.some(function (p) { return p.track === 'ja'; }), organic: orgGain, organicTotal: t1.organic || 0, secured: secGain, newN: newN, newWord: newWord, answers: run.n || 0,
       activeMs: run.activeMs || 0, events: events.slice(-4), early: !!o.early, counted: !!o.counted, milestone: milestone,
       segs: segs, mode: (sum && sum.mode) || run.mode || 'guided', run: { id: run.id, start: run.start, eng: (run.eng || []).slice() },
       plateau: (o.plateau || []).map(function (f) { return M.plateau ? M.plateau.text(f) : null; }).filter(Boolean),
@@ -116,7 +119,7 @@
       // shows the district lines above instead
       if (r.mode !== 'cup' && r.jaRows !== false) {
         sheet.appendChild(h('dl.res-three',
-          h('div', h('dt', 'new'), h('dd.num', String(r.newN)), h('span.res-help', r.newN === 1 ? 'item met' : 'items met')),
+          h('div', h('dt', 'new'), h('dd.num', String(r.newN)), h('span.res-help', (r.newWord || (r.newN === 1 ? 'item' : 'items')) + ' met')),
           // a session that newly kept nothing shows the total kept, like the column beside it (fp2-ret: "0 kept" read as lost)
           h('div', h('dt', 'kept'), h('dd.num', String(r.secured > 0 ? r.secured : r.securedTotal || 0)), h('span.res-help', r.secured > 0 ? 'now kept for 3+ days' : (r.securedTotal || 0) > 0 ? 'kept for 3+ days in all' : 'kept once recalled on 3 later days')),
           h('div', { data: { k: 'organic' } }, h('dt', 'by themselves'), h('dd.num', String(r.organic > 0 ? r.organic : r.organicTotal)),
