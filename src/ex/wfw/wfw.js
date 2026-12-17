@@ -92,9 +92,9 @@
       var days = t.step === 'later' ? 0 : Math.max(1, Math.round((Date.now() - (o.lastExp || Date.now())) / DAY));
       var reading = t.step === 'new' || t.step === 'held' || t.step === 'cup' || o.practice;
       var ask = reading ? null : T().prompt(t, days);
+      if (!reading && t.welcome) box.appendChild(P().note(T().welcome(t.welcome.days), 'wf-welcome'));
       if (ask) box.appendChild(P().frameLine(t, ask) || h('span'));
       if (!reading && t.frame && t.frame.prev) box.appendChild(h('p.wf-prev', h('span.label', T().prevLine + ' '), t.frame.prev));
-      if (!reading && t.welcome) box.appendChild(P().note(T().welcome(t.welcome.days), 'wf-welcome'));
       if (!reading && t.twist) box.appendChild(P().note(T().twist + ': ' + t.twist.label + '. ' + t.twist.reason, 'wf-twist'));
       var area = h('div.wf-answer');
       box.appendChild(area);
