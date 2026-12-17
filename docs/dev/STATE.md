@@ -23,7 +23,7 @@ v2.0 — **release gate**. Release candidate on `build` (see Last verified), wai
 
 ## Open questions
 - None blocking. Optional: a public copy of the app on claude.ai (recommended not now).
-- The owner's question of 18:33 UTC (Parallax online and on phones) is answered in chat at the release gate; nothing is built for it until his word.
+- The owner's question of 18:33 UTC (online features and a phone app; at 22:01 UTC he said it is about Machi, not Parallax) is answered in chat; the plan sits in PLAN-v2.1 and nothing is built for it until his word.
 
 ## Next version (PLAN-v2.1)
 - The Russian district (parity table; voice host open), the AI story writer for languages, the Reading Cup, Chrome's built-in model route, a per-player general readout that can show a gain, the Japanese-only review-tail cycle, Spot lure validation, the Shelf's what-comes-next cue.
