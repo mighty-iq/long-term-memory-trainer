@@ -90,7 +90,7 @@
       if (!Object.prototype.hasOwnProperty.call(t, k)) continue;
       var v = t[k];
       if (!okKey(k) || !TRACK_ID.test(k) || !isObj(v)) { if (rep) rep.dropped++; continue; }
-      var e = { id: k, added: num(v.added, created), active: v.active !== false, upd: num(v.upd, 0) };
+      var e = { id: k, added: num(v.added, created), active: v.active === true || v.active === undefined, upd: num(v.upd, 0) };
       for (var f in v) if (!(f in e) && okKey(f)) e[f] = v[f];
       out[k] = e;
     }
