@@ -6,3 +6,4 @@
 - **Chrome's built-in model route** for the AI helper (PLAN-v2 §6): cut-line item; the other routes cover claude.ai and every own-key provider (2026-12-17).
 - **One player's general readout** ("Getting better at keeping new things") cannot show a 0.4 SD gain within weeks (tests/sim/measure2.mjs); look for a fixed-protocol design with far more checks per week, or lean on pooled community exports (DECISIONS 2026-12-17).
 - Items still open from PLAN-v1.2.md stay there.
+- A Japanese-only session's review-only tail can cycle the session's few new words when a closer ends early and nothing is due (seen for multi-district sessions and fixed there in 4d33046); fixing it for Japanese-only players changes the identity fixture, so it waits for v2.1 (2026-12-17).
