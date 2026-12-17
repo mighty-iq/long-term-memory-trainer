@@ -70,6 +70,7 @@ async def explain(b, c):
     calls = await page.evaluate("() => window.__ai")
     c.ok(clicked and got and "AI-made" in got.replace("AI-MADE", "AI-made") or (got and "different word" in got), f"explain: the text shows, labelled ({(got or '')[:80]!r})")
     c.ok(len(calls) == 1 and calls[0]["task"] == "explain" and calls[0]["input"]["target"] and isinstance(calls[0]["input"]["diff"], list), f"explain: one call with the line and the difference ({calls[:1]})")
+    if calls: c.ok(all(isinstance(d, str) or d.get("op") in ("sub", "missing", "extra") for d in calls[0]["input"]["diff"]), "explain: differences in the helper's terms")
     c.ok(not errors, f"explain: errors {errors[:3]}")
     await ctx.close()
 

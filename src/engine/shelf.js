@@ -881,8 +881,20 @@
     for (const id of Object.keys((c && c.docs) || {})) for (const it of c.docs[id].ideas) byId[itemId(id, it.id)] = Object.assign({ track: 'mat', doc: id }, it);
     return { byId };
   }
+  // What comes next on the Shelf, one line in words for Today and Play (never a count). Reads the save without changing it.
+  function nextLine(state, now, tz) {
+    const docs = docsFor(state), e = env(state, docs);
+    if (!Object.keys(docs).length) return null;
+    if (probesDue(state, e, now).length) return 'A memory check on a text you read a week or more ago.';
+    if (due(state, e, now, tz || 0, params.retention).length) return 'Ideas from your texts come back in new forms.';
+    const vb = vbWaiting(state, e, now, tz || 0);
+    if (vb.due.length || vb.fresh.length) return 'A line from your texts to tell back word for word.';
+    const ms = Object.keys(docs).map((id) => metaOf(state, id)).filter((m) => m && !m.rest && !m.gone).sort((a, b) => (a.added || 0) - (b.added || 0));
+    for (const m of ms) if (nextSection(state, docs[m.id])) return 'The next part of “' + m.title + '”.';
+    return null;
+  }
   const TRACK = {
-    id: 'mat', kind: 'material', title: 'The Shelf', blurb: 'Anything you add comes back in new forms until it stays with you.', lang: 'en',
+    id: 'mat', kind: 'material', title: 'The Shelf', blurb: 'Anything you add comes back in new forms until it stays with you.', lang: 'en', next: nextLine,
     content, index, teach: { nextBatch: () => [] },
     // an idea has one record, under its kind's home facet; the other forms are faces of it, chosen by the shelf segment
     facets: { of: (id) => { const p = parse(String(id).split('#')[0] + '#x'), d = p && cache.docs[p.docId], it = d && d.ideas.find((x) => x.id === p.ideaId); return [it ? homeFacet(it) : 'cz']; }, canOpen: () => false },

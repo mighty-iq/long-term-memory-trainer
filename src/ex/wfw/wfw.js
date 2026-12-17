@@ -190,9 +190,13 @@
       var on = false;
       try { on = !!(M.ai && M.ai.status && M.ai.status().on && M.ai.run); } catch (e) { on = false; }
       if (!on || o.practice || typed == null || out.idk || share >= 1 || t.step === 'cup') return null;
+      // the scorer's differences in the helper's terms (a2's prompts: { op, a: expected, b: written })
+      var WHY = { ending: 'another ending of the same word', order: 'two words swapped', typo: 'a slip of a letter or two', kana: 'a kana slip' };
       var diff = (res.ops || []).filter(function (x) { return x.k !== 'exact'; }).slice(0, 24).map(function (x) {
-        var tk = x.t >= 0 ? p.toks[x.t] : null;
-        return { kind: x.k, want: tk ? tk.surf || tk.n || null : null, got: x.a || null, why: x.why || null };
+        var tk = x.t >= 0 ? p.toks[x.t] : null, want = tk ? tk.surf || tk.n || '' : '';
+        if (x.k === 'extra') return { op: 'extra', a: '', b: x.a || '' };
+        if (!x.a) return { op: 'missing', a: want, b: '' };
+        return x.k === 'near' && WHY[x.why] ? 'expected «' + want + '», wrote «' + x.a + '» (' + WHY[x.why] + ')' : { op: 'sub', a: want, b: x.a };
       });
       var bx = h('div.wf-explain', { data: { wf: 'explain' } });
       var btn = M.ui.button(T().explain, function () {

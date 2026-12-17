@@ -433,6 +433,19 @@
   if (M.plan && M.plan.register) M.plan.register('wfw', { role: 'district', track: 'wfw', title: 'Word for word', blurb: 'Read a line, then tell it back exactly. It comes back over days until you can say it cold.',
     ex: ['wfw', 'wfw-quick', 'wfw-spot'], modes: { guided: 1, stories: 1, calm: 1, free: 1 }, minMs: params.minMs, maxMs: params.maxMs, grace: params.grace, eligible, audio, create: createSegment });
 
+  // What comes next in this district, one line in words for Today and Play (never a count; held-out checks stay
+  // unannounced). Reads the save without changing it.
+  function nextLine(state, now, tz) {
+    const recs = vbRecords(state), C = M.content;
+    if (recs.some((x) => W().coldDue(x.r, now) && x.r.cue >= 3)) return 'A line from a week or more ago, told back with no help.';
+    if (recs.some((x) => !(x.r.ho && !x.r.ho.done) && W().isDue(x.r, now, tz))) return 'Lines from your last days come back with fewer hints.';
+    const ix = C ? W().index(C) : null, wp = state && state.profile && state.profile.wfw;
+    if (ix && wp && wp.pieces) for (const pc of ix.pieces) {
+      const pr = wp.pieces[pc.id];
+      if (pr && !pr.done && pc.lines.some((l) => !(state.items || {})[l.id + '#vb'])) return 'The next line of “' + pc.title + '”.';
+    }
+    return recs.length ? 'A new line to tell back exactly.' : 'Your first lines: read one, hide it, tell it back exactly.';
+  }
   // The track (CONTRACTS-4 §2): practice lines in English and Pieces, practised through the segment only.
   function registerTrack() {
     if (!M.track || typeof M.track.register !== 'function' || (M.track.get && M.track.get('wfw'))) return false;
@@ -442,10 +455,10 @@
         teach: { nextBatch: () => [] }, facets: { of: () => ['vb'], canOpen: (f) => f === 'vb' },
         build: () => null,
         check: (input, target, kind, opts) => { const r = M.wfwScore.score(target, input, opts); return { ok: r.exact === r.total && !r.extra, near: r.near > 0, diag: null, score: r }; },
-        segments: ['wfw'] });
+        segments: ['wfw'], next: nextLine });
       return true;
     } catch (e) { if (M.errors && M.errors.add) M.errors.add('wfw.track', e.message); return false; }
   }
   registerTrack();
-  M.wfwSeg = { params, knownWords, vbRecords, jaNext, enNext, pieceNext, pieceStart, createSegment, eligible, audio, registerTrack, cupSpec, cupLines, cupSegment, passageTrial, recordAttempt };
+  M.wfwSeg = { params, knownWords, vbRecords, jaNext, enNext, pieceNext, pieceStart, createSegment, eligible, audio, registerTrack, cupSpec, cupLines, cupSegment, passageTrial, recordAttempt, nextLine };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));
