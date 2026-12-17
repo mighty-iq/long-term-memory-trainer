@@ -6,7 +6,8 @@
 // pass (task `check`) answers each item without the key; agree() keeps an item only when that answer matches. Pure: no
 // DOM, no clock, no randomness.
 (function (M) { 'use strict';
-  var params = { qMin: 12, qMax: 420, optMax: 170, optsMin: 3, optsMax: 5, shortWords: 4, shortChars: 48, quoteMin: 12, quoteMax: 420,
+  // qMax/optMax: what a 360x640 phone shows without a scroll (tests/e2e/ai_shelf.py measures a 330-character case)
+  var params = { qMin: 12, qMax: 340, optMax: 100, qMaxJa: 160, optMaxJa: 50, optsMin: 3, optsMax: 5, shortWords: 4, shortChars: 48, quoteMin: 12, quoteMax: 420,
     lenCue: 1.7, lenCueChars: 24, twin: 0.9, dupQ: 0.85, missingMax: 220, explainMax: 700, overlapRight: 0.2, copyRun: 5, copyRunJa: 15 };
 
   // ---- normalisation (the Shelf's own rules when loaded: NFKC, case, ё/е, kana, punctuation out) ----
@@ -149,14 +150,15 @@
     var it = { ideaId: clean(raw.ideaId), kind: raw.kind === 'short' ? 'short' : raw.kind === 'mc' ? 'mc' : null, q: clean(raw.q), key: clean(raw.key), quote: clean(raw.quote) };
     if (!it.kind) return { ok: false, why: 'kind' };
     if (!ideas.some(function (x) { return x.id === it.ideaId; })) return { ok: false, why: 'idea' };
-    if (it.q.length < params.qMin || it.q.length > params.qMax) return { ok: false, why: 'question length' };
+    var qMax = lang === 'ja' ? params.qMaxJa : params.qMax, optMax = lang === 'ja' ? params.optMaxJa : params.optMax;
+    if (it.q.length < (lang === 'ja' ? 6 : params.qMin) || it.q.length > qMax) return { ok: false, why: 'question length' };
     if (!it.key) return { ok: false, why: 'no key' };
     if (!quoteFound(it.quote, ctx.text || '', lang)) return { ok: false, why: 'quote not in the text' };
     if (copies(it.q, ctx.text || '', lang)) return { ok: false, why: 'question copies the text' };
     if (it.kind === 'mc') {
       var opts = (Array.isArray(raw.options) ? raw.options : []).map(clean).filter(Boolean);
       if (opts.length < params.optsMin || opts.length > params.optsMax) return { ok: false, why: 'options' };
-      if (opts.some(function (o) { return o.length > params.optMax; })) return { ok: false, why: 'option length' };
+      if (opts.some(function (o) { return o.length > optMax; })) return { ok: false, why: 'option length' };
       if (opts.some(function (o) { return BANNED_OPT.test(o.trim()); })) return { ok: false, why: 'all/none/true/false option' };
       var ns = opts.map(norm);
       for (var i = 0; i < ns.length; i++) for (var j = i + 1; j < ns.length; j++) if (ns[i] === ns[j] || dice(opts[i], opts[j]) >= params.twin) return { ok: false, why: 'twin options' };
