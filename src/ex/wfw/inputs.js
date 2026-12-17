@@ -177,10 +177,18 @@
   // ---------- second try: fill only the gaps ----------
   // secondTry({ p, res, onDone({ byTok, hints, given }) }). English and typed Japanese: one field per missed word (token),
   // a Hint button that climbs the ladder for the chunk of the field in focus. Japanese tiles: one choice per missed chunk.
-  function secondTry(o) {
-    var p = o.p, res = o.res, ja = p.lang === 'ja', missTok = {}, el = h('div.wf-second', { data: { wf: 'second' } });
+  // The tokens a first try missed (a miss, or no answer at all for the token): the gaps of the second try. A near miss
+  // ("trains" for "train") is no gap: it shows as close on the complete line. → { tokIndex: 1 }
+  function missTokens(p, res) {
+    var missTok = {};
     (res.ops || []).forEach(function (op) { if (op.t >= 0 && op.k === 'miss') missTok[op.t] = 1; });
     p.toks.forEach(function (_, i) { if (!(res.ops || []).some(function (op) { return op.t === i; })) missTok[i] = 1; });
+    return missTok;
+  }
+  function secondTry(o) {
+    var p = o.p, res = o.res, ja = p.lang === 'ja', missTok = missTokens(p, res), el = h('div.wf-second', { data: { wf: 'second' } });
+    var nearTok = {};
+    (res.ops || []).forEach(function (op) { if (op.t >= 0 && op.k === 'near') nearTok[op.t] = op.a || true; });
     var chunkOf = function (ti) { for (var c = 0; c < p.chunks.length; c++) if (ti >= p.chunks[c][0] && ti < p.chunks[c][1]) return c; return 0; };
     el.appendChild(h('p.wf-ask', h('b', T().secondTitle), ' ', T().secondSub));
     if (ja && o.tiles) return jaChoices();
@@ -188,7 +196,10 @@
     var units = ja ? p.toks.map(function (t, i) { return { text: t.surf, toks: [i] }; }) : p.words.map(function (w, d) { return { text: w, toks: p.toks.map(function (t, i) { return t.d === d ? i : -1; }).filter(function (i) { return i >= 0; }) }; });
     units.forEach(function (u, ui) {
       var miss = u.toks.filter(function (i) { return missTok[i]; });
-      if (!miss.length) { line.appendChild(h('span.wf-w.is-ok', u.text)); }
+      // a word that was close keeps its mark here too (fix round 1, fresh players: every word looked the same)
+      var nearW = u.toks.filter(function (i) { return nearTok[i]; });
+      if (!miss.length && nearW.length) { var sp = h('span.wf-w.is-near', { title: 'you wrote: ' + nearW.map(function (i) { return nearTok[i]; }).join(' ') }, u.text); line.appendChild(sp); }
+      else if (!miss.length) { line.appendChild(h('span.wf-w.is-ok', u.text)); }
       else {
         var target = ja ? miss.map(function (i) { return p.toks[i].kana; }).join('') : u.text.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
         var inp = h('input.wf-gap', { type: 'text', autocomplete: 'off', autocorrect: 'off', autocapitalize: 'none', spellcheck: 'false', size: 6,
@@ -261,5 +272,5 @@
       return { el: el };
     }
   }
-  M.exWfwIn = { typeBox: typeBox, tilesBox: tilesBox, lettersBox: lettersBox, sayBox: sayBox, secondTry: secondTry, pieces: pieces, enVariant: enVariant, jaVariant: jaVariant, firstOf: firstOf };
+  M.exWfwIn = { typeBox: typeBox, tilesBox: tilesBox, lettersBox: lettersBox, sayBox: sayBox, secondTry: secondTry, missTokens: missTokens, pieces: pieces, enVariant: enVariant, jaVariant: jaVariant, firstOf: firstOf };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

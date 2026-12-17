@@ -278,3 +278,19 @@ test('wouldKnow agrees with apply: the second cold success in another context ma
   const a = W.apply(st, id, o);
   assert.ok(a.known && st.items[id + '#vb'].known === now);
 });
+
+test('fix round 1, item 5: a tiles answer whose only slip is a near piece ("The trains") gets no empty second try', () => {
+  load('src/ex/wfw/inputs.js');
+  const ix = W.index(C), p = ix.lines.find((x) => x.local === 'e101');
+  assert.equal(p.text, 'The train is late again today.');
+  // the pieces as the fresh player tapped them: the almost-right "The trains", then "is late", "again today."
+  const res = M.wfwScore.score(p, 'The trains is late again today.', { lang: 'en' });
+  assert.ok(res.exact < res.total, 'not all exact: "trains" is close');
+  assert.ok(res.ops.some((o) => o.k === 'near' && o.a === 'trains'), 'trains is a near miss of train');
+  assert.deepEqual(Object.keys(M.exWfwIn.missTokens(p, res)), [], 'nothing to fill: the exercise goes to the complete line');
+  // a real miss still gets its gap, and only that one
+  const res2 = M.wfwScore.score(p, 'The bus is late again today.', { lang: 'en' });
+  const miss = Object.keys(M.exWfwIn.missTokens(p, res2)).map(Number);
+  assert.equal(miss.length, 1);
+  assert.equal(p.toks[miss[0]].n, 'train');
+});

@@ -143,6 +143,8 @@
     }
     function second(res) {
       if (t.step === 'held' || t.step === 'cup' || o.noSecond) { final(res, null); return; }
+      // nothing missed (only near misses or extra words): no "one more try" with nothing to fill (fix round 1, item 5)
+      if (!Object.keys(I().missTokens(p, res)).length) { final(res, null); return; }
       var box = screen();
       var st2 = I().secondTry({ p: p, res: res, tiles: mode === 'tiles', onDone: function (s) { out.hints = s.hints || 0; final(res, s); } });
       box.appendChild(st2.el);
