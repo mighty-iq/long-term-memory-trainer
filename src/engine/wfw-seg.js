@@ -312,6 +312,21 @@
     }
     if (twist && queue.length) { queue[0].twist = { label: twist.label, reason: twist.reason }; w.evSeen = twist.at; }
     if (welcome && queue.length) queue[0].welcome = { days: Math.round(away) };
+    // Overheard lines (wfw-over): days after a line was heard in passing, the round asks what was said (after its first
+    // step, never first); otherwise, now and then, a moment to just listen between two steps. Never in the first round
+    // or a welcome-back round. Their rows carry the line's id without a facet, so no schedule ever counts them.
+    const OV = M.wfwOver;
+    if (OV && !firstRound && !welcome && queue.length >= 2) {
+      const ask = OV.nextAsk(w, ix, now), ov = OV.store(w);
+      if (ask) queue.splice(1, 0, { ex: 'wfw-over', fmt: 'wfw', key: ask.id, pid: ask.id, passage: ask, track: 'wfw', lang: 'en', step: 'ask', cue: 4, force: 'type',
+        ago: Math.max(1, Math.round((now - ov.h[ask.id]) / DAY)), first: !ov.toldAsk, audio: (W().enAudio(ask) || {}).home || null,
+        frame: { speaker: ask.who, place: ask.place, cue: ask.cue, listener: null } });
+      else {
+        const hp = OV.nextHear(w, ix, now, metLines), ea = hp && W().enAudio(hp);
+        if (hp && ea) queue.splice(Math.min(2, queue.length), 0, { ex: 'wfw-over', fmt: 'study', key: hp.id, pid: hp.id, passage: hp, track: 'wfw', lang: 'en', step: 'hear',
+          audio: ea.home, first: !ov.told, frame: { speaker: hp.who, place: hp.place, cue: hp.cue, listener: null }, skipFeedback: true });
+      }
+    }
     // a Piece known by heart: done (profile.wfw.pieces[id].done, which the game reads) and 'piece-known' once per Piece
     // (CONTRACTS-5 §2), at the first of its whole recital known cold or every line known cold
     function pieceDone(id, at) {
@@ -341,6 +356,13 @@
         const t = issued.find((x) => x.id === res.id) || issued.find((x) => !x.done); if (!t) return null;
         t.done = true;
         const o = t.out || {}, at = res.at || now;
+        if (t.ex === 'wfw-over') {
+          if (t.step === 'hear' && o.heard) M.wfwOver.heard(w, t.pid, at);
+          if (t.step === 'ask' && o.first && M.wfwOver.asked(w, t.pid, at, o.idk ? 0 : o.first.share, o.first.mk, o.first.mo)) {
+            stats.over = { exact: o.idk ? 0 : o.first.exact || 0, total: o.first.total || 0, days: t.ago };
+          }
+          return null;
+        }
         if (t.ex === 'wfw-spot') {
           stats.spot++; if (res.correct) stats.spotOk++;
           const r = (st.items || {})[t.key];
@@ -384,6 +406,7 @@
         if (stats.spot) lines.push('Spot the original: ' + stats.spotOk + ' of ' + stats.spot);
         if (stats.known) lines.push('Known cold: ' + stats.known + (stats.known === 1 ? ' line' : ' lines') + ' you can now say exactly, a week or more later');
         if (welcome) lines.unshift('Welcome back: this round started with the lines you most likely kept.');
+        if (stats.over) lines.push('Overheard: ' + stats.over.exact + ' of ' + stats.over.total + ' words kept from a line you heard once, ' + stats.over.days + (stats.over.days === 1 ? ' day' : ' days') + ' ago, without trying');
         events.forEach((e) => lines.push((e.kind === 'plateau' ? 'Changed: ' : e.label + ': ') + e.reason));
         return { title: 'Word for word', lines, n: stats.lines + stats.spot, correct: stats.exact };
       },
@@ -407,6 +430,11 @@
     const metN = ix.lines.filter((p) => items[p.id + '#vb']).length;
     const pc = prog || (metN >= params.pieceAfter ? ix.pieces.find((x) => !w.pieces[x.id]) : null);
     if (pc) { const k = pc.lines.findIndex((l) => !items[l.id + '#vb']); if (k >= 0) en(pc.lines[k]); }
+    // Overheard lines: the next one to hear, and the one an ask may replay
+    if (M.wfwOver && typeof now === 'number') {
+      const hp = M.wfwOver.nextHear(w, ix, now, metN), ap = M.wfwOver.nextAsk(w, ix, now);
+      [hp, ap].forEach((p) => { const a = p && W().enAudio(p); if (a) out.push(a.home); });
+    }
     return out;
   }
   // ---------- passages another segment deals (the Shelf's word-for-word ideas, track mat): Word for word's own rules ----------
@@ -436,7 +464,7 @@
 
   // a district segment (CONTRACTS-4 §2): never drawn as a Japanese module; one step of its own when the district is followed
   if (M.plan && M.plan.register) M.plan.register('wfw', { role: 'district', track: 'wfw', title: 'Word for word', blurb: 'Read a line, then tell it back exactly. It comes back over days until you can say it cold.',
-    ex: ['wfw', 'wfw-quick', 'wfw-spot'], modes: { guided: 1, stories: 1, calm: 1, free: 1 }, minMs: params.minMs, maxMs: params.maxMs, grace: params.grace, eligible, audio, create: createSegment });
+    ex: ['wfw', 'wfw-quick', 'wfw-spot', 'wfw-over'], modes: { guided: 1, stories: 1, calm: 1, free: 1 }, minMs: params.minMs, maxMs: params.maxMs, grace: params.grace, eligible, audio, create: createSegment });
 
   // What comes next in this district, one line in words for Today and Play (never a count; held-out checks stay
   // unannounced). Reads the save without changing it.

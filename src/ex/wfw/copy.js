@@ -70,6 +70,17 @@
     if (t.lang === 'ja') return who !== 'someone' && f.speaker ? who + ' said this. Tell ' + to + ' exactly what ' + heShe(f.speaker) + ' said.' : 'Tell ' + to + ' exactly what you heard.';
     return who + ' said this at ' + where + '. Tell ' + to + ' exactly what ' + heShe(f.speaker) + ' said.';
   };
+  // Overheard lines: a moment to listen, and days later a pleasant surprise (never a test sprung on the player).
+  T.overHear = function (t) { var f = t.frame || {}; return 'Overheard at ' + placeOf(f.place) + '. ' + nameOf(f.speaker) + ' is talking about ' + f.cue + '.'; };
+  T.overFirst = 'A moment to just listen. There is nothing to do.';
+  T.overAsk = function (t) { var f = t.frame || {}; return 'A small surprise! ' + ago(t.ago || 2) + ', at ' + placeOf(f.place) + ', you overheard ' + nameOf(f.speaker) + ' talking about ' + f.cue + '. What did ' + heShe(f.speaker) + ' say?'; };
+  T.overAskHow = 'Type what you remember. Every word you get counts, and nobody expects them all.';
+  T.overReact = function (first, idk) {
+    if (idk || !first || !first.exact) return { mood: 'smile', text: 'Most overheard words slip away. That is normal: this shows the memory you make without trying.' };
+    if (first.share === 1) return { mood: 'wow', text: 'Every word, from hearing it once, days ago!' };
+    return { mood: 'grin', text: 'You kept ' + first.exact + ' of ' + first.total + ' words without even trying.' };
+  };
+  T.overWhy = 'Overheard lines show the memory you make without effort: you heard this once, with nothing to do.';
   // Welcome back after a break: the first trial says so (no counts, nothing to catch up on).
   T.welcome = function (days) { return 'Welcome back' + (days >= 14 ? ' after a while' : '') + '! First, lines you most likely still know.'; };
   // The Weekly Cup's round: the same lines for everyone this week, first letters on every device.

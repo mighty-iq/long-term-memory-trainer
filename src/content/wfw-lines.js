@@ -145,9 +145,37 @@
     times: ['this morning', 'last night', 'at noon', 'on Sunday', 'after lunch', 'before dinner', 'at dawn', 'yesterday'],
     nums: ['two', 'three', 'four', 'five', 'six']
   };
+  // Overheard lines (exercise wfw-over; written for Machi): heard once in passing with nothing to do, asked about without
+  // warning a few days later. 'id|speaker|place|topic|markup' (markup as for lines); none repeats a practice line's words.
+  var OVER = [
+    'o101|hana|bakery|the brown loaf|The {brown loaf} / is still {warm}, / so take {two}.',
+    'o102|ken|station|the sleeper train|The {sleeper train} / is {cancelled} / until {Monday}.',
+    'o103|mika|cafe|the cups|We ran out / of {blue cups}, / so use the {white} ones.',
+    'o104|riku|harbour|the wind|The {wind} / turned {north}, / so the {boats} stay in.',
+    'o105|sora|park|the swans|The {swans} are nesting / on the {island} / in the {pond}.',
+    'o106|jun|library|the quiet room|The {quiet room} / opens {early} / on {Saturdays}.',
+    'o107|mari|market|the strawberries|These {strawberries} / came from the {farm} / by the {river}.',
+    'o108|emi|garden|the tomatoes|Pick the {tomatoes} / before the {birds} / find them.',
+    'o109|yuki|school|the class trip|Our {class trip} / has moved / to {next Thursday}.',
+    'o110|hana|post office|the post box|The {post box} / is {emptied} / at {four} today.',
+    'o111|ken|cafe|the special|The {special} today / is {pumpkin} / with {ginger}.',
+    'o112|mika|bakery|the lemon cake|The {lemon cake} / sold out / an {hour} ago.',
+    'o113|riku|station|the bicycles|{Bicycles} go / in the {last carriage}, / not the {first}.',
+    'o114|sora|harbour|the nets|The {nets} came up / full of {seaweed} / and {old boots}.',
+    'o115|jun|park|the band|The {band} plays / by the {fountain} / at {six}.',
+    'o116|mari|library|the old atlas|The {old atlas} / is too {fragile} / to take {home}.',
+    'o117|emi|market|the honey|This {honey} tastes / of {clover} / and a little {smoke}.',
+    'o118|yuki|garden|the beans|The {beans} have climbed / all the way / up the {fence}.',
+    'o119|hana|school|the school bell|The {school bell} / is {broken}, / so we use a {whistle}.',
+    'o120|ken|post office|the queue|The {queue} goes / {around the corner} / today.',
+    'o121|mika|station|the airport bus|Change at {Hill Street} / for the {airport bus}.',
+    'o122|riku|cafe|the window table|The {window table} / is free / {after lunch}.',
+    'o123|sora|bakery|the old oven|The {old oven} / heats up faster / than the {new} one.',
+    'o124|jun|market|the melons|Knock on a {melon}: / a {hollow} sound / means it is {ripe}.'
+  ];
   // Listeners for the telling-someone frame (contexts), and speakers' display names.
   var CAST = { ken: 'Ken', mika: 'Mika', riku: 'Riku', sora: 'Sora', jun: 'Jun', mari: 'Mari', emi: 'Emi', hana: 'Hana', yuki: 'Yuki' };
   var PLACES = { station: 'the station', bakery: 'the bakery', harbour: 'the harbour', park: 'the park', library: 'the library', market: 'the market',
     garden: 'the garden', cafe: 'the café', school: 'the school', 'post office': 'the post office' };
-  M.content.wfw = { lines: LINES, pieces: PIECES, quick: QUICK, cast: CAST, places: PLACES, version: 1 };
+  M.content.wfw = { lines: LINES, pieces: PIECES, quick: QUICK, over: OVER, cast: CAST, places: PLACES, version: 1 };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

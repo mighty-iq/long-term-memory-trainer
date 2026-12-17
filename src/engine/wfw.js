@@ -106,7 +106,7 @@
   // index(content) → { lines, pieces, byId, all } for the English track (and Japanese on demand through jaIndex).
   function index(content) {
     const W = content && content.wfw;
-    if (!W) return { lines: [], pieces: [], byId: {}, quick: null };
+    if (!W) return { lines: [], pieces: [], byId: {}, quick: null, over: [] };
     let ix = ixCache.get(W);
     if (ix) return ix;
     ix = { lines: [], pieces: [], byId: {}, quick: W.quick || null, cast: W.cast || {}, places: W.places || {} };
@@ -132,6 +132,12 @@
       });
       ix.pieces.push({ id: pc.id, kind: pc.kind, title: pc.title, by: pc.by, year: pc.year, source: pc.source, lines, recite });
     }
+    // Overheard lines (exercise wfw-over): their own pool, never dealt as practice lines
+    ix.over = (W.over || []).map((row) => {
+      const f = row.split('|');
+      const p = enPassage(f[0], f.slice(4).join('|'), { kind: 'over', who: f[1], place: f[2], cue: f[3], band: 0 });
+      ix.byId[p.id] = p; return p;
+    });
     // every word of every passage is a real word for the typo rule
     const lex = SC().lexOf({});
     if (lex && lex.add) for (const id in ix.byId) for (const t of ix.byId[id].toks) lex.add(t.n.replace(/'s$/, ''));
@@ -460,7 +466,14 @@
       }
     }
     Object.keys(trained).sort().forEach((id) => items.push(trained[id]));
-    return { track: 'wfw', items, firsts, reviews: reviews.slice(-params.reviewsKeep) };
+    // Overheard lines (wfw-over): each line heard once in passing and its one unannounced ask (share of words kept)
+    const wp = state && state.profile && state.profile.wfw, over = [];
+    if (wp && wp.over && wp.over.h) for (const id of Object.keys(wp.over.h).sort()) {
+      const h = wp.over.h[id], a = wp.over.a && wp.over.a[id];
+      if (typeof h !== 'number' || h > now) continue;
+      over.push({ id, track: 'wfw', heard: h, asked: a && a[0] <= now ? a[0] : null, gap: a && a[0] <= now ? Math.round(((a[0] - h) / DAY) * 10) / 10 : null, ok: a && a[0] <= now ? a[1] / 100 : null });
+    }
+    return { track: 'wfw', items, firsts, reviews: reviews.slice(-params.reviewsKeep), over };
   }
 
   M.wfw = Object.assign(M.wfw || {}, { params, DIMS, ORDER, DIM_NAME, DIM_EASE, parseMarkup, enPassage, jaPassage, jaChunks, index, jaIndex, passage, keyOf,
