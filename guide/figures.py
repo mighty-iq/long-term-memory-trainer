@@ -274,7 +274,7 @@ async def district_figs(browser, end_ms):
     if want("shelf-book"):
         await page.evaluate("id => { M.app.go('shelf', { view: 'book', id }); window.scrollTo(0, 0); }", docs[0])
         await page.wait_for_selector('.page.shelf[data-view="book"]'); await page.wait_for_timeout(600)
-        save(await shot(page, "shelf-book"), "shelf-book", crop=(0, 0, 780, 1290), width=520)
+        save(await shot(page, "shelf-book"), "shelf-book", crop=(0, 0, 780, 812), width=520)
     await ctx.close()
     # a memory check of the hold-out (due today for this player), then, in another window, a question in a rotating form:
     # there the first text's trained ideas are made due (their last review moved back a month) and the checks left out

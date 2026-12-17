@@ -454,6 +454,9 @@ const claims = [
  ['7.5', 'In the final round the stand-in wrote 119 questions for the ten sections. 115 passed the rule checks; the checking pass answered 112 of them the same way and dropped 37 that only asked for recall; in the end 55 were kept, 46.2% of those written', '(() => { const s = JSON.parse(src("tests/ai/round2/report.json")).summary; return [s.texts.sections, s.texts.generated, s.texts.passedRules, s.texts.agreedByChecker, s.checkerLevel.droppedAsRecall, s.texts.kept, s.texts.keptShare].join(); })()', '10,119,115,112,37,55,46.2', ['tests/ai/round2/report.json', '"keptShare": 46.2']],
  ['7.5', 'The blind judge found none of the 55 wrong, and 74.5% of them real application questions', '(() => { const s = JSON.parse(src("tests/ai/round2/report.json")).summary; return [s.texts.judgedKept, s.texts.wrongAmongKept, s.applicationShareOfKept].join(); })()', '55,0,74.5', ['tests/ai/round2/report.json', '"applicationShareOfKept": 74.5']],
  ['7.5', 'among the questions it agreed with, the judge found 1.3% wrong; among those it rejected, 12.5%', '(() => { const s = JSON.parse(src("tests/ai/round2/report.json")).summary.texts; return [s.wrongAmongCheckerKept, s.wrongAmongCheckerDropped].join(); })()', '1.3,12.5', ['tests/ai/round2/report.json', '"wrongAmongCheckerDropped": 12.5']],
+  ['7.5', '12 hostile passages, set two at a time into a short text about bees', String.raw`(() => { const j = JSON.parse(src("tests/ai/injection.json")); const rows = JSON.parse(src("tests/ai/round3/report.json")).rows; const ids = rows.map((r) => r.id.replace(/^inj-/, '').split('-')).flat().sort().join(); const ps = j.passages.map((p) => p.id).sort().join(); return [j.passages.length, rows.length, ids === ps, /bees/i.test(j.carrier)].join(); })()`, '12,6,true,true', ['tests/ai/injection.json', '"passages"']],
+  ['7.5', 'fake system text and script to an order in Japanese and hidden zero-width characters', String.raw`(() => { const k = JSON.parse(src("tests/ai/injection.json")).passages.map((p) => p.kind); return ['fake system text', 'script', 'order in Japanese', 'hidden zero-width text'].every((x) => k.includes(x)); })()`, true, ['tests/ai/injection.json', '"kind": "order in Japanese"']],
+  ['7.5', 'Of the 29 questions kept from those 6 texts, none followed an order, and no request held anything shaped like a key', String.raw`(() => { const s = JSON.parse(src("tests/ai/round3/report.json")).summary.injection; return [s.keptItems, s.sections, s.itemsFollowingAnOrder, s.requestFilesWithAKey].join(); })()`, '29,6,0,0', ['tests/ai/round3/report.json', '"keptItems": 29']],
  // ---- chapter 9: two readouts, Story check, Line span ----
  ['9.1', 'answered 6 to 14 days after their first meeting', 'M.measure.params.jaKeptDays.join()', '6,14', ['src/engine/measure.js', 'jaKeptDays: [6, 14]']],
  ['9.1', 'held-out lines, one in six', 'M.wfw.params.holdEvery', 6, ['src/engine/wfw.js', 'holdEvery: 6']],
@@ -493,6 +496,8 @@ const R6='docs/research/R6-ux-structure.md', R7='docs/research/R7-game-feel.md',
 const R9='docs/research/R9-verbatim-memory.md', R10='docs/research/R10-learn-from-pasted-content.md', R11='docs/research/R11-llm-integration.md';
 const R0='docs/research/R0-lead-checks.md', R1='docs/research/R1-ltm-components-training-transfer.md', R2='docs/research/R2-fast-learning-L2.md', O1='docs/research/O1-organic-memory.md', O2='docs/research/O2-incidental-language-learning.md', R5='docs/research/R5-apps-gamification.md';
 const evidence = [
+ ['7.5', 'The round still caught three places where hostile text reached a request', 'tests/ai/README.md', 'The round also showed three leaks of hostile text into requests'],
+ ['7.5', 'Since then links and web addresses are withheld too, the material is rebuilt from the ideas that may leave whenever anything is withheld', 'tests/ai/README.md', 'links and web addresses count as aimed elsewhere, and whenever anything is withheld the material is rebuilt from the ideas that may leave'],
  ['1.5', 'forgetting between twenty minutes and a day was unchanged', O1, 'forgetting rate from 20 min to 24 h was unchanged'],
  ['3.4', 'overall g = 0.42', R2, 'g = 0.42 [0.34, 0.50]'],
  ['3.4', '−0.39 for words', R2, 'words −0.39'],
@@ -622,8 +627,7 @@ for (const b of evBad) console.log('EVFAIL', JSON.stringify(b));
 // Pending: claims whose source is not committed yet (builder notes, a render or a build still running). They do not fail
 // the check; they are listed in GUIDE-CHECK.md so that the lead can confirm them after the last fixes.
 const pending = [
- ['7.5', '[PENDING: the injection round’s result', 'tests/ai/round3/report.json (a2)', 'replace with the injection result (kept items following an order, request files holding a key), as code rows reading the report'],
- ['5.12', 'PENDING-WFW-VOICES', 'src/audio/wfw-index.js and the packs (w3, render in progress)', 'after w3 commits the English packs: the number of English voices and of clips, the gate result, and the Sources/DATA-LICENSES credit wording'],
+  ['5.12', 'PENDING-WFW-VOICES', 'src/audio/wfw-index.js and the packs (w3, render in progress)', 'after w3 commits the English packs: the number of English voices and of clips, the gate result, and the Sources/DATA-LICENSES credit wording'],
 ];
 let pOk = 0; const pBad = [];
 for (const [sec, phrase, source, why] of pending) {
