@@ -8,3 +8,4 @@
 - Items still open from PLAN-v1.2.md stay there.
 - A Japanese-only session's review-only tail can cycle the session's few new words when a closer ends early and nothing is due (seen for multi-district sessions and fixed there in 4d33046); fixing it for Japanese-only players changes the identity fixture, so it waits for v2.1 (2026-12-17).
 - Spot the original: validate lures with a larger blind panel (11 of 20 right by guessing readers in v2.0's checks) and match naturalness (2026-12-17).
+- The Shelf's what-comes-next items: the option closest to the cue is right 0.47 on open texts (chance 0.333); re-weighting lures does not reach chance because the true neighbour shares the most words with its cue in 43 % of items; gate such items as recognition does, or allow sentences two away as lures (2026-12-17).
