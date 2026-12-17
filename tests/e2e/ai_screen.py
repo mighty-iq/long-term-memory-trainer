@@ -117,7 +117,7 @@ async def own_key_flow(browser):
     await page.click('[data-act="ai-remember"]')
     await page.wait_for_timeout(300)
     check("8 characters" in await page.locator('.ai-msg').inner_text(), "a short passphrase is refused")
-    await page.locator('details.ai-more summary', has_text="Remember").click()
+    check(await page.evaluate("() => document.querySelector('details.ai-more[data-k=remember]').open"), "the disclosure stays open after the redraw")
     await page.fill('#ai-pass', 'tide pool lantern')
     await page.click('[data-act="ai-remember"]')
     await page.wait_for_function("() => !!localStorage.getItem('machi:ai:key:anthropic')", timeout=20000)
@@ -130,7 +130,7 @@ async def own_key_flow(browser):
     await page.wait_for_selector('#ai-unlock')
     await page.fill('#ai-unlock', 'wrong words here')
     await page.click('[data-act="ai-unlock"]')
-    await page.wait_for_function("() => /does not open/.test(document.querySelector('.ai-msg').textContent)", timeout=20000)
+    await page.wait_for_function("() => /does not unlock/.test(document.querySelector('.ai-msg').textContent)", timeout=20000)
     check(not (await page.evaluate("() => M.ai.status()"))["ready"], "a wrong passphrase unlocks nothing")
     await page.fill('#ai-unlock', 'tide pool lantern')
     await page.click('[data-act="ai-unlock"]')
@@ -167,12 +167,69 @@ async def claude_flow(browser):
     check(not errors, "no page errors (claude.ai): " + "; ".join(errors[:3]))
     await ctx.close()
 
+async def plain_flow(browser):
+    """fp2-ai: every tap answers (an empty key field, a failed test counted), the key field has the focus after Turn on, a
+    disclosure survives a redraw and reopens, a model on this computer asks for its name, and the screen opened from a
+    book says what to do."""
+    ctx, page, errors = await open_app(browser)
+    state = { "fail": True }
+    async def handle(route):
+        if state["fail"]:
+            await route.fulfill(status=500, headers={ "access-control-allow-origin": "*", "content-type": "application/json" }, body='{"error":{"message":"overloaded"}}')
+            return
+        body = { "content": [{ "type": "text", "text": json.dumps({ "ok": True }) }], "usage": { "input_tokens": 5, "output_tokens": 3 }, "model": "claude-haiku-5-5", "stop_reason": "end_turn" }
+        await route.fulfill(status=200, headers={ "access-control-allow-origin": "*", "content-type": "application/json" }, body=json.dumps(body))
+    await page.route("https://api.anthropic.com/**", handle)
+    await page.evaluate("() => M.app.go('ai', { from: 'shelf', doc: 'nope' })")
+    check(await page.locator('.ai-from [data-act="ai-back-book"]').count() == 1, "opened from a book: a line on what to do and the way back")
+    await page.click('[data-act="ai-on"]')
+    check(await page.evaluate("() => document.activeElement && document.activeElement.id") == "ai-key", "after Turn on the key field has the focus")
+    await page.click('[data-act="ai-key-save"]')
+    said = await page.locator('.ai-msg').inner_text()
+    check("No key was taken" in said and await page.evaluate("() => document.activeElement.id") == "ai-key", f"an empty field says no key was taken ({said[:60]})")
+    summ = page.locator('details.ai-more summary', has_text="Models")
+    await summ.click()
+    await page.fill('#ai-key', KEY)
+    await page.press('#ai-key', 'Enter')
+    said = await page.locator('.ai-msg').inner_text()
+    check("Key taken" in said and KEY[-4:] in said and KEY[:6] not in said, f"Enter takes the key and says so ({said[:60]})")
+    states = [await page.evaluate("() => document.querySelector('details.ai-more[data-k=models]').open")]
+    for _ in range(3):
+        await page.locator('details.ai-more summary', has_text="Models").click()
+        states.append(await page.evaluate("() => document.querySelector('details.ai-more[data-k=models]').open"))
+    check(states == [True, False, True, False], f"Models stays open through the redraw and reopens on every tap ({states})")
+    await page.click('[data-act="ai-test"]')
+    await page.wait_for_function("() => /Could not reach|Refused|unexpected|answered/i.test(document.querySelector('.ai-msg').textContent) && !/Asking/.test(document.querySelector('.ai-msg').textContent)", timeout=20000)
+    use = await page.locator('[data-k="usage"]').inner_text()
+    check("1 request sent, 0 answered" in use, f"a failed call is counted as sent, not answered ({use})")
+    state["fail"] = False
+    await page.click('[data-act="ai-test"]')
+    await page.wait_for_function("() => /answered in/.test(document.querySelector('.ai-msg').textContent)", timeout=20000)
+    use = await page.locator('[data-k="usage"]').inner_text()
+    check("2 requests sent, 1 answered" in use, f"the count follows every test ({use})")
+    # a model on this computer: no default name
+    await page.click('[data-act="ai-change"]')
+    await page.click('label.ai-route[data-route="openai"]')
+    await page.fill('#ai-base', 'http://localhost:11434/v1')
+    await page.press('#ai-base', 'Tab')
+    await page.wait_for_selector('#ai-m-local')
+    st = await page.locator('.ai-state').inner_text()
+    check("needs a model name" in st and await page.locator('[data-act="ai-test"]').is_disabled(), f"a local model says it needs a name; Test waits ({st})")
+    await page.fill('#ai-m-local', 'llama3.2')
+    await page.press('#ai-m-local', 'Tab')
+    await page.wait_for_function("() => M.ai.status().ready", timeout=5000)
+    check(await page.evaluate("() => M.ai.modelFor('openai', 'small') === 'llama3.2' && M.ai.modelFor('openai', 'mid') === 'llama3.2'"), "the one name serves every task")
+    errors = [e for e in errors if "Failed to load resource" not in e] # the stand-in's 500 above
+    check(not errors, "no page errors (plain words): " + "; ".join(errors[:3]))
+    await ctx.close()
+
 async def main():
     async with async_playwright() as p:
         browser = await p.chromium.launch()
         try:
             await own_key_flow(browser)
             await claude_flow(browser)
+            await plain_flow(browser)
         finally:
             await browser.close()
     save_json("ai-screen.json", LOG)

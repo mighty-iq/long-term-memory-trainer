@@ -50,7 +50,7 @@ def block(user, name):
 class Model:
     """A provider stand-in: questions for every idea (one hostile), a checker that knows the keys, grades, explanations."""
     def __init__(self):
-        self.keys, self.calls, self.slow = {}, [], 0
+        self.keys, self.calls, self.slow, self.down = {}, [], 0, False
     def answer(self, system, user):
         if system.startswith("You write application questions"):
             ideas = re.findall(r"^\[(i\d+)\] (.+)$", block(user, "IDEAS"), re.M)
@@ -87,6 +87,9 @@ async def provider(page, model):
         req = route.request
         body = json.loads(req.post_data or "{}")
         model.calls.append({ "system": body.get("system", "")[:40], "headers": await req.all_headers(), "body": req.post_data or "" })
+        if model.down:
+            await route.abort("connectionfailed")
+            return
         out = model.answer(body.get("system", ""), body["messages"][0]["content"])
         if model.slow and body.get("system", "").startswith(("You explain", "You grade")):
             await asyncio.sleep(model.slow)
@@ -203,6 +206,12 @@ async def flow(browser):
     off_label = await page.locator(".sh-acts button", has_text="AI helper").count()
     check(off_label == 1, "helper off: the book offers application questions with the helper")
     check(len(model.calls) == 0 and await page.evaluate("d => M.shelfAI.count(d)", doc) == 0, "helper off: no request, no AI-made item")
+    # fp2-ai: with the helper off the button opens the helper screen, which says why and leads back to the book
+    await page.locator(".sh-acts button", has_text="AI helper").first.click()
+    await page.wait_for_selector(".ai-page .ai-from")
+    check("turn the helper on" in (await page.locator(".ai-from").inner_text()), "helper off: the button opens the helper screen with a line on what to do")
+    await page.click('[data-act="ai-back-book"]')
+    await page.wait_for_selector(".page.shelf[data-view=book]")
     # on: the import of a second text makes questions in the background
     await page.evaluate("k => { M.ai.turnOn('anthropic'); M.aiKeys.set('anthropic', k); }", KEY)
     await page.evaluate("() => M.app.go('shelf', { view: 'add', mode: 'paste' })")
@@ -227,10 +236,22 @@ async def flow(browser):
     await page.evaluate("d => M.app.go('shelf', { view: 'book', id: d })", doc)
     btn = page.locator(".sh-acts button", has_text="application questions")
     check(await btn.count() == 1, "the book offers to make application questions")
+    check("AI helper" in await btn.first.inner_text(), "the button names the AI helper")
+    # fp2-ai: a failure says why, in the book's message line (the service cannot be reached)
+    model.down = True
     await btn.first.click()
+    await page.wait_for_function("() => /could not reach/i.test((document.querySelector('.sh-acts .sh-msg') || {}).textContent || '')", timeout=60000)
+    check(True, "a failed run says why in the book's message line")
+    model.down = False
+    await page.wait_for_function("() => !document.querySelector('.sh-acts [data-action=\"ai-questions\"]').disabled", timeout=20000)
+    await btn.first.click()
+    said = await page.locator(".sh-acts .sh-msg").inner_text()
+    check("Asking" in said and "only this text is sent" in said, f"a tap answers at once: what is asked and what is sent ({said[:80]})")
     await page.wait_for_function("d => M.shelfAI.count(d) > 0 && !['queued', 'running'].includes((M.shelfAI.status(d) || {}).state)", arg=doc, timeout=60000)
     await page.wait_for_timeout(300)
     await shot(page, "book")
+    said = await page.locator(".sh-acts .sh-msg").inner_text()
+    check(said.startswith("Done:") and "AI-made" in said, f"the end of the run stays on screen ({said[:80]})")
     label = await page.locator(".sh-acts button", has_text="application questions").first.inner_text()
     check("more" in label.lower(), f"then it offers more ({label})")
     # a review of read ideas deals AI-made questions: read part 1 (first encounter), then a day later, other forms set aside

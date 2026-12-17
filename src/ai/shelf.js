@@ -68,16 +68,16 @@
     pump();
     return n;
   }
-  function stopAll(msg) {
+  function stopAll(msg, code) {
     var ids = {};
     rt.jobs.forEach(function (j) { ids[j.docId] = 1; });
     rt.jobs = [];
-    Object.keys(ids).forEach(function (d) { setStatus(d, { state: 'failed', msg: msg }); });
+    Object.keys(ids).forEach(function (d) { setStatus(d, { state: 'failed', msg: msg, code: code || null }); });
   }
   function pump() {
     if (rt.running || !rt.jobs.length || busy() || Date.now() < rt.pause) return;
     var st = ai() ? ai().status() : { ready: false };
-    if (!st.ready) { stopAll(C().notReady || 'The AI helper is off.'); return; }
+    if (!st.ready) { stopAll(C().notReady || 'The AI helper is off.', 'off'); return; }
     var job = rt.jobs.shift(), doc = docOf(job.docId), state = M.store && M.store.state;
     var sec = doc && doc.sections.filter(function (x) { return x.id === job.sec; })[0];
     var inp = sec && state ? input(state, doc, sec) : null;
@@ -113,7 +113,7 @@
     if (code === 'aborted' || (code === 'network' && (rt.tries[key] = (rt.tries[key] || 0) + 1) < params.tries)) { rt.jobs.push(job); setStatus(job.docId, { state: 'queued' }); return; }
     if (code === 'rate') { rt.jobs.unshift(job); rt.pause = Date.now() + params.retryMs; setStatus(job.docId, { state: 'queued', msg: C().rate || r.message }); setTimeout(pump, params.retryMs + 50); return; }
     if (code === 'invalid') { var s2 = side(job.docId); s2.gen[job.sec] = { at: Date.now(), kept: 0, tried: ((s2.gen[job.sec] && s2.gen[job.sec].tried) || 0) + 1 }; write(job.docId, s2); setStatus(job.docId, { state: rt.jobs.some(function (j) { return j.docId === job.docId; }) ? 'queued' : 'done', done: (cur.done || 0) + 1 }); return; }
-    stopAll(r.message); setStatus(job.docId, { state: 'failed', msg: r.message });
+    stopAll(r.message, code); setStatus(job.docId, { state: 'failed', msg: r.message, code: code });
   }
   // a document's queue has drained: → Promise<status>
   function whenDone(docId) {
@@ -175,18 +175,37 @@
   }
 
   // ---- the book's action and the hooks ----
+  // The book's button (rendered by the book page, src/app/shelf.js): its label names the AI helper and says what it is
+  // doing; every tap answers in the book's message line, scrolled into view, and nothing re-renders the page over it
+  // (fp2-ai: the button looked dead because the page redrew over its message).
   function label(doc) {
     var st = ai() ? ai().status() : { on: false }, cur = rt.status[doc.id] || {}, n = count(doc.id), c = C();
-    if (!st.on) return c.actOff || 'Application questions (AI helper)';
-    if (cur.state === 'queued' || cur.state === 'running') return c.actBusy || 'Writing application questions…';
-    return n ? (c.actMore ? c.actMore(n) : 'Make more application questions') : (c.act || 'Make application questions');
+    rt.shown = doc.id;
+    if (!st.on) return c.actOff || 'Application questions with the AI helper: turn it on';
+    if (!st.ready) return c.actSetup || 'Application questions with the AI helper: finish setting it up';
+    if (cur.state === 'queued' || cur.state === 'running') return c.actBusy || 'Writing application questions with the AI helper…';
+    return n ? (c.actMore ? c.actMore(n) : 'More application questions with the AI helper') : (c.act || 'Make application questions with the AI helper');
   }
+  function bookBtn() { try { return typeof document !== 'undefined' ? document.querySelector('.sh-acts [data-action="ai-questions"]') : null; } catch (e) { return null; } }
+  function relabel(docId) { var b = bookBtn(), d = docOf(docId); if (b && d && rt.shown === docId) b.textContent = label(d); }
+  function reveal() {
+    try { var b = bookBtn(), box = b && b.closest ? b.closest('.sh-acts') : null, m = box && box.querySelector('.sh-msg'); if (m && m.scrollIntoView) m.scrollIntoView({ block: 'nearest' }); } catch (e) { /* ignore */ }
+  }
+  // why a run stopped, in plain words (the service's own message when the code has no line of its own)
+  function whyOf(s) { var c = C(), w = c.why || {}; return w[s.code] || s.msg || c.failed || 'The helper stopped.'; }
   function run(doc, ctx) {
-    var st = ai() ? ai().status() : { ready: false }, c = C(), say = ctx && ctx.say ? ctx.say : function () {};
-    if (!st.ready) { M.app.go('ai'); return null; }
+    var A = ai(), st = A ? A.status() : { on: false, ready: false }, c = C(), w = c.why || {};
+    var say = function (t) { if (ctx && ctx.say) ctx.say(t); reveal(); };
+    if (!st.on || !st.ready) { M.app.go('ai', { from: 'shelf', doc: doc.id }); return null; } // the label said so; the helper screen says what it needs
+    var local = st.route === 'openai' && M.aiRoutes && M.aiRoutes.isLocal(A.prefs().base);
+    if (!local && typeof navigator !== 'undefined' && navigator.onLine === false) { say(w.offline || 'You are offline.'); return null; }
+    var u = A.usage(), need = (M.aiTasks && M.aiTasks.TASKS.questions.calls) || 5;
+    if (u.calls + need > u.cap) { say(w.budget || 'This visit\'s limit of helper requests is reached.'); return null; }
     var n = queue(doc.id, { sections: 'all', more: count(doc.id) > 0 });
     if (!n) { say(c.nothing || 'Nothing new to ask about yet.'); return null; }
-    say(c.started ? c.started(n) : 'Writing questions for ' + n + ' parts. You can keep going; they join your reviews as they arrive.');
+    if (rt.status[doc.id] && rt.status[doc.id].state === 'failed') { say(whyOf(rt.status[doc.id])); relabel(doc.id); return null; } // it stopped at once
+    say(c.started ? c.started(n, st.label) : 'Asking the AI helper for questions on ' + n + ' parts.');
+    relabel(doc.id);
     var off = on(function (d) {
       if (d !== doc.id) return;
       var s = rt.status[d] || {};
@@ -194,11 +213,11 @@
     });
     return whenDone(doc.id).then(function (s) {
       off();
-      if (s.state === 'failed') say(s.msg || c.failed || 'The helper stopped.');
-      else say(c.done ? c.done(s.kept || 0) : (s.kept || 0) + ' questions ready.');
-      if (ctx && ctx.refresh) ctx.refresh();
+      say(s.state === 'failed' ? whyOf(s) : c.done ? c.done(s.kept || 0) : (s.kept || 0) + ' questions ready.');
+      relabel(doc.id);
     });
   }
+  on(function (d) { relabel(d); });
   function hook() {
     if (rt.hooked) return;
     try {
