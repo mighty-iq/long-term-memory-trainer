@@ -2,7 +2,7 @@
 first letters, no record touched), Explain with the AI helper (labelled, never waited on), the welcome-back note after a
 break, a Shelf idea marked "learn word for word" told back as a passage from its text, and English clips when the build
 carries them (heard on a new line; listening without the text). Screenshots phone and desktop, night and day.
-Run: timeout 1800 tools/with-browser.sh python3 tests/e2e/ex_wfw_v2.py [cup|explain|welcome|mat|audio ...]
+Run: timeout 1800 tools/with-browser.sh python3 tests/e2e/ex_wfw_v2.py [cup|explain|welcome|mat|audio|over ...]
 (needs dist/machi-test.html: node tools/build.mjs --test)"""
 import asyncio, sys, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
@@ -157,7 +157,65 @@ async def audio(b, c):
     c.ok(not errors and not errors2, f"audio: errors {(errors + errors2)[:3]}")
     await ctx.close()
 
-SCEN = {"cup": cup, "explain": explain, "welcome": welcome, "mat": mat, "audio": audio}
+async def over(b, c):
+    """Overheard lines: a moment to listen in a later round, then days later the surprise ask (needs the English clips)."""
+    ctx, page, errors = await open_app(b, "phone", "dark")
+    if not await page.evaluate("() => !!(M.content.wfwAudio && M.content.wfwAudio.lines && M.content.wfwAudio.lines.o101)"):
+        print("over: this build has no overheard clips yet; skipped"); await ctx.close(); return
+    await skip_intro(page)
+    # five practice lines met a few days ago, so a round now may hold a moment to listen
+    await page.evaluate("""() => { const st = M.store.state, now = Date.now(), ix = M.wfw.index(M.content);
+      ix.lines.slice(0, 5).forEach((p) => { const r = M.wfw.newRec(st, p.id, now - 3 * 86400000, { arm: 'pl' }, M.wfw.prof(st), false); r.vb = M.fsrs.review(null, 3, now - 3 * 86400000); r.cue = 3; r.lastExp = now - 3 * 86400000; });
+      M.store.save('t'); M.exWfw.setPref('en', 'type'); M.exWfw.start(); }""")
+    await page.wait_for_function("M.app.current() === 'session'")
+    hu, heard = Human(), None
+    for _ in range(80):
+        s = await page.evaluate(SCREEN)
+        if s["scr"] != "session": break
+        if await page.locator('[data-wf="over"]').count():
+            heard = await page.inner_text('[data-wf="frame"]')
+            c.ok(heard.startswith("Overheard at"), f"over: the moment says where and who ({heard[:60]})")
+            c.ok(await page.locator('.wf-line').count() == 0, "over: the line's text is never shown")
+            await page.screenshot(path=str(OUT / "wfw2-over-hear-phone.png"))
+            await page.wait_for_selector('[data-wf="over"] [data-act="next"]:not([disabled])', timeout=15000)
+            await page.click('[data-wf="over"] [data-act="next"]')
+            continue
+        if s["kind"] == "rate": await act(page, s, hu, True, tag="over"); continue
+        k = await act(page, s, hu, True, tag="over")
+        if k is None: await page.wait_for_timeout(200)
+    c.ok(heard is not None, "over: a moment to listen came")
+    o = await page.evaluate("() => M.wfw.prof(M.store.state).over")
+    c.ok(o and o.get("h") and len(o["h"]) == 1, f"over: one line heard ({o})")
+    # three days later: the surprise ask, after the round's first step
+    await page.evaluate("() => window.__machiShift(3 * 86400000)")
+    await page.evaluate("() => { M.app.go('home'); M.exWfw.start(); }")
+    await page.wait_for_function("M.app.current() === 'session'")
+    asked = None
+    for _ in range(80):
+        s = await page.evaluate(SCREEN)
+        if s["scr"] != "session": break
+        if await page.locator('[data-wf="over-ask"]').count():
+            asked = await page.inner_text('[data-wf="frame"]')
+            await page.screenshot(path=str(OUT / "wfw2-over-ask-phone.png"))
+            text = await page.evaluate("() => M.exWfw._cur.text")
+            await page.locator('textarea.wf-in').press_sequentially(" ".join(text.split()[:3]))
+            await page.click('[data-act="check"]')
+            await page.wait_for_selector('[data-wf="over-done"]')
+            say = await page.inner_text('[data-wf="over-done"]')
+            c.ok("without even trying" in say or "slip away" in say, f"over: a friendly result ({say[:80]!r})")
+            await page.screenshot(path=str(OUT / "wfw2-over-done-phone.png"))
+            await page.click('[data-wf="over-done"] [data-act="next"]')
+            continue
+        if s["kind"] == "rate": await act(page, s, hu, True, tag="over"); continue
+        k = await act(page, s, hu, True, tag="over")
+        if k is None: await page.wait_for_timeout(200)
+    c.ok(asked is not None and asked.startswith("A small surprise"), f"over: the ask came days later ({(asked or '')[:60]})")
+    o = await page.evaluate("() => M.wfw.prof(M.store.state).over")
+    c.ok(o and len(o.get("a") or {}) == 1, f"over: scored once ({o and o.get('a')})")
+    c.ok(not errors, f"over: errors {errors[:3]}")
+    await ctx.close()
+
+SCEN = {"cup": cup, "explain": explain, "welcome": welcome, "mat": mat, "audio": audio, "over": over}
 
 async def main(names):
     c = Checks("ex_wfw_v2")
