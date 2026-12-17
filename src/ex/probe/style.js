@@ -164,6 +164,8 @@
     '.mt-hk { font-size: 13px; color: var(--ink-2); }',
     '.mt-base { margin: 0; }',
     '.mt-hwait { margin: 0; }',
+    /* results: the headline sits above the finale, so the finale's repeat of it is not shown there (fix round 2) */
+    '.results .res-finale .jz-fin-head { display: none; }',
     '.pl-list, .pl-parts { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }',
     '.pl-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid var(--rule); padding-top: 6px; }',
     '.pl-part { border-top: 1px solid var(--rule); padding-top: 6px; line-height: 1.4; overflow-wrap: anywhere; }',

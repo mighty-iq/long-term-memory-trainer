@@ -88,8 +88,14 @@
       var h = M.ui.h;
       if (!r || !r.head) { M.app.go('home'); return null; }
       var sheet = h('div.results');
-      // the session finale (g11): the town lighting up, the headline number, at most one card; results stay usable
-      // without it, if it fails, or while it plays (it is skippable and capped by g11)
+      // the headline first, so it is in view without scrolling at every size (fp3-shelf: below the finale it sat behind
+      // the pinned "Back to Today" on a 1366x768 screen)
+      sheet.appendChild(h('p.label', r.early ? 'Session ended early' : 'Session complete'));
+      sheet.appendChild(h('h1.res-head', r.head));
+      if (r.sub) sheet.appendChild(h('p.muted', r.sub));
+      // then the session finale (g11): the town lighting up, the session's numbers, at most one card; results stay
+      // usable without it, if it fails, or while it plays (it is skippable and capped by g11). Its own copy of the
+      // district headline stays hidden here (the headline is right above it).
       if (r.counted && r.answers > 0 && r.mode !== 'cup' && M.juice && typeof M.juice.finale === 'function') {
         var fin = h('section.res-finale', { 'aria-label': 'Session finale' });
         sheet.appendChild(fin);
@@ -98,9 +104,6 @@
           if (p && typeof p.then === 'function') p.then(null, function (e) { if (M.errors) M.errors.add('juice.finale', e && e.message ? e.message : String(e)); });
         } catch (e) { if (M.errors) M.errors.add('juice.finale', e.message); }
       }
-      sheet.appendChild(h('p.label', r.early ? 'Session ended early' : 'Session complete'));
-      sheet.appendChild(h('h1.res-head', r.head));
-      if (r.sub) sheet.appendChild(h('p.muted', r.sub));
       if (r.early && r.answers > 0) sheet.appendChild(h('p.muted.res-early', 'Every answer up to here is saved.'));
       // a memory check that was not finished does not count: say so where it can be seen (R6 §2 #14)
       var unfinished = (r.segs || []).some(function (x) { return /^probe-/.test(x.id) && x.lines.some(function (l) { return /^No check was finished/.test(l); }); });

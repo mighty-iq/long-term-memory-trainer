@@ -181,6 +181,9 @@ async def results_town(browser, vp, scheme):
     await page.screenshot(path=str(OUT / f"pb2-town-{tag}.png"), full_page=True)
     head = await page.evaluate(RESULTS)
     await page.wait_for_timeout(400)
+    seen = await page.evaluate("""() => { const hd = document.querySelector('.res-head'), nx = document.querySelector('.res-next'); if (!hd) return null;
+      const a = hd.getBoundingClientRect(), b = nx ? nx.getBoundingClientRect() : { top: innerHeight }; return { top: a.top, bottom: a.bottom, next: b.top, h: innerHeight, scrolled: scrollY }; }""")
+    check(bool(seen) and seen["top"] >= 0 and seen["bottom"] <= min(seen["h"], seen["next"]) and seen["scrolled"] == 0, f"{tag}: the results headline is in view without scrolling, clear of Back to Today ({seen})")
     check(head == "From earlier days: 2 of 3 came back today", f"{tag}: the results headline counts every district ({head})")
     n = await page.locator('.res-districts li').count()
     check(n == 3, f"{tag}: one results line per district ({n})")
@@ -198,7 +201,7 @@ async def main():
         await probe_run(b, "sideways", "light", True)
         for vp, sc in [("phone", "dark"), ("narrow", "light"), ("sideways", "dark"), ("desktop", "light"), ("desktop", "dark")]:
             await meters(b, vp, sc)
-        for vp, sc in [("phone", "dark"), ("sideways", "light"), ("desktop", "dark")]:
+        for vp, sc in [("phone", "dark"), ("narrow", "light"), ("sideways", "light"), ("desktop", "dark")]:
             await results_town(b, vp, sc)
         await b.close()
     save("pb2.json", {"log": LOG})
