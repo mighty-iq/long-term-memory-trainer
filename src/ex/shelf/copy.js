@@ -45,8 +45,9 @@
     tickPick: 'Tick the ideas you remembered.', tickDone: 'Done', tickNote: 'Ticks only plan when each idea comes back. Points come later, from answers.',
     tickQuote: 'From your text:',
     ask: { cz: 'Type the missing word.', rg: 'Which word fills the gap?', rvt: 'What is it called?', rvc: 'Which term is described?', nxn: 'What comes next in your text?', nxp: 'What came just before this?',
-      orw: 'Put these steps in order.', orf: 'Which step is missing?', orm: 'Which procedure is this step from?', rc: 'Recall this part of your text.', ak: 'Your own question:', probe: 'Memory check: type the missing word.' },
-    tags: { cz: 'Gap', rg: 'Pick the word', rv: 'Name it', nx: 'What comes next', or: 'Steps', rc: 'Recall a part', ak: 'Your question', probe: 'Memory check · no hints', bridge: 'Bridge' },
+      orw: 'Put these steps in order.', orf: 'Which step is missing?', orm: 'Which procedure is this step from?', rc: 'Recall this part of your text.', ak: 'Your own question:', probe: 'Memory check: type the missing word.',
+      apc: 'Use what your text says: pick the answer that fits this case.', apt: 'Use what your text says: type the answer (a word or two from your text).' },
+    tags: { cz: 'Gap', rg: 'Pick the word', rv: 'Name it', nx: 'What comes next', or: 'Steps', rc: 'Recall a part', ak: 'Your question', probe: 'Memory check · no hints', bridge: 'Bridge', ap: 'Apply it' },
     novelTag: 'A new kind of question for this idea',
     hint: 'Hint', hintFirst: function (l, n) { return 'Starts with “' + l + '”, ' + n + (n === 1 ? ' letter' : ' letters') + '.'; },
     typePh: 'type the word', typeLabel: 'Type the missing word',
@@ -61,6 +62,26 @@
     askMake: 'Make your own question about this idea.', askStems: ['Why does', 'What happens if', 'How does', 'What is the difference between', 'What is'],
     askQ: 'Your question', askA: 'Its answer (you can look at the text)', askSave: 'Add my question', askSkip: 'Skip',
     probeLine: 'This check measures, so it gives no hints. “I don’t know” is fine.',
-    cont: 'Continue', gotIt: 'Got it', reproEnter: 'Now enter it yourself:', reproCopy: function (a) { return 'Not quite: copy “' + a + '”.'; }
+    cont: 'Continue', gotIt: 'Got it', reproEnter: 'Now enter it yourself:', reproCopy: function (a) { return 'Not quite: copy “' + a + '”.'; },
+    // the AI helper on the Shelf (src/ai/shelf.js, review.js; CONTRACTS-5 §3)
+    ai: {
+      made: 'AI-made',
+      act: 'Make application questions', actMore: function (n) { return 'Make more application questions (' + n + ' so far)'; },
+      actOff: 'Application questions (turn on the AI helper)', actBusy: 'Writing application questions…',
+      started: function (n) { return 'Writing questions for ' + n + (n === 1 ? ' part' : ' parts') + '. Keep going: they join your reviews as they arrive, marked AI-made.'; },
+      working: function (k, n) { return 'Writing questions for part ' + k + ' of ' + n + '…'; },
+      done: function (n) { return n ? n + (n === 1 ? ' new question is' : ' new questions are') + ' ready. They come up in your reviews, marked AI-made.' : 'No new question passed the checks this time.'; },
+      nothing: 'Every part already has questions. New parts get theirs as you read on.',
+      failed: 'The helper stopped.', notReady: 'The AI helper is off.', rate: 'The service asks to slow down; Machi tries again in a minute.',
+      recallQ: function (part) { return 'Recall this part of the text: ' + part; },
+      grade: 'Grade my answer', grading: 'Asking the AI helper… You can tick and carry on.',
+      gradeHead: { right: 'Grade: you have it.', partly: 'Grade: partly there.', wrong: 'Grade: not yet.' },
+      missing: function (m) { return 'Missing: ' + m; },
+      per: { right: 'AI-made: you said this. Untick it if not.', check: 'AI-made: this part may be off. Untick it if so.', partly: 'AI-made: partly. Tick it if you had it.' },
+      gradeNote: 'Ideas where the helper and your own words agree count as answers. A tick you change counts as your own check and earns nothing.',
+      explain: 'Explain', explaining: 'Asking the AI helper…', explainFail: 'No explanation this time: ',
+      practiceC: 'An AI-made question puts an idea from your text into a new case. Tap the answer that fits. Try it: Ana’s honey may spoil.',
+      practiceT: 'An AI-made question puts an idea from your text into a new case. Type the answer, a word or two from the text. Try it: type “water”.'
+    }
   };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

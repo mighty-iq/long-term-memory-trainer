@@ -4,6 +4,9 @@
 // went) — and the study steps the segment deals (reread with its reason, Bridge note, make your own question). The
 // feedback quotes the player's text. "This question is wrong" is free and reversible and retires one wording.
 // Each layout opens with a practice round the first time (M.exTutor), on a demo idea, never the player's.
+// v2.0 AI helper (CONTRACTS-5 §3): an AI-made application question (form ap, a choice or a typed answer) carries the
+// AI-made mark; its flag also retires the item in the sidecar. With the helper on, a miss offers "Explain" in the feedback
+// and a recall offers "Grade my answer"; neither ever holds up Next or Done, and every helper text is set as plain text.
 (function (M) { 'use strict';
   var C = function () { return M.shelfCopy || {}; };
   var X = function () { return M.exShelf; };
@@ -18,12 +21,14 @@
   function askOf(t) {
     var A = C().ask || {};
     if (t.probe) return A.probe;
+    if (t.form === 'ap') return t.fmt === 'choice' ? A.apc : A.apt;
     if (t.form === 'rv') return t.fmt === 'type' ? A.rvt : A.rvc;
     if (t.form === 'nx') return t.dir === 'p' ? A.nxp : A.nxn;
     if (t.form === 'or') return t.fmt === 'order' ? A.orw : t.steps ? A.orf : A.orm;
     return A[t.form] || '';
   }
-  function tagOf(t) { var T = C().tags || {}; return t.probe ? T.probe : (T[t.form] || '') + (t.novel ? ' · ' + C().novelTag : ''); }
+  function tagOf(t) { var T = C().tags || {}; return t.probe ? T.probe : (T[t.form] || '') + (t.form === 'ap' ? ' · ' + ((C().ai || {}).made || 'AI-made') : '') + (t.novel ? ' · ' + C().novelTag : ''); }
+  var aiOn = function () { return !!(M.ai && M.ai.status && M.ai.status().ready); };
   // the stimulus: a gapped sentence, a cue (a definition, the sentence before or after, a step), steps with a gap
   function top(t) {
     var h = M.ui.h, box = h('div.ex-top.sh-top');
@@ -46,10 +51,33 @@
       on = !on;
       M.shelf.flag(M.store.state, t.key, t.wid, on, Date.now());
       M.store.save('shelf-flag');
+      if (t.form === 'ap' && t.ai && M.shelfAI) M.shelfAI.flag(t.doc, t.idea, t.ai.id, on); // the item itself leaves (or comes back)
       b.textContent = on ? C().flagged : C().flag;
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
     return b;
+  }
+
+  // the feedback's own row: the free flag and, after a miss with the helper on, "Explain" (never waited on)
+  function feedbackNode(t, r) {
+    var h = M.ui.h, flag = flagBtn(t), A = C().ai || {};
+    if (r.correct || t.probe || !aiOn() || !M.shelfAI || !t.answer) return flag;
+    var box = h('div.sh-ai-row'), out = h('p.ai-out.is-wait', { role: 'status', hidden: true });
+    var btn = M.ui.button(A.explain || 'Explain', function () {
+      btn.disabled = true; out.hidden = false; out.textContent = A.explaining || '…';
+      M.shelfAI.explainMiss(t, r.idk ? '' : r.given).then(function (x) {
+        if (!out.isConnected) return; // the player moved on: nothing waits for it
+        out.classList.remove('is-wait');
+        M.ui.clear(out);
+        if (x.ok) { out.appendChild(document.createTextNode(x.data.text)); out.appendChild(h('span.ai-made', A.made || 'AI-made')); }
+        else out.textContent = (A.explainFail || '') + x.message;
+      });
+    }, { cls: 'small', data: { act: 'ai-explain' } });
+    btn.setAttribute('data-rt-ignore', '1');
+    if (flag) box.appendChild(flag);
+    box.appendChild(btn);
+    var wrap = h('div', box, out);
+    return wrap;
   }
 
   // ---- layouts ----
@@ -139,23 +167,64 @@
     var go = M.ui.button(C().rcShow, function () {
       if (fin) return;
       ta.readOnly = true; go.hidden = true;
-      var found = M.shelfForms.found(ta.value, t.ideas, t.lang || 'en'), ticked = {};
+      var found = M.shelfForms.found(ta.value, t.ideas, t.lang || 'en'), ticked = {}, boxes = {}, rows = {};
+      var A = C().ai || {}, graded = null, ctl = null;
       var list = h('ul.sh-ticks');
       t.ideas.forEach(function (x) {
         var f = found.indexOf(x.id) >= 0;
         var box = h('input', { type: 'checkbox', checked: f, disabled: f, data: { idea: x.id } });
         box.addEventListener('change', function () { ticked[x.id] = box.checked; });
-        list.appendChild(h('li' + (f ? '.is-found' : ''), h('label.sh-tick-row', box, X().txt(x.text, t.lang), f ? h('span.label', ' · ' + C().rcFound) : null)));
+        var li = h('li' + (f ? '.is-found' : ''), h('label.sh-tick-row', box, X().txt(x.text, t.lang), f ? h('span.label', ' · ' + C().rcFound) : null));
+        boxes[x.id] = box; rows[x.id] = li;
+        list.appendChild(li);
       });
       area.appendChild(h('p', h('b', found.length ? C().rcTick : C().tickPick)));
       area.appendChild(list);
       area.appendChild(h('p.label', C().tickNote));
+      var row = h('div.sh-row');
+      // with the helper on: a grade of what was typed, idea by idea, combined with the app's own finds (never waited on)
+      if (aiOn() && M.shelfAI && String(ta.value || '').trim()) {
+        var gout = h('p.ai-out.is-wait', { role: 'status', hidden: true });
+        var gbtn = M.ui.button(A.grade || 'Grade my answer', function () {
+          gbtn.disabled = true; gout.hidden = false; gout.textContent = A.grading || '…';
+          ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          M.shelfAI.gradeRecall(t, ta.value, found, ctl && ctl.signal).then(function (g) {
+            if (fin || !gout.isConnected) return;
+            gout.classList.remove('is-wait'); M.ui.clear(gout);
+            if (!g.ok) { gout.textContent = (A.explainFail || '') + g.message; return; }
+            graded = g;
+            gout.appendChild(document.createTextNode((A.gradeHead || {})[g.verdict] || g.verdict));
+            if (g.missing) gout.appendChild(document.createTextNode(' ' + A.missing(g.missing)));
+            gout.appendChild(h('span.ai-made', A.made || 'AI-made'));
+            t.ideas.forEach(function (x) {
+              var v = g.per[x.id], b = boxes[x.id], li = rows[x.id];
+              if (!v || v === 'wrong') return;
+              if (v === 'right' && found.indexOf(x.id) < 0) { b.checked = true; li.classList.add('is-ai'); }
+              if (v === 'check') { b.disabled = false; li.classList.add('is-check'); }
+              if (A.per && A.per[v] && !(v === 'right' && found.indexOf(x.id) >= 0)) li.querySelector('label').appendChild(h('span.sh-ai-note', A.per[v]));
+            });
+            gout.appendChild(h('span.sh-ai-note', A.gradeNote || ''));
+          });
+        }, { cls: '', data: { act: 'ai-grade' } });
+        row.appendChild(gbtn);
+        area.appendChild(gout);
+      }
       var done = M.ui.button(C().rcDone, function () {
         if (fin) return; fin = true;
-        t.out = { found: found, ticked: Object.keys(ticked).filter(function (k) { return ticked[k]; }) };
-        finish({ correct: found.length + t.out.ticked.length >= Math.ceil(t.ideas.length / 2), skipFeedback: true });
+        if (ctl) { try { ctl.abort(); } catch (e) { /* ignore */ } }
+        // the app's own finds stay answers unless the player unticked one the helper doubted; ideas the helper and the
+        // player's words agree on count as answers while still ticked; every other tick is the player's own (unpaid)
+        var per = graded ? graded.per : {}, ans = [], own = [];
+        t.ideas.forEach(function (x) {
+          var on = boxes[x.id].checked;
+          if (!on) return;
+          if (found.indexOf(x.id) >= 0 || per[x.id] === 'right') ans.push(x.id); else own.push(x.id);
+        });
+        t.out = { found: ans, ticked: own, ai: graded ? 1 : 0 };
+        finish({ correct: ans.length + own.length >= Math.ceil(t.ideas.length / 2), skipFeedback: true });
       }, { cls: 'primary big', data: { act: 'rc-done' } });
-      area.appendChild(h('div.sh-row', done));
+      row.appendChild(done);
+      area.appendChild(row);
     }, { cls: 'primary big', data: { act: 'rc-show' } });
     el.appendChild(ta);
     el.appendChild(h('div.sh-row', go));
@@ -213,7 +282,7 @@
   }
 
   var LAYOUT = { type: typed, choice: choice, order: order, recall: recall, self: selfCheck };
-  function layoutKey(t) { return 'sh-' + (t.probe ? 'probe' : t.fmt); }
+  function layoutKey(t) { return 'sh-' + (t.probe ? 'probe' : t.form === 'ap' ? (t.fmt === 'choice' ? 'apc' : 'apt') : t.fmt); }
   // a demo idea for the practice rounds (never the player's own material)
   function demo(fmt, rng) {
     var s = 'Bees make honey from ' + M.shelfForms.BLANK + ', the sweet liquid inside flowers.';
@@ -222,6 +291,10 @@
     if (fmt === 'order') { var st = ['Fill the kettle', 'Boil the water', 'Pour it over the tea']; return { fmt: 'order', form: 'or', steps: st, shown: [st[2], st[0], st[1]], answer: st.join(' → '), lang: 'en', title: 'Practice' }; }
     if (fmt === 'recall') return { fmt: 'recall', form: 'rc', part: 'Honey', title: 'Practice', lang: 'en', ideas: [{ id: 'a', text: 'Bees make honey from nectar.', terms: ['nectar'] }, { id: 'b', text: 'Sealed honey keeps for years because it holds little water.', terms: ['water', 'years'] }] };
     if (fmt === 'self') return { fmt: 'self', form: 'ak', cue: 'Why does sealed honey keep so long?', answer: 'It holds very little water.', lang: 'en', title: 'Practice' };
+    // AI-made application questions: an idea from the demo text (sealed honey keeps because it holds little water) in a new case
+    if (fmt === 'apc') { var ao = ['It may spoil, because it takes up water', 'It turns into wax', 'It keeps forever because bees made it']; ao = M.exu.shuffle(rng, ao);
+      return { fmt: 'choice', form: 'ap', cue: 'Ana leaves a jar of honey open in a damp kitchen for weeks. What may happen to it?', answer: 'It may spoil, because it takes up water', options: ao, answerIdx: ao.indexOf('It may spoil, because it takes up water'), lang: 'en', title: 'Practice' }; }
+    if (fmt === 'apt') return { fmt: 'type', form: 'ap', cue: 'A beekeeper wants honey that keeps for years. What must the honey hold very little of?', answer: 'water', lang: 'en', title: 'Practice', noHint: false };
     return null;
   }
   var CAPTION = {
@@ -232,7 +305,12 @@
     self: 'Answer in your head, show your own answer, then say how it went.'
   };
   function practiceSpec(t, rng) {
-    var fmt = t.probe ? 'type' : t.fmt, d = demo(fmt, rng);
+    var fmt = t.probe ? 'type' : t.form === 'ap' ? (t.fmt === 'choice' ? 'apc' : 'apt') : t.fmt, d = demo(fmt, rng);
+    if (fmt === 'apc' || fmt === 'apt') {
+      var A = C().ai || {}, lay = fmt === 'apc' ? LAYOUT.choice : LAYOUT.type;
+      return { key: layoutKey(t), caption: fmt === 'apc' ? A.practiceC : A.practiceT, answerIdx: d.answerIdx, answer: d.answer,
+        build: function (el, finish) { lay(d, el, { hint: function () {} }, function (r) { finish({ correct: !!r.correct, idk: !!r.idk }); }); } };
+    }
     if (!d) return null;
     return { key: layoutKey(t), caption: CAPTION[fmt], answerIdx: d.answerIdx, answer: fmt === 'order' ? d.answer : d.answer || 'nectar',
       build: function (el, finish) {
@@ -251,8 +329,8 @@
     var draw = function () {
       lay(t, el, host, function (r) {
         // the feedback quotes the player's text, so it waits for Next (show.stay), and carries the free flag (show.node)
-        if (!r.skipFeedback) { r.show = show(t); r.show.stay = true; r.show.node = flagBtn(t); }
-        r.x = { form: t.form || null, nov: t.novel ? 1 : 0, pr: t.probe || 0, held: t.held ? 1 : 0, self: r.skipFeedback ? 1 : 0, stage: t.stage || null };
+        if (!r.skipFeedback) { r.show = show(t); r.show.stay = true; r.show.node = feedbackNode(t, r); }
+        r.x = { form: t.form || null, nov: t.novel ? 1 : 0, pr: t.probe || 0, held: t.held ? 1 : 0, self: r.skipFeedback ? 1 : 0, stage: t.stage || null, ai: t.form === 'ap' || (t.out && t.out.ai) ? 1 : 0 };
         host.done(r);
       });
     };

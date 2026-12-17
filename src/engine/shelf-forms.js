@@ -4,12 +4,16 @@
 // step, which procedure), rc recall a section, rg recognition with lures from the player's other ideas, ak the
 // player's own question. Text is kept as pasted; NFKC is used only for matching. Japanese and Russian are split with
 // the browser's Intl.Segmenter (a regex fallback where it is missing). Pure: no DOM, no Date.now, no Math.random.
+// v2.0 (CONTRACTS-5 §1–§3): ap, an application question the AI helper made from the player's text (labelled AI-made),
+// is one more form of an idea: its items come from ctx.ai or the document's sidecar record ('<docId>~ai', read from
+// memory); at most one review in three per idea (never when one of the idea's last two wordings was ap); never for a
+// set-aside idea, never on a twin's reserved term; a flagged item leaves for good. Probes and first checks never use it.
 (function (M) { 'use strict';
   const params = { secMin: 70, secMax: 240, ideaMinWords: 4, ideaMaxWords: 70, termsMax: 3, stepsMin: 3, orWindow: 4, fillWindow: 4, nxMaxWords: 22,
     commonShare: 0.4, titleMax: 80, termMaxWords: 5 };
-  const FORMS = ['cz', 'rv', 'nx', 'or', 'rc', 'rg', 'ak'];
+  const FORMS = ['cz', 'rv', 'nx', 'or', 'rc', 'rg', 'ak', 'ap'];
   // how hard a form is to answer (recognition → cued → free): the session aims the mix at the player's success rate
-  const LEVEL = { rg: 0, nx: 1, or: 1, cz: 2, rv: 2, rc: 3, ak: 3 };
+  const LEVEL = { rg: 0, nx: 1, or: 1, cz: 2, rv: 2, ap: 2, rc: 3, ak: 3 };
 
   // ---- normalisation (matching only; the text itself is never changed) ----
   const nfkc = (s) => String(s == null ? '' : s).normalize('NFKC');
@@ -420,8 +424,20 @@
     return !(avg[0] > Math.max.apply(null, avg.slice(1)) + 1e-9);
   }
 
+  // The AI-made items of an idea: ctx.ai (a list, for tests and callers that have them) or the document's sidecar record
+  // held in memory by the document store. Flagged items are gone.
+  function aiItems(idea, doc, ctx) {
+    let list = ctx && ctx.ai !== undefined ? ctx.ai : null;
+    if (!list) {
+      let side = null;
+      try { side = M.docstore && typeof M.docstore.peek === 'function' ? M.docstore.peek(doc.id + '~ai') : null; } catch (err) { side = null; }
+      list = side && side.items && Array.isArray(side.items[idea.id]) ? side.items[idea.id] : [];
+    }
+    return (list || []).filter((it) => it && typeof it.id === 'string' && it.q && it.key && !it.flagged && (it.kind === 'short' || (Array.isArray(it.options) && it.options.indexOf(it.key) >= 0)));
+  }
   // Which wordings an idea has now. ctx: { visible(idea) → bool, reserved: term index kept for the memory checks (or
-  // null), flagged: Set of retired wording ids, procs: [{ section, doc, title }] procedures on the shelf, pool }
+  // null), flagged: Set of retired wording ids, procs: [{ section, doc, title }] procedures on the shelf, pool,
+  // wd: the idea's wordings met (newest last), ai: its AI-made items (else read from the sidecar) }
   function available(idea, doc, ctx) {
     ctx = ctx || {};
     const f = idea.forms || {}, out = [], vis = ctx.visible || (() => true), flagged = ctx.flagged || new Set();
@@ -442,6 +458,12 @@
     }
     if (sec.filter(vis).length >= 2) add('rc:s');
     (f.ak || []).forEach((q, k) => { if (q && q.q) add('ak:' + k); });
+    // AI-made application questions: one review in three at most, never for a set-aside idea, never on a reserved term
+    const recent = (ctx.wd || []).slice(-2);
+    if (vis(idea) && !recent.some((w) => formOf(w) === 'ap')) {
+      const rt = ctx.reserved != null && ts[ctx.reserved] ? normTerm(ts[ctx.reserved].t, doc.lang) : null;
+      for (const it of aiItems(idea, doc, ctx)) if (!rt || normTerm(it.key, doc.lang).indexOf(rt) < 0) add('ap:' + it.id);
+    }
     return out;
   }
   const formOf = (wid) => String(wid || '').split(':')[0];
@@ -538,6 +560,16 @@
       if (!q || !q.q) return null;
       return Object.assign(base, { fmt: 'self', cue: q.q, answer: q.a || '', own: true });
     }
+    if (form === 'ap') {
+      const it = aiItems(idea, doc, ctx).find((x) => x.id === arg);
+      if (!it) return null;
+      const ai = { id: it.id, model: it.model || null, route: it.route || null };
+      if (it.kind === 'mc') {
+        const opts = rng.shuffle(it.options.slice());
+        return Object.assign(base, { fmt: 'choice', cue: it.q, answer: it.key, options: opts, answerIdx: opts.indexOf(it.key), quote: it.quote || idea.text, ai });
+      }
+      return Object.assign(base, { fmt: 'type', cue: it.q, answer: it.key, quote: it.quote || idea.text, ai });
+    }
     return null;
   }
 
@@ -599,5 +631,5 @@
   }
 
   M.shelfForms = { params, FORMS, LEVEL, BLANK, nfkc, norm, normTerm, langOf, sentences, words, wordCount, blocks, sections, definition, terms, ideas,
-    build, fromStarter, docId, titleOf, blankOut, lureTerms, notCentral, dice, available, make, formOf, check, found, vocab, lev, typeOf };
+    build, fromStarter, docId, titleOf, blankOut, lureTerms, notCentral, dice, available, make, formOf, check, found, vocab, lev, typeOf, aiItems };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

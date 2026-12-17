@@ -8,6 +8,10 @@
 // back (restore); pooled exports and share cards never read this store.
 // doc = { text, sections: [{ id, title, text }], ideas: [{ id, section, text, kind, forms: {…} }], … } (more fields
 // travel unchanged). A source's text may hold up to maxBytes (UTF-8); estimate() warns past warnBytes overall.
+// v2.0 (CONTRACTS-5 §3): sidecar records '<docId>~<kind>' live beside their document — the AI helper's questions
+// ('<docId>~ai' = { items: { <ideaId>: [item] }, gen: { <sectionId>: {…} } }) and a series' waiting parts ('~series'):
+// list() skips them, del(docId) removes them too, a backup's gather() carries them, restore() merges '~ai' item by item;
+// pooled exports never read this store.
 (function (M) { 'use strict';
   var DB = 'machi-docs', STORE = 'docs', VERSION = 1, CHANNEL = 'machi-docs';
   var params = { maxBytes: 2 * 1048576, warnBytes: 50 * 1048576, warnShare: 0.8, openMs: 4000 };
@@ -22,6 +26,9 @@
   }
   var okId = function (id) { return typeof id === 'string' && id.length > 0 && id.length <= 64 && id !== '__proto__' && id !== 'constructor' && id !== 'prototype'; };
   function clone(x) { return x == null ? x : JSON.parse(JSON.stringify(x)); }
+  var SIDES = ['ai', 'series']; // the AI helper's questions (a2); a series' waiting parts (w3)
+  var isSide = function (id) { return typeof id === 'string' && id.indexOf('~') > 0; };
+  var sideId = function (docId, kind) { return docId + '~' + (kind || 'ai'); };
   function emit(ev) { rt.subs.slice().forEach(function (fn) { try { fn(ev); } catch (e) { if (M.errors) M.errors.add('docstore-listener', e.message); } }); }
   function fail(why) { if (M.errors) M.errors.add('docstore', why); }
 
@@ -98,7 +105,8 @@
   }
   // documents named in the save but not held yet (another tab added them): → Promise<number loaded>
   function refresh(ids) {
-    var want = (Array.isArray(ids) ? ids : []).filter(function (id) { return okId(id) && !(id in rt.cache); });
+    var want = [];
+    (Array.isArray(ids) ? ids : []).forEach(function (id) { if (!okId(id)) return; if (!(id in rt.cache)) want.push(id); if (!isSide(id)) SIDES.forEach(function (k) { var sd = sideId(id, k); if (okId(sd) && !(sd in rt.cache)) want.push(sd); }); });
     return ready().then(function () { return Promise.all(want.map(load)); }).then(function (r) { return r.filter(Boolean).length; });
   }
 
@@ -123,14 +131,15 @@
   function peek(id) { return okId(id) && Object.prototype.hasOwnProperty.call(rt.cache, id) ? rt.cache[id] : null; }
   function del(id) {
     if (!okId(id)) return Promise.resolve(false);
-    delete rt.cache[id]; delete rt.sizes[id]; delete rt.failed[id];
+    var ids = [id].concat(isSide(id) ? [] : SIDES.map(function (k) { return sideId(id, k); }).filter(okId));
+    ids.forEach(function (x) { delete rt.cache[x]; delete rt.sizes[x]; delete rt.failed[x]; });
     return ready().then(function () {
       if (rt.mode !== 'idb') return true;
-      return run('readwrite', function (s) { return s.delete(id); }).then(function () { tell('del', id); emit({ type: 'del', id: id }); return true; }, function (e) { fail('del ' + ((e && e.name) || e)); return false; });
+      return run('readwrite', function (s) { ids.forEach(function (x) { s.delete(x); }); return null; }).then(function () { ids.forEach(function (x) { tell('del', x); emit({ type: 'del', id: x }); }); return true; }, function (e) { fail('del ' + ((e && e.name) || e)); return false; });
     });
   }
-  // list() → [{ id, bytes, kept }] of the documents this device holds
-  function list() { return Object.keys(rt.cache).sort().map(function (id) { return { id: id, bytes: rt.sizes[id] || 0, kept: rt.mode === 'idb' && !rt.failed[id] ? 'device' : 'visit' }; }); }
+  // list() → [{ id, bytes, kept }] of the documents this device holds (sidecars are not documents)
+  function list() { return Object.keys(rt.cache).filter(function (id) { return !isSide(id); }).sort().map(function (id) { return { id: id, bytes: rt.sizes[id] || 0, kept: rt.mode === 'idb' && !rt.failed[id] ? 'device' : 'visit' }; }); }
   // estimate() → Promise<{ docs, bytes, usage, quota, warn }>: warn past warnBytes or when the origin's storage is warnShare full
   function estimate() {
     var used = 0, n = 0;
@@ -150,8 +159,31 @@
     var out = {};
     return ready().then(function () {
       var want = Array.isArray(ids) ? ids.filter(okId) : Object.keys(rt.cache);
+      want = want.concat.apply(want, want.filter(function (id) { return !isSide(id); }).map(function (id) { return SIDES.map(function (k) { return sideId(id, k); }).filter(function (sd) { return okId(sd) && sd in rt.cache && want.indexOf(sd) < 0; }); }));
       return Promise.all(want.map(function (id) { return get(id).then(function (d) { if (d) out[id] = d; }); }));
     }).then(function () { return out; });
+  }
+  // Two sidecar records as one: items by id within each idea (a flag on either side stays; the newer copy otherwise), the
+  // newer generation note per section.
+  function mergeSide(a, b) {
+    a = a || {}; b = b || {};
+    var out = { items: {}, gen: Object.assign({}, a.gen || {}) };
+    Object.keys(b.gen || {}).forEach(function (k) { var x = b.gen[k], y = out.gen[k]; if (!y || ((x && x.at) || 0) > ((y && y.at) || 0)) out.gen[k] = x; });
+    [a.items || {}, b.items || {}].forEach(function (src) {
+      Object.keys(src).forEach(function (idea) {
+        var list = out.items[idea] = out.items[idea] || [];
+        (Array.isArray(src[idea]) ? src[idea] : []).forEach(function (it) {
+          if (!it || typeof it.id !== 'string') return;
+          var k = list.findIndex(function (x) { return x.id === it.id; });
+          if (k < 0) { list.push(clone(it)); return; }
+          var keep = (it.made || 0) > (list[k].made || 0) ? clone(it) : list[k];
+          if (it.flagged || list[k].flagged) keep.flagged = true;
+          list[k] = keep;
+        });
+      });
+    });
+    Object.keys(a).concat(Object.keys(b)).forEach(function (k) { if (k !== 'items' && k !== 'gen' && !(k in out)) out[k] = k in b ? clone(b[k]) : clone(a[k]); });
+    return out;
   }
   // Put a backup's documents back: → Promise<{ restored, skipped: [ids] }> (a document over the cap or malformed is skipped)
   function restore(map) {
@@ -159,7 +191,7 @@
     if (!map || typeof map !== 'object' || Array.isArray(map)) return Promise.resolve(out);
     var ids = Object.keys(map).filter(function (id) { if (okId(id) && map[id] && typeof map[id] === 'object' && !Array.isArray(map[id])) return true; out.skipped.push(id); return false; });
     return ids.reduce(function (p, id) {
-      return p.then(function () { return put(id, map[id]).then(function () { out.restored++; }, function () { out.skipped.push(id); }); });
+      return p.then(function () { var d = /~ai$/.test(id) && rt.cache[id] ? mergeSide(rt.cache[id], map[id]) : map[id]; return put(id, d).then(function () { out.restored++; }, function () { out.skipped.push(id); }); });
     }, Promise.resolve()).then(function () { return out; });
   }
   // What the Shelf says about keeping documents (null when they are kept on this device).
@@ -172,6 +204,6 @@
   // in a browser the store opens at once, so documents are in memory before a session needs them
   if (typeof window !== 'undefined' && typeof document !== 'undefined') { try { init(); } catch (e) { fail('init ' + e.message); } }
   M.docstore = { params: params, init: init, ready: ready, put: put, get: get, peek: peek, del: del, refresh: refresh, list: list, estimate: estimate, gather: gather, restore: restore,
-    notice: notice, bytes: bytes, on: function (fn) { rt.subs.push(fn); },
+    notice: notice, bytes: bytes, on: function (fn) { rt.subs.push(fn); }, isSide: isSide, sideId: sideId, mergeSide: mergeSide,
     get mode() { return rt.mode; }, get reason() { return rt.reason; }, _rt: rt };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));
