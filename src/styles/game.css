@@ -197,3 +197,94 @@ svg.town-mini { max-width: 560px; margin: 0 auto; border-radius: var(--r); }
   :root[data-theme="system"] .lt-coral { --lamp: #E0573F; --t-ember: #F0B3A6; }
   :root[data-theme="system"] .lt-gold { --lamp: #D9A514; --t-ember: #EAD394; }
 }
+
+/* ---- v2.0 districts: the Recital Hall (Word for word) and the Workshop (the Shelf) in the same town ----
+   Paper and brass for the Workshop; the hall's windows and banners use the town's lamp. A resting quarter keeps its
+   lights; only its walls are a little quieter. */
+.lt { --t-glass: #3E3129; --t-glass-hi: #7A5A36; --t-paper: #E8DCC2; --t-brass: #D9A84A; --t-brass-hi: #FFD27A; --t-shelf: #B8893A; }
+:root[data-theme="day"] .lt, :root[data-theme="light"] .lt { --t-glass: #5E4A3A; --t-glass-hi: #9C7A4E; --t-paper: #FAF1DE; --t-brass: #C58F26; --t-brass-hi: #8A5D0F; --t-shelf: #8E6A2E; }
+@media (prefers-color-scheme: light) { :root[data-theme="system"] .lt { --t-glass: #5E4A3A; --t-glass-hi: #9C7A4E; --t-paper: #FAF1DE; --t-brass: #C58F26; --t-brass-hi: #8A5D0F; --t-shelf: #8E6A2E; } }
+.town .hl-frieze, .town .hl-step { fill: var(--t-roof); }
+.town .bn { fill: none; stroke: var(--t-frame); stroke-width: 0.9; }
+.town .bn-done { fill: var(--t-brass-hi); stroke: var(--t-brass); }
+.town .wk-win { fill: var(--t-glass); }
+.town .wk-shelf { fill: var(--t-shelf); }
+.town .bk-spine, .bk-svg .bk-spine { fill: var(--t-paper); }
+.town .bk-fill, .bk-svg .bk-fill { fill: var(--t-brass); }
+.town .bk-clasp, .bk-svg .bk-clasp { fill: var(--t-brass-hi); }
+.town .bk-rest { opacity: 0.8; }
+.town .wk-paper { fill: var(--t-paper); opacity: 0.85; }
+.town .wk-chain { fill: none; stroke: var(--t-frame); stroke-width: 0.8; }
+.town .wk-lamp { fill: var(--t-frame); }
+.town .wk-lamp.is-lit { fill: var(--lamp); }
+.town-quarter.q-rest .hs-wall, .town-quarter.q-rest .hs-roof, .town-district.q-rest .hs-wall, .town-district.q-rest .hs-roof { opacity: 0.72; }
+.town .hs-q .wk-win { fill: var(--t-glass); }
+.town .wk-glow-in { stop-color: var(--t-glass-hi); }
+.town .wk-glow-out { stop-color: var(--t-glass); }
+.town .hl-col { fill: var(--t-roof); opacity: 0.8; }
+.town .hl-rose { fill: var(--t-pane); stroke: var(--t-roof); stroke-width: 1.2; }
+.town .hl-rose.is-lit { fill: var(--lamp); }
+
+/* ---- books (the Shelf's book page, the Workshop sheet, the results moment) ---- */
+.bk-svg { display: block; flex: none; }
+.bk-svg .bk-band { fill: var(--t-shelf); opacity: 0.7; }
+.bk-svg .bk-seam { fill: none; stroke: var(--t-shelf); stroke-width: 1.2; stroke-dasharray: 3 3; }
+.bk-svg .bk-spine { stroke: var(--t-shelf); stroke-width: 1.2; }
+.book { display: flex; align-items: center; gap: 14px; }
+.book-t { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.book-title { font-family: var(--display, var(--font)); font-size: 18px; line-height: 1.2; overflow-wrap: anywhere; }
+.book-line { color: var(--ink); }
+.book-held { font-size: 14px; }
+.book.is-bound .book-line { font-weight: 600; }
+.book-row { display: flex; flex-wrap: wrap; gap: 12px 16px; }
+.book-cell { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 72px; }
+.book-cell-t { font-size: 13px; line-height: 1.2; text-align: center; color: var(--ink-2); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* ---- quests and cards from several districts ---- */
+.q-tag { text-transform: none; letter-spacing: 0; font-weight: 600; }
+.q-dist { margin: 0; font-size: var(--s-label); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-2); }
+.qslot.is-resting { background: transparent; }
+.mcards-h { margin: 14px 0 8px; font-size: var(--s-label); text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-2); }
+.mcard-kind { font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; opacity: 0.8; }
+.mcard-text { font-size: 15px; line-height: 1.3; font-weight: 600; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+.mcard-text.is-ja { font-size: 17px; }
+.mcard-title { font-family: var(--display, var(--font)); font-size: 17px; line-height: 1.2; font-weight: 700; overflow-wrap: anywhere; }
+.mcard-by { font-size: 13px; }
+.mcard-line, .mcard-idea { justify-content: flex-start; gap: 6px; }
+.mcards-grid[data-kind="line"], .mcards-grid[data-kind="idea"] { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.mcard-line, .mcard-idea, .mcard-piece { min-height: 0; padding: 12px 10px 10px; }
+.mcard-line .mcard-text, .mcard-idea .mcard-text { font-size: 14px; -webkit-line-clamp: 4; }
+.mcards-more { margin-top: 8px; }
+
+/* ---- the week's challenge board (Weekly Cup card) ---- */
+.cup-board { list-style: none; margin: 8px 0 10px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.cup-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--rule); }
+.cup-row-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cup-row-t .muted { font-size: 14px; line-height: 1.3; }
+.cup-row.is-done { background: var(--paper-2); }
+.cup-row-res { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex: none; }
+.cup-grid { font-size: 13px; letter-spacing: 1px; color: var(--ink-2); }
+.cup-board.is-compact { flex-direction: row; flex-wrap: wrap; gap: 6px; }
+.cup-board.is-compact .cup-row { padding: 4px 10px; border-radius: 999px; gap: 8px; }
+.cup-board.is-compact .cup-row-t b { font-weight: 600; font-size: 15px; }
+.cup-board.is-compact .cup-row-res { flex-direction: row; align-items: baseline; gap: 6px; }
+
+/* ---- the moments of a session (results) ---- */
+.moments { display: flex; flex-direction: column; gap: 10px; margin: 12px 0; }
+.moment { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: var(--r); background: var(--paper-2); box-shadow: inset 0 0 0 1px var(--rule); }
+.moment-h { margin: 0; font-family: var(--display, var(--font)); font-size: 18px; font-weight: 700; line-height: 1.25; color: var(--glow-ink, var(--ink)); }
+.moment-line { margin: 0; color: var(--ink-2); }
+.moment .mcard { align-self: flex-start; width: min(100%, 280px); min-height: 0; }
+.moment .book { margin-top: 2px; }
+.share-box { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.share-box .msg { margin: 0; }
+
+/* ---- Today: each followed district's next step (words, never a count) ---- */
+.today-next { width: 100%; max-width: 560px; margin: 0 auto; }
+.today-next-h { margin: 0 0 6px; font-size: var(--s-label); text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-2); font-weight: 600; }
+.today-next-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.today-next-list li { display: flex; flex-direction: column; gap: 1px; padding: 8px 12px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--rule); }
+.today-next-list li b { font-size: 14px; }
+.today-next-list li span { color: var(--ink-2); font-size: 15px; line-height: 1.3; }
+.tv-more { margin: 8px 0 0; text-align: center; }
+.qs-books { margin: 8px 0; }

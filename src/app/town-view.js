@@ -2,6 +2,9 @@
 // four headline numbers with a line each, the meters strip that opens Meters, the quest board and the memory cards
 // (g11), personal bests and the longer readouts, how sure you were (Stakes), and the town card to share. Before the
 // first item is met: one card that says what will grow here (R6 §2 #3). Every g11 call is guarded.
+// v2.0: the town has a quarter for each other district the player follows or rests (the Recital Hall for Word for word,
+// the Workshop for the Shelf; src/ui/town.js); tapping one opens its sheet. A district never added shows as a quiet line
+// under the town, never as an empty plot.
 (function (M) { 'use strict';
   var DAYS = [0, 1, 3, 7, 15, 31, 63, 127];
   var NUMS = [
@@ -17,9 +20,30 @@
     return el.childNodes.length ? el : null;
   }
 
+  // v2: a quarter's sheet (Word for word, the Shelf): what lights it, its Pieces or books, one way in
+  function quarterSheet(d) {
+    var h = M.ui.h, q = d.quarter, acts = [{ label: 'Close', kind: q.on ? '' : 'primary' }];
+    if (q.on && q.id === 'wfw' && M.plan && M.plan.segments && M.plan.segments.wfw) acts.unshift({ label: 'Play Word for word', kind: 'primary', keep: true, onClick: function (close) { close(); M.app.runner.start({ mode: 'free', pick: 'wfw' }); } });
+    if (q.on && q.id === 'mat' && M.app.screens.shelf) acts.unshift({ label: 'Open the Shelf', kind: 'primary', keep: true, onClick: function (close) { close(); M.app.go('shelf'); } });
+    M.ui.dialog({ title: d.name, cls: 'district-sheet quarter-sheet', sheet: true, dismiss: true,
+      body: function (b) {
+        if (q.rest) b.appendChild(h('p', h('b', 'Resting. '), 'Every light it earned stays lit. ', M.app.link('districts', 'Follow it again in Districts', 'tap-link')));
+        if (q.id === 'wfw') {
+          b.appendChild(h('p.muted', q.met ? q.met + (q.met === 1 ? ' line' : ' lines') + ' met · ' + q.lit + ' known cold.' : 'No lines yet.'));
+          b.appendChild(h('p', 'Each window is a line. It lights when the line is known cold: told back exactly, without a cue, a week after the last look, on two days.'));
+          if (q.pieces.length) b.appendChild(h('ul.ds-list', q.pieces.map(function (p) { return h('li', h('b', '\u201c' + p.title + '\u201d'), h('span.muted', (p.by ? ' by ' + p.by : '') + ' · ' + (p.done ? 'known by heart' : 'in progress'))); })));
+        } else {
+          b.appendChild(h('p.muted', q.books.length ? q.books.length + (q.books.length === 1 ? ' book' : ' books') + ' · ' + q.lit + (q.lit === 1 ? ' idea comes back by itself' : ' ideas come back by themselves') + (q.bound ? ' · ' + q.bound + ' bound' : '') + '.' : 'No books yet: add a text on the Shelf.'));
+          if (q.books.length && M.ui.books) { var r = h('div.qs-books'); M.ui.books.row(r, q.books); b.appendChild(r); }
+          b.appendChild(h('p', 'One book for each text. Its spine fills with brass as its ideas come back by themselves; at 80 % of the ideas it trains, with every part read, the book is bound.'));
+        }
+      },
+      actions: acts });
+  }
   // A district's sheet: its buildings in teaching order.
   function districtSheet(d) {
     var h = M.ui.h;
+    if (d && d.quarter) return quarterSheet(d);
     M.ui.dialog({ title: d.name + (d.jp ? ' ' : ''), cls: 'district-sheet', sheet: true, dismiss: true,
       body: function (b) {
         if (d.jp) b.appendChild(h('p.ds-jp', { lang: 'ja' }, d.jp));
@@ -28,7 +52,7 @@
           var bits = [x.met + '/' + x.total + ' met'];
           if (x.met) bits.push(x.floors + (x.floors === 1 ? ' floor' : ' floors') + ' (kept about ' + DAYS[Math.max(0, Math.min(7, x.floors | 0))] + '+ days)');
           if (x.organic) bits.push(x.organic + ' come back by themselves');
-          if (x.ready) bits.push(x.ready + ' ready for a long-gap recall');
+          // v2: no due counts anywhere (PLAN-v2 §2): what waits for a recall is the plan's business, not a number here
           if (x.rooted) bits.push('took root');
           return h('li', { data: { b: x.id } }, h('b', x.name), h('span.muted', ' · ' + bits.join(' · ')));
         })));
@@ -73,9 +97,17 @@
     var st = M.store.state, now = Date.now(), t = M.store.totals(now), r = M.readouts ? M.readouts.compute(st, now, new Date().getTimezoneOffset()) : { deep: 0 };
     var lvl = null; try { lvl = M.game && M.game.totals ? M.game.totals(st).level : null; } catch (e) { lvl = null; }
     var nick = st.profile && st.profile.nickname ? String(st.profile.nickname).slice(0, 40) : '';
+    // v2: the other quarters in numbers (never a title or a line of the player's own texts)
+    var more = [];
+    try {
+      var qs = M.ui.town && M.ui.town.quarters ? M.ui.town.quarters({}) : {};
+      if (qs.wfw && (qs.wfw.on || qs.wfw.rest) && qs.wfw.met) more.push(qs.wfw.lit + (qs.wfw.lit === 1 ? ' line' : ' lines') + ' known cold');
+      if (qs.mat && (qs.mat.on || qs.mat.rest) && qs.mat.books.length) more.push(qs.mat.lit + (qs.mat.lit === 1 ? ' idea' : ' ideas') + ' from my shelf come back by themselves');
+    } catch (e) { more = []; }
     return ['Machi · my memory town' + (nick ? ' · ' + nick : ''),
       t.met + ' met · ' + t.organic + ' come back by themselves · ' + (r.deep || 0) + ' long-gap recalls' + (lvl ? ' · level ' + lvl : ''),
-      'Built by the Chimera community: ' + M.app.chimera.URL].join('\n');
+      more.length ? more.join(' · ') : null,
+      'Built by the Chimera community: ' + M.app.chimera.URL].filter(Boolean).join('\n');
   }
   function shareCopy(text, msg) {
     var h = M.ui.h;
@@ -100,7 +132,10 @@
       var t = M.store.totals(now), r = M.readouts ? M.readouts.compute(st, now, tz) : { deep: 0, best: {} };
       var page = h('div.page.townv');
       page.appendChild(h('header.page-head', h('h1', 'Your town')));
-      if (!t.met) {
+      // v2: anything met in any district opens the town
+      var anyMet = t.met;
+      if (!anyMet) { try { anyMet = M.storeSchema.derive(st, now, { track: '*', tz: tz }).met; } catch (e) { anyMet = 0; } }
+      if (!anyMet) {
         page.appendChild(h('section.town-first', h('p', h('b', 'Your town grows as you learn. '), 'Every word you meet becomes a window here, and the windows light up when words start coming back by themselves.'),
           M.app.link('home', 'Start your first session', 'btn primary')));
         page.appendChild(h('p.label', 'Your numbers, meters and memory cards appear here after your first session.'));
@@ -115,6 +150,10 @@
         town.appendChild(M.ui.town(model || t, { onDistrict: districtSheet }));
       }
       page.appendChild(h('section.tv-plan', { 'aria-label': 'Your memory town' }, town));
+      // v2: districts not added yet, as one quiet line (never an empty plot)
+      var notYet = [];
+      try { if (M.track && M.track.list) M.track.list().forEach(function (d) { if (d.id !== 'ja' && !M.track.block(st, d.id)) notYet.push(d.title); }); } catch (e) { notYet = []; }
+      if (notYet.length && M.app.screens.districts) page.appendChild(h('p.label.tv-more', 'More quarters can open in your town: ' + notYet.join(', ') + '. ', M.app.link('districts', 'See districts', 'tap-link')));
       var vals = { met: t.met, secured: t.secured, organic: t.organic, deep: r.deep || 0 };
       page.appendChild(h('section.tv-nums', { 'aria-label': 'Your numbers' }, NUMS.map(function (n) {
         return h('div.ro', { data: { k: n[0] } }, h('span.ro-num.num', String(vals[n[0]])), h('span.ro-lab', n[1]), h('span.tv-help', n[2]));
@@ -136,5 +175,5 @@
       return null;
     }
   };
-  M.app.townView = { districtSheet: districtSheet, shareText: shareText, shareCopy: shareCopy };
+  M.app.townView = { districtSheet: districtSheet, quarterSheet: quarterSheet, shareText: shareText, shareCopy: shareCopy };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

@@ -194,7 +194,7 @@
   // needs(state, content, now) → { kind: offer fields } for every kind the plan can serve now
   // v2: slots (the board now) lets each kind go to the followed district with the fewest quests on the board; a save that
   // follows Japanese alone gets exactly the v1.1 offers.
-  function needs(state, content, now, slots) {
+  function needs(state, content, now, slots, raw) {
     const items = (state && state.items) || {}, v = G.view(state), out = {};
     const target = num(state && state.profile && state.profile.settings && state.profile.settings.retention, 0.85);
     const back = { words: {}, kana: {} }, near = { words: {}, kana: {} }, met = { words: {}, kana: {} };
@@ -225,22 +225,29 @@
     if (stories.length && finished < stories.length && (finished > 0 || n(met.words) >= 40)) out.story = { target: 1 };
     const total = n(met.words) + n(met.kana);
     if (total < 40) out.meet = { scope: n(met.kana) < 46 && (!state.profile || !state.profile.stage) ? 'kana' : 'words', target: 5 };
-    return withDistricts(state, now, out, slots);
-  }
-  function withDistricts(state, now, ja, slots) {
-    const dn = districtNeeds(state, now);
-    if (!Object.keys(dn.wfw).length && !Object.keys(dn.mat).length && (!M.track || !M.track.followed || M.track.followed(state).indexOf('ja') >= 0)) return ja;
-    const fol = M.track && M.track.followed ? M.track.followed(state) : ['ja'], jaOn = fol.indexOf('ja') >= 0, out = {}, onBoard = {};
+    if (raw) return out;
+    const c = candidates(state, now, out), pick = {}, onBoard = {};
+    if (!c) return out;
     (slots || []).forEach((s) => { const t = trackOf(s); onBoard[t] = (onBoard[t] || 0) + 1; });
-    if (jaOn) { if (ja.pair) out.pair = ja.pair; if (ja.story) out.story = ja.story; }
-    for (const kind of ['back', 'organic', 'meet']) {
-      const cands = [];
-      if (jaOn && ja[kind]) cands.push(['ja', ja[kind]]);
-      for (const t of ['wfw', 'mat']) if (dn[t][kind]) cands.push([t, dn[t][kind]]);
-      if (!cands.length) continue;
-      cands.sort((a, b) => (onBoard[a[0]] || 0) - (onBoard[b[0]] || 0));
-      out[kind] = cands[0][1];
-      onBoard[cands[0][0]] = (onBoard[cands[0][0]] || 0) + 1;
+    for (const kind of KINDS) {
+      if (!c[kind] || !c[kind].length) continue;
+      const best = c[kind].slice().sort((a, b) => (onBoard[a[0]] || 0) - (onBoard[b[0]] || 0))[0];
+      pick[kind] = best[1]; onBoard[best[0]] = (onBoard[best[0]] || 0) + 1;
+    }
+    return pick;
+  }
+  // v2: every followed district's offers by kind ({ kind: [[track, offer], …] }, Japanese first), or null when the
+  // player follows Japanese alone and the other districts offer nothing (then the v1.1 offers stand as they are)
+  function candidates(state, now, ja) {
+    const dn = districtNeeds(state, now);
+    const fol = M.track && M.track.followed ? M.track.followed(state) : ['ja'], jaOn = fol.indexOf('ja') >= 0;
+    if (!Object.keys(dn.wfw).length && !Object.keys(dn.mat).length && jaOn) return null;
+    const out = {};
+    for (const kind of KINDS) {
+      const l = [];
+      if (jaOn && ja[kind]) l.push(['ja', ja[kind]]);
+      for (const t of ['wfw', 'mat']) if (dn[t][kind]) l.push([t, dn[t][kind]]);
+      if (l.length) out[kind] = l;
     }
     return out;
   }
@@ -298,15 +305,36 @@
   }
   // fill(state, content, now) → the offers added (mutates state.game.v11.quests): empty slots take the kinds the plan
   // needs most that the board does not show yet.
+  // v2: with several districts, each free slot goes to the district with the fewest quests on the board (then by kind
+  // order), so the board spreads over districts; a save that follows Japanese alone fills exactly as in v1.1
   function fill(state, content, now, avoid) {
-    const v = G.block(state), q = v.quests, nd = needs(state, content, now, q.slots), added = [];
+    const v = G.block(state), q = v.quests, added = [];
     const have = {}; q.slots.forEach((s) => { have[s.kind] = 1; });
-    for (const kind of KINDS) {
-      if (q.slots.length >= G.params.slots) break;
-      if (have[kind] || !nd[kind] || kind === avoid) continue;
-      const o = offer(kind, nd[kind], now, q.slots.length);
-      if (q.gone[o.id] != null || q.done.some((d) => d.id === o.id)) continue;
-      q.slots.push(o); have[kind] = 1; added.push(o);
+    const ja = needs(state, content, now, null, true), c = candidates(state, now, ja);
+    const take = (kind, need) => {
+      const o = offer(kind, need, now, q.slots.length);
+      if (q.gone[o.id] != null || q.done.some((d) => d.id === o.id)) return false;
+      q.slots.push(o); have[kind] = 1; added.push(o); return true;
+    };
+    if (!c) {
+      for (const kind of KINDS) {
+        if (q.slots.length >= G.params.slots) break;
+        if (have[kind] || !ja[kind] || kind === avoid) continue;
+        take(kind, ja[kind]);
+      }
+    } else {
+      const onBoard = {}; q.slots.forEach((s) => { const t = trackOf(s); onBoard[t] = (onBoard[t] || 0) + 1; });
+      const tried = {};
+      while (q.slots.length < G.params.slots) {
+        let best = null;
+        KINDS.forEach((kind, ki) => {
+          if (have[kind] || kind === avoid || !c[kind]) return;
+          c[kind].forEach((x, xi) => { if (tried[kind + x[0]]) return; const sc = (onBoard[x[0]] || 0) * 100 + ki * 10 + xi; if (!best || sc < best.sc) best = { sc, kind, t: x[0], need: x[1] }; });
+        });
+        if (!best) break;
+        tried[best.kind + best.t] = 1;
+        if (take(best.kind, best.need)) onBoard[best.t] = (onBoard[best.t] || 0) + 1;
+      }
     }
     if (added.length) v.upd = Math.max(num(v.upd, 0), now);
     return added;
@@ -344,5 +372,5 @@
   const doneCount = (state) => G.view(state).quests.done.length;
 
   G.cards = { FINISH, RARE, finishOf, list: cards, toReveal, markRevealed };
-  G.quests = { KINDS, GAPS, text, WHY, WHY_D, whyOf, trackOf, needs, districtNeeds, progress, fill, swap, check, list, doneCount };
+  G.quests = { KINDS, GAPS, text, WHY, WHY_D, whyOf, trackOf, needs, candidates, districtNeeds, progress, fill, swap, check, list, doneCount };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

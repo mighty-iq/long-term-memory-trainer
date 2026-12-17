@@ -3,7 +3,9 @@
 // at most three cards: M.app.home.panel registrations and the quest card, ranked. Panels that report progress live
 // elsewhere: the meters and calibration on Town, experiments on You. The screen keeps its v1 name 'home' ('today' is
 // an alias). Start goes through M.app.onboard(start) when placement registers it. v2.0: on the first screen, quiet
-// doors to Word for word and the Shelf under Start (firstDoors).
+// doors to Word for word and the Shelf under Start (firstDoors). v2.0 second half (CONTRACTS-5 §4 g2): a player who
+// follows more than Japanese sees each followed district's next step under Start, in words, never as a count of what is
+// due (districtNext; Play uses it for its review rows).
 (function (M) { 'use strict';
   var panels = {};
   // panels shown elsewhere: the welcome back under the greeting (a note, not a card), meters and calibration on Town,
@@ -63,7 +65,66 @@
     if (row.childNodes.length && M.app.screens.districts) row.appendChild(M.app.link('districts', 'See all districts', 'btn quiet small today-all'));
     return row.childNodes.length ? row : null;
   }
-  M.app.home = Object.assign(M.app.home || {}, { panel: panel, panels: panels, start: startFromHome, renderPanels: renderPanels, ctx: ctxNow });
+  // v2: what each followed district does next, in words: [{ id, title, next, ready (something waits to come back),
+  // pick (its Free play segment, null for Japanese) }]. A district may say it itself (def.next(state, now, tz) → text).
+  function guarded(f, d) { try { return f(); } catch (e) { if (M.errors) M.errors.add('today.next', e.message); return d; } }
+  function quote(t) { t = String(t || '').replace(/\s+/g, ' ').trim(); return '\u201c' + (t.length > 40 ? t.slice(0, 39) + '\u2026' : t) + '\u201d'; }
+  function jaNext(st, now, tz) {
+    var d = guarded(function () { return M.storeSchema.derive(st, now, { tz: tz }); }, { due: 0, met: 0 });
+    return { ready: d.due > 0, next: d.due > 0 ? 'Words and kana from earlier days come back first, then new ones.' : d.met ? 'New words, and the ones you know in new places.' : 'Your first kana and words.' };
+  }
+  function wfwNext(st, now, tz) {
+    var W = M.wfw, items = st.items || {}, cold = false, due = false, any = false;
+    if (!W) return null;
+    Object.keys(items).forEach(function (k) {
+      if (k.slice(-3) !== '#vb' || (M.track && M.track.rowOf(k) !== 'wfw')) return;
+      var r = items[k]; any = true;
+      if (guarded(function () { return W.coldDue(r, now); }, false)) cold = true;
+      else if (guarded(function () { return W.isDue(r, now, tz); }, false)) due = true;
+    });
+    var w = st.profile && st.profile.wfw && st.profile.wfw.pieces ? st.profile.wfw : null; // read only: no profile is made here
+    var pc = w ? guarded(function () { return M.wfwSeg && M.wfwSeg.pieceNext ? M.wfwSeg.pieceNext(st, W.index(M.content), w, now, tz) : null; }, null) : null;
+    if (cold) return { ready: true, next: 'A line from a week ago, told back without a cue: can you say it cold?' };
+    if (due) return { ready: true, next: 'Lines from earlier days come back first, then a new one.' };
+    if (pc && pc.pc) return { ready: false, next: pc.recital ? 'The whole of ' + quote(pc.pc.title) + ', told back in one go.' : 'The next line of ' + quote(pc.pc.title) + '.' };
+    return { ready: false, next: any ? 'A new line to learn word for word.' : 'Your first short line to tell back exactly.' };
+  }
+  function matNext(st, now, tz) {
+    var S = M.shelf;
+    if (!S) return null;
+    var docs = guarded(function () { return S.docsFor(st); }, {}) || {}, ids = Object.keys(docs);
+    if (!ids.length) return { ready: false, next: 'Add a text, or start with one from the starter shelf.' };
+    var e = guarded(function () { return S.env(st, docs); }, null), ret = (st.profile && st.profile.settings && st.profile.settings.retention) || 0.85;
+    var probes = e ? guarded(function () { return S.probesDue(st, e, now); }, []) : [], due = e ? guarded(function () { return S.due(st, e, now, tz, ret); }, []) : [];
+    if (probes.length) return { ready: true, next: 'A memory check on one of your texts: the ideas you trained against the ones set aside.' };
+    if (due.length) return { ready: true, next: 'Ideas from your texts come back first, in new kinds of questions.' };
+    for (var i = 0; i < ids.length; i++) {
+      var doc = docs[ids[i]], m = st.mat && st.mat.docs ? st.mat.docs[ids[i]] : null;
+      var sec = m && !m.rest ? guarded(function () { return S.nextSection(st, doc); }, null) : null;
+      if (sec) return { ready: false, next: 'Part ' + (doc.sections.indexOf(sec) + 1) + ' of ' + quote(doc.title) + '.' };
+    }
+    return { ready: false, next: 'Your texts rest until their ideas are ready to come back.' };
+  }
+  var NEXT = { ja: jaNext, wfw: wfwNext, mat: matNext }, PICK = { wfw: 'wfw', mat: 'shelf' };
+  function districtNext(st, now, tz) {
+    st = st || M.store.state; now = now || Date.now(); tz = tz == null ? new Date().getTimezoneOffset() : tz;
+    var fol = M.track && M.track.followed ? M.track.followed(st) : ['ja'], out = [];
+    fol.forEach(function (id) {
+      var def = M.track.get(id), own = def && typeof def.next === 'function' ? guarded(function () { return def.next(st, now, tz); }, null) : null;
+      var x = own ? (typeof own === 'string' ? { next: own, ready: false } : own) : NEXT[id] ? NEXT[id](st, now, tz) : null;
+      if (!x || !x.next) return;
+      var pick = PICK[id] && M.plan && M.plan.segments && M.plan.segments[PICK[id]] ? PICK[id] : null;
+      out.push({ id: id, title: def ? def.title : id, next: x.next, ready: !!x.ready, pick: pick });
+    });
+    return out;
+  }
+  function nextList(st, now, tz) {
+    var h = M.ui.h, list = districtNext(st, now, tz);
+    if (list.length < 2 && !(list.length === 1 && list[0].id !== 'ja')) return null; // Japanese alone: Today as in v1.1
+    return h('section.today-next', { 'aria-label': 'Next in your sessions' }, h('h2.today-next-h', 'Next in your sessions'),
+      h('ul.today-next-list', list.map(function (x) { return h('li', { data: { district: x.id } }, h('b', x.title), h('span', x.next)); })));
+  }
+  M.app.home = Object.assign(M.app.home || {}, { panel: panel, panels: panels, start: startFromHome, renderPanels: renderPanels, ctx: ctxNow, districtNext: districtNext });
 
   M.app.screens.home = {
     render: function (root) {
@@ -102,6 +163,8 @@
         if (first) { var doors = firstDoors(); if (doors) act.appendChild(doors); }
       }
       page.appendChild(act);
+      // v2: each followed district's next step (a player who follows more than Japanese), never a count
+      if (!first && !intr) { var nx = nextList(st, now, tz); if (nx) page.appendChild(nx); }
       // the welcome back after a break: under Start, so Start stays in view on a sideways phone
       var note = first ? null : renderPanels({ state: st, totals: t, now: now, tz: tz, settings: set }, { where: 'head', label: 'Welcome back' });
       if (note) { note.classList.add('today-note'); page.appendChild(note); }

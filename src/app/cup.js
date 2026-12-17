@@ -68,14 +68,15 @@
     var sq = x.marks && x.marks.length === x.n ? x.marks.map(M.cup.square).join('') : '';
     return M.ui.h('span.cup-row-res', { 'aria-label': x.ok + ' of ' + x.n }, sq ? M.ui.h('span.cup-grid', { 'aria-hidden': 'true' }, sq) : null, M.ui.h('b.num', x.ok + '/' + x.n));
   }
-  function board(sp, r) {
+  // full: each challenge with its line (Play); else the names only (Today keeps its cards short)
+  function board(sp, r, full) {
     var h = M.ui.h;
-    return h('ul.cup-board', sp.parts.map(function (p) {
+    return h('ul.cup-board' + (full ? '' : '.is-compact'), sp.parts.map(function (p) {
       var d = PART[p.id] || [p.id, ''], x = r && r.parts ? r.parts[d[2]] : null;
-      return h('li.cup-row' + (x ? '.is-done' : ''), { data: { part: p.id } }, h('div.cup-row-t', h('b', d[0]), h('span.muted', partLine(p))), grid(x));
+      return h('li.cup-row' + (x ? '.is-done' : ''), { data: { part: p.id } }, h('div.cup-row-t', h('b', d[0]), full ? h('span.muted', partLine(p)) : null), grid(x));
     }));
   }
-  M.app.home.panel('cup', { order: 15, render: function (el) {
+  M.app.home.panel('cup', { order: 15, render: function (el, ctx) {
     if (!M.cup || !M.content || !M.content.words) return;
     var h = M.ui.h, st = M.store.state, now = Date.now();
     if (!(st.sessions || []).length) return; // after the first session
@@ -95,12 +96,12 @@
       // a card: title, length, one-line promise, the week's challenges, one button (R6 §2 #20)
       el.appendChild(h('h3', 'Weekly Cup \u00b7 ' + sp.week, h('span.label', ' \u00b7 about ' + mins + ' min')));
       el.appendChild(h('p', jaOn ? 'The same set for everyone in your group this week (group ' + sp.tier + ', ' + GROUP[sp.tier] + '), in one go:' : 'The same set for everyone this week:'));
-      el.appendChild(board(sp, null));
+      el.appendChild(board(sp, null, !!(ctx && ctx.where === 'play')));
       el.appendChild(M.ui.button('Play the Cup', start(sp), { cls: 'small primary', data: { act: 'cup-play' } }));
       return;
     }
     el.appendChild(h('h3', 'Your Cup \u00b7 ' + sp.week));
-    el.appendChild(board(sp, r));
+    el.appendChild(board(sp, r, !!(ctx && ctx.where === 'play')));
     if (jaOn && !r.retestAt) el.appendChild(h('p.label', 'Your fresh words come back three days after you played.'));
     el.appendChild(shareBox(sp.week));
   } });

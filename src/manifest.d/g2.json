@@ -1,3 +1,4 @@
 {
-  "engine": ["src/engine/books.js"]
+  "engine": ["src/engine/books.js"],
+  "shell": ["src/app/share.js"]
 }
