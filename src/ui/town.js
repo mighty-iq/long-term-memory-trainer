@@ -136,6 +136,7 @@
     var qs = o.noQuarters ? { wfw: null, mat: null } : quartersNow(o), qmini = [];
     if (qs.wfw && qs.wfw.on) qmini.push(qs.wfw);
     if (qs.mat && qs.mat.on) qmini.push(qs.mat);
+    if (qmini.length) root.setAttribute('aria-label', label(model) + '; ' + qmini.map(qAria).join('; '));
     var max = Math.floor((MW - 12) / (HW + 6)) - qmini.length, fresh = freshSet(o), lit = function (p) { return ((p.b.win || '').match(/o/g) || []).length; };
     var bright = all.filter(function (p) { return lit(p) > 0 || (p.b.ids || []).some(function (id) { return fresh[id]; }); })
       .sort(function (p, q) { return lit(q) - lit(p) || q.last - p.last; }).slice(0, Math.ceil(max / 2));
