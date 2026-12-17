@@ -259,7 +259,10 @@ async def main():
                 days = a.days or ((5 if a.quick else 30) if i == 0 else (2 if a.quick else 5))
                 ctx, page, pl, log = await play_days(b, url, vp, days, a.seed + vp, rec, full=(i == 0 and not a.quick), minutes=(5 if (a.quick or i > 0) else 10))
                 logs.append(log)
-                log["registered"] = await page.evaluate("() => ({ seg: Object.keys(M.plan.segments || {}), ex: M.ex.ids() })")
+                # districts this player does not follow (v2: Word for word, the Shelf); the journey's player follows only Japanese
+                log["registered"] = await page.evaluate("""() => { const S = M.plan.segments || {}, st = M.store.state;
+                    const off = Object.keys(S).filter(k => S[k].role === 'district' && S[k].track && !(M.track && M.track.follows(st, S[k].track)));
+                    return { seg: Object.keys(S), ex: M.ex.ids(), offSeg: off, offEx: [].concat(...off.map(k => S[k].ex || [])) }; }""")
                 await after_checks(b, ctx, page, rec, log, url, vp, quick=(i > 0))
                 await ctx.close()
             if not a.only and vps:
@@ -352,7 +355,14 @@ def report(rec, logs):
         reg = lg.get("registered") or {}
         ex_met = {k[3:] for k in rec.cover if k.startswith("ex:")}; seg_met = {k[4:] for k in rec.cover if k.startswith("seg:")}
         skip_ex = {"demo", "placement", "cup-study", "cup-test"} if False else {"demo"}
-        miss_ex = sorted(set(reg.get("ex", [])) - ex_met - skip_ex); miss_seg = sorted(set(reg.get("seg", [])) - seg_met)
+        off_ex = set(reg.get("offEx", [])); off_seg = set(reg.get("offSeg", []))
+        miss_ex = sorted(set(reg.get("ex", [])) - ex_met - skip_ex - off_ex); miss_seg = sorted(set(reg.get("seg", [])) - seg_met - off_seg)
+        if off_seg:
+            # the Japanese-only player is the identity case at journey scale: other districts stay out of its sessions;
+            # their own suites cover them (ex_wfw, ex_shelf, districts_flow); a journey with two districts is M5's check
+            print(f"note: districts this player does not follow are left out of coverage: {sorted(off_seg)} ({sorted(off_ex)})")
+            met_off = sorted((off_seg & seg_met) | (off_ex & ex_met))
+            check(not met_off, f"a player who follows only Japanese never meets another district (met: {met_off})")
         rare = {"forecast"}  # a rationed closer (weekly at most); in --quick runs and short runs it may not appear
         if a_quick(): miss_ex = [x for x in miss_ex if x not in rare | {"cue", "spark", "moment", "story", "flow", "ear", "wayfind", "probe", "drift", "twins", "cup-study", "cup-test"}]; miss_seg = [x for x in miss_seg if x not in rare | {"cues", "sparks", "moment-note", "moment-replay", "story", "flow", "ear", "wayfind", "drift", "twins", "cup-words"} and not x.startswith("probe-")]
         if miss_ex == ["forecast"]: print("note: forecast (rationed closer) not met in this run"); miss_ex = []
