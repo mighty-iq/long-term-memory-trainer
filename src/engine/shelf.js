@@ -15,7 +15,7 @@
   const params = { firstFive: 5, novelShare: 0.1, retention: 0.85, holdEvery: 4, probeDays: [7, 28], probesPerSession: 10, newPerDay: 2, checks: 2,
     relearnAfter: 3, relearnMax: 2, wdKeep: 12, ctxKeep: 12, ctxOkKeep: 8, succKeep: 6, accWindow: 30, accLow: 0.7, accHigh: 0.85,
     organicGap: 7, organicForms: 3, organicHintFree: 3, askAfterSucc: 2, askShare: 1 / 6, bridgeEvery: 3, feMinMs: 120000, backlogMax: 25,
-    minMs: 60000, maxMs: 900000, grace: 150000 };
+    minMs: 60000, maxMs: 900000, grace: 150000, reviewsKeep: 600 };
   const HOME = { fact: 'cz', definition: 'rv', step: 'or', exact: 'vb' };
   const RESERVE = ['rv', 'nx', 'or', 'cz', 'rg'];
 
@@ -500,7 +500,8 @@
       return { event: 'recall', found: found.size };
     }
     if (t.fmt === 'self') { selfGraded(rec, out.self || 'no', t.wid, t.form, at, tz); s.tally.self++; return { event: 'self' }; }
-    // an overt answer
+    // an overt answer (the schedule's stability just before it goes into the log row: measurement reads it)
+    if (res && typeof res === 'object') { res.x = res.x || {}; res.x.S = rec.fsrs && typeof rec.fsrs.S === 'number' ? Math.round(rec.fsrs.S * 100) / 100 : null; }
     const G = overt(rec, t, res, at, tz);
     s.tally.n++; if (res.correct) s.tally.ok++;
     if (!res.correct) {
@@ -589,6 +590,78 @@
     return Object.keys(docs).some((id) => { const m = metaOf(ctx.state, id); return m && !m.rest && !m.gone && nextSection(ctx.state, docs[id]); }) ? 1 : 0;
   }
 
+  // ---- events for other owners (CONTRACTS-5 §3): 'import' { docId, src } when a source joins the shelf, 'split'
+  // { docId, from, to: [ideaIds] } when an idea is split in two. on() returns a function that stops listening; a
+  // listener's error is reported and never reaches the caller ----
+  const listeners = {};
+  function on(ev, fn) {
+    if (typeof fn !== 'function') return () => {};
+    (listeners[ev] = listeners[ev] || []).push(fn);
+    return () => { const l = listeners[ev] || [], i = l.indexOf(fn); if (i >= 0) l.splice(i, 1); };
+  }
+  function emit(ev, payload) {
+    for (const fn of (listeners[ev] || []).slice()) {
+      try { fn(Object.assign({}, payload)); } catch (err) { if (M.errors && M.errors.add) M.errors.add('shelf.on.' + ev, (err && err.message) || String(err)); }
+    }
+  }
+
+  // ---- measurement data (CONTRACTS-5 §3; m2's readouts read it; shape settled in REQUESTS.md) ----
+  // measureData(state, now, { tz, docs }) → { track, items, firsts, reviews }, ids and numbers only:
+  //  • items: the memory-check sample of every source (set-aside ideas, held: true, and their trained twins) once their
+  //    part was met, with the checks at 7 and 28 days (a typed gap never trained, no hints; ok 0/1).
+  //  • firsts: each trained idea's first answer on a later day than its first reading (none when that answer was
+  //    self-graded, or when the log no longer reaches back to it); d = the form's strength (0 recognition … 3 free).
+  //  • reviews: app-scored answers on a later day than the idea's previous exposure, with the gap and the schedule's
+  //    stability just before the answer (S, logged with the row; null for rows from before it was).
+  // Self-graded answers and memory checks are never training rows. Pure: reads the save. ----
+  function measureData(state, now, opts) {
+    opts = opts || {};
+    const docs = opts.docs || docsFor(state), tz = opts.tz || 0, items = [], firsts = [], reviews = [], log = (state && state.log) || [], recs = (state && state.items) || {};
+    const heldIds = {};
+    for (const id of Object.keys(docs || {}).sort()) {
+      const doc = docs[id], m = metaOf(state, id);
+      if (!doc || !m || m.gone) continue;
+      const s = sample(doc);
+      s.held.forEach((x) => { heldIds[itemId(id, x)] = 1; });
+      for (const it of doc.ideas) {
+        const held = s.held.indexOf(it.id) >= 0;
+        if (!held && s.twins.indexOf(it.id) < 0) continue;
+        const r = recOf(state, id, it), t0 = metAt(state, doc, it.section);
+        if (!r || t0 == null || t0 > now) continue;
+        const checks = [];
+        for (const d of params.probeDays) { const x = r.ho && r.ho['p' + d]; if (x && x[0] <= now) checks.push({ at: x[0], day: d, ok: x[1] ? 1 : 0, form: 'cz', cueFree: true }); }
+        items.push({ id: itemId(id, it.id), track: 'mat', doc: id, held, firstMet: t0, learnAll: !!m.learnAll, checks });
+      }
+    }
+    // the previous exposure: any row of the idea, or its first reading when the log still holds every row of the district
+    // or reaches back that far (otherwise it is unknown)
+    let logStart = null, nRows = 0;
+    for (const e of log) if (e && typeof e.at === 'number' && isMat(e.key)) { if (logStart == null) logStart = e.at; nRows++; }
+    const whole = nRows < (M.track && M.track.logMax ? M.track.logMax('mat') : 2000) - 200;
+    const known = (r) => !!r && typeof r.first === 'number' && (whole || r.first >= logStart - DAY);
+    const lastAt = {}, firstDone = {}, LV = (F() && F().LEVEL) || {};
+    for (const e of log) {
+      if (!e || typeof e.at !== 'number' || !isMat(e.key) || e.at > now) continue;
+      const p = parse(e.key);
+      if (!p) continue;
+      const iid = itemId(p.docId, p.ideaId), r = recs[e.key];
+      let prev = lastAt[iid];
+      if (prev == null && known(r) && r.first <= e.at) prev = r.first;
+      lastAt[iid] = e.at;
+      if (e.ex !== 'shelf' || e.fmt === 'study') continue;
+      const x = e.x || {}, scored = !e.ns && !x.self, form = e.fac || x.form || null, ok = e.correct && !e.idk ? 1 : 0;
+      if (x.pr) continue; // a memory check (items above)
+      if (!heldIds[iid] && known(r) && !firstDone[iid] && dayOf(e.at, tz) > dayOf(r.first, tz)) {
+        firstDone[iid] = true;
+        if (scored) firsts.push({ id: iid, track: 'mat', doc: p.docId, firstMet: r.first, at: e.at, ok, form, cueFree: !e.hint, d: typeof LV[form] === 'number' ? LV[form] : null });
+      }
+      if (scored && prev != null && dayOf(e.at, tz) > dayOf(prev, tz)) {
+        reviews.push({ id: iid, track: 'mat', doc: p.docId, at: e.at, gap: Math.round(((e.at - prev) / DAY) * 1e4) / 1e4, S: typeof x.S === 'number' ? x.S : null, ok, form, cueFree: !e.hint, novel: !!x.nov });
+      }
+    }
+    return { track: 'mat', items, firsts, reviews: reviews.slice(-params.reviewsKeep) };
+  }
+
   // ---- documents in memory: the document store holds every document of the device in memory once it has opened
   // (M.docstore.peek, CONTRACTS-4 §3); starter texts are rebuilt from the content; the app may put others first ----
   const cache = { docs: {}, rev: 0, content: null };
@@ -645,5 +718,6 @@
 
   M.shelf = Object.assign(M.shelf || {}, { params, HOME, PLATEAU, TRACK, homeFacet, itemId, key, parse, isMat, metaOf, sample, heldNow, reservedTerm, metAt, nextSection, meta,
     newRec, overt, selfGraded, organic, kept, env, ctxFor, accuracy, levelFor, reserveForm, pick, due, interleave, probesDue, visibleText, question, reviewTrials, probeTrial,
-    firstTrials, createSegment, recordTrial, add, remove, setLearnAll, setRest, flag, flagged, book, holdout, eligible, cache, put, drop, docsFor, offerStarter, starter, focus, takeFocus });
+    firstTrials, createSegment, recordTrial, add, remove, setLearnAll, setRest, flag, flagged, book, holdout, eligible, cache, put, drop, docsFor, offerStarter, starter, focus, takeFocus,
+    on, emit, measureData });
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

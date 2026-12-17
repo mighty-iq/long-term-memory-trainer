@@ -6,6 +6,11 @@
 // Route: 'shelf' with params { view: 'add', mode: 'paste'|'file'|'starter' } or { view: 'book', id }.
 (function (M) { 'use strict';
   var C = function () { return M.shelfCopy || {}; };
+  // this screen's own words for the second half (the shared Shelf copy lives with the question views)
+  var W3 = {
+    actionFail: 'That did not work this time. Try again in a moment.',
+    ideasHead: 'Ideas you have read'
+  };
   var mem = {};
   var MEM = { memory: true,
     put: function (id, d) { mem[id] = d; return Promise.resolve(true); }, get: function (id) { return Promise.resolve(mem[id] || null); },
@@ -48,7 +53,8 @@
     // the first source makes the Shelf one of the player's districts, so it takes a turn in their sessions
     if (M.track && M.track.setFollow && M.track.follows && !M.track.follows(state(), 'mat')) { try { M.track.setFollow(state(), 'mat', true, now()); } catch (e) { if (M.errors) M.errors.add('shelf.follow', e.message); } }
     M.store.save('shelf-add');
-    Promise.resolve().then(function () { return store().put(doc.id, doc); }).catch(function (e) { if (M.errors) M.errors.add('shelf.store', (e && e.message) || String(e)); });
+    Promise.resolve().then(function () { return store().put(doc.id, doc); }).catch(function (e) { if (M.errors) M.errors.add('shelf.store', (e && e.message) || String(e)); })
+      .then(function () { if (M.shelf.emit) M.shelf.emit('import', { docId: doc.id, src: doc.src || 'paste' }); }); // after the store holds it (CONTRACTS-5 §3)
     return meta;
   }
   // addText(text, { title, src }) → { doc, meta, cut, already } or { error }
@@ -91,6 +97,58 @@
   }
   function addQuestion(docId, ideaId, q, a) { updateIdea(docId, ideaId, function (it) { it.forms.ak = (it.forms.ak || []).concat([{ q: String(q).slice(0, 300), a: String(a || '').slice(0, 600), at: now() }]); }); }
   function addBridge(docId, ideaId, text) { updateIdea(docId, ideaId, function (it) { it.forms.br = String(text).slice(0, 300); }); }
+
+  // ---- actions other owners add to a book's page (CONTRACTS-5 §3): register({ id, where: 'book'|'idea', label(doc[, idea]),
+  // visible(doc, state[, idea]), run(doc, ctx) }); a book action is a button under the book's numbers, an idea action a
+  // button beside each idea the player has read (never a set-aside idea before its last memory check). run may return a
+  // promise: its button waits, and an error is reported in the page's status line. ctx: { state, now, where, idea, meta,
+  // say(text), refresh() } ----
+  var acts = [];
+  var actions = {
+    register: function (def) {
+      if (!def || typeof def.id !== 'string' || !def.id || (def.where !== 'book' && def.where !== 'idea') || typeof def.run !== 'function') throw new Error('shelfUI.actions.register: needs id, where (book or idea) and run');
+      acts = acts.filter(function (a) { return a.id !== def.id; }).concat([def]);
+      return function () { actions.unregister(def.id); };
+    },
+    unregister: function (id) { acts = acts.filter(function (a) { return a.id !== id; }); },
+    list: function (where) { return acts.filter(function (a) { return !where || a.where === where; }); }
+  };
+  M.shelfUI = M.shelfUI || {};
+  M.shelfUI.actions = actions;
+  function actVisible(a, d, idea) { try { return typeof a.visible === 'function' ? !!a.visible(d, state(), idea) : true; } catch (e) { if (M.errors) M.errors.add('shelf.action.' + a.id, e.message); return false; } }
+  function actLabel(a, d, idea) { try { return String(typeof a.label === 'function' ? a.label(d, idea) : a.label || a.id); } catch (e) { return a.id; } }
+  function actButton(a, d, m, idea, msg, p) {
+    var b = M.ui.button(actLabel(a, d, idea), function () {
+      b.disabled = true;
+      var ctx = { state: state(), now: now(), where: a.where, idea: idea || null, meta: m,
+        say: function (text) { M.ui.clear(msg); if (text) msg.appendChild(note(String(text))); },
+        refresh: function () { if (M.app.current() === 'shelf') M.app.go('shelf', { view: 'book', id: m.id }, { keepFocus: true }); } };
+      Promise.resolve().then(function () { return a.run(d, ctx); }).then(function () { b.disabled = false; }, function (e) {
+        b.disabled = false;
+        if (M.errors) M.errors.add('shelf.action.' + a.id, (e && e.message) || String(e));
+        ctx.say(W3.actionFail);
+      });
+    }, { cls: 'small' + (a.where === 'book' ? '' : ' quiet'), data: { action: a.id } });
+    return b;
+  }
+  // the book's own row of actions and the list of read ideas with theirs (only when some action shows)
+  function bookActions(page, m, d) {
+    var msg = h('div.sh-msg', { role: 'status', 'aria-live': 'polite' });
+    var row = actions.list('book').filter(function (a) { return actVisible(a, d); }).map(function (a) { return actButton(a, d, m, null, msg); });
+    var ideaActs = actions.list('idea');
+    var ideas = ideaActs.length ? d.ideas.filter(function (it) { return it.kind !== 'exact' && M.shelf.metAt(state(), d, it.section) != null && !M.shelf.heldNow(state(), d, it); }) : [];
+    var lis = [];
+    ideas.forEach(function (it) {
+      var bs = ideaActs.filter(function (a) { return actVisible(a, d, it); }).map(function (a) { return actButton(a, d, m, it, msg); });
+      if (bs.length) lis.push(h('li.sh-idea', { data: { idea: it.id } }, h('p.sh-idea-t', it.text), h('div.sh-row.sh-idea-acts', bs)));
+    });
+    if (!row.length && !lis.length) return;
+    var sec = h('section.sh-acts', { data: { sec: 'actions' } });
+    if (row.length) sec.appendChild(h('div.sh-row', row));
+    if (lis.length) sec.appendChild(h('details.sh-ideas', h('summary', W3.ideasHead + ' (' + lis.length + ')'), h('ul.sh-idea-list', lis)));
+    sec.appendChild(msg);
+    page.appendChild(sec);
+  }
 
   // ---- screen pieces ----
   var h = function () { return M.ui.h.apply(null, arguments); };
@@ -231,6 +289,7 @@
       hold.appendChild(h('label.switch', la, h('span', C().learnAll)));
       hold.appendChild(h('p.label', C().learnAllLine));
       page.appendChild(hold);
+      bookActions(page, m, d);
       page.appendChild(h('h2.sh-h', C().parts));
       var firstNext = true;
       page.appendChild(h('ol.sh-parts', d.sections.map(function (s) {

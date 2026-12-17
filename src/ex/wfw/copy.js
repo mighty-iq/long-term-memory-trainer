@@ -62,6 +62,8 @@
     if (t.lang === 'ja') return who !== 'someone' && f.speaker ? who + ' said this. Tell ' + to + ' exactly what ' + heShe(f.speaker) + ' said.' : 'Tell ' + to + ' exactly what you heard.';
     return who + ' said this at ' + where + '. Tell ' + to + ' exactly what ' + heShe(f.speaker) + ' said.';
   };
+  // The Weekly Cup's round: the same lines for everyone this week, first letters on every device.
+  T.cupFrame = function (t) { var c = t.cup || { k: 1, of: 1 }; return 'Weekly Cup · line ' + c.k + ' of ' + c.of + '. Read it once, hide it, then tell it back with first letters.'; };
   // The prompt for an attempt without reading first (a retry, a review, a cold check).
   T.prompt = function (t, days) {
     var f = t.frame || {}, who = nameOf(f.speaker), to = nameOf(f.listener), where = placeOf(f.place);

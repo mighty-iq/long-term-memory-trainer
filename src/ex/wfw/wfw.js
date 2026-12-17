@@ -51,7 +51,7 @@
     function expose(k) {
       var box = screen();
       if (t.twist && k === 1) box.appendChild(P().note(T().twist + ': ' + t.twist.label + '. ' + t.twist.reason, 'wf-twist'));
-      var fl = k === 1 ? P().frameLine(t, o.practice ? T().practiceFrame : T().frame(t)) : null;
+      var fl = k === 1 ? P().frameLine(t, o.practice ? T().practiceFrame : t.step === 'cup' ? T().cupFrame(t) : T().frame(t)) : null;
       if (fl) box.appendChild(fl);
       var hidden = p.lang === 'ja' && t.mod === 1 && !!p.audioKey && host.audio && host.audio.has(p.audioKey);
       if (!hidden) box.appendChild(P().lineCard(p, t));
@@ -84,7 +84,7 @@
       var box = screen();
       M.exWfw._cur.mode = mode;
       var days = t.step === 'later' ? 0 : Math.max(1, Math.round((Date.now() - (o.lastExp || Date.now())) / DAY));
-      var reading = t.step === 'new' || t.step === 'held' || o.practice;
+      var reading = t.step === 'new' || t.step === 'held' || t.step === 'cup' || o.practice;
       var ask = reading ? null : T().prompt(t, days);
       if (ask) box.appendChild(P().frameLine(t, ask) || h('span'));
       if (!reading && t.frame && t.frame.prev) box.appendChild(h('p.wf-prev', h('span.label', T().prevLine + ' '), t.frame.prev));
@@ -133,7 +133,7 @@
       second(res);
     }
     function second(res) {
-      if (t.step === 'held' || o.noSecond) { final(res, null); return; }
+      if (t.step === 'held' || t.step === 'cup' || o.noSecond) { final(res, null); return; }
       var box = screen();
       var st2 = I().secondTry({ p: p, res: res, tiles: mode === 'tiles', onDone: function (s) { out.hints = s.hints || 0; final(res, s); } });
       box.appendChild(st2.el);
@@ -162,7 +162,7 @@
       else if (coldOk) notes.push(T().coldOne);
       if (t.step === 'held') notes.push(T().heldNote);
       if (out.sugg && (t.step === 'cold' || t.step === 'held7' || t.span)) notes.push(T().sugg);
-      if (!o.practice && t.cue === (o.recCue != null ? o.recCue : t.cue) && t.step !== 'new' && t.step !== 'held' && !out.idk) {
+      if (!o.practice && t.cue === (o.recCue != null ? o.recCue : t.cue) && t.step !== 'new' && t.step !== 'held' && t.step !== 'cup' && !out.idk) {
         if (share >= M.wfw.params.cueUp && t.cue < M.wfw.params.cueMax) notes.push(T().cueUp);
         else if (share < M.wfw.params.cueDown && t.cue > M.wfw.params.cueMin) notes.push(T().cueDown);
       }
@@ -173,7 +173,7 @@
       M.exu.focusSoon(next);
     }
     // start
-    if (t.step === 'new' || t.step === 'held' || o.practice) expose(1); else answer();
+    if (t.step === 'new' || t.step === 'held' || t.step === 'cup' || o.practice) expose(1); else answer();
     // a mode change in the middle of an attempt starts its tutorial first (only for modes never practised)
     function withTutorial(m, then) {
       if (o.practice || M.exu.seen('wfw-mode-' + m)) { then(); return; }
@@ -220,9 +220,9 @@
   }
 
   function render(t, host) {
-    var p = M.wfw.passage(host.content, t.pid);
+    var p = t.passage || M.wfw.passage(host.content, t.pid); // a Weekly Cup line travels with its trial
     if (!p) { t.out = { skipped: true }; host.done({ correct: false, skipFeedback: true, rtMs: null }); return; }
-    var st = M.store && M.store.state, r = st ? M.wfw.rec(st, p.id) : null;
+    var st = M.store && M.store.state, r = st && !t.passage ? M.wfw.rec(st, p.id) : null;
     var go = function () {
       M.ui.clear(host.el);
       runLine(host.el, host, t, p, { tz: new Date().getTimezoneOffset(), lastExp: r && r.lastExp, recCue: r ? r.cue : null }, function (out) {

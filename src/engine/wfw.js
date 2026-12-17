@@ -16,7 +16,7 @@
   const params = {
     retention: 0.85, target: [0.7, 0.85], cueStart: 3, cueUp: 0.9, cueDown: 0.5, cueMin: 1, cueMax: 4,
     coldDays: 7, coldNeed: 2, coldCtx: 2, histKeep: 8, coldKeep: 6, roundMin: 4, roundMax: 8,
-    plateauN: 3, gainEps: 0.05, roundsKeep: 12, evKeep: 10, mfWeek: 7,
+    plateauN: 3, gainEps: 0.05, roundsKeep: 12, evKeep: 10, mfWeek: 7, reviewsKeep: 600,
     holdEvery: 6, jaWordsMin: 80, jaUnknownMax: 0.2, jaKana: [0, 12, 20, 99],
     softCap: { base: 4000, perWord: 650, min: 6000, max: 30000 },
     rates: [1, 1.1, 1.2], delays: [0, 4000, 8000],
@@ -374,7 +374,70 @@
   // One English line in six is held out (fixed per player and line): met once, checked unannounced a week later.
   const isHeld = (profileId, id) => hash((profileId || 'local') + '/' + id) % params.holdEvery === 0;
 
+  // ---------- measurement data (CONTRACTS-5 §3; m2's readouts read it; shape settled in REQUESTS.md) ----------
+  // measureData(state, now, { tz, content }) → { track, items, firsts, reviews }, ids and numbers only:
+  //  • items: held-out lines (met once under the fixed protocol; the unannounced typed check a week later, ok = the first
+  //    try's exact share, then the spot-the-original check, ok 0/1) and trained passages with cold checks (typed a week or
+  //    more after the last exposure); day = the protocol's 7, gap = the actual days.
+  //  • firsts: each trained passage's first attempt on a later day than its first meeting (none when that attempt was
+  //    tiles or say-aloud, or when the log no longer reaches back to it); d = its length band.
+  //  • reviews: attempts on a later day than the passage's previous exposure (held-out checks left out), with the gap and
+  //    the schedule's stability just before the attempt (S, logged with the row; null for rows from before it was).
+  // Held-out rows come from the records, the rest from the log (Weekly Cup rows carry no passage key). Pure.
+  function measureData(state, now, opts) {
+    opts = opts || {};
+    const C = opts.content || M.content, tz = opts.tz || 0, items = [], firsts = [], reviews = [], recs = (state && state.items) || {}, log = (state && state.log) || [];
+    const info = (id) => { const p = C && C.wfw ? passage(C, id) : null; return { lang: p ? p.lang : id.indexOf('wfw/') === 0 ? 'en' : 'ja', kind: p ? p.kind : null, band: p ? p.band : null }; };
+    const rowTrack = (k) => (M.track && M.track.rowOf ? M.track.rowOf(k) : 'wfw');
+    const r4 = (x) => Math.round(x * 1e4) / 1e4;
+    for (const k of Object.keys(recs).sort()) {
+      const r = recs[k];
+      if (k.slice(-3) !== '#vb' || !r || !r.ho || typeof r.ho.met !== 'number') continue;
+      const id = k.slice(0, -3), checks = [], d7 = r.ho.d7, nf = info(id);
+      if (d7 && typeof d7.at === 'number' && d7.at <= now) {
+        const gap = Math.round(((d7.at - r.ho.met) / DAY) * 10) / 10;
+        if (d7.share != null) checks.push({ at: d7.at, day: params.coldDays, gap, ok: d7.share / 100, form: 'type', cueFree: !!d7.free });
+        if (d7.spot != null) checks.push({ at: d7.at, day: params.coldDays, gap, ok: d7.spot ? 1 : 0, form: 'spot', cueFree: true });
+      }
+      items.push({ id, track: rowTrack(k), held: true, firstMet: r.ho.met, checks, lang: nf.lang, kind: nf.kind });
+    }
+    // the previous exposure: any row of the passage, or its first meeting when the log still holds every row of the
+    // district or reaches back that far (otherwise it is unknown)
+    let logStart = null, nRows = 0;
+    for (const e of log) if (e && typeof e.at === 'number' && typeof e.key === 'string' && e.key.slice(-3) === '#vb') { if (logStart == null) logStart = e.at; nRows++; }
+    const whole = nRows < (M.track && M.track.logMax ? M.track.logMax('wfw') : 2000) - 200;
+    const known = (r) => !!r && typeof r.first === 'number' && (whole || r.first >= logStart - DAY);
+    const lastAt = {}, trained = {}, firstDone = {};
+    for (const e of log) {
+      if (!e || typeof e.at !== 'number' || typeof e.key !== 'string' || e.key.slice(-3) !== '#vb' || e.at > now) continue;
+      const id = e.key.slice(0, -3), r = recs[e.key];
+      let prev = lastAt[id];
+      if (prev == null && known(r) && r.first < e.at) prev = r.first;
+      lastAt[id] = e.at;
+      const x = e.x;
+      if (e.ex !== 'wfw' || !x || typeof x.sh !== 'number') continue;
+      const held = !!(r && r.ho) || x.st === 'held' || x.st === 'held7';
+      const share = e.idk ? 0 : x.sh / 100, free = x.md === 'type' && x.cu >= params.cueMax && !x.hn && !x.sg && !e.idk;
+      const scored = x.md !== 'tiles' && x.md !== 'say', form = x.md || null;
+      const gap = prev == null ? null : r4((e.at - prev) / DAY);
+      if (!held && known(r) && !firstDone[id] && dayOf(e.at, tz) > dayOf(r.first, tz)) {
+        firstDone[id] = true;
+        if (scored) firsts.push({ id, track: rowTrack(e.key), firstMet: r.first, at: e.at, ok: share, form, cueFree: free, d: info(id).band, lang: x.lg || info(id).lang });
+      }
+      if (scored && x.st !== 'held' && x.st !== 'held7' && prev != null && dayOf(e.at, tz) > dayOf(prev, tz)) {
+        reviews.push({ id, track: rowTrack(e.key), at: e.at, gap, S: typeof x.S === 'number' ? x.S : null, ok: share, form, cueFree: free, lang: x.lg || info(id).lang });
+      }
+      // a trained passage's own check: a cold check a week or more after its last exposure
+      if (x.st === 'cold' && !held && gap != null && gap >= params.coldDays) {
+        const nf = info(id), row = trained[id] || (trained[id] = { id, track: rowTrack(e.key), held: false, firstMet: r && typeof r.first === 'number' ? r.first : null, checks: [], lang: nf.lang, kind: nf.kind });
+        row.checks.push({ at: e.at, day: params.coldDays, gap: Math.round(gap * 10) / 10, ok: share, form, cueFree: free });
+      }
+    }
+    Object.keys(trained).sort().forEach((id) => items.push(trained[id]));
+    return { track: 'wfw', items, firsts, reviews: reviews.slice(-params.reviewsKeep) };
+  }
+
   M.wfw = Object.assign(M.wfw || {}, { params, DIMS, ORDER, DIM_NAME, DIM_EASE, parseMarkup, enPassage, jaPassage, jaChunks, index, jaIndex, passage, keyOf,
     prof, closeRound, plateauCheck, rec, armOf, newRec, grade, recall, isDue, coldDue, heldDue, cueFree, apply, wouldKnow, listenerFor, softCapMs,
-    cueLine, chunkWordsOf, hintFor, applySwaps, lureSet, gistFor, isHeld, hash, dayOf });
+    cueLine, chunkWordsOf, hintFor, applySwaps, lureSet, gistFor, isHeld, hash, dayOf, measureData });
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

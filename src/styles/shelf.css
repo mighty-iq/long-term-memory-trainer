@@ -43,6 +43,14 @@
 .sh-part { display: flex; justify-content: space-between; gap: 10px; }
 .sh-part.is-read .sh-part-t { color: var(--ink-2); }
 .sh-more { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--rule); display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+/* actions other owners add to a book (CONTRACTS-5 §3) */
+.sh-acts { margin: 8px 0; }
+.sh-ideas { margin: 6px 0; border: 1.5px solid var(--rule); border-radius: var(--r); background: var(--paper-2); }
+.sh-ideas > summary { min-height: var(--tap); display: flex; align-items: center; padding: 0 12px; cursor: pointer; font-weight: 600; }
+.sh-idea-list { list-style: none; margin: 0; padding: 0 12px 8px; display: flex; flex-direction: column; gap: 10px; }
+.sh-idea { padding-top: 8px; border-top: 1px solid var(--rule); }
+.sh-idea-t { margin: 0; font-size: 15px; line-height: 1.45; color: var(--ink-2); }
+.sh-idea-acts { margin: 6px 0 0; }
 
 /* exercises */
 .trial.sh-ex { gap: 10px; }

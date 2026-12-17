@@ -7,7 +7,8 @@
 (function (M) { 'use strict';
   const DAY = 86400000;
   const params = { minMs: 120000, maxMs: 360000, grace: 60000, endSlackMs: 25000, newMax: 2, reviewMax: 6, coldMax: 2, laterGap: 2,
-    est: { new: 55000, later: 30000, review: 35000, cold: 35000, spot: 15000, held: 40000, held7: 35000, recital: 90000 }, pieceAfter: 6, firstNew: 2, forcePart: null };
+    est: { new: 55000, later: 30000, review: 35000, cold: 35000, spot: 15000, held: 40000, held7: 35000, recital: 90000 }, pieceAfter: 6, firstNew: 2, forcePart: null,
+    cupN: 5, cupMax: 12 };
   const W = () => M.wfw, Q = () => M.wfwQuick;
 
   function knownWords(state) {
@@ -85,7 +86,53 @@
     return f;
   }
 
+  // ---------- the Weekly Cup's round (CONTRACTS-5 §3): the same lines for everyone for a seed ----------
+  // ctx.fixed is the Cup ({ seed, part: { id: 'wfw', fixed: { seed, n } } }; a seed or n on ctx.fixed itself also works).
+  // The lines are made from the Quick-lines vocabulary with the seed alone, never taken from the training lines (a Cup
+  // round must not touch the player's records or the held-out protocol), read once at the player's own pace and told back
+  // with first letters, the same answer mode on every device, without audio. Marks per line for the share grid: 1 every
+  // word right on its first letter, 0 otherwise, 2 "I don't know".
+  function cupSpec(ctx) {
+    const f = ctx.fixed || {}, pf = (f.part && f.part.fixed) || {};
+    return { seed: String(pf.seed || f.seed || 'cup'), n: Math.max(1, Math.min(params.cupMax, pf.n || f.n || params.cupN)) };
+  }
+  function cupLines(content, seed, n) {
+    const ix = W().index(content), Qv = ix.quick;
+    if (!Qv) return [];
+    const rng = M.rng.make(seed + '/wfw'), used = new Set(), out = [];
+    for (let g = 0; out.length < n && g < n * 12; g++) { const s = Q().line(rng, Qv, used); if (out.indexOf(s) < 0) out.push(s); }
+    return out.map((s, i) => W().enPassage('cup.' + (i + 1), s, { band: 1, who: null, kind: 'cup' }));
+  }
+  function cupSegment(ctx) {
+    const sp = cupSpec(ctx), ps = cupLines(ctx.content, sp.seed, sp.n), rng = M.rng.make(sp.seed + '/wfw/frame');
+    const trials = ps.map((p, i) => ({ ex: 'wfw', fmt: 'wfw', key: null, pid: p.id, passage: p, track: 'wfw', lang: 'en', step: 'cup', cue: 4, exp: 1, delayMs: 0, mod: 0, rate: 1,
+      force: 'letters', arm: 'pl', softCapMs: W().softCapMs(p), frame: { listener: W().params.listeners[rng.int(W().params.listeners.length)], speaker: null, place: null, cue: null },
+      fresh: false, cup: { k: i + 1, of: ps.length } }));
+    let k = 0;
+    const marks = [], tally = { lines: 0, ok: 0, words: 0, exact: 0 };
+    return {
+      next() { return k < trials.length ? trials[k++] : null; },
+      record(res) {
+        const t = trials.find((x) => x.id === res.id && !x.done) || trials[k - 1];
+        if (!t || t.done) return null;
+        t.done = true;
+        const o = t.out || {}, f = o.first || { share: 0, exact: 0, total: 0 };
+        tally.lines++; tally.words += f.total || 0; tally.exact += o.idk ? 0 : f.exact || 0;
+        const right = !o.idk && f.share === 1;
+        if (right) tally.ok++;
+        marks.push(o.idk ? 2 : right ? 1 : 0);
+        return null;
+      },
+      summary() {
+        return { title: 'Word for word', lines: tally.lines ? [tally.ok + ' of ' + tally.lines + (tally.lines === 1 ? ' line' : ' lines') + ' word for word · ' + tally.exact + ' of ' + tally.words + ' words'] : [],
+          n: tally.lines, correct: tally.ok, marks: marks.slice(), of: trials.length };
+      },
+      cup: true, _trials: trials
+    };
+  }
+
   function createSegment(ctx, budgetMs) {
+    if (ctx && ctx.fixed) return cupSegment(ctx);
     const st = ctx.state, C = ctx.content, rng = ctx.rng, now = ctx.now, tz = ctx.tz || 0;
     const w = W().prof(st), ix = W().index(C), issued = [], queue = [], stats = { n: 0, words: 0, exact: 0, lines: 0, cold: 0, known: 0, spot: 0, spotOk: 0, quick: 0 };
     const events = [];
@@ -267,6 +314,9 @@
           return null;
         }
         const first = o.first || { share: 0, exact: 0, total: 0, extra: 0 };
+        // the schedule's stability just before this attempt goes into the log row (measurement reads it, CONTRACTS-5 §3)
+        const r0 = (st.items || {})[t.key];
+        if (res && typeof res === 'object') { res.x = res.x || {}; res.x.S = r0 && r0.vb && typeof r0.vb.S === 'number' ? Math.round(r0.vb.S * 100) / 100 : null; }
         const a = W().apply(st, t.pid, { at, tz, step: t.step, mode: o.mode || 'type', cue: o.cue != null ? o.cue : t.cue, share: o.idk ? 0 : first.share,
           exact: first.exact, total: first.total, extra: first.extra, hints: o.hints || 0, sugg: !!o.sugg, idk: !!o.idk, exposed: !!o.exposed, ctx: o.ctx || (t.frame && t.frame.listener) || '' });
         stats.n++; stats.lines++; stats.words += first.total || 0; stats.exact += o.idk ? 0 : first.exact || 0;
@@ -299,9 +349,10 @@
       _queue: queue, _w: w
     };
   }
-  function eligible(ctx) { return ctx && ctx.fixed ? 0 : 1; }
-  // Clips the segment may play: Japanese passages due or next (lazy packs load before the set).
+  function eligible() { return 1; }
+  // Clips the segment may play: Japanese passages due or next (lazy packs load before the set); none in the Cup.
   function audio(ctx) {
+    if (ctx && ctx.fixed) return [];
     const st = ctx.state, C = ctx.content, out = [];
     for (const x of vbRecords(st)) { const p = W().passage(C, x.id); if (p && p.audioKey) out.push(p.audioKey); }
     const w = W().prof(st);
@@ -326,5 +377,5 @@
     } catch (e) { if (M.errors && M.errors.add) M.errors.add('wfw.track', e.message); return false; }
   }
   registerTrack();
-  M.wfwSeg = { params, knownWords, vbRecords, jaNext, enNext, pieceNext, pieceStart, createSegment, eligible, audio, registerTrack };
+  M.wfwSeg = { params, knownWords, vbRecords, jaNext, enNext, pieceNext, pieceStart, createSegment, eligible, audio, registerTrack, cupSpec, cupLines, cupSegment };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));
