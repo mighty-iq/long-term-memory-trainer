@@ -66,6 +66,16 @@ MOMENTS = r"""() => {
   return { n: box.querySelectorAll('.moment').length, heads: Array.from(box.querySelectorAll('.moment-h')).map((e) => e.textContent), shares: Array.from(box.querySelectorAll('[data-share]')).map((e) => e.getAttribute('data-share')),
     invite: !!box.querySelector('.invite'), text: box.innerText };
 }"""
+AXE = ROOT / "tmp/axe/node_modules/axe-core/axe.min.js"
+RUN_AXE = """async (sel) => { const r = await axe.run(document.querySelector(sel), { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] }, resultTypes: ['violations'], preload: false });
+  return r.violations.map(v => ({ id: v.id, impact: v.impact, n: v.nodes.length, ex: (v.nodes[0] && v.nodes[0].target.join(' ')) || '', msg: (v.nodes[0] && v.nodes[0].failureSummary || '').slice(0, 200) })); }"""
+async def axe_scan(pg, sel, what):
+    if not AXE.exists(): return
+    if not await pg.evaluate("() => typeof axe !== 'undefined'"): await pg.add_script_tag(path=str(AXE))
+    vs = await pg.evaluate(RUN_AXE, sel)
+    bad = [v for v in vs if v["impact"] in ("serious", "critical")]
+    for v in vs: print("   axe %s %s %s x%d %s | %s" % (what, v["impact"], v["id"], v["n"], v["ex"][:60], v["msg"][:120]))
+    check(not bad, f"{what}: no serious or critical axe violations ({[(v['id'], v['n']) for v in bad]})")
 # a count of something waiting: "3 items are due", "5 words ready to come back", "2 lines ready" …
 DUE = re.compile(r"\b\d+\s+(?:items?|words?|kana|lines?|ideas?|reviews?|cards?)\s+(?:are|is)?\s*(?:due|ready|waiting|left to review)", re.I)
 
@@ -99,6 +109,7 @@ async def main():
                 name = "%s-%s" % (theme, vp)
                 txt = await screen(pg, "home")
                 await pg.screenshot(path=str(shots / ("today-%s.png" % name)), full_page=True)
+                if first: await axe_scan(pg, '#app', f"{theme}: Today with district steps and the week's board")
                 if first:
                     nx = await pg.evaluate("() => Array.from(document.querySelectorAll('.today-next li')).map(e => e.dataset.district)")
                     check(nx == ["ja", "wfw", "mat"], f"{theme}: Today shows each followed district's next step ({nx})")
@@ -112,6 +123,7 @@ async def main():
                     check(set(q["cards"]) >= {"line", "piece", "idea"}, f"{theme}: memory cards from the new districts ({q['cards']})")
                     check(len(set(q["qd"])) >= 2, f"{theme}: the quest board holds quests from more than one district ({q['qd']})")
                     check(not DUE.search(txt), f"{theme}: no due count on Town ({(DUE.search(txt) or [''])[0]})")
+                    await axe_scan(pg, '#app', f"{theme}: Town with quarters, quests and cards")
                     await pg.click('svg[data-district="q:wfw"]'); await pg.wait_for_timeout(300)
                     await pg.screenshot(path=str(shots / ("sheet-wfw-%s.png" % name)))
                     sh = await pg.evaluate("() => (document.querySelector('.quarter-sheet') || {}).innerText || ''")
@@ -131,6 +143,7 @@ async def main():
                     report["moments"] = mo = await pg.evaluate(MOMENTS)
                     check(mo["n"] >= 5, f"{theme}: the results moments ({mo['heads']})")
                     check({"known-by-heart", "holdout", "longest-line"} <= set(mo["shares"]) and mo["invite"], f"{theme}: share cards and a Chimera invitation at the high points ({mo['shares']})")
+                    await axe_scan(pg, '#gl', f"{theme}: results moments")
                 await pg.screenshot(path=str(shots / ("moments-%s.png" % name)), full_page=True)
                 first = False
             # rest Word for word: the hall stays, lit, and says it rests; Today no longer lists it

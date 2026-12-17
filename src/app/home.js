@@ -110,8 +110,10 @@
     st = st || M.store.state; now = now || Date.now(); tz = tz == null ? new Date().getTimezoneOffset() : tz;
     var fol = M.track && M.track.followed ? M.track.followed(st) : ['ja'], out = [];
     fol.forEach(function (id) {
+      // the district's own words when it has them (def.next), with whether something is ready to come back from here
       var def = M.track.get(id), own = def && typeof def.next === 'function' ? guarded(function () { return def.next(st, now, tz); }, null) : null;
-      var x = own ? (typeof own === 'string' ? { next: own, ready: false } : own) : NEXT[id] ? NEXT[id](st, now, tz) : null;
+      var x = NEXT[id] ? NEXT[id](st, now, tz) : null;
+      if (own) x = Object.assign({ ready: false }, x || {}, typeof own === 'string' ? { next: own } : own);
       if (!x || !x.next) return;
       var pick = PICK[id] && M.plan && M.plan.segments && M.plan.segments[PICK[id]] ? PICK[id] : null;
       out.push({ id: id, title: def ? def.title : id, next: x.next, ready: !!x.ready, pick: pick });

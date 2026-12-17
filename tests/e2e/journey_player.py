@@ -138,6 +138,9 @@ class Player:
                 await self.click(".fb .fb-next")
             return "next"
         if ph == "repro":
+            # v2: the Shelf's "now enter it yourself" after a miss has its own rule (its suite's helper)
+            if s.get("t") and s["t"].get("ex") in ("shelf", "shelf-first"):
+                await SHELF.act(self.page, True); return "shelf-repro"
             if await self.page.locator('.repro [data-act="repro-go"]').count():
                 await self.click('.repro [data-act="repro-go"]'); return "repro-go"
             tgt = await self.page.evaluate("""() => { const t = M.app.runner._R().trial; if (!t || !t.check || t.check.kind !== 'meaning') return null; const g = t.check.target; return Array.isArray(g) ? g[0] : (typeof g === 'string' ? g : null); }""")
@@ -219,7 +222,9 @@ class Player:
             if skip: self.tried_pop = True
             txt = await self.type_text(s)
             await pg.fill(f'[data-jx="{inp[0]["jx"]}"]', txt)
-            sub = by(lambda c: c["act"] in ("mo-compose-save", "mo-save", "check", "plant", "dw-done") or c["prac"] == "continue")
+            sub = by(lambda c: c["act"] in ("mo-compose-save", "mo-save", "check", "plant", "dw-done") or c["prac"] in ("continue", "check"))
+            # v2: a typed answer in a text box is sent by the screen's main button (a memory check's "Check it", "Done")
+            if not sub and inp[0]["tag"] == "textarea": sub = by(lambda c: c["tag"] == "button" and "primary" in c["cls"].split() and not c["ignore"])
             if sub: await pg.click(f'[data-jx="{sub[0]["jx"]}"]', timeout=3000)
             else: await pg.press(f'[data-jx="{inp[0]["jx"]}"]', "Enter")
             return "typed"
