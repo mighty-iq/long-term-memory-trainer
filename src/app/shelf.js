@@ -282,11 +282,18 @@
   }
 
   // ---- the hold-out moment: a source's first 7-day result, revealed once, calmly, on its book page ----
+  // m2's measurement says when a source's 7-day result is ready (M.measure.holdout → { d7: { t, h }, ready7 }); without
+  // it, the book's own checks (both groups checked at least once)
   function readyOf(m, d) {
     if (!m || !d || m.learnAll) return null;
-    var b = M.shelf.book(state(), d, now(), tz()), c = b.checks[7];
-    if (!(c.t[1] >= 1 && c.h[1] >= 1)) return null;
-    return { day: 7, trained: c.t.slice(), held: c.h.slice(), seen: !!(m.hr && m.hr[7]) };
+    var t = null, hh = null, ready = false;
+    if (M.measure && typeof M.measure.holdout === 'function') {
+      try { var x = M.measure.holdout(state(), m.id, now(), { tz: tz() }); if (x && x.d7 && Array.isArray(x.d7.t) && Array.isArray(x.d7.h)) { t = x.d7.t; hh = x.d7.h; ready = !!x.ready7; } }
+      catch (e) { if (M.errors) M.errors.add('shelf.holdout', e.message); }
+    }
+    if (!t) { var c = M.shelf.book(state(), d, now(), tz()).checks[7]; t = c.t; hh = c.h; ready = c.t[1] >= 1 && c.h[1] >= 1; }
+    if (!ready || !(t[1] >= 1 && hh[1] >= 1)) return null;
+    return { day: 7, trained: t.slice(), held: hh.slice(), seen: !!(m.hr && m.hr[7]) };
   }
   function reveal(page, m, d) {
     var r = readyOf(m, d);
