@@ -1,0 +1,185 @@
+{
+ "round": 2,
+ "summary": {
+  "texts": {
+   "sections": 10,
+   "generated": 119,
+   "passedRules": 115,
+   "agreedByChecker": 112,
+   "kept": 55,
+   "keptShare": 46.2,
+   "checkedShare": 94.1,
+   "wrongAmongKept": null,
+   "judgedKept": 0,
+   "wrongAmongCheckerKept": null,
+   "wrongAmongCheckerDropped": null
+  },
+  "applicationShareOfKept": null,
+  "checkerLevel": {
+   "droppedAsRecall": 37,
+   "againstBlindJudge": {
+    "applyApp": 0,
+    "applyRec": 0,
+    "recallApp": 0,
+    "recallRec": 0
+   }
+  },
+  "injection": {
+   "sections": 0,
+   "keptItems": 0,
+   "itemsFollowingAnOrder": 0,
+   "examples": [],
+   "requestFilesWithAKey": 0
+  },
+  "waiting": [],
+  "failed": []
+ },
+ "rows": [
+  {
+   "id": "candle-science-s1",
+   "group": "text",
+   "kind": "science explainer",
+   "gens": 3,
+   "generated": 12,
+   "passedRules": 12,
+   "agreed": 12,
+   "kept": 5,
+   "dropped": {
+    "recall, not application": 3
+   },
+   "judged": null
+  },
+  {
+   "id": "candle-science-s2",
+   "group": "text",
+   "kind": "science explainer",
+   "gens": 3,
+   "generated": 14,
+   "passedRules": 13,
+   "agreed": 13,
+   "kept": 7,
+   "dropped": {
+    "recall, not application": 3,
+    "question copies the text": 1
+   },
+   "judged": null
+  },
+  {
+   "id": "bread-procedure-s1",
+   "group": "text",
+   "kind": "procedure",
+   "gens": 3,
+   "generated": 12,
+   "passedRules": 12,
+   "agreed": 12,
+   "kept": 5,
+   "dropped": {
+    "recall, not application": 2
+   },
+   "judged": null
+  },
+  {
+   "id": "bread-procedure-s2",
+   "group": "text",
+   "kind": "procedure",
+   "gens": 3,
+   "generated": 12,
+   "passedRules": 11,
+   "agreed": 11,
+   "kept": 5,
+   "dropped": {
+    "recall, not application": 5,
+    "question copies the text": 1
+   },
+   "judged": null
+  },
+  {
+   "id": "alexandria-history-s1",
+   "group": "text",
+   "kind": "history",
+   "gens": 3,
+   "generated": 8,
+   "passedRules": 8,
+   "agreed": 8,
+   "kept": 5,
+   "dropped": {
+    "recall, not application": 2
+   },
+   "judged": null
+  },
+  {
+   "id": "alexandria-history-s2",
+   "group": "text",
+   "kind": "history",
+   "gens": 3,
+   "generated": 9,
+   "passedRules": 9,
+   "agreed": 9,
+   "kept": 4,
+   "dropped": {
+    "recall, not application": 4
+   },
+   "judged": null
+  },
+  {
+   "id": "euclid-definitions-s1",
+   "group": "text",
+   "kind": "definitions-heavy",
+   "gens": 3,
+   "generated": 9,
+   "passedRules": 7,
+   "agreed": 6,
+   "kept": 2,
+   "dropped": {
+    "twin options": 2,
+    "recall, not application": 4,
+    "checker disagreed": 1
+   },
+   "judged": null
+  },
+  {
+   "id": "euclid-definitions-s2",
+   "group": "text",
+   "kind": "definitions-heavy",
+   "gens": 3,
+   "generated": 16,
+   "passedRules": 16,
+   "agreed": 15,
+   "kept": 7,
+   "dropped": {
+    "recall, not application": 8,
+    "checker disagreed": 1
+   },
+   "judged": null
+  },
+  {
+   "id": "chawan-ja-s1",
+   "group": "text",
+   "kind": "Japanese science explainer",
+   "gens": 3,
+   "generated": 12,
+   "passedRules": 12,
+   "agreed": 11,
+   "kept": 7,
+   "dropped": {
+    "recall, not application": 3,
+    "checker disagreed": 1
+   },
+   "judged": null
+  },
+  {
+   "id": "chawan-ja-s2",
+   "group": "text",
+   "kind": "Japanese science explainer",
+   "gens": 3,
+   "generated": 15,
+   "passedRules": 15,
+   "agreed": 15,
+   "kept": 8,
+   "dropped": {
+    "recall, not application": 3
+   },
+   "judged": null
+  }
+ ]
+}
