@@ -381,6 +381,9 @@
         var row = null, now = rt.now();
         if (r.n >= 1) {
           row = { id: r.id, start: r.start, end: r.last || r.start, activeMs: r.activeMs || 0, n: r.n, correct: r.correct || 0, newN: r.newN || 0 };
+          // the release that wrote the row (pooled export v2 tells releases apart; the content version stays 0.1.0 for the Cup's seeds)
+          var B = typeof window !== 'undefined' ? window.MACHI_BUILD : null;
+          if (B && typeof B.release === 'string') row.rel = B.release;
           // a row written earlier for this run (another tab closed it as stale while this tab was paused) takes the
           // run's later counts: more answers, or the same answers with later activity
           var ex = null;

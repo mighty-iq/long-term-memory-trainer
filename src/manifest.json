@@ -1,6 +1,7 @@
 {
   "name": "Machi",
   "version": "0.1.0",
+  "release": "2.0",
   "css": [
     "src/styles/font.css",
     "src/styles/base.css",

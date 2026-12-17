@@ -42,7 +42,7 @@ const lazyMap = Object.fromEntries(lazy.map((f) => [path.basename(f, '.js'), f])
 const tplRaw = fs.readFileSync(path.join(root, 'src/app.html'), 'utf8');
 const tpl = test ? tplRaw.replace(/^[ \t]*<meta http-equiv="Content-Security-Policy"[^>]*>\r?\n?/im, '') : tplRaw;
 const vendorMap = Object.fromEntries(vendorLazy.map((f) => [path.basename(f, '.js'), f]));
-const buildOf = (single) => JSON.stringify({ name: man.name, version: man.version, test, single, audioLazy: single ? {} : lazyMap, vendor: single && !vendorFiles ? {} : vendorMap });
+const buildOf = (single) => JSON.stringify({ name: man.name, version: man.version, release: man.release || man.version, test, single, audioLazy: single ? {} : lazyMap, vendor: single && !vendorFiles ? {} : vendorMap });
 const fill = (styles, scripts, single) => tpl.replace('{{TITLE}}', man.name + (test ? ' (test build)' : ''))
   .replace('{{BUILD}}', buildOf(single)).replace('{{STYLES}}', () => styles).replace('{{SCRIPTS}}', () => scripts);
 const linked = fill(css.map((f) => `<link rel="stylesheet" href="${f}">`).join('\n'),
