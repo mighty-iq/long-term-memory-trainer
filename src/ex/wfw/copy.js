@@ -12,6 +12,8 @@
     hide: 'Hide it and tell it back',
     practiceFrame: 'Read it, hide it, then tell it back exactly, word for word.',
     again: 'Read it once more',
+    againHear: 'Listen once more',
+    tellBack: 'Tell it back',
     hear: '▶ Hear it',
     hearAgain: '▶ Hear it again',
     listenOnly: 'Listen: this time the line is not shown.',

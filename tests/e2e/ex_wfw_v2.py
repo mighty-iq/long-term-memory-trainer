@@ -179,16 +179,19 @@ async def over(b, c):
             await page.screenshot(path=str(OUT / "wfw2-over-hear-phone.png"))
             await page.wait_for_selector('[data-wf="over"] [data-act="next"]:not([disabled])', timeout=15000)
             await page.click('[data-wf="over"] [data-act="next"]')
-            continue
+            await page.wait_for_timeout(300)
+            break
         if s["kind"] == "rate": await act(page, s, hu, True, tag="over"); continue
         k = await act(page, s, hu, True, tag="over")
         if k is None: await page.wait_for_timeout(200)
     c.ok(heard is not None, "over: a moment to listen came")
     o = await page.evaluate("() => M.wfw.prof(M.store.state).over")
     c.ok(o and o.get("h") and len(o["h"]) == 1, f"over: one line heard ({o})")
-    # three days later: the surprise ask, after the round's first step
+    # three days later: the surprise ask, after the round's first step (the first round ends here)
+    await page.evaluate("() => { if (M.app.runner.running()) M.app.runner.finish(); }")
+    await page.wait_for_timeout(500)
     await page.evaluate("() => window.__machiShift(3 * 86400000)")
-    await page.evaluate("() => { M.app.go('home'); M.exWfw.start(); }")
+    await page.evaluate("() => { M.ui.dialog.closeAll(); M.app.go('home'); M.exWfw.start(); }")
     await page.wait_for_function("M.app.current() === 'session'")
     asked = None
     for _ in range(80):

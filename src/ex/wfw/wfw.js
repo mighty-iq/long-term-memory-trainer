@@ -67,7 +67,7 @@
         box.appendChild(h('div.wf-hear', hb));
         setTimeout(function () { if (el.isConnected && !host.isDone()) heard = playAudio() || heard; }, 150);
       }
-      var go = M.ui.button(k < t.exp ? T().again : T().hide, function () { hide(); }, { cls: 'primary big wf-hide', data: { act: 'hide' } });
+      var go = M.ui.button(hidden ? (k < t.exp ? T().againHear : T().tellBack) : k < t.exp ? T().again : T().hide, function () { hide(); }, { cls: 'primary big wf-hide', data: { act: 'hide' } });
       go.disabled = true;
       box.appendChild(go);
       var en = setTimeout(function () { go.disabled = false; M.exu.focusSoon(go); }, 900);
