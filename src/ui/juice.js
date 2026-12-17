@@ -335,6 +335,13 @@
         box.appendChild(stats);
         if (hl && hl.text) box.appendChild(h('p.jz-fin-head', hl.text));
         if (!calm) box.appendChild(levelBar(tot, pts));
+        // fix round 2 (fp3-wfw, fp3-shelf: "Level 1, 108 to go" and "depth points" meant nothing to a new player): the first
+        // times (a player's first three sessions, or still level 1 and never told), one plain line under the level bar
+        var lvWhy = !calm && ((state.sessions || []).length <= 3 || (tot.level <= 1 && !M.store.hasFlag('jz:lv-why')));
+        if (lvWhy) {
+          box.appendChild(h('p.jz-next.jz-lv-why', 'Your level rises with depth points: ' + Math.max(0, tot.need - tot.into) + ' more for level ' + (tot.level + 1) + '. Points come only from memories that last, things you still recall after a gap (longer gaps pay more), never from time spent.'));
+          try { if (!M.store.hasFlag('jz:lv-why')) M.store.flag('jz:lv-why'); } catch (e) { err('juice.lvwhy', e); }
+        }
         var lvUp = !calm && tot.level > lvFrom;
         if (lvUp) { var un = M.game.unlocked(tot.level).filter(function (u) { return u.level > lvFrom; }).map(function (u) { return u.name; }); box.appendChild(h('p.jz-level', 'Level ' + tot.level + '!' + (un.length ? ' Unlocked: ' + un.join(', ') + '.' : ''))); }
         quests.forEach(function (q) { box.appendChild(h('p.jz-quest', '✓ Quest done: ' + q.text)); });
@@ -342,7 +349,7 @@
         // the line fits how the session ended: a session ended early gets no "good work today" over "Session ended early"
         var line = M.ui.companion ? M.ui.companion.pick({ level: lvUp, card: !!card, finale: true, early: !!sum.early }) : null;
         if (line) box.appendChild(cpEl(line, { small: true }));
-        if (tot.points <= 0 && !calm) box.appendChild(h('p.jz-next', jaStarted(state) ? 'Depth points start when words come back after a gap: from your next day of practice.'
+        if (tot.points <= 0 && !calm && !lvWhy) box.appendChild(h('p.jz-next', jaStarted(state) ? 'Depth points start when words come back after a gap: from your next day of practice.'
           : 'Depth points pay for memories, not time: from your next day, everything that comes back after a gap earns them.'));
         box.appendChild(h('p.jz-next', nextTime(state, now)));
         if (typeof sum.share === 'function') box.appendChild(M.ui.button('Share', function () { sum.share(); }, { cls: 'small' }));

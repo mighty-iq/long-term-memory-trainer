@@ -122,8 +122,12 @@ async def fresh_door(b, theme="night"):
     await pg.wait_for_function("M.app.current() === 'results'", timeout=20000)
     await pg.wait_for_timeout(300)
     res = await pg.evaluate("""() => ({ follow: (document.querySelector('.res-follow') || {}).textContent || '', offer: !!document.querySelector('[data-act=wfw-follow-offer]'),
-      followed: M.track.follows(M.store.state, 'wfw'), cp: Array.from(document.querySelectorAll('.jz-fin .cp-say')).map(e => e.innerText).join(' | ') })""")
+      followed: M.track.follows(M.store.state, 'wfw'), cp: Array.from(document.querySelectorAll('.jz-fin .cp-say')).map(e => e.innerText).join(' | '),
+      lv: (document.querySelector('.jz-fin .lv-bar') || {}).textContent || '', why: (document.querySelector('.jz-fin .jz-lv-why') || {}).textContent || '',
+      old: Array.from(document.querySelectorAll('.jz-fin .jz-next')).some(e => /pay for memories, not time|Depth points start when/.test(e.textContent)) })""")
     await pg.screenshot(path=str(OUT / "districts" / ("fresh-results-%s.png" % theme)), full_page=True)
+    # fix round 2 (fp3-wfw, fp3-shelf): the first finales say in one plain line what a level is and what pays points
+    check("to go" in res["lv"] and "level rises with depth points" in res["why"] and "memories that last" in res["why"] and not res["old"], f"{theme} fresh: the finale explains the level and depth points in one line ({res['why'][:140]!r})")
     check(res["followed"] and "is now in your sessions" in res["follow"] and not res["offer"], f"{theme} fresh: the door round follows Word for word in one line, no second offer ({res['follow'][:80]})")
     check(not re.search(r"[\u3040-\u30ff\u4e00-\u9fff]", res["cp"]), f"{theme} fresh: the finale greets a player who has not started Japanese in English ({res['cp']})")
     await pg.click(".res-back"); await pg.wait_for_function("M.app.current() === 'home'", timeout=5000)
