@@ -326,6 +326,7 @@
     if (t.fmt === 'study') { study(t, el, host); if (X().noteOn) X().noteOn(t, el); return; }
     var lay = LAYOUT[t.fmt];
     if (!lay) { host.done({ correct: false, skipFeedback: true }); return; }
+    if (t.form === 'ap') el.classList.add('sh-ap');
     var draw = function () {
       lay(t, el, host, function (r) {
         // the feedback quotes the player's text, so it waits for Next (show.stay), and carries the free flag (show.node)

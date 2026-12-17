@@ -46,7 +46,7 @@
     tickQuote: 'From your text:',
     ask: { cz: 'Type the missing word.', rg: 'Which word fills the gap?', rvt: 'What is it called?', rvc: 'Which term is described?', nxn: 'What comes next in your text?', nxp: 'What came just before this?',
       orw: 'Put these steps in order.', orf: 'Which step is missing?', orm: 'Which procedure is this step from?', rc: 'Recall this part of your text.', ak: 'Your own question:', probe: 'Memory check: type the missing word.',
-      apc: 'Use what your text says: pick the answer that fits this case.', apt: 'Use what your text says: type the answer (a word or two from your text).' },
+      apc: 'Pick the answer that fits this case.', apt: 'Type the answer: a word or two from your text.' },
     tags: { cz: 'Gap', rg: 'Pick the word', rv: 'Name it', nx: 'What comes next', or: 'Steps', rc: 'Recall a part', ak: 'Your question', probe: 'Memory check · no hints', bridge: 'Bridge', ap: 'Apply it' },
     novelTag: 'A new kind of question for this idea',
     hint: 'Hint', hintFirst: function (l, n) { return 'Starts with “' + l + '”, ' + n + (n === 1 ? ' letter' : ' letters') + '.'; },

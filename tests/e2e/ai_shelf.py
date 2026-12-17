@@ -33,6 +33,11 @@ Each lighthouse flashes in its own pattern, so sailors can tell which one they s
 OPTS = ["first case", "second case", "third case", "fourth case"]
 HOSTILE = "<img src=x onerror=\"window.__pwned=1\"><script>window.__pwned=1</script>"
 TAG = "<img src=x onerror=\"window.__pwned=1\">"
+LONG = ("On a stormy night a cargo ship nears an unfamiliar coast. The captain sees two lights, one flashing twice every ten seconds and one "
+  "steady, and the old chart says only one tower stands here. The crew argues about what the second light could be and whether they can trust "
+  "the flashing one. What should the captain decide?")
+LONG_OPTS = ["Trust the flashing light: each tower flashes in its own pattern", "Trust the steady light: steady lights are always the nearest towers",
+  "Trust neither light until morning, since lamps on towers often fail", "Trust both lights: a coast always has two towers close together"]
 CASES = ["A fisherman on a foggy coast sees a light blink twice every ten seconds.", "A museum guide shows a lamp from an old tower to a school class.",
   "A sailor's chart marks a tower with a steady red glow near the harbour.", "An engineer must make a small lamp visible from far away at sea.",
   "A child asks why towers near rocks flash in different rhythms.", "A cottage by the sea, once for the keeper, now welcomes visitors.",
@@ -51,10 +56,13 @@ class Model:
             ideas = re.findall(r"^\[(i\d+)\] (.+)$", block(user, "IDEAS"), re.M)
             items = []
             for k, (iid, text) in enumerate(ideas):
-                key = OPTS[k % 4]
-                q = f"{CASES[k % len(CASES)]} Which option fits this case, by the text? {TAG}"
+                if k == 1:   # one long case with long options in every section: the layout must still fit a small phone
+                    q, opts, key = LONG, LONG_OPTS, LONG_OPTS[0]
+                else:
+                    key, opts = OPTS[k % 4], OPTS
+                    q = f"{CASES[k % len(CASES)]} Which option fits this case, by the text? {TAG}"
                 self.keys[q.strip()] = key
-                items.append({ "ideaId": iid, "kind": "mc", "q": q, "options": OPTS, "key": key, "quote": text })
+                items.append({ "ideaId": iid, "kind": "mc", "q": q, "options": opts, "key": key, "quote": text })
             return { "items": items }
         if system.startswith("You check practice questions"):
             qs = re.findall(r"^(\d+)\. \((mc|short)\) (.*)$", block(user, "QUESTIONS"), re.M)
@@ -236,16 +244,32 @@ async def flow(browser):
     await page.evaluate("() => M.app.go('home')")
     await page.evaluate("() => { window.__machiShift(86400000 * 1.2); const it = M.store.state.items; Object.keys(it).forEach(k => { if (k.indexOf('mat/') === 0 && it[k].fsrs) it[k].fl = ['cz', 'rg', 'rv', 'nx', 'or', 'rc', 'ak']; }); M.store.save('test'); }")
     await page.evaluate("() => M.app.runner.start({ mode: 'free', pick: 'shelf' })")
-    ap_seen, explained, flagged, hostile = 0, False, False, None
+    ap_seen, explained, flagged, hostile, fitted = 0, False, False, None, False
     for _ in range(120):
         s = await page.evaluate(STATE)
         if s["scr"] != "session": break
+        if s["phase"] == "trial" and s["form"] == "ap" and not s["prac"] and not s["pracEnd"] and not fitted:
+            cue = await page.evaluate("() => (document.querySelector('.trial .sh-cue') || {}).textContent || ''")
+            if cue.startswith("On a stormy night"):
+                fitted = True
+                for th in ("night", "day"):
+                    await page.evaluate("t => { M.store.state.profile.settings.theme = t; M.app.applyTheme(t); }", th)
+                    for vp in ("narrow", "sideways", "phone", "desktop"):
+                        await page.set_viewport_size(VIEWPORTS[vp]); await page.wait_for_timeout(200)
+                        ok = await page.evaluate("() => document.documentElement.scrollHeight <= window.innerHeight + 1 && document.documentElement.scrollWidth <= window.innerWidth + 1")
+                        over = None if ok else await page.evaluate("() => { const H = innerHeight, out = []; document.querySelectorAll('body *').forEach(e => { const r = e.getBoundingClientRect(); if (r.bottom > H + 1 && r.height && e.offsetParent !== null) out.push((e.className || e.tagName) + ':' + Math.round(r.top) + '-' + Math.round(r.bottom)); }); return { sh: document.documentElement.scrollHeight, ih: H, out: out.slice(0, 6) }; }")
+                        check(ok or vp in ("phone", "desktop"), f"a long AI-made question fits without a scroll ({vp}, {th}){'' if ok else ' ' + str(over)}")
+                        await shot(page, f"ap-long-{vp}-{th}")
+                await page.evaluate("() => { M.store.state.profile.settings.theme = 'night'; M.app.applyTheme('night'); }")
+                await page.set_viewport_size(VIEWPORTS["phone"]); await page.wait_for_timeout(150)
         if s["phase"] == "trial" and s["form"] == "ap" and not s["prac"] and not s["pracEnd"]:
             ap_seen += 1
             tag = await page.locator(".trial .sh-tagline").first.inner_text()
             check("ai-made" in tag.lower(), f"the question carries the AI-made mark ({tag[:60]!r})")
-            if ap_seen == 1:
+            cue_now = await page.evaluate("() => (document.querySelector('.trial .sh-cue') || {}).textContent || ''")
+            if hostile is None and "<img" in cue_now:
                 hostile = await page.evaluate("() => ({ txt: (document.querySelector('.trial .sh-cue') || {}).textContent || '', img: !!document.querySelector('.trial img'), pwned: !!window.__pwned })")
+            if ap_seen == 1:
                 await shot(page, "ap-question")
                 wrong = (s["answerIdx"] + 1) % 4
                 await page.locator(".trial .choice .opt").nth(wrong).click()
@@ -284,6 +308,7 @@ async def flow(browser):
         await act(page, seen)
         await page.wait_for_timeout(40)
     check(ap_seen >= 2 and explained and flagged, f"reviews dealt AI-made questions ({ap_seen})")
+    check(fitted, "a long AI-made question was seen and measured")
     check("sh-apc" in seen.get("prac", []), f"an AI-made question has its own practice round first ({seen.get('prac')})")
     check(hostile is not None and "<img" in hostile["txt"] and not hostile["img"] and not hostile["pwned"], f"markup from a model shows as text and never runs ({hostile})")
     check(not await page.evaluate("() => !!window.__pwned"), "nothing the model wrote ran")
