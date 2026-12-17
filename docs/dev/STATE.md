@@ -1,13 +1,14 @@
 # STATE (rewritten at every milestone; under 100 lines; times UTC)
 
-Updated: 2026-12-17 10:18 UTC
+Updated: 2026-12-17 11:47 UTC
 
 ## Phase
-v2.0 — phase 2 (build), **second half** since the owner's go of 2026-12-17 08:17 UTC ("finish v2.0"), then phase 3 (review, fix, release) up to the release gate. Plan `docs/dev/PLAN-v2.md` (approved), contracts `docs/dev/CONTRACTS-5.md` (second half) and `CONTRACTS-4.md`. v1.1 stays live on `main` (c9949e3).
+v2.0 — **phase 3 (review, fix, release)** since 11:47 UTC. All second-half builders finished (a2 AI helper, w3 Word for word and the Shelf incl. English audio and Overheard lines, g2 town and game, m2 measurement, gd2 guide). Review freeze 45f1340 (pushed 9678a6c + docs). v1.1 stays live on `main` (c9949e3).
 
 ## In progress
-- m2 (measurement) finished: `M.measure`, Story check and Line span, meters per district, pooled export v2; the per-player general readout cannot meet PLAN-v2 §8 (decision logged; owner told). w3: everything built except the English clips (render running, then packs); Overheard lines (stretch, approved) landed. a2: AI helper built; question-maker measurement in rounds with the lead's stand-ins (round 1: 0 % wrong among kept, 33 % application; round 2 under way). g2: town and game in progress. gd2 (guide) started.
-- Lead next: answer a2's stand-in rounds; apply w3's voice wording when the packs land; second test build after g2 and the clips; then reviews (briefs `tmp/briefs/v2b/review-*.md`), fresh players, fix rounds, release candidate and checklist.
+- Reviewers on frozen worktrees of 45f1340 (outside the repository): rv2-code, rv2-science, rv2-items, rv2-play (briefs `tmp/briefs/v2b/review-*.md`; findings `tmp/notes/review2-<name>.md`). Fresh players fp2-wfw (phone), fp2-shelf (desktop); fp2-ret and fp2-ai next.
+- Test build updated for the owner (link in BRIEF.md; declares `sample` so he can try the AI helper inside claude.ai).
+- Next: blind readers for rv2-items if asked; fix rounds by the original builders (resume a2, w3, g2, m2 with their findings and an explicit file list); rerun suites; release candidate (playtest off by default, single file, guide PDF committed once, announcement, build log, playbook lessons); release checklist page; verification table; stop for the owner's yes.
 
 ## Done in the first half
 - M1 districts core (c2): track registry `M.track` (ja, wfw, mat), scoped ids `<track>/<id>`, save schema 3 (the v1.1 app refuses it; migration byte-equal), `M.docstore` (IndexedDB, memory fallback, 2 MB per source), district segments in every session, Districts card, first-run doors on Today, "See all districts", Play entries. Identity fixture: a save that follows only Japanese deals exactly the v1.1 picks. Plateau, readouts and quests count Japanese only.
@@ -38,7 +39,7 @@ v2.0 — phase 2 (build), **second half** since the owner's go of 2026-12-17 08:
 - Taken: AI helper as a player's opt-in; AI-only features allowed where AI really helps; no size limit for the offline file (owner, 18:38 UTC); v2.0 before Russian; the name stays Machi.
 
 ## Running subagents
-- a2, w3, g2, gd2 (notes tmp/notes/<owner>-progress.md); m2 finished. Stand-in agents answer a2's measurement requests on demand.
+- Reviewers rv2-code, rv2-science, rv2-items, rv2-play; fresh players fp2-wfw, fp2-shelf (notes in tmp/notes/). Builders a2, w3, g2, m2, gd2 finished (resumable by the lead for fix rounds).
 
 ## Dead ends
 - WebFetch returns a model summary capped near 100k characters (R0); ask it for verbatim quotes when wording matters. It drops script tags, so check a deploy by fetching a file that only the new version has.
