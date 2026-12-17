@@ -80,6 +80,14 @@
 .sh-quote { font-size: 15px; color: var(--ink-2); }
 .sh-text { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-left: 3px solid var(--sepia); background: var(--paper-2); border-radius: 0 var(--r) var(--r) 0; }
 .sh-text p { margin: 0; font-size: 17px; line-height: 1.55; }
+/* A part's text on screen (the first reading, a reread) fits the screen at every size (release candidate: a part made the
+   page taller than a phone): the session takes the screen's height, the text scrolls in its own box, and the heading,
+   the held-back line and Done stay in view. On a sideways phone the text takes the left column, the rest the right. */
+.session:has(> .stage > .trial.sh-ex > .sh-text) { height: calc(var(--vh) - 20px); min-height: 0; }
+.session:has(> .stage > .trial.sh-ex > .sh-text) > .stage { min-height: 0; }
+.stage > .trial.sh-ex:has(> .sh-text) { display: flex; flex-direction: column; min-height: 0; max-height: 100%; }
+.trial.sh-ex > .sh-text { flex: 0 1 auto; min-height: 112px; overflow-y: auto; overscroll-behavior: contain; }
+.trial.sh-ex > .sh-text > * { flex-shrink: 0; }
 .sh-list { margin: 0; padding-left: 1.5em; display: flex; flex-direction: column; gap: 4px; font-size: 16px; line-height: 1.45; }
 .sh-part-h { font-size: 20px; margin: 0; }
 .sh-steps { margin: 0; padding: 10px 12px 10px 2em; background: var(--paper-2); border-left: 3px solid var(--sepia); border-radius: 0 var(--r) var(--r) 0; display: flex; flex-direction: column; gap: 6px; font-size: 16px; line-height: 1.45; }
@@ -130,6 +138,10 @@
   .sh-ord { min-height: var(--tap); padding: 5px 10px; }
   .sh-ord-n { flex-basis: 24px; height: 24px; }
   .sh-recall { min-height: 0; }
+  .session:has(> .stage > .trial.sh-ex > .sh-text) { height: calc(var(--vh) - 16px); }
+  .stage > .trial.sh-ex:has(> .sh-text) { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr); grid-template-rows: auto auto auto auto 1fr; align-items: start; }
+  .trial.sh-ex > .sh-text { grid-column: 1; grid-row: 1 / -1; margin-top: 0; min-height: 0; max-height: calc(var(--vh) - 16px - var(--tap) - 20px); }
+  .trial.sh-ex:has(> .sh-text) > :not(.sh-text) { grid-column: 2; }
 }
 @media (max-height: 700px) and (orientation: portrait) {
   .trial.sh-ex .choice.sh-stack .opt-text, .sh-ord, .sh-steps { font-size: 14px; line-height: 1.3; }
