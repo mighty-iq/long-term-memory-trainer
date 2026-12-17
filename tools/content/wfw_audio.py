@@ -48,7 +48,8 @@ SPEED = 0.95  # a touch slower than Supertonic's natural pace: every word must b
 ATTEMPTS = 2
 GATE_VERSION = "wfwgate1"
 GATE_RULE = ("every word heard as written: transcript and line normalised alike (case, punctuation, contractions, digits as "
-             "words, spelling variants, the cast's names), word boundaries aside; word error rate 0 on both decoded MP3s")
+             "words, spelling variants, the cast's names, words that sound the same such as your/you're), word boundaries aside; "
+             "word error rate 0 on both decoded MP3s")
 WEB = (32000, 48, None)
 COMPACT = (16000, 24, 7500)
 PACK_LIMIT = 1_000_000
@@ -105,6 +106,11 @@ NAMES = {"hana": ["hannah", "hanna", "hannah's"], "ken": ["kenn"], "mika": ["mic
          "riku": ["rico", "reiku", "ricu"], "sora": ["zora", "sorah"], "jun": ["june", "joon"], "mari": ["mary", "marie"],
          "emi": ["emmy", "emmie", "amy"], "yuki": ["yukki"]}
 _NAME_OF = {v: k for k, vs in NAMES.items() for v in vs}
+# words that sound the same: a recogniser cannot tell them apart by ear, so the gate treats them as one (both sides)
+SOUND = {"you're": "your", "they're": "there", "their": "there", "it's": "its", "too": "to", "two": "to", "who's": "whose",
+         "we're": "were", "hear": "here", "knew": "new", "know": "no", "right": "write", "by": "buy", "bye": "buy",
+         "for": "four", "sea": "see", "one": "won"}
+NAME_SOUND = {"ken": ["can"], "emi": ["amy"], "mari": ["mary"], "jun": ["june"]}  # a name and the common word it sounds like
 
 
 def norm_words(text, names=()):
@@ -140,13 +146,29 @@ def names_in(text):
     return tuple(n for n in NAMES if n in ws)
 
 
+def by_sound(text, names):
+    """Words as they sound: homophones (and a name with the word it sounds like) made one, before contractions expand."""
+    t = text.lower().replace("\u2019", "'").replace("\u2018", "'")
+    alias = {w: n for n in names for w in NAME_SOUND.get(n, [])}
+    out = []
+    for w in re.findall(r"[a-z0-9']+", t):
+        w = w.strip("'")
+        out.append(alias.get(w, SOUND.get(w, w)))
+    return norm_words(" ".join(out), names)
+
+
 def wer(want, got):
-    """Word error rate of the transcript against the line, word boundaries aside (0 when the letters agree)."""
+    """Word error rate of the transcript against the line, word boundaries aside (0 when the letters agree), also
+    comparing words as they sound."""
     nm = names_in(want)
-    a, b = norm_words(want, nm), norm_words(got, nm)
-    if a == b or "".join(a) == "".join(b):
-        return 0.0
-    return _edit(a, b) / max(1, len(a))
+    best = None
+    for f in (norm_words, by_sound):
+        a, b = f(want, nm), f(got, nm)
+        if a == b or "".join(a) == "".join(b):
+            return 0.0
+        e = _edit(a, b) / max(1, len(a))
+        best = e if best is None else min(best, e)
+    return best
 
 
 def _edit(a, b):
