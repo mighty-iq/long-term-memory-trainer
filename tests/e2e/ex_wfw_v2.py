@@ -9,6 +9,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from lib import async_playwright, OUT
 from shell_common import Checks
 from ex_wfw import open_app, SCREEN, act, Human, play_on
+from ex_shelf import act as shelf_act
 
 DAY = 86400000
 
@@ -102,22 +103,23 @@ async def mat(b, c):
     await page.evaluate("() => M.app.shelf.practise(window.__vb.doc)")
     await page.wait_for_function("M.app.current() === 'session'")
     hu, seen = Human(), None
-    for _ in range(80):
+    for i in range(160):
         s = await page.evaluate(SCREEN)
         if s["scr"] != "session": break
-        if s.get("ex") == "wfw" and s["kind"] == "read" and s["cur"] and not s["cur"]["practice"]:
+        if s["kind"] == "rate": await act(page, s, hu, True, tag="mat"); continue  # the test build's playtest ratings
+        if s.get("ex") == "wfw" and s["kind"] == "read" and s["cur"] and not s["cur"]["practice"] and not seen:
             seen = s["cur"]["pid"]
             frame = await page.inner_text('[data-wf="frame"]')
-            c.ok(frame.startswith("From “"), f"mat: the frame names the text ({frame[:50]})")
+            c.ok(frame.startswith("From “") and frame.count("Why the sky is blue") == 1, f"mat: the frame names the text once ({frame[:70]})")
             await page.screenshot(path=str(OUT / "wfw2-mat-read-phone.png"))
         if s.get("ex") == "wfw":
             k = await act(page, s, hu, True, tag="mat")
             if k is None: c.ok(False, f"mat: stuck on {s['kind']}"); break
             if seen and k == "final": break
             continue
-        # anything else of the Shelf: move on through the page's own controls
-        await page.evaluate("""() => { const b = document.querySelector('.trial [data-act=read-done], .trial [data-act=guess-next], .trial [data-act=tick-done], .trial .opt, .fb .fb-next, [data-act=note-skip], [data-act=reread-done]'); if (b) b.click(); }""")
-        await page.wait_for_timeout(80)
+        # anything else of the Shelf: its own test's player moves on through the page's controls
+        await shelf_act(page, True)
+        await page.wait_for_timeout(60)
     want = await page.evaluate("() => 'mat/' + window.__vb.doc + '.' + window.__vb.idea")
     c.ok(seen == want, f"mat: the marked idea came as a passage ({seen} vs {want})")
     rec = await page.evaluate("() => { const r = M.store.state.items['mat/' + window.__vb.doc + '.' + window.__vb.idea + '#vb']; return r ? { cue: r.cue, h: r.h.length } : null; }")

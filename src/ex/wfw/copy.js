@@ -61,7 +61,7 @@
     spotIntro: 'Telling the exact words from a close rewording is a skill of its own: Machi trains it and uses it to check your progress.'
   };
   // A line from the player's own text (the Shelf's word-for-word ideas): its source names it.
-  function fromText(f) { return 'From “' + f.mat.title + '”' + (f.mat.part ? ', ' + f.mat.part : ''); }
+  function fromText(f) { return 'From “' + f.mat.title + '”' + (f.mat.part && f.mat.part !== f.mat.title ? ', ' + f.mat.part : ''); }
   // The telling-someone frame: who said it, where, and who is listening.
   T.frame = function (t) {
     var f = t.frame || {}, who = nameOf(f.speaker), to = nameOf(f.listener), where = placeOf(f.place);
