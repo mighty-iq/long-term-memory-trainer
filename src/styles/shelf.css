@@ -118,6 +118,10 @@
 .sh-stems { display: flex; flex-wrap: wrap; gap: 6px; }
 .sh-self .btn { flex: 1 1 30%; }
 @media (orientation: landscape) and (max-height: 520px) {
+  .session:has(> .stage > .trial.sh-ex):has(> .fbzone > .fb) { height: calc(var(--vh) - 16px); }
+  .session:has(> .stage > .trial.sh-ex):has(> .fbzone > .fb) > .stage { justify-content: flex-start; justify-content: safe center; }
+  .trial.sh-ex > .sh-quote { grid-column: 1; grid-row: 1 / span 6; margin: 0; }
+  .session:has(> .stage > .trial.sh-ex) > .fbzone .sh-flag { grid-column: 3; grid-row: 3; justify-self: stretch; }
   .sh-stem { font-size: 17px; }
   .sh-text p, .sh-cue { font-size: 15px; }
   /* the question side spaces itself: the grid's six rows (the left column spans them) left four empty rows whose gaps
@@ -148,6 +152,21 @@
   .trial.sh-ex .choice.sh-stack .opt { min-height: var(--tap); padding: 6px 10px; }
   .sh-steps { gap: 3px; }
 }
+/* After an answer (the feedback, the reproduce step), Next and the flag stay on screen at every size (release candidate,
+   journey: 933 px on a 390x844 phone): the session takes the screen's height, the question side scrolls in its own box,
+   and the feedback below keeps its controls in view (a long answer scrolls inside it). The reproduce step lists the
+   options one per row, as the question did, and "From your text" is not repeated under the same sentence quoted above. */
+.session:has(> .stage > .trial.sh-ex):has(> .fbzone > .fb) { height: calc(var(--vh) - 20px); min-height: 0; }
+.session:has(> .stage > .trial.sh-ex):has(> .fbzone > .fb) > .stage { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+@media (min-width: 700px) and (min-height: 600px) { .session:has(> .stage > .trial.sh-ex):has(> .fbzone > .fb) > .stage { justify-content: flex-start; justify-content: safe center; } }
+.session:has(> .stage > .trial.sh-ex) > .fbzone { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.session:has(> .stage > .trial.sh-ex) > .fbzone > .fb { min-height: 0; }
+.session:has(> .stage > .trial.sh-ex) > .fbzone > .fb > .fb-answer { flex: 0 1 auto; min-height: 1.4em; overflow-y: auto; overscroll-behavior: contain; }
+.session:has(> .stage > .trial.sh-ex) > .fbzone > .fb > :not(.fb-answer) { flex: none; }
+.session:has(> .stage > .trial.sh-ex > .sh-quote) > .fbzone .fb-detail { display: none; }
+.trial.sh-ex .repro .choice { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.trial.sh-ex .repro .choice .opt { min-height: var(--tap); justify-content: flex-start; text-align: left; padding: 6px 12px; }
+.trial.sh-ex .repro .choice .opt-text { font-size: 15px; line-height: 1.35; font-weight: 500; }
 /* a starter text's first sentence under its title (fix round 1) */
 .sh-preview { display: block; font-size: var(--s-label, 13px); line-height: 1.35; margin-top: 2px; }
 /* the next step after a first reading (fix round 2) */

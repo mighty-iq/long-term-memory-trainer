@@ -12,8 +12,9 @@
              its parts and ideas, then practice to a first scored answer for each
   single   : the one offline file (dist/machi.html, built first): a PDF and a .docx from disk (libraries inline), and the
              file inside a sandboxed iframe (documents last only for the visit: the Shelf says so)
-  fit      : every scored layout and the reading steps at 360×640, 640×360 and 390×844 without a page scroll (a part's
-             text scrolls in its own box, its Done button on screen)
+  fit      : every scored layout, the reading steps and the feedback and reproduce steps after an answer, at 360×640,
+             640×360 and 390×844, without a page scroll (a part's text and the question side scroll in their own boxes;
+             Done, Next and the flag stay on screen)
   cjk      : a Japanese PDF whose font has no Unicode map of its own imports through pdf.js's character maps (web build
              with the network blocked, and the single file with the maps inline)
 Run: timeout 1800 tools/with-browser.sh python3 tests/e2e/ex_shelf.py [scenario …]   (outputs in out/shelf/)"""
@@ -521,7 +522,8 @@ async def scenario_single(browser):
 FITS = """() => { const inScroller = e => { for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) { const o = getComputedStyle(p).overflowY; if ((o === 'auto' || o === 'scroll') && p.scrollHeight > p.clientHeight) return true; } return false; };
   const H = innerHeight, W = innerWidth, out = [];
   document.querySelectorAll('.trial *').forEach(e => { const r = e.getBoundingClientRect(); if ((r.bottom > H + 1 || r.right > W + 1) && r.height && getComputedStyle(e).position !== 'fixed' && !inScroller(e)) out.push(1); });
-  return document.documentElement.scrollHeight <= H + 1 && document.documentElement.scrollWidth <= W + 1 && !out.length; }"""
+  const ctl = [...document.querySelectorAll('.fb-next, .sh-flag, [data-act=read-done], [data-act=reread-done]')].every(e => e.getBoundingClientRect().bottom <= H + 1);
+  return document.documentElement.scrollHeight <= H + 1 && document.documentElement.scrollWidth <= W + 1 && !out.length && ctl; }"""
 
 async def scenario_fit(browser):
     for vp in ("narrow", "sideways", "phone"):
@@ -538,8 +540,9 @@ async def scenario_fit(browser):
                 if s["scr"] != "session": break
                 scored = s.get("ex") == "shelf" and s.get("fmt") in ("type", "choice", "order", "recall", "self")
                 reading = s.get("ex") in ("shelf", "shelf-first") and s.get("step") in ("read", "reread")
-                if s.get("phase") == "trial" and (scored or reading) and not s.get("prac") and not s.get("pracEnd"):
-                    tag = f"{s['fmt']}-{s.get('form')}" if scored else f"study-{s.get('step')}"
+                after = s.get("ex") == "shelf" and s.get("phase") in ("feedback", "repro") and not s.get("prac")
+                if after or (s.get("phase") == "trial" and (scored or reading) and not s.get("prac") and not s.get("pracEnd")):
+                    tag = f"{s['phase']}-{s['fmt']}-{s.get('form')}" if after else f"{s['fmt']}-{s.get('form')}" if scored else f"study-{s.get('step')}"
                     ok = await page.evaluate(FITS)
                     if not ok and tag not in bad:
                         bad.append(tag); await shot(page, f"fit-{vp}-{tag}")
