@@ -100,7 +100,7 @@
     render: function (root) {
       var h = M.ui.h, page = h('div.page.districts'), set = M.store.settings();
       var tabs = M.app.tabs && M.app.tabs.visible && M.app.tabs.unlocked();
-      page.appendChild(h('header.page-head', tabs ? M.app.link('you', '← You', 'btn quiet small back') : M.app.link('home', '← Today', 'btn quiet small back'), h('h1', 'Districts')));
+      page.appendChild(h('header.page-head', tabs ? (M.app.backLink ? M.app.backLink() : M.app.link('you', '← You', 'btn quiet small back')) : M.app.link('home', '← Today', 'btn quiet small back'), h('h1', 'Districts')));
       page.appendChild(h('p.dist-intro', 'Machi is a town of districts. Each one you follow takes a turn in your sessions, Japanese first. Resting a district pauses it; nothing is lost.'));
       var list = h('ul.dist-list'), msg = h('p.dist-msg', { role: 'status' });
       var share = h('p.dist-share');
@@ -115,6 +115,6 @@
       root.appendChild(page);
       return null;
     },
-    onBack: function () { M.app.go(M.app.tabs && M.app.tabs.unlocked() ? 'you' : 'home', null, { fromPop: true }); }
+    onBack: function () { M.app.go(M.app.tabs && M.app.tabs.unlocked() ? (M.app.backTarget ? M.app.backTarget() : 'you') : 'home', null, { fromPop: true }); }
   };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));
