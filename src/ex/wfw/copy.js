@@ -60,10 +60,13 @@
     spotWrong: 'Close, but that one is reworded: its changed words are marked. The original has the tick.',
     spotIntro: 'Telling the exact words from a close rewording is a skill of its own: Machi trains it and uses it to check your progress.'
   };
+  // A line from the player's own text (the Shelf's word-for-word ideas): its source names it.
+  function fromText(f) { return 'From “' + f.mat.title + '”' + (f.mat.part ? ', ' + f.mat.part : ''); }
   // The telling-someone frame: who said it, where, and who is listening.
   T.frame = function (t) {
     var f = t.frame || {}, who = nameOf(f.speaker), to = nameOf(f.listener), where = placeOf(f.place);
     if (f.piece) return null;
+    if (f.mat) return fromText(f) + '. Read it, hide it, then tell ' + to + ' exactly what it says, word for word.';
     if (t.lang === 'ja') return who !== 'someone' && f.speaker ? who + ' said this. Tell ' + to + ' exactly what ' + heShe(f.speaker) + ' said.' : 'Tell ' + to + ' exactly what you heard.';
     return who + ' said this at ' + where + '. Tell ' + to + ' exactly what ' + heShe(f.speaker) + ' said.';
   };
@@ -75,6 +78,7 @@
   T.prompt = function (t, days) {
     var f = t.frame || {}, who = nameOf(f.speaker), to = nameOf(f.listener), where = placeOf(f.place);
     if (f.piece) return f.piece.recital ? T.recite : 'What comes next?';
+    if (f.mat) return fromText(f) + ': the line that starts “' + f.mat.first + '…”. Tell ' + to + ' exactly what it says.';
     var about = f.cue ? ' about ' + f.cue : '';
     if (t.lang === 'ja') return ago(days) + ', ' + (f.speaker ? who : 'someone') + ' said something' + about + '. Tell ' + to + ' exactly what it was, in Japanese.';
     return ago(days) + ' at ' + where + ', ' + who + ' told you' + about + '. Tell ' + to + ' exactly what ' + heShe(f.speaker) + ' said.';

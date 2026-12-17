@@ -159,7 +159,7 @@
         known = M.wfw.wouldKnow(M.store.state, p.id, oo);
         coldOk = !known && M.wfw.cueFree(oo) && share === 1 && !res.extra;
       }
-      var f = t.frame || {}, head = f.piece ? T().pieceOf(f) : (f.speaker || p.who) ? T().nameOf(f.speaker || p.who) : null;
+      var f = t.frame || {}, head = f.piece ? T().pieceOf(f) : f.mat ? f.mat.title : (f.speaker || p.who) ? T().nameOf(f.speaker || p.who) : null;
       var wc = P().wordClasses(p, res, s);
       box.appendChild(h('figure.wf-card.is-done', { data: { wf: 'done' } }, head ? h('figcaption.wf-who', head) : null, P().finalLine(p, wc)));
       box.appendChild(h('p.wf-legend.label', T().legend));
@@ -265,7 +265,7 @@
   function render(t, host) {
     var p = t.passage || M.wfw.passage(host.content, t.pid); // a Weekly Cup line travels with its trial
     if (!p) { t.out = { skipped: true }; host.done({ correct: false, skipFeedback: true, rtMs: null }); return; }
-    var st = M.store && M.store.state, r = st && !t.passage ? M.wfw.rec(st, p.id) : null;
+    var st = M.store && M.store.state, r = st && !t.cup ? M.wfw.rec(st, p.id) : null;
     var go = function () {
       M.ui.clear(host.el);
       runLine(host.el, host, t, p, { tz: new Date().getTimezoneOffset(), lastExp: r && r.lastExp, recCue: r ? r.cue : null }, function (out) {

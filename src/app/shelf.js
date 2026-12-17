@@ -43,7 +43,13 @@
     revealMore: 'Practice kept more of them. Every new part adds checks, so the comparison gets surer.',
     revealSame: 'So far the two groups are close. Every new part adds checks, so the comparison gets surer.',
     revealGot: 'Got it',
-    revealInvite: 'Compare your checks with the Chimera community on Discord'
+    revealInvite: 'Compare your checks with the Chimera community on Discord',
+    vbOn: 'Learn word for word', vbOff: 'Stop word for word',
+    vbHead: 'Word for word',
+    vbLine: 'These come back as lines to tell back exactly, with fewer hints each time, until you know them cold a week after you last saw them.',
+    vbNew: 'new: comes with your next round of this text',
+    vbLearning: function (cue) { return cue >= 4 ? 'learning: no hints now' : 'learning: ' + ['the whole line', 'pieces to tap', 'first letters', 'a first letter per phrase'][Math.max(0, Math.min(3, cue | 0))] + ' as hints'; },
+    vbKnown: 'known cold'
   };
   var mem = {};
   var MEM = { memory: true,
@@ -197,6 +203,14 @@
   };
   M.shelfUI = M.shelfUI || {};
   M.shelfUI.actions = actions;
+  // this screen's own idea action: mark an idea "learn word for word" (English texts; a Word for word passage on track mat)
+  actions.register({ id: 'wfw-mark', where: 'idea',
+    label: function (d, it) { var m = M.shelf.metaOf(state(), d.id); return m && Array.isArray(m.vb) && m.vb.indexOf(it.id) >= 0 ? W3.vbOff : W3.vbOn; },
+    visible: function (d, st, it) { return !!(M.wfw && M.wfw.matPassage && M.wfwSeg && M.wfw.matPassage(d, it)); },
+    run: function (d, ctx) {
+      var m = M.shelf.metaOf(state(), d.id), on = !(m && Array.isArray(m.vb) && m.vb.indexOf(ctx.idea.id) >= 0);
+      M.shelf.setVb(state(), d.id, ctx.idea.id, on, now()); M.store.save('shelf-vb'); ctx.refresh();
+    } });
   function actVisible(a, d, idea) { try { return typeof a.visible === 'function' ? !!a.visible(d, state(), idea) : true; } catch (e) { if (M.errors) M.errors.add('shelf.action.' + a.id, e.message); return false; } }
   function actLabel(a, d, idea) { try { return String(typeof a.label === 'function' ? a.label(d, idea) : a.label || a.id); } catch (e) { return a.id; } }
   function actButton(a, d, m, idea, msg, p) {
@@ -230,6 +244,18 @@
     if (lis.length) sec.appendChild(h('details.sh-ideas', h('summary', W3.ideasHead + ' (' + lis.length + ')'), h('ul.sh-idea-list', lis)));
     sec.appendChild(msg);
     page.appendChild(sec);
+  }
+
+  // the ideas marked "learn word for word", with where each stands
+  function vbList(page, m, d) {
+    var ids = Array.isArray(m.vb) ? m.vb : [], st = state();
+    var its = ids.map(function (id) { return d.ideas.filter(function (x) { return x.id === id; })[0]; }).filter(Boolean);
+    if (!its.length) return;
+    page.appendChild(h('section.sh-vb', { data: { sec: 'vb' } }, h('h2.sh-h', W3.vbHead), h('p.label', W3.vbLine),
+      h('ul.sh-idea-list', its.map(function (it) {
+        var r = (st.items || {})['mat/' + d.id + '.' + it.id + '#vb'];
+        return h('li.sh-idea', { data: { vb: it.id } }, h('p.sh-idea-t', it.text), h('p.label', !r ? W3.vbNew : r.known ? W3.vbKnown : W3.vbLearning(r.cue)));
+      }))));
   }
 
   // ---- learn all of this one by a date (a day number in state.mat.docs[id].by) ----
@@ -490,6 +516,7 @@
       hold.appendChild(h('label.switch', la, h('span', C().learnAll)));
       hold.appendChild(h('p.label', C().learnAllLine));
       page.appendChild(hold);
+      vbList(page, m, d);
       if (m.series) seriesRow(page, m);
       splitOffers(page, m, d);
       bookActions(page, m, d);

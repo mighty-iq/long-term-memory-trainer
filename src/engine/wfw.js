@@ -86,6 +86,22 @@
       chunks: jaChunks(toks), en: src.en || '', who: src.who || null, words: src.words || [], audioKey: src.audio || null, nKana: kana,
       band: kana <= params.jaKana[1] ? 1 : kana <= params.jaKana[2] ? 2 : 3, nWords: toks.length };
   }
+  // A Shelf idea marked "learn word for word" as a passage on track mat (PLAN-v2 §4, CONTRACTS-5 §4): the idea's text as
+  // the player has it, in phrase groups cut after , ; : and otherwise every four words; English only (the scorer reads
+  // English; Japanese passages need readings). Ids 'mat/<docId>.<ideaId>', like the idea's own records.
+  function matPassage(doc, idea) {
+    if (!doc || !idea || doc.lang !== 'en' || !idea.text) return null;
+    const text = String(idea.text).replace(/\s+/g, ' ').trim(), words = text.match(/\S+/g) || [];
+    if (words.length < 2) return null;
+    const chunkWords = [];
+    let s0 = 0;
+    words.forEach((w, i) => { if (i > s0 && (i - s0 >= 4 || /[,;:]$/.test(words[i - 1]))) { chunkWords.push([s0, i]); s0 = i; } });
+    chunkWords.push([s0, words.length]);
+    const et = SC().enTokens(text);
+    return { id: 'mat/' + doc.id + '.' + idea.id, local: doc.id + '.' + idea.id, track: 'mat', lang: 'en', kind: 'mat', text, words, toks: et.toks,
+      chunks: toTokRanges(chunkWords, et.toks), chunkWords, units: [], swaps: [], who: null, nWords: words.length, band: words.length <= 8 ? 1 : words.length <= 13 ? 2 : 3,
+      doc: doc.id, idea: idea.id, title: doc.title || '', section: idea.section || null };
+  }
   const ixCache = new WeakMap();
   // index(content) → { lines, pieces, byId, all } for the English track (and Japanese on demand through jaIndex).
   function index(content) {
@@ -449,5 +465,5 @@
 
   M.wfw = Object.assign(M.wfw || {}, { params, DIMS, ORDER, DIM_NAME, DIM_EASE, parseMarkup, enPassage, jaPassage, jaChunks, index, jaIndex, passage, keyOf,
     prof, closeRound, plateauCheck, rec, armOf, newRec, grade, recall, isDue, coldDue, heldDue, cueFree, apply, wouldKnow, listenerFor, softCapMs,
-    cueLine, chunkWordsOf, hintFor, applySwaps, lureSet, gistFor, isHeld, hash, dayOf, measureData, enAudio, enAudioOn, dimsOf, AUDIO_DIMS });
+    cueLine, chunkWordsOf, hintFor, applySwaps, lureSet, gistFor, isHeld, hash, dayOf, measureData, enAudio, enAudioOn, dimsOf, AUDIO_DIMS, matPassage });
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

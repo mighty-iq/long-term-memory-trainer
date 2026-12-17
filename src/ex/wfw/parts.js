@@ -19,6 +19,7 @@
     o = o || {};
     var f = (t && t.frame) || {}, card = h('figure.wf-card' + (o.cls ? '.' + o.cls : ''), { data: { wf: 'line' } });
     if (f.piece) card.appendChild(h('figcaption.wf-who', T().pieceOf(f)));
+    else if (f.mat) card.appendChild(h('figcaption.wf-who', f.mat.title));
     else if (f.speaker || p.who) card.appendChild(h('figcaption.wf-who', T().nameOf(f.speaker || p.who)));
     if (p.lang === 'ja') card.appendChild(h('p.wf-line.ja', jaText(p.parts)));
     else card.appendChild(h('p.wf-line', p.text));

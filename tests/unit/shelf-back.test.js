@@ -2,6 +2,7 @@
 // first, memory checks after the first few, no new part on a long wait, a note on the first trial). Counts come from
 // the content and the params.
 load('src/core/util.js'); load('src/core/rng.js'); load('src/engine/fsrs.js'); load('src/engine/actr.js');
+load('src/engine/plan.js'); load('src/content/wfw-lex.js'); load('src/engine/wfw-score.js'); load('src/engine/wfw.js'); load('src/engine/wfw-quick.js'); load('src/engine/wfw-seg.js');
 load('src/engine/shelf-forms.js'); load('src/engine/shelf.js'); load('src/content/starter-shelf.js');
 const F = M.shelfForms, S = M.shelf, DAY = 86400000, T0 = Date.UTC(2026, 11, 1, 8);
 const docs = () => M.starterShelf.map(F.fromStarter);
@@ -23,6 +24,7 @@ function play(state, map, now, p, ctx) {
     if (t.step === 'tick') t.out = { got: t.ideas.map((x) => x.id) };
     if (t.fmt === 'recall') t.out = { found: t.ideas.slice(0, 1).map((x) => x.id), ticked: t.ideas.map((x) => x.id) };
     if (t.fmt === 'self') t.out = { self: 'yes' };
+    if (t.ex === 'wfw') { const n = t.passage.toks.length; t.out = { mode: t.force || 'type', cue: t.cue, first: { share: 1, exact: n, total: n, extra: 0 }, hints: 0, ctx: t.frame.listener }; }
     seg.record({ id: t.id, at: now + ms, correct: t.fmt === 'study' ? true : right, rtMs: 5000 });
     out.push(t);
     ms += t.fmt === 'study' ? 30000 : 12000;
@@ -173,4 +175,34 @@ test('learn by a date: a set-aside idea joins practice after its 7-day check whe
   assert.ok(state.items[k].fsrs && state.items[k].ho.early && state.items[k].ho.p7, 'joined practice after its 7-day check');
   assert.ok(!S.heldNow(state, doc, hid));
   assert.ok(!S.probesDue(state, S.env(state, map), T0 + 29 * DAY).some((p) => p.idea.id === hid.id), 'no 28-day check for it');
+});
+
+test('learn word for word: a marked idea becomes a Word for word passage on track mat, dealt with its source', () => {
+  const doc = docs()[0], { state, map } = fresh([doc]);
+  const idea = doc.ideas.find((it) => !S.sample(doc).held.includes(it.id) && it.kind !== 'step');
+  const p = M.wfw.matPassage(doc, idea);
+  assert.equal(p.id, 'mat/' + doc.id + '.' + idea.id); assert.equal(p.track, 'mat'); assert.equal(p.text, idea.text);
+  assert.ok(p.chunks.length >= 2 && p.chunkWords.every((c) => c[1] - c[0] <= 4), 'phrase groups of at most four words');
+  assert.equal(M.wfw.matPassage(Object.assign({}, doc, { lang: 'ja' }), idea), null, 'English only');
+  S.setVb(state, doc.id, idea.id, true, T0);
+  assert.deepEqual(S.metaOf(state, doc.id).vb, [idea.id]);
+  const events = [];
+  M.game = { event: (x) => events.push(x) };
+  let met = null;
+  for (let d = 0; d < 40; d++) {
+    const tr = play(state, map, T0 + d * DAY, 0.85);
+    const w = tr.filter((t) => t.ex === 'wfw');
+    w.forEach((t) => { assert.equal(t.pid, p.id); assert.equal(t.track, 'mat'); assert.ok(t.passage && t.frame.mat.title === doc.title); });
+    if (w.length && met == null) { met = d; assert.equal(w[0].step, 'new'); }
+  }
+  delete M.game;
+  const r = state.items[p.id + '#vb'];
+  assert.ok(met != null && r && r.vb, 'met and scheduled by Word for word (rec.vb)');
+  assert.ok(r.known, 'known cold after weeks of exact cold checks');
+  assert.ok(events.some((x) => x.type === 'vb-cold' && x.track === 'mat' && x.id === p.id));
+  // Word for word's own segment never deals it
+  assert.ok(M.wfwSeg.vbRecords(state).every((x) => x.id !== p.id));
+  // unmarked: no longer dealt
+  S.setVb(state, doc.id, idea.id, false, T0 + 40 * DAY);
+  assert.deepEqual(S.vbWaiting(state, S.env(state, map), T0 + 90 * DAY, 0), { due: [], fresh: [] });
 });

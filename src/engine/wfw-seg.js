@@ -400,6 +400,31 @@
     for (const pc of ix.pieces) { const k = pc.lines.findIndex((l) => !(st.items || {})[l.id + '#vb']); if (k >= 0) en(pc.lines[k]); }
     return out;
   }
+  // ---------- passages another segment deals (the Shelf's word-for-word ideas, track mat): Word for word's own rules ----------
+  // passageTrial(state, p, step, { rng, part }) → a trial for the 'wfw' exercise (the passage travels with it); the
+  // dealer creates the record when it issues a new one (W().newRec) and records attempts with recordAttempt.
+  function passageTrial(st, p, step, o) {
+    o = o || {};
+    const r = (st.items || {})[p.id + '#vb'] || null, cold = step === 'cold', rng = o.rng || M.rng.make('pt/' + p.id);
+    return { ex: 'wfw', fmt: 'wfw', key: p.id + '#vb', pid: p.id, passage: p, track: p.track, lang: p.lang, step,
+      cue: step === 'new' || cold ? 4 : r ? r.cue : W().params.cueStart, exp: step === 'new' ? 2 : 0, delayMs: 0, mod: 0, rate: 1,
+      force: cold ? 'type' : null, arm: 'pl', softCapMs: W().softCapMs(p),
+      frame: { listener: W().listenerFor(r, rng, cold, null), speaker: null, place: null, cue: null, mat: { title: p.title || '', part: o.part || null, first: p.words.slice(0, 2).join(' ') } },
+      fresh: step === 'new' };
+  }
+  // recordAttempt(state, t, res, { now, tz }) → W().apply's outcome; logs the schedule's stability before the attempt
+  // (res.x.S) and tells the game when the passage became known cold
+  function recordAttempt(st, t, res, o) {
+    o = o || {};
+    const out = t.out || {}, first = out.first || { share: 0, exact: 0, total: 0, extra: 0 }, at = (res && res.at) || o.now;
+    const r0 = (st.items || {})[t.key];
+    if (res && typeof res === 'object') { res.x = res.x || {}; res.x.S = r0 && r0.vb && typeof r0.vb.S === 'number' ? Math.round(r0.vb.S * 100) / 100 : null; }
+    const a = W().apply(st, t.pid, { at, tz: o.tz || 0, step: t.step, mode: out.mode || 'type', cue: out.cue != null ? out.cue : t.cue, share: out.idk ? 0 : first.share,
+      exact: first.exact, total: first.total, extra: first.extra, hints: out.hints || 0, sugg: !!out.sugg, idk: !!out.idk, exposed: !!out.exposed, ctx: out.ctx || (t.frame && t.frame.listener) || '' });
+    if (a && a.known && M.game && typeof M.game.event === 'function') { try { M.game.event({ type: 'vb-cold', track: t.track, id: t.pid }); } catch (e) { /* the game layer reports its own */ } }
+    return a;
+  }
+
   // a district segment (CONTRACTS-4 §2): never drawn as a Japanese module; one step of its own when the district is followed
   if (M.plan && M.plan.register) M.plan.register('wfw', { role: 'district', track: 'wfw', title: 'Word for word', blurb: 'Read a line, then tell it back exactly. It comes back over days until you can say it cold.',
     ex: ['wfw', 'wfw-quick', 'wfw-spot'], modes: { guided: 1, stories: 1, calm: 1, free: 1 }, minMs: params.minMs, maxMs: params.maxMs, grace: params.grace, eligible, audio, create: createSegment });
@@ -418,5 +443,5 @@
     } catch (e) { if (M.errors && M.errors.add) M.errors.add('wfw.track', e.message); return false; }
   }
   registerTrack();
-  M.wfwSeg = { params, knownWords, vbRecords, jaNext, enNext, pieceNext, pieceStart, createSegment, eligible, audio, registerTrack, cupSpec, cupLines, cupSegment };
+  M.wfwSeg = { params, knownWords, vbRecords, jaNext, enNext, pieceNext, pieceStart, createSegment, eligible, audio, registerTrack, cupSpec, cupLines, cupSegment, passageTrial, recordAttempt };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

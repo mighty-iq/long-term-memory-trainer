@@ -284,6 +284,28 @@
     return out;
   }
 
+  // ---- ideas marked "learn word for word" (meta.vb): Word for word passages on track mat, scheduled by Word for word's
+  // rules (rec.vb under 'mat/<docId>.<ideaId>#vb'), dealt here with the source (PLAN-v2 §4, CONTRACTS-5 §4) ----
+  function vbWaiting(state, e, now, tz) {
+    const out = { due: [], fresh: [] }, W = M.wfw;
+    if (!W || !W.matPassage) return out;
+    for (const id of Object.keys(e.docs).sort()) {
+      const doc = e.docs[id], m = metaOf(state, id);
+      if (!doc || !m || m.rest || m.gone || !Array.isArray(m.vb)) continue;
+      for (const iid of m.vb) {
+        const it = doc.ideas.find((x) => x.id === iid);
+        if (!it || heldNow(state, doc, it)) continue;
+        const p = W.matPassage(doc, it);
+        if (!p) continue;
+        const r = (state.items || {})[p.id + '#vb'], part = sectionOf(doc, it).title || null;
+        if (!r) out.fresh.push({ p, part });
+        else if (W.coldDue(r, now) && r.cue >= 3) out.due.push({ p, part, step: 'cold' });
+        else if (W.isDue(r, now, tz)) out.due.push({ p, part, step: 'review' });
+      }
+    }
+    return out;
+  }
+
   // ---- trials ----
   function sectionOf(doc, idea) { return doc.sections.find((s) => s.id === idea.section) || { id: idea.section, title: null, text: '' }; }
   // The text of a section as the player may see it again: set-aside ideas are left out until they join training.
@@ -385,6 +407,8 @@
     const feAllowed = !!fe && (metToday.size < params.newPerDay || (focus && fe.doc.id === focus) || paced(fe)) && reviews.length <= params.backlogMax && !(welcome && reviews.length > params.welcomePile);
     let feMore = 0; // parts read in this segment beyond the first (a dated source that needs more than one a day)
     const queue = [], issued = [], relearn = [], tally = { n: 0, ok: 0, probes: 0, probesOk: 0, fresh: null, self: 0 };
+    const vb = vbWaiting(state, e, now, tz), vbTrial = (x) => M.wfwSeg.passageTrial(state, x.p, x.step || 'new', { rng: rng.fork('vb' + x.p.id), part: x.part });
+    let vbNewDone = false;
     let feState = feAllowed ? 'ready' : 'none', ri = 0, n = 0, bridged = false;
     const sessionsN = (state.sessions || []).length;
     function startFirst() {
@@ -433,7 +457,12 @@
     function next(nowMs, segMs) {
       const over = segMs != null && segMs >= budgetMs;
       for (let guard = 0; guard < 40; guard++) {
-        if (queue.length) { const t = queue.shift(); if (welcome && !n) t.note = WELCOME; issued.push(t); n++; return t; }
+        if (queue.length) {
+          const t = queue.shift();
+          if (welcome && !n) t.note = WELCOME;
+          if (t.ex === 'wfw' && t.fresh && !(state.items || {})[t.key]) M.wfw.newRec(state, t.pid, nowMs, { arm: 'pl' }, null, false);
+          issued.push(t); n++; return t;
+        }
         if (feState === 'on') {
           feState = 'done'; checksAfterFirst();
           // a source toward a date that needs more parts today: its next part, while there is time
@@ -446,7 +475,10 @@
         if (due0 >= 0) { const r = relearn.splice(due0, 1)[0]; const ts = reviewTrials(state, e, r.d, rng.fork('rl' + r.d.key + n), 'relearn'); ts.forEach((t) => queue.push(t)); if (queue.length) continue; }
         if (probes.length && (!welcome || n >= params.welcomeFirst || ri >= reviews.length)) { const p = probes.shift(); const t = probeTrial(state, e, p, rng.fork('pr' + p.idea.id)); if (t) queue.push(t); continue; }
         if (feState === 'ready' && (ri >= reviews.length || segMs >= budgetMs / 2) && budgetMs - (segMs || 0) >= params.feMinMs) { startFirst(); continue; }
+        // a word-for-word passage now and then among the reviews (every third answer), then the rest
+        if (vb.due.length && (n % 3 === 1 || ri >= reviews.length)) { queue.push(vbTrial(vb.due.shift())); continue; }
         if (nextReview()) continue;
+        if (!vbNewDone && vb.fresh.length && budgetMs - (segMs || 0) >= params.feMinMs * 0.5) { vbNewDone = true; queue.push(vbTrial(vb.fresh.shift())); continue; }
         if (feState === 'ready' && budgetMs - (segMs || 0) >= params.feMinMs * 0.6) { startFirst(); continue; }
         if (relearn.length) { const r = relearn.shift(); reviewTrials(state, e, r.d, rng.fork('rl2' + r.d.key + n), 'relearn').forEach((t) => queue.push(t)); if (queue.length) continue; }
         const b = bridgeTrial();
@@ -467,11 +499,12 @@
       if (tally.n) lines.push(tally.n + (tally.n === 1 ? ' answer, ' : ' answers, ') + tally.ok + ' right');
       if (tally.fresh) lines.push('New: part ' + tally.fresh.part + ' of ' + tally.fresh.of + ' of “' + tally.fresh.title + '”');
       if (tally.probes) lines.push('Memory check: ' + tally.probesOk + ' of ' + tally.probes + ' right');
+      if (tally.vb) lines.push('Word for word: ' + tally.vb + (tally.vb === 1 ? ' line' : ' lines') + ' from your texts' + (tally.vbKnown ? ', ' + tally.vbKnown + ' now known cold' : ''));
       if (welcome) lines.unshift('Welcome back: this round started with the ideas you most likely kept.');
       if (tally.split) lines.push(tally.split === 1 ? 'One idea keeps slipping: its book page offers to split it into two smaller ones.' : tally.split + ' ideas keep slipping: their book pages offer to split them into smaller ones.');
       return { title: 'The Shelf', lines, n: tally.n, correct: tally.ok };
     }
-    if (!probes.length && !reviews.length && feState !== 'ready') return null;
+    if (!probes.length && !reviews.length && feState !== 'ready' && !vb.due.length && !vb.fresh.length) return null;
     return { next, record, summary, welcome, _debug: { probes, reviews, fe, queue } };
   }
 
@@ -560,6 +593,12 @@
   function gameEvent(type, id) { try { if (M.game && typeof M.game.event === 'function') M.game.event({ type, track: 'mat', id }); } catch (err) { /* the game layer must never stop a session */ } }
   function ensureRec(state, k, at) { return state.items[k] || (state.items[k] = newRec(at)); }
   function recordTrial(state, e, t, res, out, at, tz, s) {
+    if (t.ex === 'wfw') {
+      const a = M.wfwSeg && M.wfwSeg.recordAttempt ? M.wfwSeg.recordAttempt(state, t, res, { now: at, tz }) : null;
+      s.tally.vb = (s.tally.vb || 0) + 1;
+      if (a && a.known) s.tally.vbKnown = (s.tally.vbKnown || 0) + 1;
+      return { event: a && a.known ? 'known' : 'vb' };
+    }
     const hit = t.key ? e.byKey[t.key] : null;
     if (t.step === 'guess') { if (out.ok) s.tally.guessOk = (s.tally.guessOk || 0) + 1; return null; }
     if (t.step === 'read') {
@@ -654,6 +693,14 @@
   }
   function setMeta(state, docId, field, value, now) { const d = mat(state).docs[docId]; if (!d) return null; d[field] = value; d.upd = now; return d; }
   const setLearnAll = (state, docId, on, now) => setMeta(state, docId, 'learnAll', !!on, now);
+  // mark (or unmark) an idea "learn word for word"
+  function setVb(state, docId, ideaId, on, now) {
+    const d = mat(state).docs[docId];
+    if (!d) return null;
+    const list = (Array.isArray(d.vb) ? d.vb : []).filter((x) => x !== ideaId);
+    if (on) list.push(ideaId);
+    return setMeta(state, docId, 'vb', list, now);
+  }
   // learn all of this one by a date: day = the local day number of the date, or null to clear it
   const setBy = (state, docId, day, now) => setMeta(state, docId, 'by', typeof day === 'number' && isFinite(day) ? Math.round(day) : null, now);
   // The date's pacing for one source (null without a date or once it has passed): days left, parts not read yet, parts a
@@ -719,6 +766,8 @@
     const e = env(ctx.state, docs);
     if (due(ctx.state, e, ctx.now, ctx.tz || 0, ctx.retention || params.retention).length) return 1;
     if (probesDue(ctx.state, e, ctx.now).length) return 1;
+    const vbw = vbWaiting(ctx.state, e, ctx.now, ctx.tz || 0);
+    if (vbw.due.length || vbw.fresh.length) return 1;
     return Object.keys(docs).some((id) => { const m = metaOf(ctx.state, id); return m && !m.rest && !m.gone && nextSection(ctx.state, docs[id]); }) ? 1 : 0;
   }
 
@@ -844,12 +893,12 @@
   try { if (M.track && typeof M.track.register === 'function' && !(M.track.get && M.track.get('mat'))) M.track.register(TRACK); }
   catch (err) { if (M.errors && M.errors.add) M.errors.add('shelf.track', err.message); }
   if (M.plan && M.plan.register) M.plan.register('shelf', {
-    role: 'district', track: 'mat', title: 'The Shelf', blurb: 'What you added comes back in new forms until it stays with you.', ex: ['shelf', 'shelf-first'],
+    role: 'district', track: 'mat', title: 'The Shelf', blurb: 'What you added comes back in new forms until it stays with you.', ex: ['shelf', 'shelf-first', 'wfw'],
     modes: { free: 1 }, minMs: params.minMs, maxMs: params.maxMs, grace: params.grace, eligible, create: createSegment
   });
 
   M.shelf = Object.assign(M.shelf || {}, { params, HOME, PLATEAU, TRACK, homeFacet, itemId, key, parse, isMat, metaOf, sample, heldNow, reservedTerm, metAt, nextSection, meta,
     newRec, overt, selfGraded, organic, kept, env, ctxFor, accuracy, levelFor, reserveForm, pick, due, interleave, probesDue, visibleText, question, reviewTrials, probeTrial,
     firstTrials, createSegment, recordTrial, add, remove, setLearnAll, setRest, flag, flagged, book, holdout, eligible, cache, put, drop, docsFor, offerStarter, starter, focus, takeFocus,
-    on, emit, measureData, splitDue, splitParts, split, applySplit, declineSplit, SPLIT_WHY, WELCOME, setBy, byInfo });
+    on, emit, measureData, splitDue, splitParts, split, applySplit, declineSplit, SPLIT_WHY, WELCOME, setBy, byInfo, setVb, vbWaiting });
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));
