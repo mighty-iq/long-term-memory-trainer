@@ -38,7 +38,7 @@
         list.appendChild(h('li.src', { data: { src: 'font' } }, h('div.src-name', M.ui.ext(f[0], f[1])), h('div.label', 'SIL Open Font License 1.1'), h('p.src-att', f[2])));
       });
       // v2: the word list behind Word for word's typo rule and the libraries behind the Shelf's file import (DATA-LICENSES.md)
-      [['https://github.com/en-wl/wordlist', 'English Speller Database (formerly SCOWL)', 'Permissive licence', 'Copyright 2000-2026 by Kevin Atkinson. A list of common English words checks that a typo in Word for word never spells another real word.'],
+      [['https://github.com/en-wl/wordlist', 'English Speller Database (formerly SCOWL)', 'Permissive licence', 'Copyright 2000-2026 by Kevin Atkinson. Its size 50 list, joined with wordfreq\u2019s common English words, checks that a typo in Word for word never spells another real word.'],
         ['https://github.com/mozilla/pdf.js', 'pdf.js', 'Apache License 2.0', 'Copyright Mozilla and pdf.js contributors. Reads PDF files on the Shelf.'],
         ['https://github.com/adobe-type-tools/cmap-resources', 'Adobe CMap resources (with pdf.js)', 'BSD-style licence (Adobe)', 'Copyright 1990-2009 Adobe Systems Incorporated. Character maps that let the Shelf read Japanese and other CJK PDF files.'],
         ['https://github.com/mwilliamson/mammoth.js', 'mammoth', 'BSD 2-Clause', 'Copyright 2013 Michael Williamson. Reads Word files on the Shelf.'],

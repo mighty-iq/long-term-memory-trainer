@@ -48,6 +48,7 @@ source. Build-time tools that leave no data in the app are listed at the end.
 - Copy used: `wordfreq` 3.1.1 (PyPI). Data CC BY-SA 4.0; code Apache-2.0 (build time only, not shipped).
   https://github.com/rspeer/wordfreq
 - Used: the Japanese "large" list, re-counted by UniDic lemma; the app ships each word's frequency rank only.
+- Also used (v2.0): the English words with a Zipf frequency of 3 or more, joined into Word for word's typo list `src/content/wfw-lex.js` (words only, no frequencies).
 - Attribution:
 
   > Word frequencies derived from wordfreq by Robyn Speer (CC BY-SA 4.0), which uses Wikipedia, OpenSubtitles 2018
@@ -132,7 +133,7 @@ and (for neural clips) the build-time gate results; `src/content/voices.js` list
 
 ### English Speller Database (ESDB, formerly SCOWL) — Kevin Atkinson
 
-- Used for: `src/content/wfw-lex.js`, a list of 36,755 common English words (size 35) that Word for word's scorer uses so that a typo is never accepted when it spells another real word. Made by `tools/content/wfw_lex.py` from https://github.com/en-wl/wordlist.
+- Used for: `src/content/wfw-lex.js`, a list of 64,969 lowercase English words that Word for word's scorer uses so that a typo is never accepted when it spells another real word: the ESDB list at size 50, joined with wordfreq's English words of Zipf frequency 3 or more (see the wordfreq entry). Made by `tools/content/wfw_lex.py`.
 - Licence: permissive. Copyright 2000-2026 by Kevin Atkinson. Permission to use, copy, modify, distribute, and sell any part of the database, or word lists created from it, is granted without fee, provided that the copyright notice appears in all copies and that both the copyright notice and the permission notice appear in supporting documentation; provided "as is" without warranty. The full notice is at the top of `src/content/wfw-lex.js`.
 
 ### Machi's own content
