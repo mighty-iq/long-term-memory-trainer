@@ -319,13 +319,16 @@
   // The form that always exists (release candidate: a part's first session must score at least one answer, and an idea
   // can fail every wording's gates): a typed gap on the idea's least predictable word: its first key term that can be
   // blanked, else its rarest word (English frequency bands; numbers and unknown words count as rarest; elsewhere the
-  // longest word). Used only where no wording of the idea can be made; the gates stay for everything else.
+  // longest word), never a twin's term kept for its memory checks (nor a word of it). Used only where no wording of the
+  // idea can be made; the gates stay for everything else.
   function fallbackQ(state, e, doc, idea, rng, stage) {
-    const FF = F(), lang = doc.lang;
+    const FF = F(), lang = doc.lang, nt = (t) => FF.normTerm(t, lang);
     const zo = (w) => { const v = FF.zipfOf(w, lang); return v == null ? 0 : v; };
     const ws = FF.words(idea.text, lang).map((x) => x.w).filter((w) => /[\p{L}\p{N}]/u.test(w))
       .sort((a, b) => zo(a) - zo(b) || Array.from(b).length - Array.from(a).length);
-    const cands = FF.terms(idea.text, lang, {}).map((x) => x.t).concat(ws);
+    const ri = reservedTerm(state, doc, idea), rt = ri != null && ((idea.forms || {}).terms || [])[ri] ? nt(idea.forms.terms[ri].t) : null;
+    const clash = (t) => { if (!rt) return false; const a = ' ' + nt(t) + ' ', b = ' ' + rt + ' '; return a === b || b.indexOf(a) >= 0 || a.indexOf(b) >= 0; };
+    const cands = FF.terms(idea.text, lang, {}).map((x) => x.t).concat(ws).filter((t) => !clash(t));
     for (const t of cands) {
       const copy = Object.assign({}, idea, { forms: Object.assign({}, idea.forms, { terms: [{ t, i: 0 }] }) });
       const q = FF.make(copy, doc, 'cz:0', ctxFor(state, e, doc, idea), rng);
@@ -365,6 +368,8 @@
       q = question(state, e, d.doc, d.idea, p.wid, p.novel, rng.fork('q' + g), stage);
       if (!q) { avail.splice(avail.indexOf(p.wid), 1); p = pick(rec, d.idea, avail, rng.fork('p' + g), lv()); }
     }
+    // no wording passes its gates: the typed gap that always exists, so a scheduled idea is never skipped for good
+    if (!q) q = fallbackQ(state, e, d.doc, d.idea, rng.fork('qf'), stage);
     if (q) { q.nAvail = avail.length; out.push(q); }
     return q ? out : [];
   }

@@ -114,5 +114,19 @@ test('first session: an idea whose wordings all fail their gates is asked once a
     }
     // the answer is recorded like any typed gap: every idea of the part is on its schedule from today
     for (const x of trained) { const r = state.items[S.key(doc.id, x)]; assert.ok(r && r.fsrs && r.fsrs.reps >= 1, 'scheduled ' + x.id); }
+    // a twin's term kept for its memory checks is never the gap (nor a word of it), in either part
+    M.shelfForms.available = () => [];
+    const s2 = newState(); S.add(s2, doc, T0);
+    const twins = S.sampleFor(s2, doc).twins, all = run(s2, { coast: doc }, T0, ['next', 'done']).filter((t) => t.ex === 'shelf' && twins.indexOf(S.parse(t.key).ideaId) >= 0);
+    assert.ok(all.length >= 1, 'a twin was asked');
+    for (const t of all) {
+      const idea = doc.ideas.find((x) => x.id === S.parse(t.key).ideaId), kept = F.normTerm(idea.forms.terms[0].t, 'en'), a = F.normTerm(t.answer, 'en');
+      assert.ok(a !== kept && (' ' + kept + ' ').indexOf(' ' + a + ' ') < 0, 'twin ' + idea.id + ': gap ' + a + ' is not its kept term ' + kept);
+    }
+    // a review whose wordings all fail is asked the same way the next day (never skipped for good)
+    const e2 = S.env(s2, { coast: doc }), due = S.due(s2, e2, T0 + 2 * DAY, 0, 0.85);
+    assert.ok(due.length >= 1, 'ideas due two days on');
+    const rts = S.reviewTrials(s2, e2, due[0], M.rng.make('rv'), 'review');
+    assert.ok(rts.some((t) => t.fallback && t.wid === 'cz:x'), 'review falls back');
   } finally { M.shelfForms.available = real; }
 });
