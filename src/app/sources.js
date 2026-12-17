@@ -7,7 +7,7 @@
       var h = M.ui.h, meta = (M.content && M.content.meta) || null;
       var page = h('div.page.sources');
       page.appendChild(h('header.page-head', M.app.link('you', '\u2190 You', 'btn quiet small back'), h('h1', 'Sources and licences')));
-      page.appendChild(h('p', 'Machi is free. Its code is under the MIT licence; its texts and derived data are under CC BY-SA 4.0. Japanese data and voices come from these open sources:'));
+      page.appendChild(h('p', 'Machi is free. Its code is under the MIT licence; its texts and derived data are under CC BY-SA 4.0. Its data, voices, fonts and libraries come from these open sources:'));
       var list = h('ul.src-list');
       var lic = meta && Array.isArray(meta.licences) ? meta.licences : [];
       if (!lic.length) list.appendChild(h('li.muted', 'Content not built yet: no data sources in this build.'));
@@ -26,11 +26,27 @@
           v.licence ? h('div.label', v.licence) : null,
           v.attribution || v.note ? h('p.src-att', M.ui.txt([v.attribution, v.note].filter(Boolean).join(' '))) : null));
       });
+      // the English voices of Word for word (rendered by tools/content/wfw_audio.py; the Japanese credits above come from voices.js)
+      list.appendChild(h('li.src', { data: { src: 'voice' } },
+        h('div.src-name', M.ui.ext('https://huggingface.co/Supertone/supertonic-3', 'Supertonic 3 (English voices of Word for word)')),
+        h('div.label', 'BigScience OpenRAIL-M licence (model); MIT (sample code)'),
+        h('p.src-att', M.ui.txt('Copyright 2025 Supertone Inc. The English lines of Word for word were synthesised with six Supertonic 3 voices, three women\u2019s and three men\u2019s, chosen by a recogniser test for clarity. This audio is machine-generated. Audio processed (trimmed, loudness-matched, compressed).'))));
       [['https://github.com/jpt/barlow', 'Barlow typeface', 'Copyright 2017 The Barlow Project Authors. A subset is embedded in the app.'],
         ['https://github.com/EkType/Baloo2', 'Baloo 2 typeface', 'Copyright 2019 The Baloo 2 Project Authors. A subset is embedded in the app.'],
         ['https://github.com/googlefonts/zen-marugothic', 'Zen Maru Gothic typeface', 'Copyright 2021 The Zen Maru Gothic Authors. A subset of the characters of the display texts is embedded in the app.']
       ].forEach(function (f) {
         list.appendChild(h('li.src', { data: { src: 'font' } }, h('div.src-name', M.ui.ext(f[0], f[1])), h('div.label', 'SIL Open Font License 1.1'), h('p.src-att', f[2])));
+      });
+      // v2: the word list behind Word for word's typo rule and the libraries behind the Shelf's file import (DATA-LICENSES.md)
+      [['https://github.com/rspeer/wordfreq', 'wordfreq (English data)', 'CC BY-SA 4.0', 'English word frequencies from wordfreq by Robyn Speer, including SUBTLEX-US and SUBTLEX-UK by Marc Brysbaert et al. Used for Word for word\u2019s typo list and for choosing which word the Shelf blanks.'],
+       ['https://github.com/en-wl/wordlist', 'English Speller Database (formerly SCOWL)', 'Permissive licence', 'Copyright 2000-2026 by Kevin Atkinson. Its size 50 list, joined with wordfreq\u2019s common English words, checks that a typo in Word for word never spells another real word.'],
+        ['https://github.com/mozilla/pdf.js', 'pdf.js', 'Apache License 2.0', 'Copyright Mozilla and pdf.js contributors. Reads PDF files on the Shelf.'],
+        ['https://github.com/adobe-type-tools/cmap-resources', 'Adobe CMap resources (with pdf.js)', 'BSD-style licence (Adobe)', 'Copyright 1990-2009 Adobe Systems Incorporated. Character maps that let the Shelf read Japanese and other CJK PDF files.'],
+        ['https://github.com/mwilliamson/mammoth.js', 'mammoth', 'BSD 2-Clause', 'Copyright 2013 Michael Williamson. Reads Word files on the Shelf.'],
+        ['https://github.com/mozilla/readability', 'Readability', 'Apache License 2.0', 'Copyright 2010 Arc90 Inc. Keeps the article of a pasted web page.'],
+        ['https://github.com/cure53/DOMPurify', 'DOMPurify', 'Apache License 2.0', 'Copyright Cure53 and contributors. Cleans pasted web pages before Machi reads them.']
+      ].forEach(function (f) {
+        list.appendChild(h('li.src', { data: { src: 'lib' } }, h('div.src-name', M.ui.ext(f[0], f[1])), h('div.label', f[2]), h('p.src-att', f[3])));
       });
       page.appendChild(list);
       if (meta && meta.version) page.appendChild(h('p.label', 'Content version ' + meta.version + (meta.built ? ', built ' + meta.built : '')));

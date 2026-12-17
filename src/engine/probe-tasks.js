@@ -4,6 +4,7 @@
 // recognition (M.lures template), F1 a focal intention inside a same/different glyph task, F2 object locations on a map
 // grid. This file builds the items with their right answers and scores the responses the probe screens send back; the
 // schedule and records are in probes.js. No item comes from training content. Pure: randomness comes in as seeded rngs.
+// v2.0: wr (the Story check) and sp (the Line span), at the end of this file.
 (function (M) { 'use strict';
   const U = () => M.util;
   // M1 meanings: concrete English nouns; any noun that is a gloss of a training or probe word is dropped at run time.
@@ -269,5 +270,94 @@
     }
   };
 
-  M.probeTasks = { NOUNS, nouns, slots, options, norm, edit, gap, matches, checkRecall, n2, m1, m2, f1, f2 };
+  // ---- Story check (wr, v2.0): a short story read once, a filled pause, then told back (gist units and exact words, by
+  // M.wfw.score); a week later told back again from its cue. One story per run, in a fixed per-player order of the forms
+  // (src/content/probe-wr.js). The typed text is scored on the spot and never kept. ----
+  const storiesOf = (content) => (content && content.probeWr && content.probeWr.stories) || (M.content && M.content.probeWr && M.content.probeWr.stories) || [];
+  const wr = {
+    params: { readMaxMs: 90000, fillN: 8 },
+    count: (content) => storiesOf(content).length,
+    form(content, set) { const S = storiesOf(content); return S.length ? S[((set || 1) - 1) % S.length] : null; },
+    // the filled pause: quick sums (a + b) with three options, so the story is not rehearsed
+    filler(rng, n) {
+      const out = [];
+      for (let i = 0; i < n; i++) { const a = 2 + rng.int(8), b = 2 + rng.int(8), r = a + b, opts = rng.shuffle([r, r + 1 + rng.int(2), r - 1 - rng.int(2)]); out.push({ a, b, options: opts, answerIdx: opts.indexOf(r) }); }
+      return out;
+    },
+    // Gist (review T1): a unit counts only when its own words come back, and units the cue gives away (its words are in
+    // the cue, e.g. "key" in "the lost key") are left out. Words that are not in the story (not its words, not a unit's
+    // words) take gist away once they pass an allowance that grows with the answer's sentence words, so a told-back story
+    // in other words keeps its units while a list of guessed days, colours, numbers or everyday nouns scores about 0.
+    params2: { penalty: 0.5, allowBase: 2, allowPerStop: 0.5 },
+    units(story) {
+      const W = M.wfwScore, cue = new Set(W ? W.enNorm(story.cue || '') : []);
+      return (story.units || []).filter((u) => !u.some((a) => cue.has(W ? W.enNorm(a)[0] : a)));
+    },
+    intrusions(story, text) {
+      const W = M.wfwScore; if (!W) return { n: 0, stop: 0 };
+      const vocab = new Set(W.enNorm(story.text));
+      for (const u of story.units || []) for (const a of u) for (const x of W.enNorm(a)) vocab.add(x);
+      const own = Array.from(vocab), seen = new Set();
+      let stop = 0;
+      for (const x of W.enNorm(text)) {
+        if (W.STOP.has(x)) { stop++; continue; }
+        if (x.length < 3 || vocab.has(x) || seen.has(x)) continue;
+        if (own.some((y) => W.sameWord(y, x))) continue;
+        seen.add(x);
+      }
+      return { n: seen.size, stop };
+    },
+    score(story, text) {
+      if (!story || !(M.wfw && M.wfw.score)) return null;
+      const t = String(text || '').slice(0, 4000), units = wr.units(story), sc = M.wfw.score(story.text, t, { lang: 'en', units });
+      const words = t.trim() ? t.trim().split(/\s+/).length : 0, P = wr.params2, intr = wr.intrusions(story, t);
+      const minus = P.penalty * Math.max(0, intr.n - (P.allowBase + P.allowPerStop * intr.stop)), kept = Math.max(0, sc.meaning.kept - minus);
+      return { gist: sc.meaning.of ? Math.round((kept / sc.meaning.of) * 1000) / 1000 : 0, kept: Math.round(kept * 10) / 10, of: sc.meaning.of, raw: sc.meaning.kept, intr: intr.n,
+        verb: sc.total ? Math.round((sc.exact / sc.total) * 1000) / 1000 : 0, exact: sc.exact, total: sc.total, words };
+    }
+  };
+  // ---- Line span (sp, v2.0): lines of 6, 8, 10, 12 and 14 words built from a seed, each shown for a set time and typed
+  // back at once; reported as working memory (immediate), never as long-term memory. ----
+  const vocabOf = (content) => (content && content.probeWr && content.probeWr.span) || (M.content && M.content.probeWr && M.content.probeWr.span) || null;
+  const sp = {
+    params: { readBase: 1200, readPerWord: 450 },
+    // one line of exactly n words (a person, a verb, an object, a place, a time; each part has a few lengths)
+    line(rng, V, n) {
+      const parts = {
+        subj: [() => [rng.pick(V.names)], () => ['the', rng.pick(V.people)], () => ['the', rng.pick(V.padj), rng.pick(V.people)]],
+        verb: [() => [rng.pick(V.verbs)], () => [rng.pick(V.adv), rng.pick(V.verbs)]],
+        obj: [() => ['the', rng.pick(V.nouns)[0]], () => [rng.pick(V.nums), rng.pick(V.nouns)[1]], () => ['the', rng.pick(V.adj), rng.pick(V.nouns)[0]], () => [rng.pick(V.nums), rng.pick(V.adj), rng.pick(V.nouns)[1]]],
+        place: [() => [], () => [rng.pick(V.preps), 'the', rng.pick(V.places)], () => [rng.pick(V.preps), 'the', rng.pick(V.adj), rng.pick(V.places)]],
+        time: [() => [], () => rng.pick(V.times).slice()]
+      };
+      for (let k = 0; k < 400; k++) {
+        const w = [].concat(rng.pick(parts.subj)(), rng.pick(parts.verb)(), rng.pick(parts.obj)(), rng.pick(parts.place)(), rng.pick(parts.time)());
+        if (w.length !== n || new Set(w.filter((x) => x.length > 3)).size !== w.filter((x) => x.length > 3).length) continue;
+        w[0] = w[0][0].toUpperCase() + w[0].slice(1);
+        return w.join(' ') + '.';
+      }
+      return null;
+    },
+    form(rng, content) {
+      const V = vocabOf(content);
+      if (!V) return { lines: [] };
+      return { lines: V.lengths.map((n) => ({ n, text: sp.line(rng, V, n) })).filter((x) => x.text) };
+    },
+    readMs: (n) => sp.params.readBase + sp.params.readPerWord * n,
+    // answers r: [[lineIdx, text, rt]] → { n, perfect, span, share, tr: [[words, exact, extra, rt]] } (text never kept)
+    score(lines, r) {
+      const tr = [];
+      let ex = 0, tot = 0, perfect = 0, span = 0;
+      for (const x of r || []) {
+        const L = lines[x[0]];
+        if (!L || !(M.wfw && M.wfw.score)) continue;
+        const sc = M.wfw.score(L.text, String(x[1] || '').slice(0, 400), { lang: 'en' }), ok = sc.exact === sc.total && !sc.extra;
+        ex += sc.adj; tot += sc.total; if (ok) { perfect++; span = Math.max(span, L.n); }
+        tr.push([L.n, sc.exact, sc.extra, x[2] == null ? null : Math.round(x[2])]);
+      }
+      return { n: tr.length, perfect, span, share: tot ? Math.round((ex / tot) * 1000) / 1000 : null, tr };
+    }
+  };
+
+  M.probeTasks = { NOUNS, nouns, slots, options, norm, edit, gap, matches, checkRecall, n2, m1, m2, f1, f2, wr, sp };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

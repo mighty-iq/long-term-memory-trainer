@@ -1,0 +1,15 @@
+{
+  "about": "Ten texts the Shelf has never seen, for the paste → ideas → review round trip (PLAN-v2 §12 M3). Nine come from the repository's own openly licensed texts (CC BY-SA 4.0): research notes, the README, the guide (HTML) and Japanese story lines; the Russian one was written for this test, because no openly licensed Russian prose is in the repository. Excerpts are cut by a start marker and a length, so they follow the files as they change.",
+  "texts": [
+    { "id": "r10-methods", "lang": "en", "path": "docs/research/R10-learn-from-pasted-content.md", "start": "### Q1. Learning methods", "chars": 5000, "note": "headings, a markdown table, citations" },
+    { "id": "r10-pipeline", "lang": "en", "path": "docs/research/R10-learn-from-pasted-content.md", "start": "**Validation pipeline (my design", "chars": 2600, "note": "a numbered list (a procedure)" },
+    { "id": "r9-verbatim", "lang": "en", "path": "docs/research/R9-verbatim-memory.md", "start": "", "chars": 5000, "note": "prose with headings" },
+    { "id": "o1-organic", "lang": "en", "path": "docs/research/O1-organic-memory.md", "start": "", "chars": 5000, "note": "long sentences" },
+    { "id": "r6-ux", "lang": "en", "path": "docs/research/R6-ux-structure.md", "start": "", "chars": 5000, "note": "bullet lists" },
+    { "id": "r2-fast", "lang": "en", "path": "docs/research/R2-fast-learning-L2.md", "start": "", "chars": 5000, "note": "numbers and effect sizes" },
+    { "id": "readme", "lang": "en", "path": "README.md", "start": "", "chars": 4400, "note": "links and short lines" },
+    { "id": "guide-exercises", "lang": "en", "path": "guide/parts/04a-exercises.html", "start": "", "chars": 18000, "html": true, "note": "an HTML page (opened as a file)" },
+    { "id": "stories-ja", "lang": "ja", "stories": [0, 4], "note": "Japanese story lines (src/content/stories.js)" },
+    { "id": "rainbow-ru", "lang": "ru", "text": "Как появляется радуга\n\nРадуга появляется, когда солнечный свет проходит через капли дождя. Каждая капля работает как маленькая призма: она преломляет свет и разделяет его на цвета. Красный свет отклоняется меньше всего, а фиолетовый — сильнее всего. Поэтому красная полоса всегда находится снаружи дуги, а фиолетовая — внутри.\n\nЧтобы увидеть радугу, нужно стоять спиной к солнцу. Солнце должно быть низко над горизонтом, обычно утром или вечером. Иногда над первой радугой видна вторая, более бледная. В ней цвета идут в обратном порядке, потому что свет отражается внутри капли дважды.\n\nДисперсия — это разложение света на цвета. Это же явление можно увидеть в брызгах фонтана или в стеклянной призме на окне.", "note": "written for this test" }
+  ]
+}

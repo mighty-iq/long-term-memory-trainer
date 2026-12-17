@@ -5,6 +5,8 @@
 // F1, F2, Moments replayed against held-out (low weight) and the pop log (lowest weight). Each part reads against the
 // player's own baseline (meters-stats.js); a distance averages its parts in SD units. Pooled norms adopted from the
 // pooling screen (state.probes.norms) replace the prior SDs, practice effects and smallest meaningful changes. Pure.
+// v2.0: the Story check a week on (wrg details, wrv exact words) joins far; the Line span stays out of these long-term
+// meters (working memory: M.measure.span). The two v2 readouts per district live in src/engine/measure.js.
 (function (M) { 'use strict';
   const DAY = 86400000;
   const S = () => M.metersStats;
@@ -28,9 +30,12 @@
     f1c: { d: 'far', g: 'f1', label: 'Cost of watching for it (slower pairs)', unit: 'rel', better: -1, s0: 0.1, w: 0.5, probe: 'f1', part: 'main' },
     f2: { d: 'far', g: 'f2', label: 'Where things were on a map (blocks off)', unit: 'cells', better: -1, s0: 0.25, w: 1, probe: 'f2', part: 'main' },
     mom: { d: 'far', g: 'mom', label: 'Your replayed moments against held-out ones', unit: 'rate', better: 1, w: 0.5 },
-    pop: { d: 'far', g: 'pop', label: 'Japanese words that popped up in daily life (per week)', unit: 'rate', better: 1, w: 0.25 }
+    pop: { d: 'far', g: 'pop', label: 'Japanese words that popped up in daily life (per week)', unit: 'rate', better: 1, w: 0.25 },
+    // v2.0: the Story check a week after reading (Word for word and the Shelf), gist and exact words
+    wrg: { d: 'far', g: 'wr', label: 'A story read once, a week later: its details', unit: 'pct', better: 1, s0: 0.15, w: 0.5, probe: 'wr', part: 't7' },
+    wrv: { d: 'far', g: 'wr', label: 'A story read once, a week later: its exact words', unit: 'pct', better: 1, s0: 0.08, w: 0.5, probe: 'wr', part: 't7' }
   };
-  const GROUP_W = { n1: 1, organic: 1, n2: 1, m1: 1, m2: 1, cti: 1, spk: 0.5, f1: 1, f2: 1, mom: 0.5, pop: 0.25 };
+  const GROUP_W = { n1: 1, organic: 1, n2: 1, m1: 1, m2: 1, cti: 1, spk: 0.5, f1: 1, f2: 1, mom: 0.5, pop: 0.25, wr: 1 };
   // a probe run's value for a part, or null
   function probeValue(id, run) {
     const x = run.parts && run.parts[DEF[id].part];
@@ -43,6 +48,10 @@
     if (id === 'f1h') return sc.hit == null ? null : sc.hit - (sc.fa || 0) / Math.max(1, 20);
     if (id === 'f1c') return sc.costRel == null ? null : sc.costRel;
     if (id === 'f2') return sc.err == null ? null : sc.err;
+    // a story read again (after every form has run) is not comparable with a first reading: left out
+    if ((id === 'wrg' || id === 'wrv') && run.form && run.form.rep > 0) return null;
+    if (id === 'wrg') return sc.gist == null ? null : sc.gist;
+    if (id === 'wrv') return sc.verb == null ? null : sc.verb;
     return null;
   }
   function sessionsPerDay(state, now) {
@@ -123,6 +132,14 @@
     const r = S().compare(b, c, { better: D.better, s0: N.s != null ? N.s : (D.s0 != null ? D.s0 : null), pe: N.pe || 0, smc: N.smc, series: true, infl });
     // sessions to go count the run-in sessions not yet played too (review S14)
     if (nb < P.kB) { r.read = 'unclear'; r.lo = r.hi = null; r.sessionsToClear = P.kB - nb + P.minC + Math.max(0, P.skip - rows.length); r.building = true; }
+    // the count assumes every session adds a value; a returner's sessions can be all reviews (no new words: fix round 3,
+    // the veteran seed's "about 3 sessions" never came), so it is scaled by how many of the latest sessions added one,
+    // and with none of them it waits for sessions that do (idle)
+    const recent = rows.slice(P.skip).slice(-P.waitWin), got = recent.filter((x) => { const v = pick(x); return v != null && isFinite(v); }).length;
+    if (r.sessionsToClear != null && recent.length >= 3 && got < recent.length) {
+      if (!got) Object.assign(r, { sessionsToClear: null, idle: true });
+      else r.sessionsToClear = Math.ceil(r.sessionsToClear * recent.length / got);
+    }
     return r;
   }
   const N1PICK = { n1a: (r) => r.aAdj, n1c: (r) => r.cUse, n1d: (r) => r.n1 && r.n1.nd, n1f: (r) => r.fxf, n1s: (r) => r.fxs };
@@ -185,7 +202,7 @@
     const base = [per(0, 1), per(1, 2)], cur = [per(weeks - 2, weeks - 1), per(weeks - 1, weeks)];
     return S().compare(base, cur, { better: 1, s0: 2, minB: 2, minC: 2 });
   }
-  const PROBE_IDS = ['n2d1', 'n2d7', 'm1a', 'm1t', 'm2', 'f1h', 'f1c', 'f2'];
+  const PROBE_IDS = ['n2d1', 'n2d7', 'm1a', 'm1t', 'm2', 'f1h', 'f1c', 'f2', 'wrg', 'wrv'];
   // One look: every reading from these session rows (slow parts — probes, sparks, moments, pops — come computed).
   function look(state, rows0, slow) {
     const rows = rows0.map((r) => Object.assign({}, r)), parts = {};
@@ -247,6 +264,13 @@
     return { near: out.near, mid: out.mid, far: out.far, organic, cti, n1: out.groups.n1, groups: out.groups, parts: out.parts, sessions: cur.n, rate,
       status: M.probes ? M.probes.status(state, now, tz) : null, at: now };
   }
+  // A wait the screens may say as a number: within about four weeks of play (fix round 3: "about 329 sessions" told a
+  // returner nothing but to give up); beyond it they say what the reading needs. unit: 'sessions' (also checks) | 'days'
+  function waitShown(n, unit) {
+    const P = S().params;
+    return n != null && isFinite(n) && n >= 0 && n <= (unit === 'days' ? P.waitMaxDays : P.waitMax);
+  }
+  const sessionsWord = (n) => n + (n === 1 ? ' more session' : ' more sessions');
   // One plain sentence for a reading (the screen shows it under each meter).
   function sentence(r) {
     if (!r) return '';
@@ -258,10 +282,12 @@
     if (r.lean && r.id === 'far') return 'Pointing ' + r.lean + ': it reads ' + r.lean + ' once the mid meter does.';
     if (r.lean) return 'Pointing ' + r.lean + ': it reads ' + r.lean + ' once its distance as a whole does.';
     if (r.building && r.sessionsToClear == null && r.waitOrg) return 'Building your baseline: it starts once ' + r.waitOrg + ' items come back by themselves.';
-    if (r.building) return 'Building your baseline: ' + r.sessionsToClear + ' more sessions with this measure until a first reading.';
-    if (r.sessionsToClear != null) return 'Unclear so far: about ' + r.sessionsToClear + ' more sessions until it reads clearly' + (r.burstsToClear ? ' (' + r.burstsToClear + ' more burst' + (r.burstsToClear > 1 ? 's' : '') + ' of checks)' : '') + '.';
+    if (r.idle) return 'Waiting for sessions that add to this measure: your latest sessions had none to measure (it reads as they come).';
+    if (r.building) return waitShown(r.sessionsToClear) ? 'Building your baseline: ' + sessionsWord(r.sessionsToClear) + ' with this measure until a first reading.' : 'Building your baseline: it needs more sessions with this measure before a first reading; they come as you play.';
+    if (waitShown(r.sessionsToClear)) return 'Unclear so far: about ' + sessionsWord(r.sessionsToClear) + ' until it reads clearly' + (r.burstsToClear ? ' (' + r.burstsToClear + ' more burst' + (r.burstsToClear > 1 ? 's' : '') + ' of checks)' : '') + '.';
+    if (r.diff != null) return 'Unclear so far: the change since your start is still within your day-to-day ups and downs; a reading needs a bigger one.';
     if (r.waitDays != null) return 'Waiting for the next round of checks (in about ' + r.waitDays + ' days).';
     return 'Unclear so far: not enough data yet.';
   }
-  M.meters = { DEF, GROUP_W, compute, look, settle, sentence, probeValue, sessionsPerDay, fixedRows, ols, seriesComposite };
+  M.meters = { DEF, GROUP_W, compute, look, settle, sentence, waitShown, probeValue, sessionsPerDay, fixedRows, ols, seriesComposite };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

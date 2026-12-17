@@ -53,7 +53,9 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 ZERO = '0' * 40
 
 NOREPLY = re.compile(r'^(?:noreply@anthropic\.com|noreply@github\.com|(?:\d+\+)?[A-Za-z0-9-]+@users\.noreply\.github\.com)$', re.I)
-EMAIL = re.compile(r'(?<![\w.%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,24}\b')
+# an address as mail systems accept it: the local part neither starts nor ends with a dot, and no domain label starts or
+# ends with a hyphen (binary streams in a PDF matched the looser form, e.g. a dot-led local part before a hyphen-led domain)
+EMAIL = re.compile(r'(?<![\w.%+-])[A-Za-z0-9_%+-](?:[A-Za-z0-9._%+-]*[A-Za-z0-9_%+-])?@(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,24}\b')
 LINKS = re.compile(
     r'(?:\b[\w-]+\.)?claude\.ai/[^\s)>\]"\'`]*'           # chats, sessions, artifacts, projects
     r'|\bClaude-Session\s*:'                              # the harness's session-link line
@@ -316,10 +318,11 @@ def self_test():
            '/ho' + 'me/alice/notes', '/ro' + 'ot/.config', 'C:' + '\\Users\\Bob\\x', '/Us' + 'ers/Carol/x',
            'zone Mars/' + 'Olympus', 'a privatevalue'.replace('privatevalue', 'priv' + 'atevalue'),
            'https://discord' + '.com/channels/1/2/3', '/tmp/claude-' + '0/-x/abc/scratchpad/f', 'session' + '_01ABCDEFGHIJKLMNOPQRS',
-           'file:///ho' + 'me/someones/x.js', '/Us' + 'ers/Example2/x']
+           'file:///ho' + 'me/someones/x.js', '/Us' + 'ers/Example2/x', 'first.last' + '@mail.example.co.uk', 'a_b+c' + '@sub-domain.example.org']
     good = ['https://discord.gg/chmr', 'Co-Authored-By: Claude <noreply' + '@anthropic.com>',
             'https://docs.claude.com/en/docs', 'home/away', 'tests/e2e/out/x.png', '12345+someone' + '@users.noreply.github.com',
-            'file:///ho' + 'me/someone/parallax/js/ui/play.js', 'C:' + '\\Users\\username\\x']
+            'file:///ho' + 'me/someone/parallax/js/ui/play.js', 'C:' + '\\Users\\username\\x',
+            'noise .UA.T' + '@-UA.UA in a stream', 'noise VA.' + '@UA.UA too']
     ok = True
     for s in bad:
         rep = Report(); check_text(s, 'sample', cfg, rep)

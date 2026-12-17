@@ -1,0 +1,98 @@
+{
+ "items": [
+  {
+   "ideaId": "i1",
+   "kind": "mc",
+   "q": "Which fact in the text would be contradicted if the schools of Athens had closed around the year 300 A.D.?",
+   "options": [
+    "Her schools went on to 529 A.D.",
+    "Alexandria was founded by Alexander",
+    "Ptolemy became Pharaoh",
+    "Ptolemy's history is lost"
+   ],
+   "key": "Her schools went on to 529 A.D.",
+   "quote": "For many centuries Athens retained her prestige as a centre of art and culture; her schools went on indeed to 529 A.D., that is to say for nearly a thousand years;"
+  },
+  {
+   "ideaId": "i3",
+   "kind": "mc",
+   "q": "Suppose a visiting scholar asks Ptolemy how to reason about nature. Whose ideas would most likely shape his answers?",
+   "options": [
+    "Alexander",
+    "Euclid",
+    "Athens's teachers",
+    "Aristotle"
+   ],
+   "key": "Aristotle",
+   "quote": "He had become an intimate of Alexander before he became king, and he was deeply saturated with the ideas of Aristotle."
+  },
+  {
+   "ideaId": "i2",
+   "kind": "mc",
+   "q": "An envoy who speaks only Greek arrives at the court of Ptolemy. What is most likely to happen?",
+   "options": [
+    "The court answers him only in Latin",
+    "He is sent to Athens first",
+    "The court understands him, since it spoke Greek",
+    "He needs a Macedonian translator at once"
+   ],
+   "key": "The court understands him, since it spoke Greek",
+   "quote": "Here the Macedonian general Ptolemy had become Pharaoh, with a court that spoke Greek."
+  },
+  {
+   "ideaId": "i5",
+   "kind": "mc",
+   "q": "A historian today wants to read Ptolemy's own account of Alexander's campaigns. What would happen?",
+   "options": [
+    "He could borrow it from Aristotle",
+    "He could not, because it is lost to the world",
+    "He could read it in the royal court",
+    "He would find it in the schools of Athens"
+   ],
+   "key": "He could not, because it is lost to the world",
+   "quote": "He also wrote a history of Alexander's campaigns which, unhappily, is lost to the world."
+  },
+  {
+   "ideaId": "i4",
+   "kind": "mc",
+   "q": "A ruler with great energy and capacity sets himself to a task like Ptolemy's. What result would you expect in his city?",
+   "options": [
+    "More organized knowledge and investigation",
+    "Fewer scholars and less study",
+    "A court that speaks another language",
+    "A loss of trade"
+   ],
+   "key": "More organized knowledge and investigation",
+   "quote": "He set himself, with great energy and capacity, to organize knowledge and investigation."
+  },
+  {
+   "ideaId": "i1",
+   "kind": "mc",
+   "q": "A scholar from Athens wants to join the leading thinkers of the day. Where does the text suggest going?",
+   "options": [
+    "Syracuse",
+    "Macedon",
+    "Thebes",
+    "Alexandria"
+   ],
+   "key": "Alexandria",
+   "quote": "but the leadership in the intellectual activity of the world passed presently across the Mediterranean to Alexandria, the new trading city that Alexander had founded."
+  },
+  {
+   "ideaId": "i2",
+   "kind": "short",
+   "q": "Suppose a general took the throne in Egypt and kept a Greek-speaking court, as Ptolemy did. Which title would he hold?",
+   "options": [],
+   "key": "Pharaoh",
+   "quote": "Here the Macedonian general Ptolemy had become Pharaoh, with a court that spoke Greek."
+  },
+  {
+   "ideaId": "i3",
+   "kind": "short",
+   "q": "If you asked an old courtier, what was Ptolemy to Alexander before he became king?",
+   "options": [],
+   "key": "an intimate",
+   "quote": "He had become an intimate of Alexander before he became king, and he was deeply saturated with the ideas of Aristotle."
+  }
+ ]
+}

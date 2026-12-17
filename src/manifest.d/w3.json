@@ -1,0 +1,23 @@
+{
+  "content": [
+    "src/audio/wfw-index.js"
+  ],
+  "audioLazy": [
+    "src/audio/wfw-01.js",
+    "src/audio/wfw-02.js",
+    "src/audio/wfw-03.js",
+    "src/audio/wfw-04.js",
+    "src/audio/wfw-05.js",
+    "src/audio/wfw-06.js",
+    "src/audio/wfw-07.js",
+    "src/audio/wfw-08.js",
+    "src/audio/wfw-09.js"
+  ],
+  "audioCompact": [
+    "src/audio/wfw-c01.js",
+    "src/audio/wfw-c02.js",
+    "src/audio/wfw-c03.js",
+    "src/audio/wfw-c04.js",
+    "src/audio/wfw-c05.js"
+  ]
+}

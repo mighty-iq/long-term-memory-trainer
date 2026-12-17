@@ -1,0 +1,25 @@
+{
+  "about": "Five openly licensed texts of different kinds for measuring the AI helper's question maker (CONTRACTS-5 §4 a2; PLAN-v2 §12 M4). All five are in the public domain. Each file holds an excerpt of one to three sections as a player might paste it; line breaks of the printed source are joined into paragraphs and a heading is added where the source had none. Obtained on 2026-12-17 from public GitHub mirrors (git clone --depth 1; the Japanese text through a blob-less sparse clone), read as data only.",
+  "texts": [
+    { "id": "candle-science", "kind": "science explainer", "lang": "en", "title": "Why a candle makes a cup",
+      "author": "Michael Faraday (1791–1867)", "work": "The Chemical History of a Candle, lecture I (1861)", "licence": "Public domain",
+      "source": "Project Gutenberg ebook 14474, mirrored at https://github.com/GITenberg/The-Chemical-History-of-a-Candle_14474 (14474.txt)",
+      "excerpt": "one paragraph, from \"You see, then, in the first instance\" to \"find out the reason.\"; double hyphens printed as dashes" },
+    { "id": "bread-procedure", "kind": "procedure", "lang": "en", "title": "To make good home-made bread",
+      "author": "Isabella Beeton (1836–1865), quoting Eliza Acton's recipe", "work": "The Book of Household Management (1861), recipe 1718", "licence": "Public domain",
+      "source": "Project Gutenberg ebook 10136, mirrored at https://github.com/GITenberg/The-Book-of-Household-Management_10136 (10136.txt)",
+      "excerpt": "the ingredients line and the Mode paragraph up to \"which cannot then escape from them.\"; italics marks removed" },
+    { "id": "alexandria-history", "kind": "history", "lang": "en", "title": "The Museum and Library at Alexandria",
+      "author": "H. G. Wells (1866–1946)", "work": "A Short History of the World (1922), chapter XXVII", "licence": "Public domain",
+      "source": "Project Gutenberg ebook 35461, mirrored at https://github.com/GITenberg/A-Short-History-of-the-World_35461 (35461.txt)",
+      "excerpt": "paragraphs 2 to 5 of the chapter; page numbers in braces removed" },
+    { "id": "euclid-definitions", "kind": "definitions-heavy", "lang": "en", "title": "Definitions: the point, the line, the plane",
+      "author": "Euclid, edited with notes by John Casey (1820–1891)", "work": "The First Six Books of the Elements of Euclid (1885), Book I definitions i–vi", "licence": "Public domain",
+      "source": "Project Gutenberg ebook 21076, mirrored at https://github.com/GITenberg/The-First-Six-Books-of-the-Elements-of-Euclid_21076 (21076-h.htm)",
+      "excerpt": "definitions i to vi with Casey's notes under his headings The Point, The Line, The Plane; roman numerals and the figure labels removed" },
+    { "id": "chawan-ja", "kind": "Japanese science explainer", "lang": "ja", "title": "茶わんの湯",
+      "author": "寺田寅彦 Terada Torahiko (1878–1935)", "work": "茶わんの湯 (essay, first published 1922)", "licence": "Public domain",
+      "source": "Aozora Bunko card 2363 (text by its volunteers), from the mirror https://github.com/aozorahack/aozorabunko_text (cards/000042/files/2363_ruby_4700/2363_ruby_4700.txt, Shift_JIS)",
+      "excerpt": "the first four paragraphs; converted to UTF-8, ruby readings 《…》 and editor's notes ［＃…］ removed" }
+  ]
+}

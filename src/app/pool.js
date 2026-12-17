@@ -1,7 +1,8 @@
 // Pooling screen (PLAN §8; R3 5c): load several pooling exports (files or pasted text), see group numbers per meter part
 // (people, between- and within-person SD, test–retest r of the two baseline runs, practice means by run, change from
 // baseline per burst with d_z), how the meters read across people, and adopt the pooled norms for your own meters.
-// Everything stays on this device.
+// Everything stays on this device. v2.0: both readouts per district across people (the group mean of "keeping new things"
+// is where a gain too small for one player's numbers can show) and how many exports of each version were loaded.
 (function (M) { 'use strict';
   var loaded = [];
   var r2 = function (x) { return x == null ? '–' : (Math.round(x * 100) / 100).toString(); };
@@ -45,6 +46,18 @@
             ch.length ? h('span.muted', ' · change: ' + ch.join('; ')) : null);
         });
         out.appendChild(rows.length ? h('ul.pl-parts', rows) : h('p.muted', 'No finished baseline runs in these exports yet.'));
+        // v2: both readouts per district across people; the group mean is where a small gain in keeping new things can show
+        var DN = { ja: 'Japanese', wfw: 'Word for word', mat: 'The Shelf', '*': 'All districts' }, dk = Object.keys(P.districts || {});
+        if (dk.length) {
+          var se = function (x) { return x.sd != null && x.n > 1 ? x.sd / Math.sqrt(x.n) : null; };
+          out.appendChild(h('div.pl-dist', h('h2.res-sub', 'Both readouts across people'), h('ul.pl-parts', dk.map(function (t) {
+            var g = P.districts[t], k = g.kept, kp = g.keeping;
+            return h('li.pl-part', { data: { district: t } }, h('b', DN[t] || t), h('span.num', ' · ' + g.players + (g.players === 1 ? ' person' : ' people')),
+              h('span.num.muted', ' · kept because trained: up ' + k.up + ', flat ' + k.flat + ', not yet ' + k.unclear + (k.n ? ', mean gap ' + Math.round(k.mean) + ' points (n = ' + k.n + ')' : '')),
+              h('span.num.muted', ' · keeping new things: ' + (kp.n ? 'mean change ' + (kp.mean >= 0 ? '+' : '') + r2(kp.mean) + ' points \u00b1 ' + r2(se(kp)) + ' (n = ' + kp.n + ')' : 'no readings yet')));
+          }))));
+        }
+        if (P.versions) out.appendChild(h('p.label', Object.keys(P.versions).map(function (v) { return P.versions[v] + ' export' + (P.versions[v] === 1 ? '' : 's') + ' of version ' + v; }).join(' · ')));
         var reads = Object.keys(P.reads).map(function (k) { var c = P.reads[k]; return h('li', h('b', k), ' up ' + c.up + ' · flat ' + c.flat + ' · down ' + c.down + ' · unclear ' + c.unclear); });
         out.appendChild(h('details.pool-how', h('summary', 'How the meters read across people'), h('ul', reads)));
         var N = M.pool.norms(P, 10), k = Object.keys(N.parts).length, has = !!(M.store.state.probes && M.store.state.probes.norms);

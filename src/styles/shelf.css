@@ -1,0 +1,178 @@
+/* The Shelf (PLAN-v2 §4, §10): a lamplit workshop of paper and brass, drawn with the existing tokens only. Books are
+   cards with a spine whose amber fill is the share of ideas kept; the player's own text sits on paper with a rule
+   on the left; nothing animates (no motion while a question is on screen). Phones first: 44 px targets, one column. */
+.shelf .sh-head { flex-wrap: wrap; }
+.shelf .sh-tag { margin: 0 0 8px; }
+.sh-h { font-size: 19px; margin: 18px 0 8px; }
+.sh-note { margin: 6px 0; padding: 8px 12px; border-radius: var(--r); background: var(--tide-wash); color: var(--ink); font-size: 15px; }
+.sh-note.warn { background: var(--verm-wash); }
+.sh-ways { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.sh-way { display: flex; flex-direction: column; gap: 4px; padding: 12px; border: 1.5px solid var(--rule); border-radius: var(--r); background: var(--paper-2); }
+.sh-way .btn { width: 100%; justify-content: flex-start; }
+.sh-way-line { margin: 0; font-size: 14px; }
+.sh-now { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 4px; }
+.sh-now .btn.big { width: 100%; }
+.sh-books, .sh-starters { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.sh-book { width: 100%; display: flex; align-items: stretch; gap: 12px; min-height: 64px; padding: 10px 12px 10px 0; border: 1.5px solid var(--rule); border-radius: var(--r);
+  background: var(--paper-2); color: var(--ink); text-align: left; cursor: pointer; overflow: hidden; touch-action: manipulation; }
+@media (hover: hover) and (pointer: fine) { .sh-book:hover { border-color: var(--ink-3); } }
+.sh-spine { flex: 0 0 14px; align-self: stretch; margin: -10px 0; border-right: 1.5px solid var(--rule);
+  background: linear-gradient(to top, var(--glow) var(--fill, 0%), var(--grid) var(--fill, 0%)); }
+.sh-book-t { flex: 1; display: flex; flex-direction: column; gap: 2px; justify-content: center; }
+.sh-book-t b { font-size: 16px; line-height: 1.25; }
+.sh-book .you-chev { align-self: center; color: var(--ink-3); font-size: 22px; }
+.sh-starter { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1.5px solid var(--rule); border-radius: var(--r); background: var(--paper-2); }
+.sh-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 8px 0; }
+.sh-row .btn.big { flex: 1 1 auto; }
+.sh-file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.sh-lab { font-weight: 600; margin-top: 4px; cursor: pointer; }
+.sh-paste, .sh-title, .sh-recall, .sh-note-in { width: 100%; border: 1.5px solid var(--rule); border-radius: var(--r); background: var(--paper-2); color: var(--ink);
+  padding: 10px 12px; font-size: 16px; line-height: 1.45; }
+.sh-paste { min-height: 9em; resize: vertical; }
+.sh-title { min-height: var(--tap); margin-top: 8px; }
+/* a one- or two-line note: no drag handle (review2-play P6) */
+.sh-note-in { resize: none; }
+.sh-paste:focus-visible, .sh-title:focus-visible, .sh-recall:focus-visible, .sh-note-in:focus-visible { border-color: var(--tide); outline: none; box-shadow: 0 0 0 2px var(--tide); }
+.sh-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
+.sh-stats div { padding: 8px 10px; border: 1.5px solid var(--rule); border-radius: var(--r); background: var(--paper-2); }
+.sh-stats dt { font-size: var(--s-label); color: var(--ink-3); }
+.sh-stats dd { margin: 0; font-family: var(--display); font-size: 22px; font-weight: 700; color: var(--glow-ink); }
+@media (min-width: 640px) { .sh-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.sh-hold { margin: 8px 0; padding: 10px 12px; border-left: 3px solid var(--glow); background: var(--paper-2); border-radius: 0 var(--r) var(--r) 0; }
+.sh-hold p { margin: 0 0 6px; }
+.sh-result { font-weight: 600; }
+.sh-parts { margin: 0; padding-left: 1.6em; display: flex; flex-direction: column; gap: 6px; }
+.sh-part { display: flex; justify-content: space-between; gap: 10px; }
+.sh-part.is-read .sh-part-t { color: var(--ink-2); }
+.sh-more { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--rule); display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+/* learn by a date; the hold-out moment */
+.sh-by { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--rule); }
+.sh-date { min-height: var(--tap); border: 1.5px solid var(--rule); border-radius: var(--r); background: var(--paper); color: var(--ink); padding: 6px 10px; font-size: 16px; }
+.sh-reveal { margin: 10px 0; padding: 12px 14px; border: 1.5px solid var(--glow); border-radius: var(--r); background: var(--paper-2); }
+.sh-reveal .sh-h { margin-top: 0; }
+.sh-reveal p { margin: 0 0 6px; }
+.sh-ready { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin: 8px 0; padding: 10px 12px; border-left: 3px solid var(--glow); background: var(--paper-2); border-radius: 0 var(--r) var(--r) 0; }
+.sh-ready p { margin: 0; }
+/* a long text as a series: the chooser and the book's next part */
+.sh-chooser { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.sh-series { margin: 8px 0; padding: 10px 12px; border-left: 3px solid var(--sepia); background: var(--paper-2); border-radius: 0 var(--r) var(--r) 0; }
+.sh-series p { margin: 0 0 4px; }
+/* split the idea: the offer, its reason and the two halves */
+.sh-split { margin: 8px 0; }
+.sh-split-one { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1.5px solid var(--rule); border-radius: var(--r); background: var(--paper-2); }
+.sh-split-parts { margin: 0; padding-left: 1.6em; display: flex; flex-direction: column; gap: 4px; font-size: 15px; line-height: 1.45; }
+/* actions other owners add to a book (CONTRACTS-5 §3) */
+.sh-acts { margin: 8px 0; }
+.sh-ideas { margin: 6px 0; border: 1.5px solid var(--rule); border-radius: var(--r); background: var(--paper-2); }
+.sh-ideas > summary { min-height: var(--tap); display: flex; align-items: center; padding: 0 12px; cursor: pointer; font-weight: 600; }
+.sh-idea-list { list-style: none; margin: 0; padding: 0 12px 8px; display: flex; flex-direction: column; gap: 10px; }
+.sh-idea { padding-top: 8px; border-top: 1px solid var(--rule); }
+.sh-idea-t { margin: 0; font-size: 15px; line-height: 1.45; color: var(--ink-2); }
+.sh-idea-acts { margin: 6px 0 0; }
+
+/* exercises */
+.trial.sh-ex { gap: 10px; }
+.sh-tagline { margin: 0; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; color: var(--glow-ink); }
+.sh-top { display: flex; flex-direction: column; gap: 8px; }
+.sh-stem { margin: 0; font-size: 19px; line-height: 1.5; }
+.sh-gap { display: inline-block; min-width: 3.2em; border-bottom: 2.5px solid var(--glow); margin: 0 2px; line-height: 1; }
+.sh-cue, .sh-quote { margin: 0; padding: 8px 12px; border-left: 3px solid var(--sepia); background: var(--paper-2); border-radius: 0 var(--r) var(--r) 0; font-size: 17px; line-height: 1.45; }
+.sh-quote { font-size: 15px; color: var(--ink-2); }
+.sh-text { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-left: 3px solid var(--sepia); background: var(--paper-2); border-radius: 0 var(--r) var(--r) 0; }
+.sh-text p { margin: 0; font-size: 17px; line-height: 1.55; }
+/* A part's text on screen (the first reading, a reread) fits the screen at every size (release candidate: a part made the
+   page taller than a phone): the session takes the screen's height, the text scrolls in its own box, and the heading,
+   the held-back line and Done stay in view. On a sideways phone the text takes the left column, the rest the right. */
+.session:has(> .stage > .trial.sh-ex > .sh-text) { height: calc(var(--vh) - 20px); min-height: 0; }
+.session:has(> .stage > .trial.sh-ex > .sh-text) > .stage { min-height: 0; }
+.stage > .trial.sh-ex:has(> .sh-text) { display: flex; flex-direction: column; min-height: 0; max-height: 100%; }
+.trial.sh-ex > .sh-text { flex: 0 1 auto; min-height: 112px; overflow-y: auto; overscroll-behavior: contain; }
+.trial.sh-ex > .sh-text > * { flex-shrink: 0; }
+.sh-list { margin: 0; padding-left: 1.5em; display: flex; flex-direction: column; gap: 4px; font-size: 16px; line-height: 1.45; }
+.sh-part-h { font-size: 20px; margin: 0; }
+.sh-steps { margin: 0; padding: 10px 12px 10px 2em; background: var(--paper-2); border-left: 3px solid var(--sepia); border-radius: 0 var(--r) var(--r) 0; display: flex; flex-direction: column; gap: 6px; font-size: 16px; line-height: 1.45; }
+.sh-steps li.is-focus { font-weight: 600; }
+.sh-steps-gap .sh-gap { min-width: 2em; text-align: center; color: var(--glow-ink); border-bottom-width: 2px; }
+.sh-after { display: flex; flex-direction: column; gap: 8px; }
+.sh-tick { display: flex; flex-direction: column; gap: 8px; }
+.sh-ticks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.sh-tick-row { display: flex; gap: 10px; align-items: flex-start; min-height: var(--tap); padding: 8px 10px; border: 1.5px solid var(--rule); border-radius: var(--r); background: var(--paper-2); cursor: pointer; font-size: 15px; line-height: 1.4; }
+.sh-tick-row input { flex: 0 0 22px; width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--glow); }
+.sh-ticks li.is-found .sh-tick-row { border-color: var(--glow); }
+.sh-hint { margin: 0; min-height: 1.2em; color: var(--ink-2); font-size: 15px; }
+.sh-help { justify-content: space-between; margin: 0; }
+.sh-help .opt-idk-row { flex: 1; }
+.choice.sh-stack { grid-template-columns: minmax(0, 1fr) !important; }
+/* (.trial.sh-ex outranks the n3 option rules other exercises add for short words) */
+.trial.sh-ex .choice.sh-stack .opt { min-height: 48px; justify-content: flex-start; text-align: left; }
+.trial.sh-ex .choice.sh-stack .opt-text { font-size: 15px; line-height: 1.35; font-weight: 500; }
+.sh-order { display: flex; flex-direction: column; gap: 8px; }
+.sh-ord { display: flex; gap: 10px; align-items: center; min-height: 48px; padding: 8px 12px; border: 1.5px solid var(--ink); border-radius: var(--r); background: var(--paper); color: var(--ink);
+  text-align: left; font-size: 15px; line-height: 1.35; cursor: pointer; touch-action: manipulation; }
+.sh-ord-n { flex: 0 0 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--rule); display: inline-flex; align-items: center; justify-content: center; font-family: var(--display); font-weight: 700; }
+.sh-ord.is-picked .sh-ord-n { background: var(--glow); border-color: var(--glow); color: var(--night); }
+.sh-ord[disabled] { cursor: default; }
+.sh-flag { align-self: flex-start; color: var(--ink-3); font-weight: 500; }
+.sh-flag[aria-pressed="true"] { color: var(--verm-ink); }
+.sh-why { margin: 0; padding: 8px 12px; border-radius: var(--r); background: var(--tide-wash); }
+.sh-stems { display: flex; flex-wrap: wrap; gap: 6px; }
+.sh-self .btn { flex: 1 1 30%; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .session:has(> .stage > .trial.sh-ex):has(> .fbzone > .fb) { height: calc(var(--vh) - 16px); }
+  .session:has(> .stage > .trial.sh-ex):has(> .fbzone > .fb) > .stage { justify-content: flex-start; justify-content: safe center; }
+  .trial.sh-ex > .sh-quote { grid-column: 1; grid-row: 1 / span 6; margin: 0; }
+  .session:has(> .stage > .trial.sh-ex) > .fbzone .sh-flag { grid-column: 3; grid-row: 3; justify-self: stretch; }
+  .sh-stem { font-size: 17px; }
+  .sh-text p, .sh-cue { font-size: 15px; }
+  /* a long question (an AI-made case runs to 340 characters) keeps to the screen's height: its page was 363 px on a
+     360 px screen (release candidate, ai_shelf), so the screen's bottom margin is 4 px smaller under a Shelf question */
+  .screen:has(> .session > .stage > .trial.sh-ex) { padding-bottom: 6px; }
+  /* the question side spaces itself: the grid's six rows (the left column spans them) left four empty rows whose gaps
+     added 32 px under the options, enough to push three long what-comes-next options past a 360 px screen */
+  .trial.sh-ex { gap: 0 14px; }
+  .trial.sh-ex > :not(.ex-top) ~ :not(.ex-top) { margin-top: 8px; }
+  .sh-top { gap: 6px; }
+  .sh-top .ex-ask { text-align: left; }
+  .trial.sh-ex { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); }
+  .choice.sh-stack { gap: 6px; }
+  .trial.sh-ex .choice.sh-stack .opt { min-height: var(--tap); padding: 5px 10px; }
+  .trial.sh-ex .choice.sh-stack .opt-text, .sh-ord, .sh-steps { font-size: 14px; line-height: 1.3; }
+  .trial.sh-ex .choice.sh-stack .opt-text { font-size: 13.5px; }
+  .sh-top p.label:not(.sh-tagline) { display: none; }
+  .trial.sh-ex[data-fmt="order"] .sh-tagline { display: none; } /* four steps to tap need the whole column */
+  .sh-steps { gap: 3px; padding: 6px 10px 6px 1.8em; }
+  .sh-order { gap: 6px; }
+  .sh-ord { min-height: var(--tap); padding: 5px 10px; }
+  .sh-ord-n { flex-basis: 24px; height: 24px; }
+  .sh-recall { min-height: 0; }
+  .session:has(> .stage > .trial.sh-ex > .sh-text) { height: calc(var(--vh) - 16px); }
+  .stage > .trial.sh-ex:has(> .sh-text) { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr); grid-template-rows: auto auto auto auto 1fr; align-items: start; }
+  .trial.sh-ex > .sh-text { grid-column: 1; grid-row: 1 / -1; margin-top: 0; min-height: 0; max-height: calc(var(--vh) - 16px - var(--tap) - 20px); }
+  .trial.sh-ex:has(> .sh-text) > :not(.sh-text) { grid-column: 2; }
+}
+@media (max-height: 700px) and (orientation: portrait) {
+  .trial.sh-ex .choice.sh-stack .opt-text, .sh-ord, .sh-steps { font-size: 14px; line-height: 1.3; }
+  .trial.sh-ex .choice.sh-stack .opt { min-height: var(--tap); padding: 6px 10px; }
+  .sh-steps { gap: 3px; }
+}
+/* After an answer (the feedback, the reproduce step), Next and the flag stay on screen at every size (release candidate,
+   journey: 933 px on a 390x844 phone): the session takes the screen's height, the question side scrolls in its own box,
+   and the feedback below keeps its controls in view (a long answer scrolls inside it). The reproduce step lists the
+   options one per row, as the question did, and "From your text" is not repeated under the same sentence quoted above. */
+.session:has(> .stage > .trial.sh-ex):has(> .fbzone > .fb) { height: calc(var(--vh) - 20px); min-height: 0; }
+.session:has(> .stage > .trial.sh-ex):has(> .fbzone > .fb) > .stage { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+@media (min-width: 700px) and (min-height: 600px) { .session:has(> .stage > .trial.sh-ex):has(> .fbzone > .fb) > .stage { justify-content: flex-start; justify-content: safe center; } }
+.session:has(> .stage > .trial.sh-ex) > .fbzone { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.session:has(> .stage > .trial.sh-ex) > .fbzone > .fb { min-height: 0; }
+.session:has(> .stage > .trial.sh-ex) > .fbzone > .fb > .fb-answer { flex: 0 1 auto; min-height: 1.4em; overflow-y: auto; overscroll-behavior: contain; }
+.session:has(> .stage > .trial.sh-ex) > .fbzone > .fb > :not(.fb-answer) { flex: none; }
+.session:has(> .stage > .trial.sh-ex > .sh-quote) > .fbzone .fb-detail { display: none; }
+.trial.sh-ex .repro .choice { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.trial.sh-ex .repro .choice .opt { min-height: var(--tap); justify-content: flex-start; text-align: left; padding: 6px 12px; }
+.trial.sh-ex .repro .choice .opt-text { font-size: 15px; line-height: 1.35; font-weight: 500; }
+/* a starter text's first sentence under its title (fix round 1) */
+.sh-preview { display: block; font-size: var(--s-label, 13px); line-height: 1.35; margin-top: 2px; }
+/* the next step after a first reading (fix round 2) */
+.sh-more { display: flex; flex-direction: column; gap: 10px; }
+.sh-more p { margin: 0; }
+.sh-more-opts { display: flex; flex-direction: column; gap: 8px; }

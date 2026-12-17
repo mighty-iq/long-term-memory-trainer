@@ -14,7 +14,8 @@
   var HASH = { home: 'today', free: 'play', settings: 'training', you: 'you', town: 'town', sources: 'sources', session: 'session', results: 'results' };
   var NO_TABS = { session: 1, placement: 1, results: 1 };
   // the tab each screen belongs to; a screen reached from several tabs (cues, moments) keeps the tab it was opened from
-  var TAB_OF = { home: 'today', town: 'town', meters: 'town', free: 'play', you: 'you', settings: 'you', look: 'you', backup: 'you', experiments: 'you', pool: 'you', sources: 'you' };
+  var TAB_OF = { ai: 'you', home: 'today', town: 'town', meters: 'town', free: 'play', you: 'you', settings: 'you', look: 'you', backup: 'you', experiments: 'you', pool: 'you', sources: 'you' };
+  // Districts opens from Today, Town and You: like cues and moments it belongs to the tab it was opened from (fp2-ret)
   var ICON = {
     today: ['M3 19h18', 'M7.5 19a4.5 4.5 0 0 1 9 0', 'M12 5v2.5', 'M5.2 9.2l1.7 1.7', 'M18.8 9.2l-1.7 1.7'],
     town: ['M2.5 20h19', 'M4 20v-8.5l4.5-3.5 4.5 3.5V20', 'M13 20v-6l4-3 4 3v6', 'M7.5 20v-4h2v4'],
@@ -195,6 +196,7 @@
   M.app.resolve = resolve;
   // A back link for a screen reached from several tabs (cues, moments): to the root of the tab it was opened from.
   var ROOT = { today: ['home', 'Today'], town: ['town', 'Town'], play: ['free', 'Play'], you: ['you', 'You'] };
+  M.app.backTarget = function () { return (ROOT[lastTab] || ROOT.today)[0]; };
   M.app.backLink = function (cls) { var r = ROOT[lastTab] || ROOT.today; return M.app.link(r[0], '\u2190 ' + r[1], cls || 'btn quiet small back'); };
   // In-app link: <a href="#training" data-go="settings">
   M.app.link = function (name, label, cls) { var n = resolve(name); return M.ui.h('a' + M.ui.cls(cls), { href: '#' + (HASH[n] || n), data: { go: n } }, label); };

@@ -1,5 +1,5 @@
-// You (v1.1; CONTRACTS-3 §5; R6 §3.1, §3.4): settings and community, one level deep. The hub lists Training, Look and
-// sound, Backup and import, Your experiments, Moments, Cues, Pooling, Sources and licences, each with a one-line
+// You (v1.1; CONTRACTS-3 §5; R6 §3.1, §3.4): settings and community, one level deep. The hub lists Districts (v2.0,
+// src/app/districts.js), Training, Look and sound, Backup and import, Your experiments, Moments, Cues, Pooling, Sources and licences, each with a one-line
 // summary, then the permanent Chimera link and the version. Pages: 'look' (theme, town look, effects volume, melody,
 // vibration, captions), 'backup' (export, import, reset) and 'experiments' (the switch, results, and lines other owners
 // add through M.app.you.experiments.push(fn(page))). Training is the 'settings' screen (src/app/settings.js).
@@ -41,6 +41,8 @@
       page.appendChild(head('You', tabs ? null : ['home', 'Today']));
       var theme = { night: 'Night', day: 'Day', system: 'Matches your device' }[s.theme] || 'Night';
       var list = h('ul.you-list',
+        M.app.screens.districts && M.app.districts ? row('districts', 'Districts', M.app.districts.summary()) : null,
+        M.app.screens.ai && M.app.ai ? row('ai', 'AI helper', M.app.ai.summary()) : null,
         row('settings', 'Training', mode.name + ' · ' + s.minutes + ' min · keep ' + Math.round(s.retention * 100) + '%'),
         row('look', 'Look and sound', theme + ' · effects ' + (s.sfx === 0 ? 'off' : Math.round((s.sfx == null ? 0.6 : s.sfx) * 100) + '%')),
         row('backup', 'Backup and import', 'Your progress lives only on this device'),
@@ -76,7 +78,7 @@
       var volOut = h('output.label', { for: 'sfx-vol' }, vol.value + '%');
       vol.addEventListener('input', function () { volOut.textContent = vol.value + '%'; });
       vol.addEventListener('change', function () { M.store.setSettings({ sfx: Math.max(0, Math.min(1, Number(vol.value) / 100)) }); });
-      page.appendChild(U.field('Sound effects', 'Short notes on right answers and between blocks; never over a Japanese clip.', h('div.vol-row', vol, volOut)));
+      page.appendChild(U.field('Sound effects', 'Short notes on right answers and between blocks; never over a spoken clip.', h('div.vol-row', vol, volOut)));
       page.appendChild(U.field('Melody', 'Each right answer plays the next note of a short tune; a miss plays nothing and never resets it.',
         sw('melody-switch', s.melody !== false, 'Play the block melody', function (v) { M.store.setSettings({ melody: v }); })));
       page.appendChild(U.field('Vibration', 'A short tap on right answers, where your phone supports it.',
@@ -84,7 +86,7 @@
       page.appendChild(U.field('Captions', 'Shows what each clip says, for when you cannot listen. Listening questions then become reading questions.',
         sw('captions-switch', !!s.captions, 'Show captions', function (v) { M.store.setSettings({ captions: v }); })));
       // Disclosure the Supertonic 3 licence asks for (OpenRAIL-M, Attachment A (e)); DATA-LICENSES.md and the guide say it too
-      page.appendChild(h('p.label.voices-note', 'Every Japanese voice in Machi is machine-generated: computer speech, not a recording of a person. Credits are under Sources and licences.'));
+      page.appendChild(h('p.label.voices-note', 'Every voice in Machi, Japanese and English, is machine-generated: computer speech, not a recording of a person. Credits are under Sources and licences.'));
       root.appendChild(page);
       return null;
     },

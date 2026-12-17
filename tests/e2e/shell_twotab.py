@@ -11,7 +11,7 @@ def free_port():
     s = socket.socket(); s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]; s.close(); return port
 
 async def ready(page):
-    await page.wait_for_function("document.documentElement.getAttribute('data-ready') === '1'", timeout=8000)
+    await page.wait_for_function("() => (document.documentElement.getAttribute('data-ready') === '1')", timeout=8000)
     if await page.locator('#welcome-go').count():
         await page.click('#welcome-go')
     if await page.locator('.light-x').count():

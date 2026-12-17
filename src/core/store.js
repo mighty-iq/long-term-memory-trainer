@@ -67,7 +67,7 @@
 
   function create(opts) {
     var rt = { state: null, mode: 'local', reason: null, warn: null, storage: null, session: null, version: '0.0.0',
-      now: Date.now, tab: rid(), seen: null, subs: {}, damaged: false, recovered: null, w: null, size: 0, lostParts: [], known: { g: {}, p: {} } };
+      now: Date.now, tab: rid(), seen: null, subs: {}, damaged: false, recovered: null, w: null, size: 0, lostParts: [], known: { g: {}, p: {}, m: {} } };
     // write cache: what this tab last wrote (or read) per part, and the fingerprint of each item record
     // parts: the JSON last written per part (compared before packing); sizes: stored (packed) lengths; fresh: the cache
     // does not know what storage holds (after a merge or a reset), so an empty part is checked against storage
@@ -75,12 +75,14 @@
     freshCache();
     // The log part signature diff() compares (entries added, trimmed or patched near the end change it).
     function logSigOf(list) { return list.length + '|' + list[0].id + '|' + JSON.stringify(list.slice(-3)); }
-    // Deleted game and probes keys become tombstones (state.tombs, merged by store-schema.js), so a merge with a tab that
-    // still holds the key does not bring it back; a key that returns marks a revival. Called before every merge and save.
+    // Deleted game and probes keys and Shelf documents (state.mat.docs) become tombstones (state.tombs, merged by
+    // store-schema.js), so a merge with a tab that still holds the key does not bring it back; a key that returns marks a
+    // revival. Called before every merge and save.
+    function matDocs(st) { return st && st.mat && typeof st.mat === 'object' && st.mat.docs && typeof st.mat.docs === 'object' ? st.mat.docs : {}; }
     function noteDeletions(st) {
       if (!st) return;
       var t = rt.now(), tombs = st.tombs || {};
-      [['g', st.game || {}], ['p', st.probes || {}]].forEach(function (x) {
+      [['g', st.game || {}], ['p', st.probes || {}], ['m', matDocs(st)]].forEach(function (x) {
         var kn = rt.known[x[0]], k;
         for (k in kn) if (!(k in x[1])) tombs[x[0] + ':' + k] = t;
         for (k in x[1]) if (tombs[x[0] + ':' + k] > 0) tombs[x[0] + ':' + k] = -t;
@@ -90,10 +92,11 @@
       knowKeys(st);
     }
     function knowKeys(st) {
-      var g = {}, p = {}, k;
+      var g = {}, p = {}, m = {}, k;
       for (k in (st && st.game) || {}) g[k] = 1;
       for (k in (st && st.probes) || {}) p[k] = 1;
-      rt.known = { g: g, p: p };
+      for (k in matDocs(st)) m[k] = 1;
+      rt.known = { g: g, p: p, m: m };
     }
 
     function emit(ev, data) { (rt.subs[ev] || []).slice().forEach(function (fn) { try { fn(data); } catch (e) { M.errors && M.errors.add('store-listener', e.message); } }); }
@@ -108,6 +111,8 @@
         if (live.items[k] === m.items[k]) continue;
         if (live.items[k]) assignInPlace(live.items[k], m.items[k]); else live.items[k] = m.items[k];
       }
+      // records a merge drops (a deleted Shelf document's, by its tombstone) leave the live state too
+      for (k in live.items) if (!(k in m.items)) delete live.items[k];
       assignInPlace(live.sessions, m.sessions); assignInPlace(live.log, m.log);
       assignInPlace(live.profile, m.profile);
       for (k in m) if (k !== 'items' && k !== 'sessions' && k !== 'log' && k !== 'profile') live[k] = m[k];
@@ -364,7 +369,7 @@
       logAnswer: function (entry) {
         var log = rt.state.log;
         log.push(entry);
-        if (log.length > SC.LOG_MAX + 100) log.splice(0, log.length - SC.LOG_MAX);
+        if (log.length > SC.LOG_MAX + 100) SC.trimLog(log); // each track keeps its last 2,000 (CONTRACTS-4 §3)
       },
       // Running sessions: state.runs[id]; finalize turns one into a sessions[] row (only with >= 1 answer).
       runPut: function (run) { rt.state.runs[run.id] = run; },
@@ -376,6 +381,9 @@
         var row = null, now = rt.now();
         if (r.n >= 1) {
           row = { id: r.id, start: r.start, end: r.last || r.start, activeMs: r.activeMs || 0, n: r.n, correct: r.correct || 0, newN: r.newN || 0 };
+          // the release that wrote the row (pooled export v2 tells releases apart; the content version stays 0.1.0 for the Cup's seeds)
+          var B = typeof window !== 'undefined' ? window.MACHI_BUILD : null;
+          if (B && typeof B.release === 'string') row.rel = B.release;
           // a row written earlier for this run (another tab closed it as stale while this tab was paused) takes the
           // run's later counts: more answers, or the same answers with later activity
           var ex = null;
@@ -419,6 +427,16 @@
         if (M.save && M.save.applyFilters) o = M.save.applyFilters(o, 'backup');
         return JSON.stringify(o);
       },
+      // The backup with the Shelf's documents (their text, from the document store; CONTRACTS-4 §3): → Promise<string>.
+      // exportText stays the save alone (no document text).
+      exportFull: function () {
+        var o = SC.exportable(rt.state);
+        if (M.save && M.save.applyFilters) o = M.save.applyFilters(o, 'backup');
+        var ids = o.mat && o.mat.docs ? Object.keys(o.mat.docs) : [];
+        if (!ids.length || !M.docstore || !M.docstore.gather) return Promise.resolve(JSON.stringify(o));
+        return M.docstore.gather(ids).then(function (docs) { if (docs && Object.keys(docs).length) o.matDocs = docs; return JSON.stringify(o); },
+          function () { return JSON.stringify(o); });
+      },
       importText: function (text) {
         var r = SC.parseImport(text, rt.now());
         if (!r.ok) return r;
@@ -426,7 +444,10 @@
         mergeInto(r.state);
         var saved = save('import');
         emit('change', { from: 'import' });
-        return { ok: true, added: Object.keys(rt.state.items).length - before, dropped: r.dropped, saved: saved };
+        var out = { ok: true, added: Object.keys(rt.state.items).length - before, dropped: r.dropped, saved: saved };
+        // a backup's Shelf documents go back to the document store (async: out.docs resolves to { restored, skipped })
+        if (r.docs && M.docstore && M.docstore.restore) { out.docsN = Object.keys(r.docs).length; out.docs = M.docstore.restore(r.docs); }
+        return out;
       },
       // Delete everything: every key with the app's prefix (head, parts, orphans, the damaged copy, side keys), then a
       // blank state.

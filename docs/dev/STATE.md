@@ -1,50 +1,43 @@
 # STATE (rewritten at every milestone; under 100 lines; times UTC)
 
-Updated: 2026-12-11 01:50 UTC
+Updated: 2026-12-17 20:14 UTC
 
 ## Phase
-v1.1 — phase 3 (review, fix, release). Release candidate pushed (`build` = 925ee17; app code as of 6ca0713) and sent to the owner as a private test build with a release checklist page (links in BRIEF.md). Waiting for the owner's yes to merge `build` into `main`. v1.0 stays live on `main` (3bfc039, GitHub Pages).
+v2.0 — **release gate**. Release candidate on `build` (see Last verified), waiting for the owner's yes to merge into `main`. v1.1 stays live on `main` (c9949e3) until then.
 
-## v1.1 scope (from the owner's request of 2026-12-10, paraphrased; words in BRIEF.md)
-- Community feedback after v1.0: the voice audio sounded bad; the kana reading check needs an "I don't know" button; the app is liked overall.
-- Owner: a more game-like, rewarding look and feel; established UX rules applied so the app is easy to understand and navigate; Claude proposes what else belongs in the update. Goals come before feedback (owner, 2026-12-10 15:17).
+## Done in v2.0
+- First half (2026-12-16): districts core (track registry, scoped ids, save schema 3, IndexedDB document store, district segments in one minutes budget, identity fixture for Japanese-only saves); Word for word; the Shelf without AI; first playable test build.
+- Second half (2026-12-17): the AI helper (claude.ai `sample` and own-key routes, keys in memory, optional passphrase-locked copy, question maker with an independent checking pass, grader, explainer, injection screens, CSP); Word for word and the Shelf second half (English audio, Overheard lines, Cup round, split an idea, long texts, learn by a date, CJK maps for PDFs); town and game across districts (quarters, books, cards, quests, the Cup's Word for word part, share cards, no due counts); measurement (two readouts per district, held-out checks, Line span, Story check, baselines, pooled export v2, district-aware results); the guide (76 pages).
+- Phase 3: four reviews of 45f1340, eight fresh players, blind readers in three rounds, AI stand-in rounds 1–3, three fix rounds, re-checks; release fixes from the clean-worktree runs and the full 30-day journey (string waits, the README text's first session, the Shelf's reading and feedback screens on phones, Word for word sideways, 44 px Spot options, difficulty notices in plain words, the shared test player's Stakes steps, a long AI-made case sideways).
+- Release candidate: guide HTML and PDF committed once; verification table `docs/dev/VERIFICATION-v2.md`; announcement `docs/announcement-v2.md`; backlog `docs/dev/PLAN-v2.1.md`.
 
-## Done in v1.1 (commits on build)
-- "I don't know" everywhere planned, formula-scored in placement, scored 0 by the near meter (s11).
-- Four tabs (Today, Town, Play, You), left rail from 900 px, plain copy with a ban-list scan (s11).
-- Game layer: memory-event points, town levels, quests, cards, block melody, wrap and finale, the celebration experiment, Lantern Town night and day looks (g11).
-- Voices: mixed cast (Tohoku F01 and Mei for kana, words, Ear and probe words; Supertonic 3 styles for sentences and story lines), recogniser and accent gates, kana for multi-reading kanji (a11).
-- Echo stories (97) and keep-this-word (c11); 72 echo questions retired after blind readers.
-- Guide rebuilt (45 pages; claims 282/282, evidence 73/73), README, DATA-LICENSES, announcement draft (1,935 characters).
-- Voice licence re-read (Open RAIL-M key passages word for word): one line in You → Look and sound says every Japanese voice is machine-generated (6ca0713).
-- The journey test now forces the echo closer (c11, 6d631cd): 17 of 17 segments met in --quick.
+## Last verified
+- `docs/dev/VERIFICATION-v2.md`: full run on a clean worktree of 5a7fe90 (both builds, unit, every browser suite), the full 30-day journey on 5a7fe90, and after the last fix (549eca9) ai_shelf, ex_shelf, ex_shelf_v2, districts_flow and journey --quick on a clean worktree of 549eca9; guide checks (claims, PDF metadata and links, OCR for clock times); privacy check over the history; six-word shingles against the brief.
+- The private test build carries the final app code (549eca9).
 
-## Review status
-- Code, science and play reviews: every finding fixed or deferred with a reason (DECISIONS.md). Japanese review: 81 rows fixed.
-- Fresh players (phone newcomer, desktop returner): both played correctly within two minutes; fix round 3 handled their confusions.
-- Deferred to v1.2 (PLAN-v1.2.md): first-session variety (four-word loop), echo stories for a short window, Cup replay, measurement sensitivity.
+## At the owner's yes (in this order)
+1. `node tools/build.mjs` on `build`, then commit `dist/machi.html` once (the single file is never committed before the release).
+2. Merge `build` into `main` with a release commit; push both; check the Pages deployment and CI in the Actions and deployments lists.
+3. Fast-forward `build` to `main`; update the project status note and the brief; tell the owner the release is live.
+- The Cup's seed uses the content version (unchanged); the release label is `rel` 2.0 in the build info and session rows. No release-day constants need moving.
 
-## Last verified (clean worktree of e1b8c0d, 2026-12-11 00:20–01:36 UTC; table in VERIFICATION-v1.1.md)
-- Build and --check OK (single file 28.42 MB); unit 458/0; every browser suite green except journey --quick, which failed only on the echo segment and passes on 6d631cd.
-- 6ca0713 on top: shell_strings 123 files, 0 failed; Look and sound screenshots checked on phone and desktop; guide claims re-run OK.
-- Sims: normal .869, breaks .850; guided .869, calm .867, stories .871, exam .987 (target .95), free .879; IDK .868 vs .867 (+7.1 % reviews). Privacy clean (301 commits). Push gate on 925ee17: unit 458/0.
+## Open questions
+- None blocking. Optional: a public copy of the app on claude.ai (recommended not now).
+- The owner's question of 18:33 UTC (online features and a phone app; at 22:01 UTC he said it is about Machi, not Parallax) is answered in chat; the plan sits in PLAN-v2.1 and nothing is built for it until his word.
 
-## Next (lead)
-1. Owner: five-minute checklist page, the RC test build, the announcement text and image (sent 01:5x); wait for the yes.
-2. CI on 925ee17 (running at 01:50).
-3. On yes: merge build → main with dist/machi.html committed once; check CI and Pages; update the build log and the project status note.
+## Next version (PLAN-v2.1)
+- The Russian district (parity table; voice host open), the AI story writer for languages, the Reading Cup, Chrome's built-in model route, a per-player general readout that can show a gain, the Japanese-only review-tail cycle, Spot lure validation, the Shelf's what-comes-next cue.
 
-## Running subagents (notes files)
-- None. Builders s11, g11, a11, c11 and guide11 have finished their v1.1 work.
-
-## Open questions / owner inputs
-- No answers on the v1.1 checklist page yet and no playtest reports in the test build's database (checked 01:26).
-- PDFs of the flagged papers: never received; parameters stay in the engines' params objects.
+## Running subagents
+- None at the release gate.
 
 ## Dead ends
-- WebFetch returns a model summary capped near 100k characters (R0); ask it for verbatim quotes when wording matters.
-- Hugging Face, GitHub release assets, EDRDG, Tatoeba are refused from the shell; PyPI, npm and git clone work (R4).
-- The Pages API is refused through the proxy; the deployments list is readable.
+- WebFetch returns a model summary capped near 100k characters (R0); ask it for verbatim quotes when wording matters. It drops script tags, so check a deploy by fetching a file that only the new version has.
+- Hugging Face, GitHub release assets, EDRDG, Tatoeba and en.wikipedia.org are refused from the shell; PyPI, npm and git clone work (R4).
+- The Pages API is refused through the proxy; the deployments list and its statuses are readable.
 - Committing the single file or audio re-renders on `build` bloats the history: the single file is committed once, at release.
 - `git commit -- <path>` in the shared tree commits other agents' uncommitted hunks in that file; one active editor per file.
-- The push gate moves `build` with update-ref, which left the shared index holding the old index.html (it looked staged); the gate now resets that entry after the move.
+- The push gate moves `build` with update-ref, which left the shared index holding the old index.html; the gate now resets that entry after the move. Do not commit while the gate runs.
+- Artifact pages take 32 MiB per file: the test page keeps the vendored libraries and compact audio packs as separate files (`--vendor-files --audio-files`).
+- A page CSP without 'unsafe-eval' breaks Playwright string predicates; every wait is a function.
+- Suites that pass only in a builder's checkout (axe-core in tmp/axe, the test page in dist/) fail in a clean worktree: build `--test` and install axe-core there first.

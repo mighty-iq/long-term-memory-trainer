@@ -10,6 +10,9 @@
 // (< 50 answers since the last intervention; a dip right after a change is normal) and a scale artifact (counts pinned
 // at their maximum). Each finding names its cause and the change; the change is applied to the state and logged.
 // State: state.game.plateau = { v, hist:[…], skills:{…}, last:{at,n}, log:[…], intake:{factor,until}, wide:{until}, upd }. Pure.
+// Districts (v2.0, CONTRACTS-4): these are Japanese's plateau rules: they read Japanese records and rows only (never Word
+// for word's passages, facet vb, nor the Shelf, which has its own rules), and a session's time and answers count by the
+// Japanese share of its rows.
 (function (M) { 'use strict';
   const DAY = 86400000, HOUR = 3600000;
   const params = { leechLapses: 4, leechTotal: 8, parkLapses: 8, parkDays: 14, slowSucc: 5, slowFactor: 1.5, slowDefault: 4000,
@@ -42,6 +45,16 @@
     return best + gap < one;
   }
 
+  // a Japanese record or log row (no key: Japanese, as in v1.1)
+  const jaKey = (k) => typeof k !== 'string' || (M.track && M.track.rowOf ? M.track.rowOf(k) === 'ja' : true);
+  const jaRow = (e) => !!e && jaKey(e.key) && !(e.seg && M.track && M.track.segOf && M.track.segOf(e.seg) !== 'ja');
+  // the Japanese share of a session's log rows (1 when it has none or only Japanese ones)
+  function jaShare(state, sid) {
+    if (!sid) return 1;
+    let all = 0, ja = 0;
+    for (const e of state.log || []) { if (String((e && e.id) || '').indexOf(sid + '-') !== 0) continue; all++; if (jaRow(e)) ja++; }
+    return all ? ja / all : 1;
+  }
   function pstate(state) {
     state.game = state.game || {};
     const g = state.game.plateau = state.game.plateau || { v: 1, hist: [], skills: {}, last: null, log: [], upd: 0 };
@@ -58,7 +71,7 @@
     const ret = (state.profile && state.profile.settings && state.profile.settings.retention) || 0.85;
     for (const k of Object.keys(state.items || {})) {
       const r = state.items[k], f = r && r.fsrs;
-      if (!f) continue;
+      if (!f || !jaKey(k)) continue;
       items++;
       if (f.S >= 21) s21++;
       const R = M.fsrs.R(Math.max(0, (now - f.last) / DAY), f.S); K += R; if (R < ret) due++;
@@ -68,7 +81,8 @@
     const half = mine.length >> 1, early = mine.slice(0, half), late = mine.slice(half);
     const rt = (a) => median(a.filter((e) => e.correct && e.rtMs > 0).map((e) => e.rtMs));
     const err = (a) => (a.length ? a.filter((e) => !e.correct).length / a.length : 0);
-    const row = { sid: s.sid || null, at: now, h: (prev ? prev.h : 0) + (s.activeMs || 0) / HOUR, n: (prev ? prev.n : 0) + (s.n || 0), s21, org, K: Math.round(K * 10) / 10,
+    const share = jaShare(state, s.sid); // other districts' turns in the session are not Japanese practice time
+    const row = { sid: s.sid || null, at: now, h: (prev ? prev.h : 0) + (s.activeMs || 0) * share / HOUR, n: (prev ? prev.n : 0) + (share === 1 ? s.n || 0 : Math.round((s.n || 0) * share)), s21, org, K: Math.round(K * 10) / 10,
       items, due, acc: mine.length ? Math.round((1 - err(mine)) * 100) / 100 : null, fat: mine.length >= 20 ? [rt(early), rt(late), err(early), err(late)] : null };
     g.hist.push(row);
     if (g.hist.length > params.histMax) g.hist.splice(0, g.hist.length - params.histMax);
@@ -120,7 +134,7 @@
     const out = { leech: [], park: [], slow: [] };
     for (const k of Object.keys(state.items || {})) {
       const r = state.items[k], f = r && r.fsrs;
-      if (!f || r.park) continue;
+      if (!f || r.park || !jaKey(k)) continue;
       if (f.lapses >= params.parkLapses) { out.park.push(k); continue; }
       // "after it first reached stability": it has had at least two more successes than lapses
       if ((f.lapses >= params.leechLapses && f.reps - f.lapses >= 2) || f.lapses >= params.leechTotal) { if (!r.reanchor && !(r.leechAt && f.lapses <= r.leechN)) out.leech.push(k); }
@@ -136,7 +150,7 @@
   // Context-bound: familiar minus never-seen accuracy on mature items (log nov marks).
   function ctxGap(state) {
     const a = { f: [0, 0], n: [0, 0] };
-    for (const e of (state.log || []).slice(-600)) { if (e.nov == null || e.fmt === 'study') continue; const g = e.nov ? a.n : a.f; g[0]++; if (e.correct) g[1]++; }
+    for (const e of (state.log || []).filter(jaRow).slice(-600)) { if (e.nov == null || e.fmt === 'study') continue; const g = e.nov ? a.n : a.f; g[0]++; if (e.correct) g[1]++; }
     if (a.n[0] < params.ctxMinNov || a.f[0] < params.ctxMinNov) return null;
     return a.f[1] / a.f[0] - a.n[1] / a.n[0];
   }

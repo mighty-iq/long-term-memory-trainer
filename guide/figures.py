@@ -205,10 +205,131 @@ async def main():
         if want("meters-empty"):
             ctx, page, errors = await new_page(browser, PHONE)
             report["newcomer"] = await page.evaluate(SEED, {"days": 4, "end": end_ms})
-            await go(page, 'meters'); save(await shot(page, "meters-empty"), "meters-empty", crop=(0, 0, 780, 1100), width=520)
+            # memory checks on, as for any new player (the seed switches them off for the other shots); the card that says
+            # how long the Japanese meters still need, under their section of the Meters page
+            await page.evaluate("() => { M.probes.setCfg(M.store.state, { off: 0 }, Date.now()); M.store.save('seed'); }")
+            await go(page, 'meters'); save(await shot(page, "meters-empty", '.mt-card.mt-empty'), "meters-empty", width=520)
             report["errors2"] = errors[:5]
             await ctx.close()
+        # --- v2.0: a player who follows Japanese, Word for word and the Shelf (two weeks) ---
+        if any(want(n) for n in V2_FIGS):
+            report["districts"] = await district_figs(browser, end_ms)
         await browser.close()
     print(report)
+
+# v2.0 figures: the simulated player of the town-and-game browser test (tests/e2e/game_districts.py, SEED: two weeks of
+# Japanese, then Word for word with 16 lines met and 5 known cold, a Piece known by heart, and two starter texts on the
+# Shelf, one bound), read from that file so that the guide shows the player the test checks. The install id is fixed
+# first, so the hold-out picks and every hash stay the same run to run.
+# heights (raw pixels at 2x) that end each session screen just below its last control
+CROP_H = {"wfw-read": 578, "wfw-final": 688, "wfw-gist": 785, "wfw-spot": 890, "shelf-q": 800, "shelf-probe": 880}
+V2_FIGS = ("districts", "hall", "workshop", "meters-districts", "ai", "shelf-book", "shelf-q", "shelf-probe", "wfw-read", "wfw-final", "wfw-gist", "wfw-spot")
+def g2_seed():
+    import re
+    src = (ROOT / "tests" / "e2e" / "game_districts.py").read_text(encoding="utf-8")
+    m = re.search(r'^SEED = r"""(.*?)"""', src, re.S | re.M)
+    if not m:
+        raise SystemExit("figures: the SEED of tests/e2e/game_districts.py was not found")
+    return m.group(1)
+
+async def district_page(browser, out):
+    """A fresh window with the district player seeded (each capture gets its own, so that rounds never meet)."""
+    ctx = await browser.new_context(viewport=PHONE, device_scale_factor=2, timezone_id="UTC", locale="en-GB",
+                                    color_scheme="dark", reduced_motion="reduce", has_touch=False)
+    await ctx.clock.install(time=END)
+    page = await ctx.new_page()
+    page.on("pageerror", lambda e: out.setdefault("errors", []).append(str(e)))
+    page.set_default_timeout(300000)
+    await page.goto((ROOT / "index.html").as_uri())
+    await page.wait_for_selector('html[data-ready="1"]', timeout=180000)
+    if await page.locator('#welcome-go').count():
+        await page.click('#welcome-go')
+    await page.evaluate("() => { M.store.state.profile.id = 'guide-figures-districts'; }")
+    out["seed"] = await page.evaluate(g2_seed(), 14)
+    await page.evaluate("() => { M.store.flag('tabs-hint', true); M.store.save('seed'); }")
+    # the tab bar is fixed at the bottom of the window: hidden for these shots, so that it never covers a cropped page
+    await page.add_style_tag(content="nav#tabs { visibility: hidden !important; }")
+    return ctx, page
+
+async def district_figs(browser, end_ms):
+    import ex_wfw, ex_shelf  # the browser tests' drivers (both guard their main)
+    out = {}
+    ctx, page = await district_page(browser, out)
+    docs = out["seed"]["docs"]
+    if want("districts"):
+        await go(page, 'districts')
+        clip = await page.evaluate("""() => { const a = document.querySelector('.page.districts'), l = document.querySelector('.dist-list');
+          const b = a.getBoundingClientRect(), e = l.getBoundingClientRect(); return { x: 0, y: b.top + scrollY, width: innerWidth, height: e.bottom - b.top + 12 }; }""")
+        raw = RAW / "districts.png"; await page.screenshot(path=str(raw), clip=clip, full_page=True); save(raw, "districts", width=520)
+    if want("hall") or want("workshop"):
+        await go(page, 'town')
+        for name, q in (("hall", "q:wfw"), ("workshop", "q:mat")):
+            if want(name):
+                save(await shot(page, name, 'svg[data-district="%s"]' % q), name, width=560)
+    if want("meters-districts"):  # the Shelf's card: both readouts in plain words, with its start line
+        await go(page, 'meters')
+        save(await shot(page, "meters-districts", '.mt-card.mt-dist[data-district="mat"]'), "meters-districts", width=520)
+    if want("ai"):
+        await go(page, 'ai'); save(await shot(page, "ai"), "ai", crop=(0, 0, 780, 1044), width=520)
+    if want("shelf-book"):
+        await page.evaluate("id => { M.app.go('shelf', { view: 'book', id }); window.scrollTo(0, 0); }", docs[0])
+        await page.wait_for_selector('.page.shelf[data-view="book"]'); await page.wait_for_timeout(600)
+        save(await shot(page, "shelf-book"), "shelf-book", crop=(0, 0, 780, 812), width=520)
+    await ctx.close()
+    # a memory check of the hold-out (due today for this player), then, in another window, a question in a rotating form:
+    # there the first text's trained ideas are made due (their last review moved back a month) and the checks left out
+    for name in ("shelf-probe", "shelf-q"):
+        if not want(name):
+            continue
+        ctx, page = await district_page(browser, out)
+        if name == "shelf-q":
+            await page.evaluate("""(id) => { const S = M.store.state, NOW = Date.now(); M.shelf.params.probesPerSession = 0;
+              Object.keys(S.items).filter((k) => k.indexOf('mat/' + id + '.') === 0 && S.items[k].fsrs).forEach((k) => { S.items[k].fsrs.last = NOW - 30 * 86400000; S.items[k].fsrs.S = 4; });
+              M.store.save('seed'); }""", docs[0])
+        await page.evaluate("() => { M.app.go('home'); M.app.runner.start({ mode: 'free', pick: 'shelf' }); }")
+        await page.wait_for_function("() => M.app.current() === 'session'")
+        for _ in range(150):
+            s = await page.evaluate(ex_shelf.STATE)
+            if s.get("scr") != "session":
+                break
+            scored = s.get("phase") == "trial" and not s.get("prac") and not s.get("pracEnd") and s.get("fmt") not in ("study", None)
+            if scored and s.get("form") in ("cz", "rv", "rg", "nx", "or") and bool(s.get("probe")) == (name == "shelf-probe"):
+                await page.wait_for_timeout(500); save(await shot(page, name), name, crop=(0, 0, 780, CROP_H[name]), width=520); out[name] = s.get("form"); break
+            await ex_shelf.act(page)
+            await page.wait_for_timeout(150)
+        await ctx.close()
+    if any(want(n) for n in ("wfw-read", "wfw-final", "wfw-gist", "wfw-spot")):
+        ctx, page = await district_page(browser, out)
+        # this player's light day would bring a Quick lines block: ask the round for passages instead, finish the
+        # Pieces so that the round opens with ordinary lines in their scenes, and leave Overheard lines out of this round
+        # (their listening moment is not driven here, and it would stall the walk before Spot the original)
+        await page.evaluate("""() => { const S = M.store.state, w = M.wfw.prof(S), NOW = Date.now();
+          M.wfw.index(M.content).pieces.forEach((p) => { w.pieces[p.id] = Object.assign({ at: NOW - 5 * 86400000 }, w.pieces[p.id] || {}, { done: (w.pieces[p.id] && w.pieces[p.id].done) || NOW - 86400000 }); });
+          M.wfwSeg.params.forcePart = 'passages'; if (M.wfwOver) M.wfwOver.params.minLines = 9999; M.app.go('home'); M.app.runner.start({ mode: 'free', pick: 'wfw' }); }""")
+        await page.wait_for_function("() => M.app.current() === 'session'")
+        hu, got, typed_wrong = ex_wfw.Human(), set(), False
+        want_all = {n for n in ("wfw-read", "wfw-final", "wfw-gist", "wfw-spot") if want(n)}
+        for _ in range(120):
+            s = await page.evaluate(ex_wfw.SCREEN)
+            if s.get("scr") != "session" or got >= want_all:
+                break
+            cur = s.get("cur") or {}
+            real = not cur.get("practice") and "PRACTICE" not in (s.get("text") or "")
+            name = None
+            if real and s.get("ex") == "wfw" and s["kind"] == "read" and "said this" in (s.get("text") or ""): name = "wfw-read"
+            elif real and s.get("ex") == "wfw" and s["kind"] == "final" and typed_wrong: name = "wfw-final"
+            elif real and s["kind"] == "gist": name = "wfw-gist"
+            elif s.get("ex") == "wfw-spot" and s["kind"] == "spot" and not (s.get("spot") or {}).get("practice") and "PRACTICE" not in (s.get("text") or "").upper(): name = "wfw-spot"
+            if name and name in want_all and name not in got:
+                await page.wait_for_timeout(600); save(await shot(page, name), name, crop=(0, 0, 780, CROP_H[name]), width=520); got.add(name)
+            right = not (real and s.get("ex") == "wfw" and s["kind"] in ("type", "letters", "tiles") and not typed_wrong)
+            if not right: typed_wrong = True
+            k = await ex_wfw.act(page, s, hu, right)
+            if k is None:
+                await page.wait_for_timeout(800)
+            await page.wait_for_timeout(150)
+        out["wfw"] = sorted(got)
+        await ctx.close()
+    return out
 
 asyncio.run(main())

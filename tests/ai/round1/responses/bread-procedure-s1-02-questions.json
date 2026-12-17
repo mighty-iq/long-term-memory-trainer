@@ -1,0 +1,98 @@
+{
+ "items": [
+  {
+   "ideaId": "i2",
+   "kind": "mc",
+   "q": "What would happen if you cleared the flour entirely away from the bottom of the pan when hollowing it?",
+   "options": [
+    "The batter would stay dry",
+    "The sponge would stick to the pan",
+    "The yeast would not mix smoothly",
+    "The flour would heat too much"
+   ],
+   "key": "The sponge would stick to the pan",
+   "quote": "but do not clear it entirely away from the bottom of the pan, as, in that case, the sponge (or leaven, as it was formerly termed) would stick to it, which it ought not to do."
+  },
+  {
+   "ideaId": "i5",
+   "kind": "mc",
+   "q": "If you set the covered bowl on the kitchen fender, what would likely happen?",
+   "options": [
+    "It would become too much heated",
+    "It would stay too cold",
+    "It would dry out the cloth",
+    "It would rise much faster"
+   ],
+   "key": "It would become too much heated",
+   "quote": "Strew plenty of flour on the top; throw a thick clean cloth over, and set it where the air is warm; but do not place it upon the kitchen fender, for it will become too much heated there."
+  },
+  {
+   "ideaId": "i3",
+   "kind": "mc",
+   "q": "If a baker added even a very little milk to the yeast mixture, what does the text predict?",
+   "options": [
+    "The yeast would not dissolve",
+    "The batter would stay lumpy",
+    "The bread would be spoiled",
+    "The bread would be much improved"
+   ],
+   "key": "The bread would be much improved",
+   "quote": "though even a very little milk will much improve the bread."
+  },
+  {
+   "ideaId": "i4",
+   "kind": "mc",
+   "q": "A baker stirs yeast into the flour but leaves lumps in the batter. Which instruction is broken?",
+   "options": [
+    "The yeast must be solid",
+    "The bowl must be earthenware",
+    "The batter must have no lumps",
+    "The flour must be strewn on top"
+   ],
+   "key": "The batter must have no lumps",
+   "quote": "Pour the yeast into the hole made in the flour, and stir into it as much of that which lies round it as will make a thick batter, in which there must be no lumps."
+  },
+  {
+   "ideaId": "i1",
+   "kind": "mc",
+   "q": "To copy the recipe's liquid exactly, which amount does the ingredient list suggest?",
+   "options": [
+    "1/2 to 3/4 pint of warm milk",
+    "1-1/4 to 1-1/2 pint of warm milk-and-water",
+    "3/4 to 1 pint of cold milk-and-water",
+    "2 to 3 pints of hot water"
+   ],
+   "key": "1-1/4 to 1-1/2 pint of warm milk-and-water",
+   "quote": "Ingredients: 1 quartern of flour, 1 large tablespoonful of solid brewer's yeast, or nearly 1 oz. of fresh German yeast, 1-1/4 to 1-1/2 pint of warm milk-and-water."
+  },
+  {
+   "ideaId": "i3",
+   "kind": "short",
+   "q": "If brewer's yeast is made solid by mixing with plenty of cold water, how long must it stand to settle?",
+   "options": [],
+   "key": "a day and night",
+   "quote": "which has been rendered solid by mixing it with plenty of cold water, and letting it afterwards stand to settle for a day and night"
+  },
+  {
+   "ideaId": "i1",
+   "kind": "short",
+   "q": "Besides brewer's yeast, which fresh yeast at nearly 1 oz. does the ingredient list allow?",
+   "options": [],
+   "key": "German yeast",
+   "quote": "Ingredients: 1 quartern of flour, 1 large tablespoonful of solid brewer's yeast, or nearly 1 oz. of fresh German yeast, 1-1/4 to 1-1/2 pint of warm milk-and-water."
+  },
+  {
+   "ideaId": "i4",
+   "kind": "mc",
+   "q": "If you pour the yeast into the hole and stir in only the flour that lies round it, what do you get?",
+   "options": [
+    "A thin broth",
+    "A lumpy paste",
+    "A thick batter",
+    "A dry dough"
+   ],
+   "key": "A thick batter",
+   "quote": "Pour the yeast into the hole made in the flour, and stir into it as much of that which lies round it as will make a thick batter, in which there must be no lumps."
+  }
+ ]
+}

@@ -94,5 +94,46 @@
     return { districts, residents, totals };
   }
 
-  M.town = { params, layout, build, mainKey };
+  // ---------- v2.0 quarters of the other districts (CONTRACTS-5 §4 g2) ----------
+  // quarters(state, content, now, o) → { wfw, mat } (null for a district not registered): what the Recital Hall (Word
+  // for word) and the Workshop (the Shelf) draw. Each says whether the player follows the district (on), rests it (rest:
+  // it shows quietly, every light it earned stays lit) or never added it (neither).
+  //  • wfw: lines in the order they were met, each a window lit once the line is known cold (the passage's organic
+  //    criterion, durable); Pieces as banners (started, known by heart).
+  //  • mat: the books (M.books.list with o.docs, the documents on this device), ideas met and coming back by themselves.
+  function followState(state, id) {
+    const b = M.track && M.track.block ? M.track.block(state, id) : null;
+    const on = !!(M.track && M.track.follows && M.track.follows(state, id));
+    return { on, rest: !on && !!b };
+  }
+  function quarters(state, content, now, o) {
+    o = o || {};
+    const items = (state && state.items) || {}, got = (state && state.game && state.game.v11 && state.game.v11.got) || {}, out = { wfw: null, mat: null };
+    if (!M.track || M.track.get('wfw')) {
+      const lines = [];
+      for (const k in items) {
+        if (k.slice(-3) !== '#vb' || (M.track && M.track.rowOf && M.track.rowOf(k) !== 'wfw')) continue;
+        const r = items[k];
+        if (!r || typeof r.first !== 'number') continue;
+        lines.push({ id: k, first: r.first, lit: typeof r.known === 'number' || got[k] != null, held: !!(r.ho && !r.ho.done) });
+      }
+      lines.sort((a, b) => a.first - b.first || (a.id < b.id ? -1 : 1));
+      const pcs = [], pr = state && state.profile && state.profile.wfw && state.profile.wfw.pieces;
+      let ix = null; try { ix = M.wfw && M.wfw.index ? M.wfw.index(content) : null; } catch (e) { ix = null; }
+      if (pr && typeof pr === 'object') for (const id of Object.keys(pr).sort((a, b) => (pr[a].at || 0) - (pr[b].at || 0))) {
+        const pc = ix && ix.pieces ? ix.pieces.find((x) => x.id === id) : null;
+        pcs.push({ id, title: pc ? pc.title : id, by: pc ? pc.by || '' : '', done: typeof pr[id].done === 'number' || got['wfw/piece:' + id] != null, n: pc && pc.lines ? pc.lines.length : 0 });
+      }
+      out.wfw = Object.assign({ id: 'wfw', lines, pieces: pcs, met: lines.length, lit: lines.filter((x) => x.lit).length }, followState(state, 'wfw'));
+    }
+    if (!M.track || M.track.get('mat')) {
+      const books = M.books ? M.books.list(state, o.docs || {}) : [];
+      let met = 0, lit = 0;
+      books.forEach((b) => { met += b.met; lit += b.organic; });
+      out.mat = Object.assign({ id: 'mat', books, met, lit, bound: books.filter((b) => b.bound).length }, followState(state, 'mat'));
+    }
+    return out;
+  }
+
+  M.town = { params, layout, build, mainKey, quarters, followState };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

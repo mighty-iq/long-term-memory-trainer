@@ -1,0 +1,111 @@
+{
+ "items": [
+  {
+   "ideaId": "i6",
+   "kind": "mc",
+   "q": "If Ptolemy I had funded science for only one year and then stopped, what would the text's claim about him lack?",
+   "options": [
+    "A permanent endowment of science",
+    "Considerable sums for Aristotle",
+    "A foundation dedicated to the Muses",
+    "A frequent correspondent in Syracuse"
+   ],
+   "key": "A permanent endowment of science",
+   "quote": "Alexander had already devoted considerable sums to finance the enquiries of Aristotle, but Ptolemy I was the first person to make a permanent endowment of science."
+  },
+  {
+   "ideaId": "i7",
+   "kind": "mc",
+   "q": "A scholar arrives in Ptolemy's capital and wants to join the foundation dedicated to the Muses. Where should they go?",
+   "options": [
+    "The schools of Athens",
+    "The court of Syracuse",
+    "The library of Pharaoh",
+    "The Museum of Alexandria"
+   ],
+   "key": "The Museum of Alexandria",
+   "quote": "He set up a foundation in Alexandria which was formerly dedicated to the Muses, the Museum of Alexandria."
+  },
+  {
+   "ideaId": "i8",
+   "kind": "mc",
+   "q": "A visitor arrives in the first two or three generations after the foundation was set up. What should they expect of the science?",
+   "options": [
+    "Very little scientific work",
+    "Work done by Aristotle alone",
+    "Extraordinarily good scientific work",
+    "Only copies of older work"
+   ],
+   "key": "Extraordinarily good scientific work",
+   "quote": "For two or three generations the scientific work done at Alexandria was extraordinarily good."
+  },
+  {
+   "ideaId": "i9",
+   "kind": "mc",
+   "q": "Suppose a ship's crew in Alexandria's great age wants the first star map and catalogue. Whose work would they use?",
+   "options": [
+    "Euclid",
+    "Hipparchus",
+    "Hero",
+    "Apollonius"
+   ],
+   "key": "Hipparchus",
+   "quote": "Hipparchus who made the first star map and catalogue"
+  },
+  {
+   "ideaId": "i9",
+   "kind": "short",
+   "q": "Eratosthenes measured the size of the earth. His result came within fifty miles of which quantity?",
+   "options": [],
+   "key": "true diameter",
+   "quote": "Eratosthenes who measured the size of the earth and came within fifty miles of its true diameter"
+  },
+  {
+   "ideaId": "i10",
+   "kind": "mc",
+   "q": "Archimedes lives in Syracuse and wants to study with the leading scientists. According to the text, where would he go?",
+   "options": [
+    "Athens",
+    "Macedon",
+    "Syracuse's schools",
+    "Alexandria"
+   ],
+   "key": "Alexandria",
+   "quote": "Archimedes came from Syracuse to Alexandria to study, and was a frequent correspondent of the Museum."
+  },
+  {
+   "ideaId": "i11",
+   "kind": "mc",
+   "q": "A young doctor in Ptolemy's day wants to learn from one of the greatest Greek anatomists. Whose teaching would be sought?",
+   "options": [
+    "Hipparchus",
+    "Euclid",
+    "Herophilus",
+    "Hero"
+   ],
+   "key": "Herophilus",
+   "quote": "Herophilus was one of the greatest of Greek anatomists, and is said to have practised vivisection."
+  },
+  {
+   "ideaId": "i9",
+   "kind": "short",
+   "q": "A history club traces steam power back to its first engine. Which scholar from Alexandria devised it?",
+   "options": [],
+   "key": "Hero",
+   "quote": "Hero who devised the first steam engine"
+  },
+  {
+   "ideaId": "i6",
+   "kind": "mc",
+   "q": "How would a historian compare Alexander's support of Aristotle with that of Ptolemy I?",
+   "options": [
+    "Alexander gave considerable sums; Ptolemy I made the first permanent endowment",
+    "Alexander made the first permanent endowment; Ptolemy I gave only sums",
+    "Both made permanent endowments at the same time",
+    "Neither supported any enquiries at all"
+   ],
+   "key": "Alexander gave considerable sums; Ptolemy I made the first permanent endowment",
+   "quote": "Alexander had already devoted considerable sums to finance the enquiries of Aristotle, but Ptolemy I was the first person to make a permanent endowment of science."
+  }
+ ]
+}

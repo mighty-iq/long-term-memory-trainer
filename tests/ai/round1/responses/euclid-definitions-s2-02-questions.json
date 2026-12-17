@@ -1,0 +1,145 @@
+{
+ "items": [
+  {
+   "ideaId": "i6",
+   "kind": "mc",
+   "q": "What would happen to a line's number of dimensions if we gave it breadth, however small?",
+   "options": [
+    "It becomes space of two dimensions",
+    "It stays space of one dimension",
+    "It becomes a point",
+    "It becomes space of three dimensions"
+   ],
+   "key": "It becomes space of two dimensions",
+   "quote": "If it had any breadth, no matter how small, it would be space of two dimensions"
+  },
+  {
+   "ideaId": "i5",
+   "kind": "short",
+   "q": "If we describe something with only length and nothing else, it occupies space of what?",
+   "options": [],
+   "key": "one dimension",
+   "quote": "A line is space of one dimension."
+  },
+  {
+   "ideaId": "i6",
+   "kind": "mc",
+   "q": "If a line also had thickness in addition to breadth, what would it be?",
+   "options": [
+    "A single point",
+    "A curve",
+    "Space of three dimensions",
+    "Space of one dimension"
+   ],
+   "key": "Space of three dimensions",
+   "quote": "if in addition it had any thickness it would be space of three dimensions"
+  },
+  {
+   "ideaId": "i7",
+   "kind": "mc",
+   "q": "If two lines cross, what do we get where they cross?",
+   "options": [
+    "A curve",
+    "A point",
+    "A surface",
+    "A solid"
+   ],
+   "key": "A point",
+   "quote": "The intersections of lines and their extremities are points."
+  },
+  {
+   "ideaId": "i8",
+   "kind": "mc",
+   "q": "What would you call a line that lies evenly between its extreme points?",
+   "options": [
+    "A straight or right line",
+    "A curve",
+    "A surface",
+    "A solid"
+   ],
+   "key": "A straight or right line",
+   "quote": "A line which lies evenly between its extreme points is called a straight or right line, such as AB."
+  },
+  {
+   "ideaId": "i9",
+   "kind": "mc",
+   "q": "A point moves without changing its direction. What will it describe?",
+   "options": [
+    "A curve",
+    "A surface",
+    "A solid",
+    "A right line"
+   ],
+   "key": "A right line",
+   "quote": "If a point move without changing its direction it will describe a right line."
+  },
+  {
+   "ideaId": "i10",
+   "kind": "short",
+   "q": "Which word names the direction in which a point moves?",
+   "options": [],
+   "key": "sense",
+   "quote": "The direction in which a point moves in called its “sense.”"
+  },
+  {
+   "ideaId": "i11",
+   "kind": "mc",
+   "q": "If a moving point keeps changing its direction, what will it describe?",
+   "options": [
+    "A flat surface",
+    "A curve",
+    "A right line",
+    "A solid"
+   ],
+   "key": "A curve",
+   "quote": "If the moving point continually changes its direction it will describe a curve"
+  },
+  {
+   "ideaId": "i11",
+   "kind": "mc",
+   "q": "Someone tries to draw two different right lines between the same two points. What does the text predict?",
+   "options": [
+    "It cannot be done, since only one can be drawn",
+    "It works, with a small bend",
+    "It works for any two points",
+    "It works only on a surface"
+   ],
+   "key": "It cannot be done, since only one can be drawn",
+   "quote": "only one right line can be drawn between two points"
+  },
+  {
+   "ideaId": "i12",
+   "kind": "mc",
+   "q": "A weight hangs from a string and the string becomes stretched. What does saying it is straight express?",
+   "options": [
+    "That it has lost all weight",
+    "That it has become a curve",
+    "That it has two dimensions",
+    "That it has assumed a peculiar definite shape"
+   ],
+   "key": "That it has assumed a peculiar definite shape",
+   "quote": "If we suspend a weight by a string, the string becomes stretched, and we say it is straight, by which we mean to express that it has assumed a peculiar definite shape."
+  },
+  {
+   "ideaId": "i13",
+   "kind": "short",
+   "q": "If we mentally take away all thickness from the stretched string, we get the simplest of all lines. What do we call it?",
+   "options": [],
+   "key": "straight line",
+   "quote": "If we mentally abstract from this string all thickness, we obtain the notion of the simplest of all lines, which we call a straight line."
+  },
+  {
+   "ideaId": "i4",
+   "kind": "mc",
+   "q": "A tool measures only the length of a thread and ignores its width. What does it measure, by the text?",
+   "options": [
+    "Thickness without breadth",
+    "Length without breadth",
+    "Breadth without length",
+    "Position without length"
+   ],
+   "key": "Length without breadth",
+   "quote": "A line is length without breadth."
+  }
+ ]
+}

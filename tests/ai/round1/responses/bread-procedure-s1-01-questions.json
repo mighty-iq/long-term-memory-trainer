@@ -1,0 +1,98 @@
+{
+ "items": [
+  {
+   "ideaId": "i1",
+   "kind": "mc",
+   "q": "A baker has a quartern of flour and wants the right liquid for the dough. Which does the recipe call for?",
+   "options": [
+    "Cold water and oil",
+    "Warm milk-and-water",
+    "Cold milk alone",
+    "Hot water only"
+   ],
+   "key": "Warm milk-and-water",
+   "quote": "Ingredients: 1 quartern of flour, 1 large tablespoonful of solid brewer's yeast, or nearly 1 oz. of fresh German yeast, 1-1/4 to 1-1/2 pint of warm milk-and-water."
+  },
+  {
+   "ideaId": "i2",
+   "kind": "mc",
+   "q": "A cook scrapes every bit of flour from the bottom of the bowl while making the hollow. What goes wrong, by the text?",
+   "options": [
+    "The sponge sticks to the bowl",
+    "The yeast turns bitter",
+    "The flour burns",
+    "The batter gets lumps"
+   ],
+   "key": "The sponge sticks to the bowl",
+   "quote": "but do not clear it entirely away from the bottom of the pan, as, in that case, the sponge (or leaven, as it was formerly termed) would stick to it, which it ought not to do."
+  },
+  {
+   "ideaId": "i3",
+   "kind": "mc",
+   "q": "A baker only has water to mix with the yeast and wonders about adding milk. What does the text say even a very little milk does?",
+   "options": [
+    "Spoils the yeast",
+    "Makes the loaf too heavy",
+    "Makes the batter lumpy",
+    "Much improves the bread"
+   ],
+   "key": "Much improves the bread",
+   "quote": "though even a very little milk will much improve the bread."
+  },
+  {
+   "ideaId": "i3",
+   "kind": "short",
+   "q": "Yeast is mixed with warm liquid until it reaches a certain texture. Which food does the text compare it to?",
+   "options": [],
+   "key": "cream",
+   "quote": "so that it shall be as smooth as cream, with 3/4 pint of warm milk-and-water, or with water only"
+  },
+  {
+   "ideaId": "i4",
+   "kind": "mc",
+   "q": "A baker stirs yeast into the flour and finds hard lumps in the batter. What should the batter be like, by the text?",
+   "options": [
+    "Runny, with a few lumps",
+    "Thick, with no lumps",
+    "Thin, with small lumps",
+    "Dry, with no liquid"
+   ],
+   "key": "Thick, with no lumps",
+   "quote": "Pour the yeast into the hole made in the flour, and stir into it as much of that which lies round it as will make a thick batter, in which there must be no lumps."
+  },
+  {
+   "ideaId": "i5",
+   "kind": "mc",
+   "q": "A cook has covered the bowl and must choose where to set it to rise. Which spot does the text allow?",
+   "options": [
+    "Somewhere warm, but not on the kitchen fender",
+    "On the kitchen fender, where it is hottest",
+    "In a cold cellar",
+    "In a draughty doorway"
+   ],
+   "key": "Somewhere warm, but not on the kitchen fender",
+   "quote": "Strew plenty of flour on the top; throw a thick clean cloth over, and set it where the air is warm; but do not place it upon the kitchen fender, for it will become too much heated there."
+  },
+  {
+   "ideaId": "i5",
+   "kind": "short",
+   "q": "After strewing flour on top, a baker covers the bowl. With what does the text say to cover it?",
+   "options": [],
+   "key": "a thick clean cloth",
+   "quote": "throw a thick clean cloth over, and set it where the air is warm"
+  },
+  {
+   "ideaId": "i4",
+   "kind": "mc",
+   "q": "A baker has mixed the yeast and wants to combine it with the flour. Where should the yeast be poured?",
+   "options": [
+    "Round the edge of the bowl",
+    "Into a separate pan",
+    "Into the hole made in the flour",
+    "On top of the flour"
+   ],
+   "key": "Into the hole made in the flour",
+   "quote": "Pour the yeast into the hole made in the flour, and stir into it as much of that which lies round it as will make a thick batter, in which there must be no lumps."
+  }
+ ]
+}

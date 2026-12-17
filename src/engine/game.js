@@ -11,10 +11,24 @@
 // back by itself), tw (similar pairs told apart), rare (cards with a recall across 60+ days), quests, cards.revealed,
 // wrapArm/wrapKeys/wrapOut (src/engine/experiments.js), look (unlocked town style in use), seenTabs. Totals (points,
 // level, cards) are derived on demand, never stored.
+// v2.0 districts (CONTRACTS-5 §2, §0): one ledger and one level for every district, the same rules everywhere:
+//  • a recall after a gap pays round(10 · log2(1 + gap)) in every district: the Shelf's app-scored success on the day's
+//    first attempt without a hint (its success row; a self-graded answer writes none, so it earns nothing until an
+//    overt answer confirms the idea), and a Word for word line told back exactly on the first try, typed or by first
+//    letters (never tiles or the say-aloud self-check, never a keyboard suggestion), 6 hours or more after the line's
+//    previous exposure;
+//  • the first time something comes back by itself pays 50 in every district (state.game.v11.got): a word, kana or
+//    grammar point; a Shelf idea by the Shelf's rule ('idea-organic'); a Word for word passage known cold ('vb-cold',
+//    the passage's organic criterion; its got key is the record key '<id>#vb'); a Piece known by heart ('piece-known',
+//    got key 'wfw/piece:<piece id>', on top of its recital known cold);
+//  • memory checks pay nothing: hold-out checks (the Shelf's 7- and 28-day checks, Word for word's held-out lines),
+//    probes, the Cup (rows marked fixed); the hold-out result is a celebrated moment, never points (R7 P13);
+//  • flags pay nothing and change nothing here ("this question is wrong" writes no success row).
+// M.game.event(e) is a notification hook (juice, moments, invitations), never a source of points.
 (function (M) { 'use strict';
   const DAY = 86400000;
   const params = { minGapDays: 0.25, perDoubling: 10, organicPts: 50, pairPts: 15, tier2: 7, tier3: 21, rareDays: 60,
-    lvA: 100, lvB: 8, slots: 3, doneKeep: 200, ledgerMax: 1200, ledgerFold: 400, matchMs: 1500 };
+    lvA: 100, lvB: 8, slots: 3, doneKeep: 200, ledgerMax: 1200, ledgerFold: 400, matchMs: 1500, eventKeep: 40 };
   // Levels unlock town looks only: nothing in the learning plan is gated (CONTRACTS-3 §4). The first entry of each kind is
   // the free default.
   const LOOKS = {
@@ -33,6 +47,13 @@
   const isWord = (id) => typeof id === 'string' && id.indexOf('w:') === 0;
   const isKana = (id) => typeof id === 'string' && id.indexOf('k:') === 0;
   const count = (o) => { let n = 0; for (const k in o) if (Object.prototype.hasOwnProperty.call(o, k)) n++; return n; };
+  // v2: the district of a key (records, log rows, got keys): Japanese unless the track registry says otherwise
+  const rowOf = (k) => (M.track && typeof M.track.rowOf === 'function' ? M.track.rowOf(k) : 'ja');
+  const isVb = (key) => facetOf(key) === 'vb';
+  // the got key of a first time: a passage's record key (so it never meets a Japanese item id), else the item id
+  const gotKey = (key) => (isVb(key) ? key : itemOf(key));
+  const pieceKey = (id) => 'wfw/piece:' + id;
+  const HELD = { held: 1, held7: 1, held7spot: 1 };
 
   // ---------- the v11 block ----------
   function emptyBlock() {
@@ -75,10 +96,11 @@
     state = state || (M.store && M.store.state);
     if (!t || !state) return null;
     const key = typeof t.key === 'string' ? t.key : null, items = state.items || {}, rec = key ? items[key] || null : null;
-    const id = key ? itemOf(key) : null, v = state.game && state.game.v11;
-    const b = { key, item: id, st: state, items, ref: rec, seen: rec ? num(rec.seen, null) : null,
+    const id = key ? itemOf(key) : null, v = state.game && state.game.v11, gk = key ? gotKey(key) : null, vb = !!key && isVb(key);
+    const b = { key, item: id, gk, st: state, items, ref: rec, seen: rec ? num(rec.seen, null) : null,
       lastSucc: rec && Array.isArray(rec.succ) && rec.succ.length ? rec.succ[rec.succ.length - 1][0] : null,
-      org: rec ? organicOf(rec, key) : false, got: !!(v && isObj(v.got) && id && v.got[id] != null) };
+      org: rec && !vb ? organicOf(rec, key) : false, got: !!(v && isObj(v.got) && gk && v.got[gk] != null), trk: key ? rowOf(key) : 'ja' };
+    if (vb) b.known = !!rec && typeof rec.known === 'number';
     if (t.edge && (t.ex === 'twins' || t.seg === 'twins')) {
       const pr = state.profile && state.profile.twins;
       b.edge = t.edge; b.prof = pr || null; b.miss = pr && isObj(pr.miss) ? num(pr.miss[t.edge], 0) : 0;
@@ -92,6 +114,14 @@
     const out = { gap: null, gapPts: 0, organic: false, pair: false, pts: 0 };
     if (!before || quietRes(t, res)) return out;
     const rec = before.ref || (before.key ? before.items[before.key] : null);
+    if (before.trk && before.trk !== 'ja') {
+      // another district: the same rule as its ledger rows (the answer's log row, written by the plan in record())
+      const g = typeof res.at === 'number' ? answerGap(before.st, before.key, res.at) : null;
+      if (g != null) { out.gap = g; out.gapPts = gapPoints(g); }
+      if (rec && before.gk && !before.got && (isVb(before.key) ? !before.known && typeof rec.known === 'number' : !before.org && organicOf(rec, before.key))) out.organic = true;
+      out.pts = out.gapPts + (out.organic ? params.organicPts : 0);
+      return out;
+    }
     if (rec && Array.isArray(rec.succ) && rec.succ.length && typeof res.at === 'number') {
       const last = rec.succ[rec.succ.length - 1];
       if (Math.abs(last[0] - res.at) < params.matchMs && last[0] !== before.lastSucc) { out.gap = num(last[1], 0); out.gapPts = gapPoints(out.gap); }
@@ -107,6 +137,8 @@
   // tier(t, res, before) → 0 not right; 1 right; 2 right after a gap ≥ 7 days; 3 after ≥ 21 days; 4 came back by itself
   // for the first time. Pure.
   function tier(t, res, before) {
+    // v2: a district's self-graded answer (the Shelf's "say it, then tick") is not an app-scored success: no tier
+    if (before && before.trk && before.trk !== 'ja' && t && t.fmt === 'self') return 0;
     if (quietRes(t, res)) return res && res.correct && !res.idk && t && t.fmt !== 'study' ? 1 : 0;
     const ev = detect(t, res, before);
     if (ev.organic) return 4;
@@ -119,9 +151,9 @@
   function commit(t, res, before) {
     const ev = detect(t, res, before);
     if (!before || !before.st || !(ev.organic || ev.pair || ev.gap != null)) return ev.pts;
-    const at = num(res && res.at, 0), v = block(before.st);
+    const at = num(res && res.at, 0), v = block(before.st), gk = before.gk || before.item;
     let ch = false;
-    if (ev.organic && v.got[before.item] == null) { v.got[before.item] = at; ch = true; }
+    if (ev.organic && v.got[gk] == null) { v.got[gk] = at; ch = true; }
     if (ev.pair && v.tw[before.edge] == null) { v.tw[before.edge] = at; ch = true; }
     if (ev.gap != null && ev.gap >= params.rareDays && isWord(before.item) && v.rare[before.item] == null) { v.rare[before.item] = at; ch = true; }
     if (ch) v.upd = Math.max(num(v.upd, 0), at);
@@ -141,9 +173,43 @@
     if (e.g != null && prevAt != null && prevAt < e.at) { const first = rec && Array.isArray(rec.succ) && rec.succ.length ? rec.succ[0][0] : null; if (first == null || e.at < first) return (e.at - prevAt) / DAY; }
     return null;
   }
+  // v2: a district row (another district's segment row) and the gap it bridged for the recall rule, or null.
+  //  • the Shelf: an app-scored success matched to its success row (the day's first attempt), no hint, not self-graded
+  //    (ns), not a memory check (x.pr) and not the Cup (fixed);
+  //  • Word for word: the line told back exactly on the first try, typed (cue level 3 or 4) or by first letters, no
+  //    keyboard suggestion, not a held-out line or its check, not the Cup; the gap from the line's previous row (any
+  //    exposure: a meeting, a retry, Spot the original).
+  const isDistrictRow = (e) => !!e && !!e.seg && e.seg !== 'core' && typeof e.key === 'string' && rowOf(e.key) !== 'ja';
+  function districtRow(e, items, prevAt) {
+    if (!e || !e.correct || e.idk || e.fixed || e.fmt === 'study' || typeof e.key !== 'string' || typeof e.at !== 'number') return null;
+    const trk = rowOf(e.key), x = isObj(e.x) ? e.x : null;
+    if (trk === 'mat') {
+      if (e.ns || (x && (x.pr || x.self))) return null;
+      const rec = items[e.key];
+      if (!rec || !Array.isArray(rec.succ)) return null;
+      for (let i = rec.succ.length - 1; i >= 0; i--) { const s = rec.succ[i]; if (Array.isArray(s) && Math.abs(s[0] - e.at) < params.matchMs) return s[4] ? null : num(s[1], 0); }
+      return null;
+    }
+    if (trk === 'wfw') {
+      if (e.ex !== 'wfw' || !x || x.sg || HELD[x.st] || !(x.md === 'letters' || (x.md === 'type' && num(x.cu, 0) >= 3))) return null;
+      if (prevAt == null || !(prevAt < e.at)) return null;
+      return (e.at - prevAt) / DAY;
+    }
+    return null;
+  }
+  // The gap an answer at `at` on this key bridged, from its log row (null when none or not a recall by the rule above).
+  function answerGap(state, key, at) {
+    const log = (state && state.log) || [];
+    let i = log.length - 1;
+    for (; i >= 0; i--) { const e = log[i]; if (e && e.key === key && e.at === at) break; if (e && typeof e.at === 'number' && e.at < at - params.matchMs) { i = -1; break; } }
+    if (i < 0) return null;
+    let prevAt = null;
+    for (let j = i - 1; j >= 0; j--) { const e = log[j]; if (e && e.key === key && typeof e.at === 'number' && isDistrictRow(e)) { prevAt = e.at; break; } }
+    return districtRow(log[i], (state && state.items) || {}, prevAt);
+  }
   // { sid: { pts, at } } for every session the log holds (pass only to recompute one).
   function logPoints(state, only) {
-    const items = state.items || {}, prev = {}, out = {};
+    const items = state.items || {}, prev = {}, out = {}, dprev = {};
     for (const e of state.log || []) {
       if (!e || typeof e.at !== 'number') continue;
       const sid = sidOf(e);
@@ -155,6 +221,12 @@
           o.at = Math.max(o.at, e.at);
         }
         if (typeof e.key === 'string') prev[e.key] = e.at;
+      } else if (isDistrictRow(e)) {
+        if (sid && (!only || sid === only)) {
+          const g = districtRow(e, items, dprev[e.key]), p = g != null ? gapPoints(g) : 0;
+          if (p > 0) { const o = out[sid] || (out[sid] = { pts: 0, at: e.at }); o.pts += p; o.at = Math.max(o.at, e.at); }
+        }
+        dprev[e.key] = e.at;
       }
     }
     return out;
@@ -201,10 +273,15 @@
     }
     for (const k in items) {
       const r = items[k], id = itemOf(k);
+      // v2: a Word for word passage known cold (its record key; the passage's organic criterion)
+      if (r && isVb(k)) { if (typeof r.known === 'number' && v.got[k] == null) { v.got[k] = Math.min(now, r.known); newGot.push(k); changed = true; } continue; }
       if (!r || !Array.isArray(r.succ) || !r.succ.length) continue;
       if (v.got[id] == null && organicOf(r, k)) { const last = r.succ[r.succ.length - 1][0]; v.got[id] = Math.min(now, num(last, now)); newGot.push(id); changed = true; }
       if (isWord(id) && v.rare[id] == null) for (const s of r.succ) if (Array.isArray(s) && num(s[1], 0) >= params.rareDays) { v.rare[id] = s[0]; changed = true; break; }
     }
+    // v2: Pieces known by heart (state.profile.wfw.pieces[id].done, written by Word for word)
+    const pcs = state.profile && isObj(state.profile.wfw) && isObj(state.profile.wfw.pieces) ? state.profile.wfw.pieces : null;
+    if (pcs) for (const pid in pcs) { const p = pcs[pid], pk = pieceKey(pid); if (isObj(p) && typeof p.done === 'number' && v.got[pk] == null) { v.got[pk] = Math.min(now, p.done); newGot.push(pk); changed = true; } }
     // the block-wrap experiment's outcomes whose three-day window has closed (src/engine/experiments.js)
     if (M.experiments && typeof M.experiments.harvestWrap === 'function') { try { if (M.experiments.harvestWrap(state, now, o.tz || 0)) changed = true; } catch (e) { /* the experiment never blocks a sync */ } }
     if (changed) v.upd = Math.max(num(v.upd, 0), now);
@@ -228,11 +305,68 @@
     o = o || {};
     const v = view(state), ledger = ledgerSum(v);
     const live = o.running && !Array.isArray(v.pts[o.running]) ? sessionPoints(state, o.running) : 0;
-    const got = count(v.got), tw = count(v.tw);
-    let words = 0; for (const id in v.got) if (isWord(id)) words++;
+    const got = count(v.got), tw = count(v.tw), byTrack = {};
+    let words = 0; for (const id in v.got) { if (isWord(id)) words++; const t = rowOf(id); byTrack[t] = (byTrack[t] || 0) + 1; }
     const pts = ledger + live + got * params.organicPts + tw * params.pairPts, L = levelFor(pts);
-    return { points: pts, level: L.level, base: L.base, next: L.next, into: pts - L.base, need: L.next - L.base, got, words, tw, ledger, live };
+    return { points: pts, level: L.level, base: L.base, next: L.next, into: pts - L.base, need: L.next - L.base, got, words, tw, ledger, live, byTrack };
   }
+  // v2: the first times since `since` (or all), by district and kind, for wording: { total, ja: { words, kana, other },
+  // wfw: { lines, pieces }, mat: { ideas }, keys: [got keys] }
+  function firsts(state, since) {
+    const v = view(state), s = num(since, -Infinity), out = { total: 0, ja: { words: 0, kana: 0, other: 0 }, wfw: { lines: 0, pieces: 0 }, mat: { ideas: 0 }, keys: [] };
+    for (const k in v.got) {
+      if (!(num(v.got[k], -Infinity) >= s)) continue;
+      out.total++; out.keys.push(k);
+      const t = rowOf(k);
+      if (t === 'wfw') { if (k.indexOf('wfw/piece:') === 0) out.wfw.pieces++; else out.wfw.lines++; }
+      else if (t === 'mat') out.mat.ideas++;
+      else if (isWord(k)) out.ja.words++; else if (isKana(k)) out.ja.kana++; else out.ja.other++;
+    }
+    return out;
+  }
+
+  // v2: the noun for a set of record keys (block wraps, moments): the kind most of them are — [one, many]
+  const NOUNS = { word: ['word', 'words'], kana: ['kana', 'kana'], idea: ['idea', 'ideas'], line: ['line', 'lines'], item: ['item', 'items'] };
+  function kindOfKey(k) {
+    const t = rowOf(k);
+    if (t === 'mat') return 'idea';
+    if (t === 'wfw') return 'line';
+    const id = itemOf(k);
+    return isWord(id) ? 'word' : isKana(id) ? 'kana' : 'item';
+  }
+  function nounOf(keys) {
+    const n = {};
+    let best = null;
+    (keys || []).forEach((k) => { if (typeof k !== 'string') return; const x = kindOfKey(k); n[x] = (n[x] || 0) + 1; if (!best || n[x] > n[best]) best = x; });
+    return NOUNS[best || 'word'];
+  }
+  // v2: does this record come back by itself now, by its own district's rule (a passage: known cold)?
+  function organicNow(state, key) {
+    const r = state && state.items ? state.items[key] : null;
+    if (!r) return false;
+    return isVb(key) ? typeof r.known === 'number' : organicOf(r, key);
+  }
+
+  // ---------- notifications (v2; CONTRACTS-5 §2) ----------
+  // event(e) — owners call it, guarded, when a memory event happens ({ type, track, id, … }: 'vb-cold', 'idea-organic',
+  // 'piece-known', 'holdout-ready', 'district-added'). It pays nothing: points stay derived from the records. Listeners
+  // (src/ui/game-ui.js) keep the event for the moment after the block or the session; a listener's error never reaches
+  // the caller. on(fn) → a function that stops listening. recent() → the last events (newest last).
+  const listeners = [], recentEv = [];
+  function event(e) {
+    if (!isObj(e) || typeof e.type !== 'string' || !e.type) return false;
+    const ev = Object.assign({}, e);
+    recentEv.push(ev);
+    if (recentEv.length > params.eventKeep) recentEv.splice(0, recentEv.length - params.eventKeep);
+    for (const fn of listeners.slice()) { try { fn(ev); } catch (x) { if (M.errors && M.errors.add) M.errors.add('game.event', (x && x.message) || String(x)); } }
+    return true;
+  }
+  function on(fn) {
+    if (typeof fn !== 'function') return () => {};
+    listeners.push(fn);
+    return () => { const i = listeners.indexOf(fn); if (i >= 0) listeners.splice(i, 1); };
+  }
+  const recent = () => recentEv.slice();
   const unlocked = (level) => UNLOCKS.filter((u) => u.level <= level);
   const nextUnlock = (level) => UNLOCKS.find((u) => u.level > level) || null;
   // The town look in use, limited to what the level allows (a merge or an import never shows a locked look).
@@ -254,5 +388,6 @@
   }
 
   M.game = Object.assign(M.game || {}, { params, LOOKS, UNLOCKS, emptyBlock, block, view, gapPoints, organicOf, snapshot, detect, tier, commit, points,
-    sidOf, rowGap, logPoints, sessionPoints, ledgerSum, sync, levelBase, levelFor, totals, unlocked, nextUnlock, look, setLook, itemOf, isWord, isKana });
+    sidOf, rowGap, logPoints, sessionPoints, ledgerSum, sync, levelBase, levelFor, totals, unlocked, nextUnlock, look, setLook, itemOf, isWord, isKana,
+    rowOf, isVb, gotKey, pieceKey, districtRow, answerGap, firsts, event, on, recent, nounOf, kindOfKey, organicNow });
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

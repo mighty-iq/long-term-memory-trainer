@@ -34,7 +34,7 @@ WAIT = """() => { if (M.app.current() !== 'session') return true; const R = M.ap
     || (R.phase === 'repro' && document.querySelector('.repro')); }"""
 
 async def play(pf, page, c, tag, steps=80, small=False):
-    await pf.wait_for_function("document.documentElement.getAttribute('data-ready') === '1'")
+    await pf.wait_for_function("() => document.documentElement.getAttribute('data-ready') === '1'")  # arrow form: a bare string is eval-ed in the frame, which the CSP forbids
     if await pf.locator('#welcome-go').count():
         await pf.click('#welcome-go')
     if await pf.locator('.light-x').count():
@@ -44,7 +44,7 @@ async def play(pf, page, c, tag, steps=80, small=False):
     for q in range(3):
         await pf.wait_for_function("q => M.exPlacement._step === 'q' + q", arg=q)
         await pf.click('.plc .opt[data-i="0"]')
-    await pf.wait_for_function("M.app.current() === 'session'")
+    await pf.wait_for_function("() => M.app.current() === 'session'")
     done, kinds = 0, set()
     for i in range(steps):
         await pf.wait_for_function(WAIT, timeout=10000)
@@ -69,7 +69,7 @@ async def play(pf, page, c, tag, steps=80, small=False):
 async def placement_path(b, c, tag, picks, gate="right", zero_at=None):
     """Placement variants: 'Start from zero', a gate that runs out of time (forced: 1.5 s limit), both scripts."""
     ctx, page, errors = await open_target(b, "phone")
-    await page.wait_for_function("document.documentElement.getAttribute('data-ready') === '1'")
+    await page.wait_for_function("() => (document.documentElement.getAttribute('data-ready') === '1')")
     await page.click('#welcome-go')
     await page.click('#start')
     for q, i in enumerate(picks):
@@ -79,7 +79,7 @@ async def placement_path(b, c, tag, picks, gate="right", zero_at=None):
             break
         await page.click(f'.plc .opt[data-i="{i}"]')
     if zero_at is None and picks[0] != 0:
-        await page.wait_for_function("M.exPlacement._step === 'gate-intro'")
+        await page.wait_for_function("() => (M.exPlacement._step === 'gate-intro')")
         if gate == "timeout":
             await page.evaluate("M.exGate.params.limitMs = 1500")
         await page.click('[data-act="gate"]')
@@ -89,7 +89,7 @@ async def placement_path(b, c, tag, picks, gate="right", zero_at=None):
             if not g:
                 break
             if gate == "timeout" and n >= 3:
-                await page.wait_for_function("!M.exGate.current()", timeout=5000)
+                await page.wait_for_function("() => (!M.exGate.current())", timeout=5000)
                 break
             await page.click(f'.gate .opt[data-i="{g["answerIdx"]}"]')
             n += 1
@@ -102,7 +102,7 @@ async def placement_path(b, c, tag, picks, gate="right", zero_at=None):
             if await page.locator('[data-act="skip-rest"]').count():
                 await page.click('[data-act="skip-rest"]')
             await page.wait_for_timeout(300)
-        await page.wait_for_function("M.exPlacement._step === 'result'")
+        await page.wait_for_function("() => (M.exPlacement._step === 'result')")
         await page.screenshot(path=str(OUT / f"ex-target-{tag}-result.png"))
         await page.click('[data-act="start"]')
     await page.wait_for_function("() => { const R = M.app.runner._R(); return !!(R && R.trial && document.querySelector('.trial')); }", timeout=10000)

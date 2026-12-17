@@ -1,0 +1,98 @@
+{
+ "items": [
+  {
+   "ideaId": "i1",
+   "kind": "mc",
+   "q": "Long ago a school in one old city kept teaching for nearly a thousand years, yet most new thinking began in a young trading city overseas. Which order of cities does the text give?",
+   "options": [
+    "Athens first, then Alexandria",
+    "Alexandria first, then Athens",
+    "Athens first, then Syracuse",
+    "Macedon first, then Athens"
+   ],
+   "key": "Athens first, then Alexandria",
+   "quote": "but the leadership in the intellectual activity of the world passed presently across the Mediterranean to Alexandria, the new trading city that Alexander had founded."
+  },
+  {
+   "ideaId": "i2",
+   "kind": "mc",
+   "q": "A traveller visits the royal court in Alexandria in Ptolemy's time. Which language would the courtiers speak?",
+   "options": [
+    "Latin",
+    "Persian",
+    "Hebrew",
+    "Greek"
+   ],
+   "key": "Greek",
+   "quote": "Here the Macedonian general Ptolemy had become Pharaoh, with a court that spoke Greek."
+  },
+  {
+   "ideaId": "i3",
+   "kind": "short",
+   "q": "A ruler who was close to a great conqueror before taking a throne was steeped in the ideas of which thinker?",
+   "options": [],
+   "key": "Aristotle",
+   "quote": "He had become an intimate of Alexander before he became king, and he was deeply saturated with the ideas of Aristotle."
+  },
+  {
+   "ideaId": "i4",
+   "kind": "mc",
+   "q": "A new king hires scholars, gathers records and pays for investigations across his realm. Which aim of Ptolemy does this copy?",
+   "options": [
+    "To win the next military campaign",
+    "To organize knowledge and investigation",
+    "To rebuild the schools at Athens",
+    "To spread the court's language abroad"
+   ],
+   "key": "To organize knowledge and investigation",
+   "quote": "He set himself, with great energy and capacity, to organize knowledge and investigation."
+  },
+  {
+   "ideaId": "i5",
+   "kind": "short",
+   "q": "A king wrote an account of his friend's wars, but no copy survives today. How does the text describe that history's fate?",
+   "options": [],
+   "key": "lost to the world",
+   "quote": "He also wrote a history of Alexander's campaigns which, unhappily, is lost to the world."
+  },
+  {
+   "ideaId": "i2",
+   "kind": "mc",
+   "q": "Ptolemy was a Macedonian general before he ruled Egypt. Which title did he hold there?",
+   "options": [
+    "Consul",
+    "Satrap",
+    "Emperor",
+    "Pharaoh"
+   ],
+   "key": "Pharaoh",
+   "quote": "Here the Macedonian general Ptolemy had become Pharaoh, with a court that spoke Greek."
+  },
+  {
+   "ideaId": "i3",
+   "kind": "mc",
+   "q": "A student asks what shaped Ptolemy's early life and thinking. Which pair from the text fits best?",
+   "options": [
+    "Service to Pharaoh and the ideas of Athens",
+    "Friendship with Athens and the ideas of Pharaoh",
+    "Friendship with Alexander and the ideas of Aristotle",
+    "Friendship with Aristotle and the ideas of Alexander"
+   ],
+   "key": "Friendship with Alexander and the ideas of Aristotle",
+   "quote": "He had become an intimate of Alexander before he became king, and he was deeply saturated with the ideas of Aristotle."
+  },
+  {
+   "ideaId": "i1",
+   "kind": "mc",
+   "q": "A teenager reads the name Alexandria on a map. Which description matches the city in this text?",
+   "options": [
+    "A city that lost its leadership to Athens",
+    "A new trading city that Alexander founded",
+    "An old centre of art with schools until 529 A.D.",
+    "A Macedonian camp where a Greek court gathered"
+   ],
+   "key": "A new trading city that Alexander founded",
+   "quote": "but the leadership in the intellectual activity of the world passed presently across the Mediterranean to Alexandria, the new trading city that Alexander had founded."
+  }
+ ]
+}

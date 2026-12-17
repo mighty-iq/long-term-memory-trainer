@@ -1,4 +1,4 @@
-/* Machi player's guide — print stylesheet (A4), version 1.1 in the Lantern Town palette (the app's day theme for pages,
+/* Machi player's guide — print stylesheet (A4), version 2.0 in the Lantern Town palette (the app's day theme for pages,
    its night theme for the cover). CC BY-SA 4.0, Chimera community. */
 @import url("barlow.css");
 @import url("baloo.css");
@@ -6,7 +6,7 @@
   --glow:#E08A1E; --paper:#FFFFFF; --wash:#FBF5EC; --tide-wash:#EAF6F3; --rule:#E3D6C0;
   --night:#171A33; --night-2:#232750; --lantern:#FFB547; --cream:#FFF4E0; --lilac:#B9B4D6; }
 @page { size: A4; margin: 20mm 18mm 22mm 18mm;
-  @bottom-left { content: "Machi · the player's guide · version 1.1"; font: 600 8pt Barlow, sans-serif; color: #5A5878; }
+  @bottom-left { content: "Machi · the player's guide · version 2.0"; font: 600 8pt Barlow, sans-serif; color: #5A5878; }
   @bottom-right { content: counter(page); font: 600 8pt Barlow, sans-serif; color: #5A5878; }
   @bottom-center { content: "discord.gg/chmr"; font: 400 8pt Barlow, sans-serif; color: #5A5878; } }
 @page :first { margin: 0; @bottom-left { content: none } @bottom-right { content: none } @bottom-center { content: none } }
@@ -45,15 +45,17 @@ code, .mono { font-family: "DejaVu Sans Mono", monospace; font-size: 8.4pt; back
 .toc { page-break-before: always; }
 .toc h1 { page-break-before: auto; }
 .toc ol { list-style: none; padding: 0; margin: 0; }
-.toc li { display: flex; align-items: baseline; margin: 0; padding: .5mm 0; font-size: 9.2pt; border-bottom: .3pt dotted var(--rule); }
+.toc li { display: flex; align-items: baseline; margin: 0; padding: .5mm 0; font-size: 9.2pt; border-bottom: .3pt dotted var(--rule); break-inside: avoid; }
 .toc li a { color: var(--ink); border: 0; flex: 1; display: flex; align-items: baseline; }
 .toc li .t { flex: 1; } .toc li .pg { width: 10mm; text-align: right; font-variant-numeric: tabular-nums; color: var(--amber); font-weight: 600; font-family: Barlow; }
 .toc li.l1 { font-weight: 600; margin-top: 1.4mm; } .toc li.l2 { padding-left: 6mm; font-size: 8.6pt; }
 .toc li.l2 a { color: #34385A; }
 /* boxes */
-.box { border: .6pt solid var(--rule); border-left: 2.4pt solid var(--tide); background: var(--wash); padding: 2.6mm 3.6mm; margin: 2.4mm 0 3.6mm; break-inside: avoid; }
+.box { border: .6pt solid var(--rule); border-left: 2.4pt solid var(--tide); background: var(--wash); padding: 2.6mm 3.6mm; margin: 2.4mm 0 3.6mm; break-inside: avoid; display: flow-root; }
 .box.red { border-left-color: var(--red); } .box.sep { border-left-color: var(--sepia); }
 .box.new11 { border-left-color: var(--glow); background: #FFF6E8; }
+.box.new2 { border-left-color: var(--glow); background: #FFF6E8; } .box.new2 .h { color: var(--amber); }
+a.xref { color: inherit; border-bottom: .4pt dotted var(--tide); }
 .box .h { font: 600 8.6pt Barlow; letter-spacing: .08em; text-transform: uppercase; color: var(--tide-d); margin-bottom: 1mm; }
 .box.red .h { color: var(--red); } .box.sep .h { color: var(--sepia); } .box.new11 .h { color: var(--amber); }
 .box p:last-child, .box ul:last-child { margin-bottom: 0; }
@@ -72,6 +74,7 @@ dl.ex-dl dd p { margin-bottom: 1.4mm; }
 table { border-collapse: collapse; width: 100%; margin: 1.6mm 0 3.6mm; font-size: 8.7pt; }
 th { text-align: left; font: 600 8pt Barlow; letter-spacing: .05em; text-transform: uppercase; color: #fff; background: var(--ink); padding: 1.3mm 2mm; }
 td { padding: 1.3mm 2mm; border-bottom: .4pt solid var(--rule); vertical-align: top; }
+p:has(+ table), p:has(+ ul), p:has(+ ol) { break-after: avoid; }
 tr { break-inside: avoid; } tbody tr:nth-child(even) td { background: #FFFBF4; }
 td.c { text-align: center; } td.n { text-align: right; font-variant-numeric: tabular-nums; }
 /* figures */
@@ -84,6 +87,9 @@ td.c { text-align: center; } td.n { text-align: right; font-variant-numeric: tab
 .fig.shots .row1.narrow { width: 62mm; }
 .fig.shots .row1.half { width: 84mm; }
 .fig.shots .row1.phone { width: 66mm; }
+.fig.side { float: right; width: 58mm; margin: 1mm 0 3mm 6mm; } .fig.side .row1, .fig.side .row1.phone, .fig.side .row1.narrow { width: 100%; }
+.fig.side figcaption { font-size: 7.6pt; line-height: 1.35; }
+h2 { clear: both; }
 .cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; }
 /* references */
 ol.refs { padding-left: 7mm; font-size: 8.2pt; line-height: 1.38; } ol.refs li { margin-bottom: 1.2mm; padding-left: 1mm; break-inside: avoid; }

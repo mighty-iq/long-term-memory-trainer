@@ -1,0 +1,5 @@
+{
+  "engine": ["src/engine/measure.js"],
+  "content": ["src/content/probe-wr.js"],
+  "ex": ["src/ex/probe-wr/wr.js", "src/ex/probe-sp/sp.js"]
+}

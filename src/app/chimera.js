@@ -2,7 +2,7 @@
 // and the invitation used at high points. Never shown inside a training block.
 (function (M) { 'use strict';
   var URL = 'https://discord.gg/chmr';
-  var lightCard = null;
+  var lightCard = null, lightTimer = null, hooked = false;
 
   function linkBtn(label, cls) {
     var a = M.ui.ext(URL, label || 'Join the Chimera Discord', 'btn ' + (cls || ''));
@@ -42,9 +42,14 @@
     close.addEventListener('click', closeLight);
     document.body.appendChild(lightCard);
     document.documentElement.classList.add('has-light');
+    // the light card sits over the foot of the page, so it leaves by itself after a while and on the first move to another
+    // screen (fp2-ret: it covered Today's Cup card); the permanent link stays on Today and You
+    lightTimer = setTimeout(closeLight, 12000);
+    if (!hooked && M.app && M.app.onScreen) { hooked = true; M.app.onScreen(function (name, from) { if (lightCard && from) closeLight(); }); }
     return lightCard;
   }
   function closeLight() {
+    if (lightTimer) { clearTimeout(lightTimer); lightTimer = null; }
     if (lightCard && lightCard.parentNode) lightCard.parentNode.removeChild(lightCard);
     lightCard = null;
     document.documentElement.classList.remove('has-light');

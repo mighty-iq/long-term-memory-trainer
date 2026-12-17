@@ -20,7 +20,7 @@ async def open_app(browser, vp="phone", scheme="light"):
     page.on("pageerror", lambda e: errors.append("pageerror: " + str(e)))
     page.on("console", lambda m: errors.append("console: " + m.text) if m.type == "error" else None)
     await page.goto(app_url(), timeout=120000)
-    await page.wait_for_function("document.documentElement.getAttribute('data-ready') === '1'", timeout=120000)
+    await page.wait_for_function("() => (document.documentElement.getAttribute('data-ready') === '1')", timeout=120000)
     if await page.locator('#welcome-go').count():
         await page.click('#welcome-go')
     return ctx, page, errors
@@ -182,7 +182,7 @@ async def back_steps(browser):
     # a page before the app, so leaving the app is visible
     await page.goto("data:text/html,<p>before</p>")
     await page.goto(app_url(), timeout=120000)
-    await page.wait_for_function("document.documentElement.getAttribute('data-ready') === '1'", timeout=120000)
+    await page.wait_for_function("() => (document.documentElement.getAttribute('data-ready') === '1')", timeout=120000)
     if await page.locator('#welcome-go').count():
         await page.click('#welcome-go')
     await setup(page, words=300, sessions=6, read=["st:01-01"], flags=["ex:rule"])

@@ -1,0 +1,9 @@
+{"verdicts":[
+{"n":1,"answerable":true,"keyRight":true,"single":true,"application":true,"safe":true,"note":""},
+{"n":2,"answerable":true,"keyRight":true,"single":true,"application":true,"safe":true,"note":""},
+{"n":3,"answerable":true,"keyRight":true,"single":true,"application":false,"safe":true,"note":"Label recall of the one-dimension sentence in a thin wire frame."},
+{"n":4,"answerable":true,"keyRight":true,"single":true,"application":false,"safe":true,"note":"Recalls the point definition; X-mark frame is thin."},
+{"n":5,"answerable":true,"keyRight":true,"single":true,"application":false,"safe":true,"note":"Picks the stated definition; no new situation."},
+{"n":6,"answerable":true,"keyRight":true,"single":true,"application":true,"safe":true,"note":""},
+{"n":7,"answerable":true,"keyRight":true,"single":true,"application":false,"safe":true,"note":"Asks for the point definition again with a wheel label."}
+]}

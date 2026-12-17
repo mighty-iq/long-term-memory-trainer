@@ -5,8 +5,11 @@
 // hard items feel rewarding), and personal bests. Rates read from the records and the log: organic, secured, forgetting
 // (1 − next-day recall), context transfer (never-seen against familiar accuracy), calibration and words that popped up
 // in daily life when those modules exist. Milestones fire once each. Pure.
+// Districts (v2.0, first half): Japanese rows and records only (never Word for word's passages, facet vb, nor the
+// Shelf), so other districts never inflate Japanese milestones and depth; district-aware readouts come with M5.
 (function (M) { 'use strict';
   const DAY = 86400000;
+  const jaRow = (e) => !!e && (typeof e.key !== 'string' || (M.track && M.track.rowOf ? M.track.rowOf(e.key) === 'ja' : true));
   const params = { deepDays: 21, survivorDays: 30, s30Max: 3000 };
   function rstate(state) {
     state.game = state.game || {};
@@ -25,7 +28,7 @@
     const g = rstate(state), items = state.items || {}, s30 = new Set(g.s30);
     let deep = 0, depth = 0, surv = 0, longest = 0;
     for (const e of state.log || []) {
-      if (!sid || String(e.id || '').indexOf(sid + '-') !== 0 || !e.correct || e.fmt === 'study' || e.ns || (e.seg && e.seg !== 'core')) continue;
+      if (!sid || String(e.id || '').indexOf(sid + '-') !== 0 || !e.correct || e.fmt === 'study' || e.ns || (e.seg && e.seg !== 'core') || !jaRow(e)) continue;
       const rec = items[e.key], gap = gapOf(rec, e.at);
       if (gap == null || gap < 1) continue;
       depth += Math.log2(1 + gap) * (1 + Math.max(0, (rec && rec.d) || 0) / 2);
@@ -47,9 +50,10 @@
   function compute(state, now, tz) {
     const g = (state.game && state.game.readouts) || { deep: 0, depth: 0, s30: [], best: {} };
     const tot = M.storeSchema && M.storeSchema.derive ? M.storeSchema.derive(state, now, { tz }) : { organic: 0, secured: 0 };
-    const nd = M.intake && M.intake.nextDayRecall ? M.intake.nextDayRecall(state) : { recall: null, n: 0 };
+    const own = (state.log || []).every(jaRow), log = own ? state.log || [] : state.log.filter(jaRow);
+    const nd = M.intake && M.intake.nextDayRecall ? M.intake.nextDayRecall(own ? state : { items: state.items || {}, log }) : { recall: null, n: 0 };
     let fam = [0, 0], nov = [0, 0];
-    for (const e of (state.log || []).slice(-800)) { if (e.nov == null || e.fmt === 'study') continue; const a = e.nov ? nov : fam; a[0]++; if (e.correct) a[1]++; }
+    for (const e of log.slice(-800)) { if (e.nov == null || e.fmt === 'study') continue; const a = e.nov ? nov : fam; a[0]++; if (e.correct) a[1]++; }
     const transfer = nov[0] >= 10 && fam[0] >= 10 && fam[1] > 0 ? (nov[1] / nov[0]) / (fam[1] / fam[0]) : null;
     let calibration = null;
     try { if (M.stakes && typeof M.stakes.calibration === 'function') calibration = M.stakes.calibration(state); } catch (e) { calibration = null; }

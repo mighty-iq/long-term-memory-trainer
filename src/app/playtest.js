@@ -139,6 +139,25 @@
     return { trials: all, accuracy: all ? Math.round(ok / all * 100) : null,
       by: Object.keys(groups).sort().map(function (k) { var g = groups[k]; return k + ' n' + g.n + ' ' + Math.round(g.ok / g.n * 100) + '% rt' + (med(g.rts) != null ? (med(g.rts) / 1000).toFixed(2) + 's' : '-'); }) };
   }
+  // Seconds per item in the districts by answer mode or question form (PLAN-v2 §12 M6): the time from one answer to the next
+  // in the same session (reading, answering and feedback), capped at five minutes, because Word for word passages log no
+  // response time of their own.
+  function districtTimes() {
+    var log = (M.store.state.log || []).filter(function (e) { return e && e.at >= (data.since || 0); });
+    var groups = {}, prev = null, sid = function (e) { return String(e.id || '').replace(/-\d+$/, ''); };
+    log.forEach(function (e) {
+      var ex = e.ex || '', x = e.x || {};
+      if (prev && /^(wfw|shelf|probe-wr|probe-sp)/.test(ex) && sid(e) === sid(prev) && e.at > prev.at && e.at - prev.at <= 300000) {
+        var k = ex + '/' + (x.md || x.form || e.fmt || '?');
+        (groups[k] = groups[k] || []).push(e.at - prev.at);
+      }
+      prev = e;
+    });
+    return Object.keys(groups).sort().map(function (k) {
+      var a = groups[k].slice().sort(function (p, q) { return p - q; });
+      return k + ' n' + a.length + ' median ' + (a[a.length >> 1] / 1000).toFixed(1) + 's';
+    });
+  }
   function iso(t) { try { return new Date(t).toISOString().replace('T', ' ').slice(0, 16) + ' UTC'; } catch (e) { return String(t); } }
 
   function report() {
@@ -156,6 +175,8 @@
     L.push('Active time: ' + M.ui.fmtMs(act + run) + ' over ' + (M.store.state.sessions || []).length + ' sessions (+ current ' + M.ui.fmtMs(run) + ') · visits ' + data.visits.length);
     if (data.quit) L.push('Last quit: ' + (data.quit.screen || '?') + (data.quit.trial ? ' at trial ' + data.quit.trial.n + ' (' + data.quit.trial.ex + '/' + data.quit.trial.fmt + ')' : '') + ' · ' + iso(data.quit.at));
     L.push('Performance: ' + p.trials + ' trials · ' + (p.accuracy == null ? '-' : p.accuracy + '%') + ' correct' + (p.by.length ? ' · ' + p.by.join(' · ') : ''));
+    var dt = districtTimes();
+    L.push('District items (seconds per item by mode or form): ' + (dt.length ? dt.join(' · ') : 'none yet'));
     L.push('Ratings (fun/clarity/difficulty, 1-5): ' + (data.ratings.length ? data.ratings.map(function (r) { return r.ex + ' ' + (r.fun || '-') + '/' + (r.clarity || '-') + '/' + (r.diff || '-'); }).join(' · ') : 'none'));
     L.push('Notes: ' + (data.notes.length ? '' : 'none'));
     data.notes.forEach(function (n) { L.push('  [' + n.screen + (n.trial ? ' #' + n.trial.n : '') + '] ' + n.text.replace(/\s+/g, ' ')); });

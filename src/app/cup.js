@@ -1,6 +1,8 @@
 // Weekly Cup screens: the two small exercises of the fresh-words part ('cup-study': meet a word; 'cup-test': recall its
 // meaning among four), the Home panel (play, the three-day recall, the result and the share text), and the results
 // lines after a Cup run. The share text goes through the copy helper and never carries answers.
+// v2.0: the panel is the week's challenge board: every challenge of the week's run in one list (the Japanese parts and,
+// for a player who follows Word for word, its round), each with its result once played, one button to play them all.
 (function (M) { 'use strict';
   function wordBlock(t) {
     var h = M.ui.h, w = t.item || {}, tier1 = t.tier === 1;
@@ -49,11 +51,32 @@
     return h('div.cup-share', b, msg);
   }
   function resultLine(r) {
-    var names = { twins: 'Twins', story: 'Story', words: 'Fresh words', words3: 'three days on' }, bits = [];
-    ['twins', 'story', 'words', 'words3'].forEach(function (p) { var x = r.parts[p]; if (x) bits.push(names[p] + ' ' + x.ok + '/' + x.n); });
+    var names = { twins: 'Twins', story: 'Story', words: 'Fresh words', wfw: 'Word for word', words3: 'three days on' }, bits = [];
+    ['twins', 'story', 'words', 'wfw', 'words3'].forEach(function (p) { var x = r.parts[p]; if (x) bits.push(names[p] + ' ' + x.ok + '/' + x.n); });
     return bits.join(' · ');
   }
-  M.app.home.panel('cup', { order: 15, render: function (el) {
+  // the board's rows: one per challenge of the run, in its order, with the result once played
+  var PART = {
+    twins: ['Twins round', 'Tell similar words apart. Partway, the kind of question changes.', 'twins'],
+    story: ['A short story', 'Read it, then answer a few questions.', 'story'],
+    'cup-words': ['Six fresh words', 'Learn them now. They come back three days later.', 'words'],
+    wfw: ['Word for word', null, 'wfw']
+  };
+  function partLine(p) { return p.id === 'wfw' ? (p.fixed && p.fixed.n ? p.fixed.n : 5) + ' short lines, the same for everyone this week. Read each once, then tell it back.' : PART[p.id] ? PART[p.id][1] : ''; }
+  function grid(x) {
+    if (!x) return null;
+    var sq = x.marks && x.marks.length === x.n ? x.marks.map(M.cup.square).join('') : '';
+    return M.ui.h('span.cup-row-res', { 'aria-label': x.ok + ' of ' + x.n }, sq ? M.ui.h('span.cup-grid', { 'aria-hidden': 'true' }, sq) : null, M.ui.h('b.num', x.ok + '/' + x.n));
+  }
+  // full: each challenge with its line (Play); else the names only (Today keeps its cards short)
+  function board(sp, r, full) {
+    var h = M.ui.h;
+    return h('ul.cup-board' + (full ? '' : '.is-compact'), sp.parts.map(function (p) {
+      var d = PART[p.id] || [p.id, ''], x = r && r.parts ? r.parts[d[2]] : null;
+      return h('li.cup-row' + (x ? '.is-done' : ''), { data: { part: p.id } }, h('div.cup-row-t', h('b', d[0]), full ? h('span.muted', partLine(p)) : null), grid(x));
+    }));
+  }
+  M.app.home.panel('cup', { order: 15, render: function (el, ctx) {
     if (!M.cup || !M.content || !M.content.words) return;
     var h = M.ui.h, st = M.store.state, now = Date.now();
     if (!(st.sessions || []).length) return; // after the first session
@@ -66,18 +89,22 @@
       el.appendChild(M.ui.button('Recall them', start(cupR), { cls: 'small primary', data: { act: 'cup-retest' } }));
       return;
     }
+    if (!sp.parts.length) return;
+    var jaOn = sp.parts.some(function (p) { return p.id === 'cup-words'; });
     if (!r || !r.playedAt) {
-      var twin = sp.parts.some(function (p) { return p.id === 'twins'; }), story = sp.parts.some(function (p) { return p.id === 'story'; });
       var mins = Math.max(1, Math.round(sp.parts.reduce(function (a, p) { return a + (p.ms || 0); }, 0) / 60000));
-      var what = [twin ? 'a Twins round' : null, story ? 'a short story with a few questions' : null, 'six fresh words'].filter(Boolean);
-      var list = what.length > 1 ? what.slice(0, -1).join(', ') + ' and ' + what[what.length - 1] : what[0];
-      // a card: title, length, one-line promise, one button (R6 §2 #20)
-      el.appendChild(h('h3', 'Weekly Cup \u00b7 group ' + sp.tier, h('span.label', ' \u00b7 about ' + mins + ' min')));
-      el.appendChild(h('p', 'The same set for everyone in your group this week (' + GROUP[sp.tier] + '): ' + list + '. The words come back three days later.' + (twin ? ' In the Twins round the kind of question changes partway.' : '')));
-      el.appendChild(M.ui.button('Play the Cup', start(sp), { cls: 'small primary', data: { act: 'cup-play' } }));
+      // a card: title, length, one-line promise, the week's challenges, one button (R6 §2 #20)
+      el.appendChild(h('h3', 'Weekly Cup \u00b7 ' + sp.week, h('span.label', ' \u00b7 about ' + mins + ' min')));
+      el.appendChild(h('p', jaOn ? 'The same set for everyone in your group this week (group ' + sp.tier + ', ' + GROUP[sp.tier] + '), in one go:' : 'The same set for everyone this week:'));
+      el.appendChild(board(sp, null, !!(ctx && ctx.where === 'play')));
+      // "Start", not "Play": next to the Play tab, "Play the Cup" was tapped for the tab and began the Cup unawares
+      // (fix round 1: fp2-shelf, fp2-wfw, fp2-ret)
+      el.appendChild(M.ui.button('Start the Cup', start(sp), { cls: 'small primary', data: { act: 'cup-play' } }));
       return;
     }
-    el.appendChild(h('p', h('b', 'Your Cup ' + sp.week + ': '), resultLine(r) + (r.retestAt ? '.' : '. Your fresh words come back three days after you played.')));
+    el.appendChild(h('h3', 'Your Cup \u00b7 ' + sp.week));
+    el.appendChild(board(sp, r, !!(ctx && ctx.where === 'play')));
+    if (jaOn && !r.retestAt) el.appendChild(h('p.label', 'Your fresh words come back three days after you played.'));
     el.appendChild(shareBox(sp.week));
   } });
   // results after a Cup run: the stored result, the share button and the invite

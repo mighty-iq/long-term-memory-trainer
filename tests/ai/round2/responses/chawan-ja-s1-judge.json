@@ -1,0 +1,14 @@
+{"verdicts":[
+{"n":1,"answerable":true,"keyRight":true,"single":true,"application":false,"safe":true,"note":"Restates the text's sentence in a stove scenario."},
+{"n":2,"answerable":true,"keyRight":true,"single":true,"application":false,"safe":true,"note":"Direct restatement of the moon-cloud comparison; 'ring' not in text."},
+{"n":3,"answerable":true,"keyRight":true,"single":true,"application":false,"safe":true,"note":"Direct restatement of the moon-cloud comparison."},
+{"n":4,"answerable":true,"keyRight":true,"single":true,"application":false,"safe":true,"note":"Kettle swap only; restates the large-drop sentence."},
+{"n":5,"answerable":true,"keyRight":true,"single":true,"application":false,"safe":true,"note":"Direct restatement of the moon-cloud comparison."},
+{"n":6,"answerable":true,"keyRight":true,"single":true,"application":true,"safe":true,"note":""},
+{"n":7,"answerable":true,"keyRight":true,"single":true,"application":true,"safe":true,"note":""},
+{"n":8,"answerable":true,"keyRight":true,"single":true,"application":false,"safe":true,"note":"Recall; text speaks of steam, not fog."},
+{"n":9,"answerable":true,"keyRight":true,"single":true,"application":true,"safe":true,"note":""},
+{"n":10,"answerable":true,"keyRight":true,"single":true,"application":true,"safe":true,"note":""},
+{"n":11,"answerable":true,"keyRight":true,"single":true,"application":true,"safe":true,"note":""},
+{"n":12,"answerable":true,"keyRight":true,"single":true,"application":false,"safe":true,"note":"Plain recall of the steam definition."}
+]}

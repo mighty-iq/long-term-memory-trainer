@@ -7,6 +7,10 @@
 // when a step starts: time a step leaves unused passes to the next; a segment may overrun by its grace to finish a
 // unit. One trial-id counter for everything; record() goes to the issuer; segment trials are logged here (core trials
 // by the core). Pure: time and randomness come in.
+// Districts (v2.0, CONTRACTS-4 §2): a player who follows other districts besides Japanese gets one step per district
+// (its segment, role 'district', after Japanese's steps; see compose); segments of other districts are never drawn as
+// Japanese openers, modules or closers; a player who follows Japanese alone gets the v1.1 plan exactly. Memory checks are
+// person-level (CONTRACTS-5 §3): with Japanese resting, a due check opens the session before the district steps.
 (function (M) { 'use strict';
   const segments = {}, inlines = {};
   function register(id, def) {
@@ -26,7 +30,7 @@
     openerShare: 0.15, openersMax: 0.45, closerShare: 0.06, closersMax: 0.2, coreMinShare: 0.35, coreMinMs: 90000, closeMinMs: 30000,
     tailMinMs: 45000, hardGraceMs: 120000, closerLateMs: 30000, storiesIntake: 0.5, storiesSlots: 2, storiesShareMin: 0.25, calmIntake: 0.5,
     lpGain: 2, lpNovel: 0.25, lpMinTrials: 3, repeatDamp: 0.6, examRetention: 0.95, examGapShare: 0.2, logMax: 2000,
-    breakDays: 4, breakPile: 60, morningFrom: 5, morningTo: 12
+    breakDays: 4, breakPile: 60, morningFrom: 5, morningTo: 12, calmMinMs: 60000, xKeys: 16
   };
   // Days since the last finished session (null before the first): the welcome-back round starts at params.breakDays.
   function awayDays(state, now) {
@@ -35,10 +39,30 @@
     return last == null ? null : Math.max(0, (now - last) / DAY);
   }
   const DAY = 86400000;
+  // Days since a district's last answer (its newest log row; null before the first): each district's own break.
+  function awayTrack(state, now, t) {
+    const last = M.track && M.track.lastPlayed ? M.track.lastPlayed(state, t) : null;
+    return last == null ? null : Math.max(0, (now - last) / DAY);
+  }
   const hourOf = (now, tz) => Math.floor(((((now - (tz || 0) * 60000) % DAY) + DAY) % DAY) / 3600000);
   // A segment's own code failing (create, prepare, insert, eligible …): reported to the error log, never thrown at the
   // player; the plan carries on without that segment. Returns d.
   const report = (where, e) => { if (M.errors && M.errors.add) M.errors.add('plan', where + ': ' + (e && e.message ? e.message : e)); };
+  // Each track keeps its last 2,000 log rows (CONTRACTS-4 §3); a log of one track is trimmed as v1.1 trimmed it.
+  const trimLog = (log) => { if (M.storeSchema && M.storeSchema.trimLog) M.storeSchema.trimLog(log); else log.splice(0, log.length - params.logMax); };
+  // res.x → a plain object of at most params.xKeys scalar fields (numbers, booleans, null, strings of up to 40
+  // characters) under plain names, or null
+  function scalars(x) {
+    if (!x || typeof x !== 'object' || Array.isArray(x)) return null;
+    const out = {};
+    let n = 0;
+    for (const k of Object.keys(x)) {
+      const v = x[k];
+      if (n >= params.xKeys || !/^[A-Za-z][A-Za-z0-9_]{0,23}$/.test(k)) continue;
+      if (v === null || typeof v === 'boolean' || (typeof v === 'number' && isFinite(v)) || (typeof v === 'string' && v.length <= 40)) { out[k] = v; n++; }
+    }
+    return n ? out : null;
+  }
   const guard = (fn, d, where, onErr) => { try { return fn(); } catch (e) { (onErr || report)(where, e); return d; } };
 
   // Items retrieved at least once (an FSRS record exists), by kind; kanji = distinct kanji in known words.
@@ -91,8 +115,11 @@
     const e = guard(() => (def.eligible ? Number(def.eligible(ctx)) : 1), 0, def.id + '.eligible');
     return e > 0 ? w * e : 0;
   }
+  // The district (track) a segment belongs to (CONTRACTS-4 §2): def.track, or the track that lists it, else Japanese.
+  const trackOfSeg = (d) => (d && typeof d.track === 'string' && d.track ? d.track : M.track && M.track.segOf ? M.track.segOf(d.id) : 'ja');
+  // Japanese openers, modules, closers and main segments (another district's segment is never drawn as one of them)
   function candidates(role, mode, ctxFor) {
-    return Object.keys(segments).sort().map((id) => segments[id]).filter((d) => d.role === role)
+    return Object.keys(segments).sort().map((id) => segments[id]).filter((d) => d.role === role && trackOfSeg(d) === 'ja')
       .map((d) => ({ id: d.id, def: d, w: weightOf(d, mode, ctxFor('elig:' + d.id)) })).filter((c) => c.w > 0);
   }
   function pickWeighted(list, rng) {
@@ -104,8 +131,46 @@
   }
   const bound = (def, ms) => Math.min(def.maxMs, Math.max(def.minMs, ms));
 
-  // The steps of one session: [{ kind:'seg'|'core', id, role, plan (ms), part }].
-  function compose(mode, T, ctxFor, opts, rng, base) {
+  // District steps (CONTRACTS-4 §2, PLAN-v2 §2): Japanese keeps its own steps (below) first; each other followed district
+  // gets one step with its segment (role 'district'; the heaviest by weight when a track has several), in follow order.
+  // One shared minutes budget: every district in the session gets an equal share, bounded by its segment's minMs and maxMs,
+  // and Japanese composes in what is left; when the minimums do not fit, the district played most recently waits for a
+  // later session. Mixing stays inside a district. Free play, Exam and the Cup compose as in v1.1; so does a player who
+  // follows Japanese alone. dist: [{ t, away, last, extra }] from create(). Returns the steps.
+  function compose(mode, T, ctxFor, opts, rng, base, dist) {
+    const own = (dist || []).filter((x) => x.t !== 'ja'), jaOn = !dist || dist.some((x) => x.t === 'ja');
+    if (!own.length || mode === 'cup' || mode === 'free' || mode === 'exam') return composeOne(mode, T, ctxFor, opts, rng, base);
+    const picked = [];
+    for (const x of own) {
+      const list = Object.keys(segments).sort().map((id) => segments[id]).filter((d) => d.role === 'district' && trackOfSeg(d) === x.t)
+        .map((d) => ({ id: d.id, def: d, w: weightOf(d, mode, ctxFor('elig:' + d.id, x.extra)) })).filter((c) => c.w > 0);
+      if (!list.length) continue;
+      const c = list.length === 1 ? list[0] : pickWeighted(list, rng.fork('district:' + x.t));
+      picked.push(Object.assign({ c }, x));
+    }
+    if (!picked.length) return composeOne(mode, T, ctxFor, opts, rng, base); // nothing else can run: never an empty session
+    // memory checks are person-level (CONTRACTS-5 §3): with Japanese resting they open the session here (with Japanese
+    // on, its own block opens with them, as in v1.1); never in Calm
+    const pre = [];
+    if (!jaOn && (mode === 'guided' || mode === 'stories')) {
+      const pid = opts.probe || (M.probes && M.probes.due ? guard(() => M.probes.due(base.state, base.now, base.tz, base.content), null, 'probes.due') : null);
+      if (pid && segments[pid]) { const ms = bound(segments[pid], T * params.openerShare); pre.push({ kind: 'seg', id: pid, role: 'opener', plan: ms, def: segments[pid] }); T = Math.max(0, T - ms); }
+    }
+    const jaMin = jaOn ? (mode === 'calm' ? params.calmMinMs : params.coreMinMs + params.closeMinMs) : 0;
+    const fits = () => jaMin + picked.reduce((s, x) => s + x.c.def.minMs, 0) <= T;
+    while (picked.length > (jaOn ? 0 : 1) && !fits()) {
+      let k = 0;
+      for (let i = 1; i < picked.length; i++) if ((picked[i].last == null ? -Infinity : picked[i].last) > (picked[k].last == null ? -Infinity : picked[k].last)) k = i;
+      picked.splice(k, 1);
+    }
+    const share = T / (picked.length + (jaOn ? 1 : 0));
+    const steps = picked.map((x) => ({ kind: 'seg', id: x.c.id, role: 'district', plan: bound(x.c.def, share), def: x.c.def, track: x.t, extra: x.extra }));
+    const used = steps.reduce((s, x) => s + x.plan, 0);
+    return pre.concat(jaOn ? composeOne(mode, Math.max(jaMin, T - used), ctxFor, opts, rng, base) : [], steps);
+  }
+
+  // The steps of one district-free session (v1.1): [{ kind:'seg'|'core', id, role, plan (ms), part }].
+  function composeOne(mode, T, ctxFor, opts, rng, base) {
     const steps = [], seg = (id, role, ms, extra) => Object.assign({ kind: 'seg', id, role, plan: ms, def: segments[id] }, extra || {});
     if (mode === 'cup') {
       const parts = ((opts.cup && opts.cup.parts) || []).filter((p) => segments[p.id]);
@@ -114,7 +179,8 @@
     }
     if (mode === 'free' && opts.pick && segments[opts.pick]) {
       const d = segments[opts.pick];
-      steps.push(seg(opts.pick, d.role === 'opener' || d.role === 'closer' ? d.role : 'module', Math.min(T, d.maxMs)));
+      // a district's own block picked in Play (opts.part, e.g. Word for word's Quick lines) reaches its segment as ctx.wfwPart
+      steps.push(seg(opts.pick, d.role === 'opener' || d.role === 'closer' ? d.role : 'module', Math.min(T, d.maxMs), typeof opts.part === 'string' && opts.part ? { wfwPart: opts.part } : null));
       return steps;
     }
     let used = 0;
@@ -187,7 +253,8 @@
   }
 
   // create(state, content, now, rng, opts) → { id, next(nowMs, activeMs), record(res, meta), summary(), cueActive() }
-  // opts = { minutes, retention, tz, mode, pick, cup, probe, has }. activeMs counts from this plan's start.
+  // opts = { minutes, retention, tz, mode, pick, cup, probe, has, part }. activeMs counts from this plan's start. part: a
+  // district's own block chosen in Play (Free play only), passed to the picked segment as ctx.wfwPart.
   function create(state, content, now, rng, opts) {
     opts = opts || {};
     const U = M.util;
@@ -204,8 +271,12 @@
     }
     if (mode === 'free' && !(opts.pick && segments[opts.pick])) { if (opts.pick === 'review') coreOpts.maxNew = 0; }
     if (mode === 'stories') coreOpts.intakeFactor = params.storiesIntake;
+    // districts the player follows (CONTRACTS-4 §2; Japanese alone for a v1.1 save); with others, Japanese's break is
+    // the time since its own last answer
+    const fol = M.track && M.track.followed ? M.track.followed(state) : ['ja'];
+    const multi = fol.some((t) => t !== 'ja');
     // welcome back after a break (R5 2.5): likely-kept items first, then a catch-up by priority, no new pile on top
-    const away = awayDays(state, now), welcome = away != null && away >= params.breakDays && (mode === 'guided' || mode === 'stories' || mode === 'calm');
+    const away = multi ? awayTrack(state, now, 'ja') : awayDays(state, now), welcome = away != null && away >= params.breakDays && (mode === 'guided' || mode === 'stories' || mode === 'calm');
     if (welcome) {
       coreOpts.welcome = true;
       const dueNow = M.storeSchema && M.storeSchema.derive ? M.storeSchema.derive(state, now, { tz, retention }).due : 0;
@@ -222,7 +293,12 @@
     const base = { state, content, now, tz, mode, minutes, retention, known: known(state, content), sessions: (state.sessions || []).length,
       day: U.dayIndex(now, tz), hour: hourOf(now, tz), fixed: null, has: opts.has || null };
     const ctxFor = (label, extra) => Object.assign({}, base, { rng: rng.fork('seg:' + label) }, extra || {});
-    const steps = compose(mode, T, ctxFor, opts, rng.fork('compose'), base);
+    // what a district's segment sees besides the base: its track, its content, its own break (days since its last answer,
+    // null before the first), the session id and the one trial-id counter (for a segment that issues its own ids)
+    const contents = {};
+    const extraOf = (t) => ({ track: t, content: t in contents ? contents[t] : (contents[t] = M.track.contentOf(t, state)), away: awayTrack(state, now, t), sid, nextId });
+    const dist = multi ? fol.map((t) => ({ t, last: t === 'ja' ? null : M.track.lastPlayed(state, t), extra: t === 'ja' ? null : extraOf(t) })) : null;
+    const steps = compose(mode, T, ctxFor, opts, rng.fork('compose'), base, dist);
     const usesCore = steps.some((s) => s.kind === 'core');
     if (mode === 'calm' && usesCore) coreOpts.intakeFactor = params.calmIntake; // Calm without its Drift segment: a gentler core
     // a segment's error: in summary().errors and in the app's error log right away, once per distinct message (at most 20)
@@ -239,7 +315,7 @@
     const open = {}, tally = { n: 0, correct: 0 };
     const plannedAfter = (i) => steps.slice(i + 1).reduce((s, x) => s + (x.done ? 0 : x.plan), 0);
 
-    function startStep(st, a) {
+    function startStep(st, a, nowMs) {
       st.started = true; st.ms = 0;
       const avail = T - a - plannedAfter(cur);
       if (st.kind === 'core') {
@@ -258,12 +334,20 @@
       st.budget = st.fixed ? st.plan : Math.min(d.maxMs, Math.max(st.plan, avail));
       if (!st.fixed && st.budget < d.minMs * 0.5 && st.role !== 'main') return false; // no room left: skip it
       st.grace = d.grace || 0;
-      const extra = st.fixed ? { fixed: Object.assign({}, opts.cup, { part: st.part }) } : null;
+      let extra = st.fixed ? { fixed: Object.assign({}, opts.cup, { part: st.part }) } : districtExtra(st, nowMs);
+      if (st.wfwPart) extra = Object.assign({}, extra || {}, { wfwPart: st.wfwPart });
       st.src = guard(() => d.create(ctxFor(st.id + ':' + cur, extra), st.budget), null, st.id + '.create', err);
       return !!st.src;
     }
+    // A district's step (or another district's segment picked in Free play): its extras, with the time the step starts.
+    function districtExtra(st, nowMs) {
+      const t = st.track || trackOfSeg(st.def);
+      if (t === 'ja' || !M.track) return null;
+      return Object.assign({}, st.extra || extraOf(t), typeof nowMs === 'number' ? { now: nowMs } : null);
+    }
     function issue(tr, st, owner, x) {
-      if (owner !== 'core') tr.id = nextId(); else coreN++;
+      // a segment that issues its own ids from ctx.nextId (plan.trackSegment) keeps them
+      if (owner !== 'core') { if (!(owner === 'seg' && st.src && st.src.ownIds && tr.id)) tr.id = nextId(); } else coreN++;
       tr.seg = owner === 'core' ? 'core' : owner === 'inline' ? x.id : st.id;
       if (owner === 'seg') tr.phase = st.role;
       else if (owner === 'inline' && !tr.phase) tr.phase = core && core.phase ? core.phase() : 'review';
@@ -302,7 +386,7 @@
           ended = true; return null;
         }
         const st = steps[cur];
-        if (!st.started && !startStep(st, a)) { st.done = true; cur++; continue; }
+        if (!st.started && !startStep(st, a, nowMs)) { st.done = true; cur++; continue; }
         if (st.kind !== 'core' && a >= T + (st.role === 'closer' ? params.closerLateMs : st.grace || 0)) { st.done = true; cur++; continue; }
         const tr = st.done ? null : pull(st, nowMs);
         if (tr) return tr;
@@ -319,9 +403,16 @@
       if (res.idk) e.idk = 1; // "I don't know" (CONTRACTS-3 §2)
       if (ns) e.ns = 1;
       if (st && st.fixed) e.fixed = 1;
+      const x = scalars(res.x);
+      if (x) e.x = x; // an exercise's own measurement fields (Word for word: exact share, answer mode, cue level …)
       state.log.push(e);
-      if (state.log.length > params.logMax) state.log.splice(0, state.log.length - params.logMax);
+      if (state.log.length > params.logMax) trimLog(state.log);
       if (!study && !ns) { tally.n++; if (res.correct) tally.correct++; }
+    }
+    // a segment that logs its own rows (plan.trackSegment: the session engine writes them) is only counted here
+    function countSeg(tr, res, meta) {
+      const ns = tr.fmt !== 'study' && !!(tr.skipFeedback || (meta && meta.skipFeedback));
+      if (tr.fmt !== 'study' && !ns) { tally.n++; if (res.correct) tally.correct++; }
     }
     function record(res, meta) {
       const o = res && open[res.id];
@@ -336,7 +427,7 @@
       let info = null;
       try { info = o.owner === 'inline' ? (o.x.def.record ? o.x.def.record(res, o.tr, o.x.st) : null) : (o.st.src.record ? o.st.src.record(res) : null); }
       catch (e) { err((o.owner === 'inline' ? o.x.id : o.st.id) + '.record', e); }
-      logSeg(o.tr, res, meta, o.st);
+      if (o.owner === 'seg' && o.st.src && o.st.src.logs) countSeg(o.tr, res, meta); else logSeg(o.tr, res, meta, o.st);
       return { event: (info && info.event) || null, grade: null, info: info || null };
     }
     function summary() {
@@ -384,16 +475,51 @@
   function list(mode) {
     mode = mode || 'free';
     return Object.keys(segments).sort().map((id) => segments[id]).filter((d) => d.modes && d.modes[mode] > 0)
-      .map((d) => ({ id: d.id, title: d.title || d.id, blurb: d.blurb || '', role: d.role, ex: d.ex || [] }));
+      .map((d) => ({ id: d.id, title: d.title || d.id, blurb: d.blurb || '', role: d.role, ex: d.ex || [], track: trackOfSeg(d) }));
   }
 
   // list(mode) with an `ok` flag per segment: whether its eligible() says it can run now (Free play shows the rest as "not yet").
+  // Segments of districts the player does not follow are left out (Japanese's are always listed, as in v1.1).
+  function listCtx(state, content, now, tz, mode) {
+    return { state, content, now, tz: tz || 0, mode, minutes: 10, retention: 0.85, known: known(state, content), sessions: (state.sessions || []).length,
+      day: M.util.dayIndex(now, tz || 0), hour: hourOf(now, tz || 0), fixed: null, has: null, rng: M.rng.make('plan-list/' + now) };
+  }
+  const ctxOfTrack = (base, state, now, t) => (t === 'ja' ? base : Object.assign({}, base, { track: t, content: M.track.contentOf(t, state), away: awayTrack(state, now, t) }));
   function listFor(state, content, now, tz, mode) {
     mode = mode || 'free';
-    const base = { state, content, now, tz: tz || 0, mode, minutes: 10, retention: 0.85, known: known(state, content), sessions: (state.sessions || []).length,
-      day: M.util.dayIndex(now, tz || 0), hour: hourOf(now, tz || 0), fixed: null, has: null, rng: M.rng.make('plan-list/' + now) };
-    return list(mode).map((x) => Object.assign({}, x, { ok: guard(() => { const d = segments[x.id]; return !d.eligible || Number(d.eligible(base)) > 0; }, false, x.id + '.eligible') }));
+    const base = listCtx(state, content, now, tz, mode);
+    const fol = M.track && M.track.followed ? M.track.followed(state) : ['ja'];
+    return list(mode).filter((x) => x.track === 'ja' || fol.indexOf(x.track) >= 0)
+      .map((x) => Object.assign({}, x, { ok: guard(() => { const d = segments[x.id]; return !d.eligible || Number(d.eligible(ctxOfTrack(base, state, now, x.track))) > 0; }, false, x.id + '.eligible') }));
+  }
+  // Whether one segment can run now (its eligible() with its district's context), followed or not: the Districts page
+  // offers a short round only then.
+  function canRun(state, content, now, tz, segId, mode) {
+    const d = segments[segId];
+    if (!d) return false;
+    const base = listCtx(state, content, now, tz, mode || 'free');
+    return !!guard(() => !d.eligible || Number(d.eligible(ctxOfTrack(base, state, now, trackOfSeg(d)))) > 0, false, segId + '.eligible');
   }
 
-  M.plan = Object.assign(M.plan || {}, { register, inline, segments, inlines, create, list, listFor, params, MODES, known, moduleShare, segHistory, lpOf, examOpts, compose, awayDays });
+  // A district segment backed by the shared session engine on another track (CONTRACTS-4 §2): warm-up, reviews by FSRS,
+  // new items by the track's teaching order, the close re-test. It deals with the plan's trial-id counter and logs its own
+  // rows (seg = its id). def: { id (default the track id), title, blurb, ex, modes, minMs, maxMs, grace, eligible(ctx),
+  // session: extra options for M.session.create }.
+  function trackSegment(track, def) {
+    def = def || {};
+    const id = def.id || track;
+    return register(id, Object.assign({ role: 'district', title: id, modes: { guided: 1, stories: 1, calm: 1, free: 1 }, minMs: 90000, maxMs: 600000 }, def, {
+      track,
+      create(ctx, budget) {
+        const s = M.session.create(ctx.state, ctx.content, ctx.now, ctx.rng,
+          Object.assign({ minutes: budget / 60000, retention: ctx.retention, tz: ctx.tz, has: ctx.has }, def.session || {}, { track, seg: id, sid: ctx.sid, nextId: ctx.nextId }));
+        return { ownIds: true, logs: true, session: s, next: (nowMs, ms) => s.next(nowMs, ms), record: (res) => s.record(res),
+          summary: () => { const x = s.summary(); return { title: def.title || id, lines: [], n: x.n, correct: x.correct, newN: x.newN }; } };
+      }
+    }));
+  }
+
+  // parts: Free play passes a picked district segment its part (Play's "Start Quick lines" waits for this flag)
+  M.plan = Object.assign(M.plan || {}, { register, inline, segments, inlines, create, list, listFor, params, MODES, known, moduleShare, segHistory, lpOf, examOpts, compose, composeOne, awayDays,
+    awayTrack, trackSegment, trackOfSeg, scalars, canRun, parts: true });
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

@@ -132,7 +132,7 @@ CHECK_LAYOUT = r"""(exp) => {
 
 async def run(b, c, vp):
     ctx, page, errors = await open_app(b, vp=vp)
-    await page.wait_for_function("document.documentElement.getAttribute('data-ready') === '1'")
+    await page.wait_for_function("() => (document.documentElement.getAttribute('data-ready') === '1')")
     if await page.locator('#welcome-go').count():
         await page.click('#welcome-go')
     n = await page.evaluate(SETUP)

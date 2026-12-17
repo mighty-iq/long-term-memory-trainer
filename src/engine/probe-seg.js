@@ -3,6 +3,7 @@
 // the one-line expectation rating (and "Not now"), its instructions (the tutorial on a probe's first run), then blocks that
 // the probe screens run as single trials; the screen writes the answers into trial.out before host.done, and record()
 // scores them into state.probes. Every step skips feedback (logged ns:1, never in a session's tallies). Pure.
+// v2.0: the Story check (wr: read, a filled pause, tell it back; a week later tell it back again) and the Line span (sp).
 (function (M) { 'use strict';
   const T = () => M.probeTasks, PR = () => M.probes;
   // kana → romaji from the content's own kana labels (っ doubles the next consonant, ー repeats the vowel)
@@ -62,6 +63,16 @@
       } else if (q.p === 'f2') {
         const form = T().f2.form(rng('form')), P = T().f2.params;
         form.maps.forEach((mp, i) => out.push(base(q, 'f2-map', { map: mp, mapIdx: i, maps: form.maps.length, cols: P.cols, rows: P.rows, studyMs: P.studyMs })));
+      } else if (q.p === 'wr') {
+        const st = T().wr.form(content, r.form.set);
+        if (st && q.part === 'main') {
+          out.push(base(q, 'wr-read', { story: { id: st.id, text: st.text }, cue: st.cue, readMaxMs: T().wr.params.readMaxMs, rep: r.form.rep || 0 }));
+          out.push(base(q, 'wr-fill', { sums: T().wr.filler(rng('fill'), T().wr.params.fillN) }));
+          out.push(base(q, 'wr-recall', { cue: st.cue, when: 'now' }));
+        } else if (st) out.push(base(q, 'wr-recall', { cue: st.cue, when: 'week' }));
+      } else if (q.p === 'sp') {
+        const form = T().sp.form(rng('form'), content);
+        out.push(base(q, 'sp-run', { lines: form.lines.map((l) => ({ n: l.n, text: l.text, ms: T().sp.readMs(l.n) })) }));
       }
       return out;
     }
@@ -138,6 +149,15 @@
         pr.sc = C.f1.score(form, pr.base, pr.pm, pr.taps, out.chosen == null ? null : out.chosen);
         return;
       }
+      if (t.step === 'wr-read') { pr.read = { ms: Math.round(out.ms || 0), done: out.done ? 1 : 0 }; return; }
+      if (t.step === 'wr-fill') { const sums = t.sums || [], rr = out.r || []; pr.fill = { n: rr.length, ok: rr.filter((x) => sums[x[0]] && x[1] === sums[x[0]].answerIdx).length }; return; }
+      if (t.step === 'wr-recall') {
+        const sc = C.wr.score(C.wr.form(content, r.form.set), out.text); // the typed text is scored here and never kept
+        pr.sc = sc ? { gist: sc.gist, kept: sc.kept, of: sc.of, verb: sc.verb, exact: sc.exact, total: sc.total, words: sc.words, ms: Math.round(out.ms || 0) } : null;
+        if (q.part !== 'main') pr.delayH = Math.round(((at - r.parts.main.done) / 3600000) * 10) / 10;
+        return;
+      }
+      if (t.step === 'sp-run') { const sc = C.sp.score(t.lines, out.r); pr.sc = { n: sc.n, perfect: sc.perfect, span: sc.span, share: sc.share }; pr.tr = sc.tr; return; }
       if (t.step === 'f2-map') {
         pr.maps = pr.maps || []; pr.maps[t.mapIdx] = (out.r || []).map((x) => [x[0], x[1], x[2] == null ? null : Math.round(x[2])]);
         pr.fill = (pr.fill || []).concat([(out.fill || []).length]);
@@ -161,7 +181,7 @@
     }
     return out;
   }
-  if (M.plan && M.plan.register) for (const p of PR().TYPES) {
+  if (M.plan && M.plan.register) for (const p of PR().ALL || PR().TYPES) {
     M.plan.register('probe-' + p, { role: 'opener', title: 'Memory check: ' + PR().INFO[p].title, blurb: PR().INFO[p].blurb, ex: ['probe'],
       modes: {}, minMs: PR().params.minMs, maxMs: PR().params.maxMs, grace: PR().params.grace, eligible: () => 0, create, audio });
   }

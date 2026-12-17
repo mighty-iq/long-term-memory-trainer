@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build guide/machi-guide.pdf from guide/parts/*.html (assembled into guide/guide.html) with headless Chromium.
 Two passes so the table of contents carries page numbers. Run as: TZ=UTC python3 guide/build.py
+(--html: assemble guide/guide.html only, without rendering the PDF)
 Checks every internal link target; sets PDF metadata (author and creator: Chimera community; dates in UTC)."""
 import os, re, sys, json, subprocess, pathlib, datetime, html
 os.environ["TZ"] = "UTC"
@@ -14,11 +15,15 @@ def content_version():
     m = json.loads((ROOT / "src/manifest.json").read_text())
     return m.get("version", "0")
 
+def release():
+    m = json.loads((ROOT / "src/manifest.json").read_text())
+    return m.get("release", "")
+
 def sync_refs():
     """Rewrite the reference list in parts/10a-refs.html from refs.json (one source for keys, texts, links and read
     levels). Returns the number of references."""
     refs = json.loads((G / "refs.json").read_text(encoding="utf-8"))
-    part = G / "parts" / "10a-refs.html"
+    part = G / "parts" / "13a-refs.html"
     t = part.read_text(encoding="utf-8")
     a, b = t.index('<ol class="refs">'), t.index("</ol>", t.index('<ol class="refs">'))
     items = ['<li id="r-%s">%s <a class="rl" href="%s">%s</a><span class="read">%s</span></li>' % (r["key"], r["text"], r["url"], html.escape(r["url"], quote=False), r["read"]) for r in refs]
@@ -26,6 +31,25 @@ def sync_refs():
     if new != t:
         part.write_text(new, encoding="utf-8")
     return len(refs)
+
+XREF = re.compile(r'\b([Cc]hapters?|[Ss]ections?) (\d+)(?:\.(\d+))?\b')
+
+def autolink(text):
+    """Make every "chapter N" and "section N.M" in the body a link to its heading (when that heading exists). Headings,
+    the contents list and text already inside a link are left alone."""
+    ids = set(re.findall(r'id="([^"]+)"', text))
+    out, pos = [], 0
+    for m in re.finditer(r'<(a|h1|h2|title|style|script)\b.*?</\1>', text, re.S):
+        out.append(_link(text[pos:m.start()], ids)); out.append(m.group(0)); pos = m.end()
+    out.append(_link(text[pos:], ids))
+    return "".join(out)
+
+def _link(chunk, ids):
+    def rep(m):
+        target = "s%s-%s" % (m.group(2), m.group(3)) if m.group(3) else "sec%s" % m.group(2)
+        return '<a class="xref" href="#%s">%s</a>' % (target, m.group(0)) if target in ids else m.group(0)
+    # only in text, never inside a tag's attributes
+    return re.sub(r'(^|>)([^<]+)', lambda t: t.group(1) + XREF.sub(rep, t.group(2)), chunk)
 
 def assemble(pages=None, built=None):
     text = "".join(p.read_text(encoding="utf-8") for p in PARTS)
@@ -40,8 +64,9 @@ def assemble(pages=None, built=None):
         pg = (pages or {}).get(i, "")
         toc.append(f'<li class="l{lvl}"><a href="#{i}"><span class="t">{label}</span><span class="pg">{pg}</span></a></li>')
     toc.append("</ol></section>")
+    text = autolink(text)
     text = text.replace("<!--TOC-->", "\n".join(toc))
-    text = text.replace("__BUILT__", built).replace("__CONTENTV__", content_version())
+    text = text.replace("__BUILT__", built).replace("__CONTENTV__", content_version()).replace("__RELEASE__", release())
     text += "\n</body>\n</html>\n"
     return text, items
 
@@ -84,7 +109,7 @@ def set_meta(pdf, built_dt):
         d.docinfo["/Creator"] = "Chimera community"
         d.docinfo["/Producer"] = "Chimera community (Chromium PDF output)"
         d.docinfo["/Subject"] = "Player's guide to Machi, built by the Chimera community on Discord: https://discord.gg/chmr. Licence CC BY-SA 4.0."
-        d.docinfo["/Keywords"] = "Machi, long-term memory, Japanese, Chimera"
+        d.docinfo["/Keywords"] = "Machi, long-term memory, Japanese, Word for word, the Shelf, Chimera"
         d.docinfo["/CreationDate"] = stamp; d.docinfo["/ModDate"] = stamp
         with d.open_metadata(set_pikepdf_as_editor=False) as meta:
             for k in list(meta.keys()): del meta[k]
@@ -121,6 +146,9 @@ def main():
     OUT_HTML.write_text(text, encoding="utf-8")
     check_links(text)
     check_figs(text)
+    if "--html" in sys.argv:  # quick: assemble guide.html only (for the claim checker), no PDF
+        print(f"guide.html assembled; headings: {len(items)}; references: {nrefs}")
+        return
     render(OUT_HTML, OUT_PDF)
     pages, n1 = page_map(OUT_PDF, items)
     text, items = assemble(pages, built)

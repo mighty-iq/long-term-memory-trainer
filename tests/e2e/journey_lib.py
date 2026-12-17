@@ -24,11 +24,12 @@ SNAP = r"""() => {
   const scr = M.app.current();
   const o = { scr, dlg: M.ui.dialog && M.ui.dialog.count ? M.ui.dialog.count() : 0 };
   const R = M.app.runner._R ? M.app.runner._R() : null;
-  if (R) { o.phase = R.phase; o.loading = !!R.loading; o.n = R.run.n; o.active = R.clock.read(); o.paused = !!R.paused; }
+  if (R) { o.phase = R.phase; o.loading = !!R.loading; o.n = R.run.n; o.active = R.clock.read(); o.paused = !!R.paused; o.bar = R.ui && R.ui.count ? R.ui.count.textContent : null; }
   if (R && R.trial) {
     const t = R.trial;
     o.t = { id: t.id, ex: t.ex, seg: t.seg, fmt: t.fmt, step: t.step || null, tphase: t.phase || null, facet: t.facet || null, answerIdx: t.answerIdx == null ? null : t.answerIdx,
-      answer: typeof t.answer === 'string' ? t.answer : null, nopt: (t.options || []).length, cueBtn: !!t.cueBtn, stake: !!t.stake };
+      answer: typeof t.answer === 'string' ? t.answer : null, nopt: (t.options || []).length, cueBtn: !!t.cueBtn, stake: !!t.stake,
+      wb: !!t.welcome || (typeof t.note === 'string' && /welcome back/i.test(t.note)) };
   }
   o.text = (document.querySelector('.session') || document.body).innerText.replace(/\s+/g, ' ').slice(0, 160);
   return o;
@@ -53,6 +54,7 @@ class Rec:
     """Everything the journey measures, kept as plain lists."""
     def __init__(self):
         self.small = []; self.trials = []; self.errors = []; self.stalls = []; self.cover = {}; self.layout = []; self.notes = []
+        self.welcome = []; self.duecounts = []
     def met(self, key):
         self.cover[key] = self.cover.get(key, 0) + 1
 
@@ -63,7 +65,7 @@ async def open_player(browser, vp, url, rec, tag):
     page.on("pageerror", lambda e: rec.errors.append(f"{tag} pageerror: {e}"))
     page.on("console", lambda m: rec.errors.append(f"{tag} console: {m.text}") if m.type == "error" else None)
     await page.goto(url)
-    await page.wait_for_function("document.documentElement.getAttribute('data-ready') === '1'", timeout=60000)
+    await page.wait_for_function("() => (document.documentElement.getAttribute('data-ready') === '1')", timeout=60000)
     return ctx, page
 
 async def shift(page, ms):
@@ -72,7 +74,13 @@ async def shift(page, ms):
 async def fits(page):
     return await page.evaluate("""() => { const inScroller = e => { for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) { const o = getComputedStyle(p).overflowY; if ((o === 'auto' || o === 'scroll') && p.scrollHeight > p.clientHeight) return true; } return false; }; const H = innerHeight, W = innerWidth; const out = [];
       document.querySelectorAll('.trial *, .fb *').forEach(e => { const r = e.getBoundingClientRect(); if ((r.bottom > H + 1 || r.right > W + 1) && r.height && getComputedStyle(e).position !== 'fixed' && !inScroller(e)) out.push((typeof e.className === 'string' ? e.className : e.tagName) + ':' + Math.round(r.bottom) + '/' + Math.round(r.right)); });
-      return { ok: document.documentElement.scrollHeight <= H + 1 && document.documentElement.scrollWidth <= W + 1 && !out.length, sh: document.documentElement.scrollHeight, ih: H, out: out.slice(0, 5) }; }""")
+      const sh = document.documentElement.scrollHeight, below = [];
+      // when the page is taller than the screen, name what reaches below it anywhere on the page (a toast or card outside the trial too)
+      if (sh > H + 1) document.querySelectorAll('body *').forEach(e => { const r = e.getBoundingClientRect(); if (!r.height || r.bottom <= H + 1 || getComputedStyle(e).position === 'fixed') return;
+        let d = 0; for (let p = e.parentElement; p; p = p.parentElement) d++;
+        below.push([d, (typeof e.className === 'string' && e.className ? e.className : e.tagName).slice(0, 40) + ':' + Math.round(r.top) + '-' + Math.round(r.bottom)]); });
+      below.sort((a, b) => b[0] - a[0]);
+      return { ok: sh <= H + 1 && document.documentElement.scrollWidth <= W + 1 && !out.length, sh, ih: H, out: out.slice(0, 5), below: below.slice(0, 5).map(x => x[1]) }; }""")
 
 FAST = "() => { if (window.M && M.probeTasks) { M.probeTasks.n2.params.cardMs = 60; M.probeTasks.m1.params.learnMs = 6000; M.probeTasks.m1.params.cardMs = 60; M.probeTasks.f2.params.studyMs = 300; } }"
 

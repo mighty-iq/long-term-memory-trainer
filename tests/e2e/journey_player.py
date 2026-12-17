@@ -3,6 +3,9 @@ generic rule works: answer from the trial's spec (right with probability acc), o
 import math, time, json, asyncio
 from journey_lib import SNAP, CONTROLS, Rec, shift, fits, OUT
 import ex_common as X
+# v2 districts: Word for word and the Shelf have play helpers of their own (their suites' act functions)
+import ex_wfw as WFW
+import ex_shelf as SHELF
 
 # Controls that start or finish a card, in the order a player would press them. Anything not listed is only pressed by a rule.
 PRIMARY = ["start", "cue-go", "cue-ok", "dw-start", "dw-done", "defs-done", "story-end", "mo-compose-save", "mo-save", "repro-go", "said", "self",
@@ -14,6 +17,7 @@ class Player:
         self.sig = None; self.sig_t = time.time(); self.shot_dir = shot_dir or OUT
         self.last_trial_t = time.time(); self.cur = None; self.cur_t0 = None; self.stalled = False; self.nsteps = 0
         self.stuck = {}; self.shifted = None; self.fbk = None; self.late = set(); self.tried_pop = False
+        self.hu = WFW.Human()  # Word for word's helper counts human time; the journey only needs its actions
         page.set_default_timeout(4000)
 
     # ---- simulated time ----
@@ -46,9 +50,10 @@ class Player:
         self.last_trial_t = now
         f = await fits(self.page)
         self.rec.trials.append({"id": t.get("id"), "ex": t.get("ex"), "seg": t.get("seg"), "fmt": t.get("fmt"), "step": t.get("step"), "tphase": t.get("tphase"),
-                                "fit": f["ok"], "tag": self.tag})
+                                "fit": f["ok"], "tag": self.tag, "day": getattr(self, "day", None), "bar": s.get("bar")})
         self.rec.met("ex:" + str(t.get("ex")))
         if t.get("seg"): self.rec.met("seg:" + str(t.get("seg")))
+        if t.get("wb"): self.rec.met("welcome:" + str(t.get("seg"))); self.rec.welcome.append({"tag": self.tag, "seg": t.get("seg"), "day": getattr(self, "day", None)})
         small = await self.page.evaluate("""() => Array.from(document.querySelectorAll('.trial button, .trial .opt, .trial [role=button]'))
           .filter(e => { const r = e.getBoundingClientRect(); return r.width && r.height && e.offsetParent !== null && getComputedStyle(e).visibility !== 'hidden' && !e.closest('.sr-jp') && !e.hasAttribute('data-rt-ignore') && !e.closest('.sr-line, .sr-w, .sr-text, .ex-prac-end') && !e.classList.contains('rt-tap') && !e.disabled && (r.width < 43.5 || r.height < 43.5); })
           .map(e => ((typeof e.className === 'string' ? e.className : e.tagName) + ' ' + Math.round(e.getBoundingClientRect().width) + 'x' + Math.round(e.getBoundingClientRect().height))).slice(0, 4)""")
@@ -112,6 +117,13 @@ class Player:
         if s.get("paused"):
             await asyncio.sleep(0.15)
             return "paused"
+        # a block wrap or its calm beat between blocks (no trial on screen): a tap skips it, as a player may
+        if s.get("phase") == "wrap" or not s.get("t"):
+            if await self.page.locator(".jz-skip").count():
+                try: await self.page.click(".jz-skip", timeout=1500); return "wrap-skip"
+                except Exception: pass
+            await asyncio.sleep(0.2)
+            return "wait"
         if s.get("t"):
             await self.note_trial(s)
         ph = s["phase"]
@@ -126,6 +138,9 @@ class Player:
                 await self.click(".fb .fb-next")
             return "next"
         if ph == "repro":
+            # v2: the Shelf's "now enter it yourself" after a miss has its own rule (its suite's helper)
+            if s.get("t") and s["t"].get("ex") in ("shelf", "shelf-first"):
+                await SHELF.act(self.page, True); return "shelf-repro"
             if await self.page.locator('.repro [data-act="repro-go"]').count():
                 await self.click('.repro [data-act="repro-go"]'); return "repro-go"
             tgt = await self.page.evaluate("""() => { const t = M.app.runner._R().trial; if (!t || !t.check || t.check.kind !== 'meaning') return null; const g = t.check.target; return Array.isArray(g) ? g[0] : (typeof g === 'string' ? g : null); }""")
@@ -170,6 +185,16 @@ class Player:
             r = await X.act(self.page, st, right)
             if r != "wait":
                 return r
+        # v2: Word for word (read, hide, tell it back; tiles, first letters, typing; the second try; Spot; Quick lines)
+        if t["ex"] in ("wfw", "wfw-quick", "wfw-spot"):
+            ws = await self.page.evaluate(WFW.SCREEN)
+            if ws.get("kind") not in (None, "other"):
+                k = await WFW.act(self.page, ws, self.hu, right)
+                if k: return "wfw:" + k
+        # v2: the Shelf (first encounter, rotating forms, memory checks, practice rounds)
+        if t["ex"] in ("shelf", "shelf-first"):
+            sh = await SHELF.act(self.page, right)
+            if sh and sh.get("scr") == "session": return "shelf:" + str(sh.get("step") or sh.get("fmt") or sh.get("phase"))
         return await self.generic(s, right)
 
     async def generic(self, s, right):
@@ -197,7 +222,9 @@ class Player:
             if skip: self.tried_pop = True
             txt = await self.type_text(s)
             await pg.fill(f'[data-jx="{inp[0]["jx"]}"]', txt)
-            sub = by(lambda c: c["act"] in ("mo-compose-save", "mo-save", "check", "plant", "dw-done") or c["prac"] == "continue")
+            sub = by(lambda c: c["act"] in ("mo-compose-save", "mo-save", "check", "plant", "dw-done") or c["prac"] in ("continue", "check"))
+            # v2: a typed answer in a text box is sent by the screen's main button (a memory check's "Check it", "Done")
+            if not sub and inp[0]["tag"] == "textarea": sub = by(lambda c: c["tag"] == "button" and "primary" in c["cls"].split() and not c["ignore"])
             if sub: await pg.click(f'[data-jx="{sub[0]["jx"]}"]', timeout=3000)
             else: await pg.press(f'[data-jx="{inp[0]["jx"]}"]', "Enter")
             return "typed"

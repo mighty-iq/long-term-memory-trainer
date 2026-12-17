@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; script-src 'self' file: 'unsafe-inline'; style-src 'self' file: 'unsafe-inline'; img-src 'self' file: data: blob:; media-src 'self' file: data: blob:; font-src 'self' file: data:; connect-src 'self' https://api.anthropic.com https://openrouter.ai https://generativelanguage.googleapis.com https://api.openai.com http://localhost:* http://127.0.0.1:*; worker-src 'self' blob:; object-src 'none'; frame-src 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="Machi — organic long-term memory, trained through Japanese. Built by the Chimera community.">
@@ -10,12 +11,15 @@
 <link rel="stylesheet" href="src/styles/base.css">
 <link rel="stylesheet" href="src/styles/layout.css">
 <link rel="stylesheet" href="src/styles/components.css">
+<link rel="stylesheet" href="src/styles/ai.css">
 <link rel="stylesheet" href="src/styles/font-display.css">
 <link rel="stylesheet" href="src/styles/game.css">
+<link rel="stylesheet" href="src/styles/shelf.css">
+<link rel="stylesheet" href="src/styles/wfw.css">
 </head>
 <body>
 <div id="app" aria-live="off"><noscript>Machi needs JavaScript.</noscript></div>
-<script>window.MACHI_BUILD = {"name":"Machi","version":"0.1.0","test":false,"single":false,"audioLazy":{"pack-16":"src/audio/pack-16.js","pack-17":"src/audio/pack-17.js","pack-18":"src/audio/pack-18.js","pack-19":"src/audio/pack-19.js","pack-20":"src/audio/pack-20.js","pack-21":"src/audio/pack-21.js","pack-22":"src/audio/pack-22.js","pack-23":"src/audio/pack-23.js","pack-24":"src/audio/pack-24.js","pack-25":"src/audio/pack-25.js","pack-26":"src/audio/pack-26.js","pack-27":"src/audio/pack-27.js","pack-28":"src/audio/pack-28.js","pack-29":"src/audio/pack-29.js","pack-30":"src/audio/pack-30.js","pack-31":"src/audio/pack-31.js","pack-32":"src/audio/pack-32.js","pack-33":"src/audio/pack-33.js","pack-34":"src/audio/pack-34.js","pack-35":"src/audio/pack-35.js","pack-36":"src/audio/pack-36.js","pack-37":"src/audio/pack-37.js","pack-38":"src/audio/pack-38.js","pack-39":"src/audio/pack-39.js","pack-40":"src/audio/pack-40.js","pack-41":"src/audio/pack-41.js","pack-42":"src/audio/pack-42.js","pack-43":"src/audio/pack-43.js","pack-44":"src/audio/pack-44.js","pack-45":"src/audio/pack-45.js","pack-46":"src/audio/pack-46.js","pack-47":"src/audio/pack-47.js","pack-48":"src/audio/pack-48.js","pack-49":"src/audio/pack-49.js","pack-50":"src/audio/pack-50.js","pack-51":"src/audio/pack-51.js","pack-52":"src/audio/pack-52.js","pack-53":"src/audio/pack-53.js","pack-54":"src/audio/pack-54.js","pack-55":"src/audio/pack-55.js","pack-56":"src/audio/pack-56.js","pack-57":"src/audio/pack-57.js","pack-58":"src/audio/pack-58.js","pack-59":"src/audio/pack-59.js","pack-60":"src/audio/pack-60.js","pack-61":"src/audio/pack-61.js","pack-62":"src/audio/pack-62.js","pack-63":"src/audio/pack-63.js","pack-64":"src/audio/pack-64.js","pack-65":"src/audio/pack-65.js","pack-66":"src/audio/pack-66.js","pack-67":"src/audio/pack-67.js","pack-68":"src/audio/pack-68.js","pack-69":"src/audio/pack-69.js","pack-70":"src/audio/pack-70.js","pack-71":"src/audio/pack-71.js"}};</script>
+<script>window.MACHI_BUILD = {"name":"Machi","version":"0.1.0","release":"2.0","test":false,"single":false,"audioLazy":{"pack-16":"src/audio/pack-16.js","pack-17":"src/audio/pack-17.js","pack-18":"src/audio/pack-18.js","pack-19":"src/audio/pack-19.js","pack-20":"src/audio/pack-20.js","pack-21":"src/audio/pack-21.js","pack-22":"src/audio/pack-22.js","pack-23":"src/audio/pack-23.js","pack-24":"src/audio/pack-24.js","pack-25":"src/audio/pack-25.js","pack-26":"src/audio/pack-26.js","pack-27":"src/audio/pack-27.js","pack-28":"src/audio/pack-28.js","pack-29":"src/audio/pack-29.js","pack-30":"src/audio/pack-30.js","pack-31":"src/audio/pack-31.js","pack-32":"src/audio/pack-32.js","pack-33":"src/audio/pack-33.js","pack-34":"src/audio/pack-34.js","pack-35":"src/audio/pack-35.js","pack-36":"src/audio/pack-36.js","pack-37":"src/audio/pack-37.js","pack-38":"src/audio/pack-38.js","pack-39":"src/audio/pack-39.js","pack-40":"src/audio/pack-40.js","pack-41":"src/audio/pack-41.js","pack-42":"src/audio/pack-42.js","pack-43":"src/audio/pack-43.js","pack-44":"src/audio/pack-44.js","pack-45":"src/audio/pack-45.js","pack-46":"src/audio/pack-46.js","pack-47":"src/audio/pack-47.js","pack-48":"src/audio/pack-48.js","pack-49":"src/audio/pack-49.js","pack-50":"src/audio/pack-50.js","pack-51":"src/audio/pack-51.js","pack-52":"src/audio/pack-52.js","pack-53":"src/audio/pack-53.js","pack-54":"src/audio/pack-54.js","pack-55":"src/audio/pack-55.js","pack-56":"src/audio/pack-56.js","pack-57":"src/audio/pack-57.js","pack-58":"src/audio/pack-58.js","pack-59":"src/audio/pack-59.js","pack-60":"src/audio/pack-60.js","pack-61":"src/audio/pack-61.js","pack-62":"src/audio/pack-62.js","pack-63":"src/audio/pack-63.js","pack-64":"src/audio/pack-64.js","pack-65":"src/audio/pack-65.js","pack-66":"src/audio/pack-66.js","pack-67":"src/audio/pack-67.js","pack-68":"src/audio/pack-68.js","pack-69":"src/audio/pack-69.js","pack-70":"src/audio/pack-70.js","pack-71":"src/audio/pack-71.js","wfw-01":"src/audio/wfw-01.js","wfw-02":"src/audio/wfw-02.js","wfw-03":"src/audio/wfw-03.js","wfw-04":"src/audio/wfw-04.js","wfw-05":"src/audio/wfw-05.js","wfw-06":"src/audio/wfw-06.js","wfw-07":"src/audio/wfw-07.js","wfw-08":"src/audio/wfw-08.js","wfw-09":"src/audio/wfw-09.js"},"vendor":{"pdf.worker.min":"src/vendor/pdfjs/pdf.worker.min.js","pdf.min":"src/vendor/pdfjs/pdf.min.js","cmaps":"src/vendor/pdfjs/cmaps.js","mammoth.browser.min":"src/vendor/mammoth/mammoth.browser.min.js","Readability":"src/vendor/readability/Readability.js","purify.min":"src/vendor/dompurify/purify.min.js"}};</script>
 <script src="src/core/audio-pack.js"></script>
 <script src="src/core/errors.js"></script>
 <script src="src/core/util.js"></script>
@@ -24,6 +28,7 @@
 <script src="src/core/save.js"></script>
 <script src="src/core/store-schema.js"></script>
 <script src="src/core/store.js"></script>
+<script src="src/core/docstore.js"></script>
 <script src="src/core/store-codec.js"></script>
 <script src="src/engine/fsrs.js"></script>
 <script src="src/engine/actr.js"></script>
@@ -40,8 +45,13 @@
 <script src="src/engine/session.js"></script>
 <script src="src/engine/plan.js"></script>
 <script src="src/engine/keep.js"></script>
+<script src="src/engine/track.js"></script>
 <script src="src/engine/game.js"></script>
 <script src="src/engine/game-board.js"></script>
+<script src="src/engine/books.js"></script>
+<script src="src/engine/measure.js"></script>
+<script src="src/engine/shelf-forms.js"></script>
+<script src="src/engine/shelf.js"></script>
 <script src="src/engine/twins.js"></script>
 <script src="src/engine/stakes.js"></script>
 <script src="src/engine/flow.js"></script>
@@ -68,6 +78,11 @@
 <script src="src/engine/pool.js"></script>
 <script src="src/engine/placement.js"></script>
 <script src="src/engine/wayfind.js"></script>
+<script src="src/engine/wfw-score.js"></script>
+<script src="src/engine/wfw.js"></script>
+<script src="src/engine/wfw-quick.js"></script>
+<script src="src/engine/wfw-over.js"></script>
+<script src="src/engine/wfw-seg.js"></script>
 <script src="src/content/meta.js"></script>
 <script src="src/content/kana.js"></script>
 <script src="src/content/words.js"></script>
@@ -83,6 +98,12 @@
 <script src="src/content/stories.js"></script>
 <script src="src/content/audio-index.js"></script>
 <script src="src/content/voices.js"></script>
+<script src="src/content/probe-wr.js"></script>
+<script src="src/content/starter-shelf.js"></script>
+<script src="src/content/wfw-lex.js"></script>
+<script src="src/content/wfw-freq.js"></script>
+<script src="src/content/wfw-lines.js"></script>
+<script src="src/audio/wfw-index.js"></script>
 <script src="src/audio/pack-01.js"></script>
 <script src="src/audio/pack-02.js"></script>
 <script src="src/audio/pack-03.js"></script>
@@ -119,12 +140,23 @@
 <script src="src/app/results.js"></script>
 <script src="src/app/settings.js"></script>
 <script src="src/app/sources.js"></script>
+<script src="src/ai/validators.js"></script>
+<script src="src/ai/prompts.js"></script>
+<script src="src/ai/keys.js"></script>
+<script src="src/ai/routes.js"></script>
+<script src="src/ai/tasks.js"></script>
+<script src="src/ai/core.js"></script>
+<script src="src/app/ai.js"></script>
+<script src="src/app/districts.js"></script>
 <script src="src/ui/sfx.js"></script>
 <script src="src/ui/companion.js"></script>
 <script src="src/ui/juice.js"></script>
 <script src="src/ui/game-ui.js"></script>
+<script src="src/app/share.js"></script>
 <script src="src/app/town-view.js"></script>
 <script src="src/app/you.js"></script>
+<script src="src/ui/import.js"></script>
+<script src="src/app/shelf.js"></script>
 <script src="src/ui/captions.js"></script>
 <script src="src/app/modes.js"></script>
 <script src="src/app/free.js"></script>
@@ -143,6 +175,12 @@
 <script src="src/ex/recall/recall.js"></script>
 <script src="src/ex/placement/gate.js"></script>
 <script src="src/ex/placement/placement.js"></script>
+<script src="src/ai/shelf.js"></script>
+<script src="src/ex/probe-wr/wr.js"></script>
+<script src="src/ex/probe-sp/sp.js"></script>
+<script src="src/ex/shelf/copy.js"></script>
+<script src="src/ex/shelf/first.js"></script>
+<script src="src/ex/shelf/review.js"></script>
 <script src="src/ex/twins/twins.js"></script>
 <script src="src/ex/twins/intro.js"></script>
 <script src="src/ex/stakes/stakes.js"></script>
@@ -167,6 +205,13 @@
 <script src="src/ex/probe/blocks-b.js"></script>
 <script src="src/ex/wayfind/map.js"></script>
 <script src="src/ex/wayfind/wayfind.js"></script>
+<script src="src/ex/wfw/copy.js"></script>
+<script src="src/ex/wfw/parts.js"></script>
+<script src="src/ex/wfw/inputs.js"></script>
+<script src="src/ex/wfw/wfw.js"></script>
+<script src="src/ex/wfw/spot.js"></script>
+<script src="src/ex/wfw/quick.js"></script>
+<script src="src/ex/wfw/over.js"></script>
 <script src="src/app/boot.js"></script>
 </body>
 </html>

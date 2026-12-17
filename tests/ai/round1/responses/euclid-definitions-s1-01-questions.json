@@ -1,0 +1,64 @@
+{
+ "items": [
+  {
+   "ideaId": "i1",
+   "kind": "mc",
+   "q": "A treasure map marks a spot with a tiny dot that tells only where something is. What does a point have, by the text?",
+   "options": [
+    "Position but not dimensions",
+    "Length but no breadth",
+    "Breadth but no thickness",
+    "Dimensions but no position"
+   ],
+   "key": "Position but not dimensions",
+   "quote": "A point is that which has position but not dimensions."
+  },
+  {
+   "ideaId": "i2",
+   "kind": "mc",
+   "q": "A sheet of paper, ignoring its thickness, has length and breadth. What does the text call such a magnitude?",
+   "options": [
+    "A line",
+    "A solid",
+    "A point",
+    "A surface"
+   ],
+   "key": "A surface",
+   "quote": "that which has two dimensions, such as length and breadth, is a surface"
+  },
+  {
+   "ideaId": "i2",
+   "kind": "mc",
+   "q": "A very thin thread is measured only along its length. Which magnitude is that, by the text?",
+   "options": [
+    "A solid",
+    "A point",
+    "A line",
+    "A surface"
+   ],
+   "key": "A line",
+   "quote": "that which has but one dimension is a line"
+  },
+  {
+   "ideaId": "i3",
+   "kind": "mc",
+   "q": "A student says a single point is a tiny solid. What does the text say a point is?",
+   "options": [
+    "A surface with no edges",
+    "Neither a solid, nor a surface, nor a line",
+    "A very small solid",
+    "A very short line"
+   ],
+   "key": "Neither a solid, nor a surface, nor a line",
+   "quote": "But a point is neither a solid, nor a surface, nor a line; hence it has no dimensions—that is, it has neither length, breadth, nor thickness."
+  },
+  {
+   "ideaId": "i3",
+   "kind": "short",
+   "q": "A point has neither length, breadth, nor which third measure?",
+   "options": [],
+   "key": "thickness",
+   "quote": "But a point is neither a solid, nor a surface, nor a line; hence it has no dimensions—that is, it has neither length, breadth, nor thickness."
+  }
+ ]
+}

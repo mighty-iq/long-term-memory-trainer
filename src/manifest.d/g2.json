@@ -1,0 +1,4 @@
+{
+  "engine": ["src/engine/books.js"],
+  "shell": ["src/app/share.js"]
+}

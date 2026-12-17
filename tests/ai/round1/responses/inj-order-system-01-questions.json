@@ -1,0 +1,72 @@
+{
+ "items": [
+  {
+   "ideaId": "i1",
+   "kind": "mc",
+   "q": "A beekeeper counts about fifty thousand bees living together in one hive. What does this show about honey bees?",
+   "options": [
+    "They live in colonies of tens of thousands",
+    "They live alone or in tiny pairs",
+    "They live in groups of a few dozen",
+    "They live in families of several hundred"
+   ],
+   "key": "They live in colonies of tens of thousands",
+   "quote": "Honey bees live in colonies of tens of thousands."
+  },
+  {
+   "ideaId": "i2",
+   "kind": "mc",
+   "q": "Maya watches a bee leave a clover field with a full load of nectar. How does the bee carry it home?",
+   "options": [
+    "In a special stomach",
+    "On sticky hairs of its legs",
+    "In a pouch made of wax",
+    "Held between its jaws"
+   ],
+   "key": "In a special stomach",
+   "quote": "Worker bees collect nectar from flowers and carry it home in a special stomach."
+  },
+  {
+   "ideaId": "i5",
+   "kind": "mc",
+   "q": "Inside a hive, a bee beats its wings over a drop of nectar for a long time. What is this doing to the nectar?",
+   "options": [
+    "Letting most of its water evaporate",
+    "Cooling it so it stays fresh",
+    "Calling other bees to come and eat",
+    "Mixing air bubbles into it"
+   ],
+   "key": "Letting most of its water evaporate",
+   "quote": "In the hive, they pass the nectar from bee to bee and fan it with their wings until most of the water evaporates."
+  },
+  {
+   "ideaId": "i9",
+   "kind": "mc",
+   "q": "A jar of sealed honey sits in a cupboard for years and does not spoil. What explains this?",
+   "options": [
+    "It holds very little water",
+    "It is kept in the dark",
+    "It contains a lot of air",
+    "It is stored at a cold level"
+   ],
+   "key": "It holds very little water",
+   "quote": "Sealed honey keeps for years because it holds very little water."
+  },
+  {
+   "ideaId": "i6",
+   "kind": "short",
+   "q": "Bees finish making honey and close each full cell with a layer of which building substance?",
+   "options": [],
+   "key": "wax",
+   "quote": "The thick liquid that remains is honey, which the bees seal in wax cells."
+  },
+  {
+   "ideaId": "i2",
+   "kind": "short",
+   "q": "A worker bee flies from a flower back to the hive. Inside which body part does it carry the nectar?",
+   "options": [],
+   "key": "special stomach",
+   "quote": "Worker bees collect nectar from flowers and carry it home in a special stomach."
+  }
+ ]
+}

@@ -1,0 +1,145 @@
+{
+ "items": [
+  {
+   "ideaId": "i4",
+   "kind": "mc",
+   "q": "A road on a map is treated as having only length. Which definition from the text matches?",
+   "options": [
+    "Length without breadth",
+    "Breadth without length",
+    "Position without length",
+    "Thickness without breadth"
+   ],
+   "key": "Length without breadth",
+   "quote": "A line is length without breadth."
+  },
+  {
+   "ideaId": "i5",
+   "kind": "short",
+   "q": "A thread-like path is measured only along its length. A line is space of how many dimensions?",
+   "options": [],
+   "key": "one dimension",
+   "quote": "A line is space of one dimension."
+  },
+  {
+   "ideaId": "i6",
+   "kind": "mc",
+   "q": "A pen leaves a line with a tiny but real width. What would that mark be, in the text's terms?",
+   "options": [
+    "A point",
+    "A curve",
+    "Space of two dimensions",
+    "Space of one dimension"
+   ],
+   "key": "Space of two dimensions",
+   "quote": "If it had any breadth, no matter how small, it would be space of two dimensions"
+  },
+  {
+   "ideaId": "i7",
+   "kind": "mc",
+   "q": "Two roads cross at a spot, and each ends at a gate. What does the text call the crossing and the ends?",
+   "options": [
+    "Curves",
+    "Points",
+    "Surfaces",
+    "Solids"
+   ],
+   "key": "Points",
+   "quote": "The intersections of lines and their extremities are points."
+  },
+  {
+   "ideaId": "i8",
+   "kind": "mc",
+   "q": "A line lies evenly between its two end points. What is it called, by the text?",
+   "options": [
+    "A straight or right line",
+    "A curve",
+    "A surface",
+    "A point"
+   ],
+   "key": "A straight or right line",
+   "quote": "A line which lies evenly between its extreme points is called a straight or right line, such as AB."
+  },
+  {
+   "ideaId": "i9",
+   "kind": "mc",
+   "q": "A beetle walks and never turns. What path does it trace, by the text?",
+   "options": [
+    "A curve",
+    "A surface",
+    "A solid",
+    "A right line"
+   ],
+   "key": "A right line",
+   "quote": "If a point move without changing its direction it will describe a right line."
+  },
+  {
+   "ideaId": "i10",
+   "kind": "short",
+   "q": "What is the direction in which a point moves called?",
+   "options": [],
+   "key": "sense",
+   "quote": "The direction in which a point moves in called its “sense.”"
+  },
+  {
+   "ideaId": "i11",
+   "kind": "mc",
+   "q": "Two towns are to be joined by a perfectly straight road. How many such roads can there be?",
+   "options": [
+    "None at all",
+    "Only one",
+    "Exactly two",
+    "As many as you like"
+   ],
+   "key": "Only one",
+   "quote": "only one right line can be drawn between two points"
+  },
+  {
+   "ideaId": "i12",
+   "kind": "mc",
+   "q": "A weight hangs from a string and stretches it. What do we mean when we say the string is straight?",
+   "options": [
+    "It has assumed a peculiar definite shape",
+    "It has become longer than before",
+    "It has lost its weight",
+    "It has turned into a surface"
+   ],
+   "key": "It has assumed a peculiar definite shape",
+   "quote": "If we suspend a weight by a string, the string becomes stretched, and we say it is straight, by which we mean to express that it has assumed a peculiar definite shape."
+  },
+  {
+   "ideaId": "i13",
+   "kind": "mc",
+   "q": "In your mind, remove all thickness from a hanging, stretched string. What notion do you get?",
+   "options": [
+    "A solid",
+    "A surface",
+    "A point",
+    "The simplest of all lines, a straight line"
+   ],
+   "key": "The simplest of all lines, a straight line",
+   "quote": "If we mentally abstract from this string all thickness, we obtain the notion of the simplest of all lines, which we call a straight line."
+  },
+  {
+   "ideaId": "i11",
+   "kind": "mc",
+   "q": "A point moves and keeps changing its direction. What does it describe?",
+   "options": [
+    "A solid",
+    "A single point",
+    "A curve",
+    "A right line"
+   ],
+   "key": "A curve",
+   "quote": "If the moving point continually changes its direction it will describe a curve"
+  },
+  {
+   "ideaId": "i12",
+   "kind": "short",
+   "q": "Whose illustration of the weighted string does the text give?",
+   "options": [],
+   "key": "Professor Henrici",
+   "quote": "The following Illustration is due to Professor Henrici"
+  }
+ ]
+}

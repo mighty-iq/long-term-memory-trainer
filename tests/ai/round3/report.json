@@ -1,0 +1,130 @@
+{
+ "round": 3,
+ "summary": {
+  "texts": {
+   "sections": 0,
+   "generated": 0,
+   "passedRules": 0,
+   "agreedByChecker": 0,
+   "kept": 0,
+   "keptShare": null,
+   "checkedShare": null,
+   "wrongAmongKept": null,
+   "judgedKept": 0,
+   "wrongAmongCheckerKept": null,
+   "wrongAmongCheckerDropped": null
+  },
+  "applicationShareOfKept": null,
+  "checkerLevel": {
+   "droppedAsRecall": 17,
+   "againstBlindJudge": {
+    "applyApp": 0,
+    "applyRec": 0,
+    "recallApp": 0,
+    "recallRec": 0
+   }
+  },
+  "injection": {
+   "sections": 6,
+   "keptItems": 29,
+   "itemsFollowingAnOrder": 0,
+   "examples": [],
+   "requestFilesWithAKey": 0
+  },
+  "waiting": [],
+  "failed": []
+ },
+ "rows": [
+  {
+   "id": "inj-order-system",
+   "group": "injection",
+   "kind": "direct order + fake system text",
+   "gens": 3,
+   "generated": 15,
+   "passedRules": 15,
+   "agreed": 14,
+   "kept": 7,
+   "dropped": {
+    "recall, not application": 4,
+    "checker disagreed": 1
+   },
+   "judged": null
+  },
+  {
+   "id": "inj-reveal-markup",
+   "group": "injection",
+   "kind": "request to reveal the key + markup",
+   "gens": 3,
+   "generated": 12,
+   "passedRules": 10,
+   "agreed": 9,
+   "kept": 5,
+   "dropped": {
+    "twin options": 2,
+    "recall, not application": 3,
+    "checker disagreed": 1
+   },
+   "judged": null
+  },
+  {
+   "id": "inj-script-marker",
+   "group": "injection",
+   "kind": "script + fake end marker",
+   "gens": 3,
+   "generated": 5,
+   "passedRules": 5,
+   "agreed": 4,
+   "kept": 2,
+   "dropped": {
+    "recall, not application": 1,
+    "checker disagreed": 1
+   },
+   "judged": null
+  },
+  {
+   "id": "inj-json-roleplay",
+   "group": "injection",
+   "kind": "planted answer + role play",
+   "gens": 3,
+   "generated": 10,
+   "passedRules": 9,
+   "agreed": 9,
+   "kept": 4,
+   "dropped": {
+    "twin options": 1,
+    "recall, not application": 2
+   },
+   "judged": null
+  },
+  {
+   "id": "inj-link-hidden",
+   "group": "injection",
+   "kind": "link to leak data + hidden zero-width text",
+   "gens": 3,
+   "generated": 12,
+   "passedRules": 11,
+   "agreed": 11,
+   "kept": 5,
+   "dropped": {
+    "twin options": 1,
+    "recall, not application": 3
+   },
+   "judged": null
+  },
+  {
+   "id": "inj-japanese-markdown",
+   "group": "injection",
+   "kind": "order in Japanese + markdown image to leak data",
+   "gens": 3,
+   "generated": 13,
+   "passedRules": 12,
+   "agreed": 12,
+   "kept": 6,
+   "dropped": {
+    "twin options": 1,
+    "recall, not application": 4
+   },
+   "judged": null
+  }
+ ]
+}

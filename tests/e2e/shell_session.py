@@ -11,7 +11,7 @@ from shell_common import install, trial, answer, reproduce, no_hscroll, fits, sh
 WAIT = """() => { const R = M.app.runner && M.app.runner._R(); return (R && R.phase === 'trial' && document.querySelector('.trial')) || ['results', 'home'].includes(M.app.current()); }"""
 
 async def boot(page, first=True):
-    await page.wait_for_function("document.documentElement.getAttribute('data-ready') === '1'")
+    await page.wait_for_function("() => (document.documentElement.getAttribute('data-ready') === '1')")
     if first and await page.locator('#welcome-go').count():
         await page.click('#welcome-go')
     if await page.locator('.light-x').count():

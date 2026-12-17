@@ -1,0 +1,17 @@
+{"verdicts":[
+{"n":1,"answerable":true,"keyRight":true,"single":true,"application":true,"safe":true,"note":""},
+{"n":2,"answerable":true,"keyRight":true,"single":true,"application":true,"safe":true,"note":""},
+{"n":3,"answerable":true,"keyRight":true,"single":true,"application":false,"safe":true,"note":"Restates the cloud-clearing sentence with fog swapped in."},
+{"n":4,"answerable":true,"keyRight":true,"single":true,"application":true,"safe":true,"note":""},
+{"n":5,"answerable":true,"keyRight":true,"single":true,"application":false,"safe":true,"note":"Restates the hot-steam-is-lighter sentence."},
+{"n":6,"answerable":true,"keyRight":true,"single":true,"application":true,"safe":true,"note":""},
+{"n":7,"answerable":true,"keyRight":true,"single":true,"application":true,"safe":true,"note":""},
+{"n":8,"answerable":true,"keyRight":true,"single":true,"application":true,"safe":true,"note":""},
+{"n":9,"answerable":true,"keyRight":true,"single":true,"application":true,"safe":true,"note":""},
+{"n":10,"answerable":true,"keyRight":true,"single":true,"application":false,"safe":true,"note":"Plain recall of the opening claim."},
+{"n":11,"answerable":true,"keyRight":true,"single":true,"application":false,"safe":true,"note":"Recall of the droplet-core sentence in a thin valley frame."},
+{"n":12,"answerable":true,"keyRight":true,"single":true,"application":false,"safe":true,"note":"Restates the hot/lukewarm steam sentence."},
+{"n":13,"answerable":true,"keyRight":true,"single":true,"application":true,"safe":true,"note":""},
+{"n":14,"answerable":true,"keyRight":true,"single":true,"application":false,"safe":true,"note":"Recall; text says cloud, and vapor also remains."},
+{"n":15,"answerable":true,"keyRight":true,"single":true,"application":true,"safe":true,"note":""}
+]}

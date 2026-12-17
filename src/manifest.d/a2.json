@@ -1,0 +1,5 @@
+{
+  "css": ["src/styles/ai.css"],
+  "shell": ["src/ai/validators.js", "src/ai/prompts.js", "src/ai/keys.js", "src/ai/routes.js", "src/ai/tasks.js", "src/ai/core.js", "src/app/ai.js"],
+  "ex": ["src/ai/shelf.js"]
+}

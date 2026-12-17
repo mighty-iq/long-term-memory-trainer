@@ -9,7 +9,7 @@ from lib import async_playwright, open_page, save_json
 from shell_common import install, answer, next_after, trial, Checks
 
 async def ready(page):
-    await page.wait_for_function("document.documentElement.getAttribute('data-ready') === '1'")
+    await page.wait_for_function("() => (document.documentElement.getAttribute('data-ready') === '1')")
     if await page.locator('#welcome-go').count():
         await page.click('#welcome-go')
     if await page.locator('.light-x').count():
@@ -30,7 +30,7 @@ async def cup_early_quit(b, c):
     await open_trial(page)
     await page.evaluate("M.app.runner.pause('test')")
     await page.click('#pause-end')
-    await page.wait_for_function("M.app.current() !== 'session'")
+    await page.wait_for_function("() => (M.app.current() !== 'session')")
     await page.evaluate("M.app.go('home')")
     wk = await page.evaluate("M.cup.week(Date.now())")
     rec = await page.evaluate("w => M.cup.record(M.store.state, w)", wk)

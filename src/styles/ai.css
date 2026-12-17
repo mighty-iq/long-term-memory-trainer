@@ -1,0 +1,65 @@
+/* The AI helper (src/app/ai.js) and the AI-made marks on the Shelf (src/ex/shelf/review.js). Night and day share the tokens. */
+.ai-page .ai-body { display: flex; flex-direction: column; gap: 12px; max-width: 46rem; }
+.ai-state { margin: 0; color: var(--ink-2); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ai-pill { display: inline-block; padding: 2px 10px; border-radius: 999px; border: 1.5px solid var(--rule); font-size: var(--s-label); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-3); }
+.ai-pill.is-on { border-color: var(--tide); color: var(--tide-ink); }
+.ai-intro { margin: 0; }
+.ai-leave, .ai-without { border: 1.5px solid var(--rule); border-radius: var(--r); padding: 12px 14px; background: var(--paper); }
+.ai-leave h2, .ai-without h2, .ai-h { margin: 0 0 6px; font-family: var(--display); font-size: var(--s-sub); line-height: 1.2; }
+.ai-leave p, .ai-without p { margin: 0; color: var(--ink-2); }
+.ai-without ul { margin: 8px 0 0; padding-left: 1.2em; color: var(--ink-2); }
+.ai-routes { display: flex; flex-direction: column; gap: 8px; }
+.ai-route { display: flex; gap: 10px; align-items: flex-start; border: 1.5px solid var(--rule); border-radius: var(--r); padding: 10px 12px; min-height: var(--tap); cursor: pointer; background: var(--paper); }
+.ai-route input { width: 22px; height: 22px; margin: 2px 0 0; flex: none; accent-color: var(--verm); }
+.ai-route.is-on { border-color: var(--tide); }
+.ai-route.is-off { opacity: 0.55; cursor: default; }
+.ai-route-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ai-route-n { color: var(--ink-2); font-size: 15px; }
+.ai-rec { align-self: flex-start; font-size: var(--s-label); font-weight: 700; color: var(--tide-ink); }
+.ai-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ai-row .btn { min-height: var(--tap); }
+.ai-field { display: flex; flex-direction: column; gap: 4px; }
+.ai-field input { min-height: var(--tap); font: inherit; font-size: 16px; padding: 8px 10px; border-radius: 8px; border: 1.5px solid var(--rule); background: var(--paper-2); color: var(--ink); width: 100%; box-sizing: border-box; }
+.ai-field input:focus-visible { outline: 3px solid var(--tide); outline-offset: 1px; }
+.ai-key, .ai-openai { display: flex; flex-direction: column; gap: 8px; }
+.ai-line { margin: 0; overflow-wrap: anywhere; }
+.ai-msg { min-height: 1.4em; margin: 0; color: var(--ink-2); }
+.ai-msg[data-ok="0"] { color: var(--verm-ink); }
+.ai-more summary { cursor: pointer; min-height: var(--tap); display: flex; align-items: center; gap: 8px; font-weight: 600; list-style: none; }
+.ai-more summary::-webkit-details-marker { display: none; }
+.ai-more summary::before { content: '\25B8'; color: var(--ink-3); }
+.ai-more[open] > summary::before { content: '\25BE'; }
+.ai-more > * + * { margin-top: 8px; }
+/* AI-made marks wherever helper output shows */
+.ai-made { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 6px; border: 1px solid var(--rule); font-size: var(--s-label); font-weight: 700; color: var(--ink-3); vertical-align: middle; }
+.ai-out { margin: 8px 0 0; padding: 8px 10px; border-left: 3px solid var(--tide); background: var(--tide-wash); border-radius: 0 8px 8px 0; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+.ai-out.is-wait { border-left-color: var(--rule); background: transparent; color: var(--ink-2); }
+.sh-ai-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.sh-tick-row .ai-made { margin-left: 4px; }
+.sh-ticks li.is-ai label { border-color: var(--tide); }
+.sh-ticks li.is-check .sh-ai-note { color: var(--verm-ink); }
+.sh-ai-note { display: block; font-size: 14px; color: var(--ink-2); margin-top: 2px; }
+/* AI-made application questions (form ap): a case can run to 50 words, so the cue and the options are compact enough
+   for a 360x640 phone and a sideways phone without a scroll (the Shelf's own rules stay as they are) */
+.trial.sh-ex.sh-ap { gap: 6px; }
+.trial.sh-ap .sh-cue { font-size: 16px; line-height: 1.38; padding: 6px 10px; }
+.trial.sh-ap .ex-ask { font-size: 15px; margin: 2px 0; }
+.trial.sh-ap .sh-tagline { margin: 0; }
+.trial.sh-ex.sh-ap .choice.sh-stack { gap: 6px; }
+.trial.sh-ex.sh-ap .choice.sh-stack .opt { min-height: var(--tap); padding: 5px 10px; }
+.trial.sh-ex.sh-ap .choice.sh-stack .opt-text { font-size: 14.5px; line-height: 1.28; }
+@media (max-height: 700px) { .trial.sh-ap .sh-cue { font-size: 15px; line-height: 1.34; } }
+@media (orientation: landscape) and (max-height: 520px) {
+  .trial.sh-ap .sh-cue { font-size: 14.5px; line-height: 1.32; }
+  .trial.sh-ex.sh-ap .choice.sh-stack { gap: 4px; }
+  .trial.sh-ex.sh-ap .choice.sh-stack .opt { padding: 2px 10px; }
+  .trial.sh-ex.sh-ap .choice.sh-stack .opt-text { line-height: 1.22; }
+}
+
+/* the helper screen opened from a book of the Shelf: what to do, and the way back */
+.ai-from { margin: 0 0 12px; padding: 8px 12px; border-left: 3px solid var(--tide); background: var(--tide-wash); border-radius: 0 8px 8px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ai-from .ai-line { margin: 0; flex: 1 1 220px; }
+/* a typed Apply-it answer in other words: grade it, overrule it, or see the answer */
+.sh-other { margin-top: 10px; padding: 8px 12px; border-left: 3px solid var(--tide); background: var(--tide-wash); border-radius: 0 8px 8px 0; }
+.sh-other-t { margin: 0 0 6px; color: var(--ink); }
+.sh-other .sh-row { flex-wrap: wrap; gap: 8px; }

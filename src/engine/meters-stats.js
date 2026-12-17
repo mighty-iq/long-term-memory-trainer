@@ -14,7 +14,10 @@
 (function (M) { 'use strict';
   const DAY = 86400000;
   const params = { skip: 2, kB: 8, kC: 8, kCmax: 12, minB: 3, minC: 3, smc: 0.8, nu0: 4, horizon: 400, burstEvery: 21,
-    z: 1.8, zSlow: 2.326, confirm: 1, gate: 1, ac: 1, acMax: 0.6 };
+    z: 1.8, zSlow: 2.326, confirm: 1, gate: 1, ac: 1, acMax: 0.6,
+    // waits the screens may say as a number (fix round 3, fp3-ret: "about 329 sessions"): beyond these they say what the
+    // reading needs instead; waitWin = the latest sessions that tell how often a session adds to a measure
+    waitMax: 20, waitMaxDays: 28, waitWin: 10 };
   // one-sided 95 % t quantiles (= a two-sided 90 % interval), interpolated in 1/df
   const TQ = [[1, 6.314], [2, 2.92], [3, 2.353], [4, 2.132], [5, 2.015], [6, 1.943], [7, 1.895], [8, 1.86], [9, 1.833], [10, 1.812], [12, 1.782], [15, 1.753], [20, 1.725], [30, 1.697], [60, 1.671], [120, 1.658], [1e9, 1.645]];
   // t quantile at level z (default params.z): the table at z = 1.645, else a Cornish-Fisher expansion in z (df >= 3)
@@ -140,5 +143,119 @@
     }
     return out;
   }
-  M.metersStats = { params, tq, pooled, compare, trend, props, composite, acInflation };
+  // ---- v2.0 readouts (PLAN-v2 §8; CONTRACTS-5 §3) ----
+  // Logistic regression with offsets (IRLS, a small ridge on the slopes): y in [0, 1] (fractional allowed), strata as
+  // their own intercepts, covariates x (numbers). → { a: { stratum: intercept }, b: [slopes], p(o) }.
+  function logit(rows, nx, iters) {
+    const ks = Array.from(new Set(rows.map((r) => r.k))).sort(), K = ks.length, P = K + nx, idx = {};
+    ks.forEach((k, i) => { idx[k] = i; });
+    let beta = new Array(P).fill(0);
+    for (const k of ks) { const rr = rows.filter((r) => r.k === k), m = rr.reduce((s, r) => s + r.y, 0) / rr.length, off = rr.reduce((s, r) => s + (r.off || 0), 0) / rr.length; const q = Math.min(0.97, Math.max(0.03, m)); beta[idx[k]] = Math.log(q / (1 - q)) - off; }
+    const eta = (r) => (r.off || 0) + beta[idx[r.k]] + (r.x || []).reduce((s, v, j) => s + beta[K + j] * v, 0);
+    for (let it = 0; it < (iters || 8); it++) {
+      const A = Array.from({ length: P }, () => new Array(P).fill(0)), g = new Array(P).fill(0);
+      for (const r of rows) {
+        const p = 1 / (1 + Math.exp(-eta(r))), w = Math.max(1e-4, p * (1 - p)), res = r.y - p, z = [];
+        z.length = P; z.fill(0); z[idx[r.k]] = 1; (r.x || []).forEach((v, j) => { z[K + j] = v; });
+        for (let a = 0; a < P; a++) { if (!z[a]) continue; g[a] += z[a] * res; for (let c = 0; c < P; c++) if (z[c]) A[a][c] += w * z[a] * z[c]; }
+      }
+      for (let a = 0; a < P; a++) { A[a][a] += a >= K ? 1 : 0.05; g[a] -= a >= K ? beta[a] : 0.05 * beta[a]; }
+      const d = solve(A, g); if (!d) break;
+      let mx = 0; for (let a = 0; a < P; a++) { const s = Math.max(-2, Math.min(2, d[a])); beta[a] += s; mx = Math.max(mx, Math.abs(s)); }
+      if (mx < 1e-5) break;
+    }
+    const a = {}; ks.forEach((k) => { a[k] = beta[idx[k]]; });
+    return { a, b: beta.slice(K), p: (r) => 1 / (1 + Math.exp(-eta(r))) };
+  }
+  function solve(A, b) { // Gaussian elimination with partial pivoting on copies
+    const n = b.length, a = A.map((r) => r.slice()), y = b.slice();
+    for (let c = 0; c < n; c++) {
+      let piv = c; for (let r = c + 1; r < n; r++) if (Math.abs(a[r][c]) > Math.abs(a[piv][c])) piv = r;
+      if (!(Math.abs(a[piv][c]) > 1e-12)) return null;
+      [a[c], a[piv]] = [a[piv], a[c]]; [y[c], y[piv]] = [y[piv], y[c]];
+      for (let r = 0; r < n; r++) { if (r === c) continue; const f = a[r][c] / a[c][c]; if (!f) continue; for (let q = c; q < n; q++) a[r][q] -= f * a[c][q]; y[r] -= f * y[c]; }
+    }
+    return y.map((v, i) => v / a[i][i]);
+  }
+  // "Getting better at keeping new things": a logit shift of the latest sessions against the first ones, pooled over
+  // every kind of delayed check. sessions: [{ obs: [{ y, k, x?: { name: value }, off? }] }] in time order (sessions with
+  // fewer than minObs checks are dropped). The reference model (strata, covariates and a linear session term, so the
+  // adjustment never absorbs the trend) gives each check its expected value at the mean session; a session's shift is
+  // one Newton step from it, δ = Σ(y − p) / Σ p(1 − p). Windows grow with the data: the first third of the sessions (at
+  // least kB) against the last third (at least kC); before kB + kC sessions the reading is still building. The interval
+  // widens for over-dispersion between sessions (pooled with a prior, never below it) and for lag-1 autocorrelation.
+  // o = { kB, kC, share, minObs, z, smc (logits), phi0, nu0, target (logits, for the projected wait), horizon }
+  const shiftParams = { kB: 8, kC: 8, share: 1 / 3, minObs: 2, z: 2.05, smc: 0.35, phi0: 1.3, nu0: 6, target: 0.45, horizon: 300 };
+  function windows(n, o) {
+    if (n < o.kB + o.kC) return null;
+    const nB = Math.max(o.kB, Math.floor(n * o.share)), nC = Math.min(n - nB, Math.max(o.kC, Math.floor(n * o.share)));
+    return { nB, nC };
+  }
+  function logitShift(sessions, o) {
+    o = Object.assign({}, shiftParams, o || {});
+    const S = (sessions || []).filter((s) => s && s.obs && s.obs.length >= o.minObs);
+    const out = { kind: 'shift', unit: 'logit', n: S.length, nCur: 0, base: null, value: null, diff: null, lo: null, hi: null, se: null, read: 'unclear', sessionsToClear: null, building: false, p0: null };
+    const w = windows(S.length, o);
+    if (!w) { out.building = true; out.sessionsToClear = o.kB + o.kC - S.length; return out; }
+    // covariates by name ({ name: value }), each its own column (a name belongs to one kind of check)
+    const names = Array.from(new Set([].concat(...S.map((s) => [].concat(...s.obs.map((x) => Object.keys(x.x || {}))))))).sort(), nx = names.length;
+    const rows = [];
+    S.forEach((s, si) => s.obs.forEach((x) => rows.push({ y: x.y, k: x.k, off: x.off || 0, x: names.map((nm) => (x.x && isFinite(x.x[nm]) ? x.x[nm] : 0)).concat([si / Math.max(1, S.length - 1)]), si })));
+    const fit = logit(rows, nx + 1), tMean = rows.reduce((s, r) => s + r.x[nx], 0) / rows.length;
+    const per = S.map(() => ({ num: 0, inf: 0, n: 0, y: 0 }));
+    for (const r of rows) { const x0 = r.x.slice(); x0[nx] = tMean; const p = fit.p({ k: r.k, off: r.off, x: x0 }); const q = per[r.si]; q.num += r.y - p; q.inf += Math.max(1e-3, p * (1 - p)); q.n++; q.y += r.y; }
+    const B = per.slice(0, w.nB), C = per.slice(per.length - w.nC);
+    const agg = (W) => { const n = W.reduce((s, x) => s + x.num, 0), i = W.reduce((s, x) => s + x.inf, 0); return { d: n / i, i }; };
+    const b = agg(B), c = agg(C);
+    // dispersion: Pearson-type spread of the session shifts around their window's shift
+    let ss = 0; for (const x of B) ss += x.inf * Math.pow(x.num / x.inf - b.d, 2); for (const x of C) ss += x.inf * Math.pow(x.num / x.inf - c.d, 2);
+    const df = B.length + C.length - 2, phiObs = df > 0 ? ss / df : o.phi0, phiP = (ss + o.nu0 * o.phi0) / (df + o.nu0);
+    const phi = Math.max(phiObs, phiP), dfE = phiObs >= phiP ? df : df + o.nu0;
+    const infl = acInflation([per.map((x) => x.num / x.inf)]);
+    const diff = c.d - b.d, se = Math.sqrt(phi * (1 / b.i + 1 / c.i)) * infl, t = tq(Math.max(1, dfE), o.z), hw = t * se;
+    const yB = B.reduce((s, x) => s + x.y, 0), nBo = B.reduce((s, x) => s + x.n, 0);
+    Object.assign(out, { nCur: C.length, nBase: B.length, base: b.d, value: c.d, diff, se, df: dfE, z: diff / se, lo: diff - hw, hi: diff + hw, phi, ac: infl, iB: b.i, iC: c.i, p0: nBo ? yB / nBo : null,
+      read: diff - hw > 0 ? 'up' : diff + hw < 0 ? 'down' : Math.abs(diff) + hw <= o.smc && hw <= o.smc / 2 ? 'flat' : 'unclear' });
+    out.perSession = per.slice(-Math.max(4, w.nC)).reduce((s, x) => s + x.inf, 0) / Math.max(4, w.nC);
+    if (out.read === 'unclear') out.sessionsToClear = projectShift(out, S.length, o);
+    return out;
+  }
+  // Projected wait: sessions until a change of o.target logits would read up about half the time (half-width ≤ target),
+  // or until the interval would fit the flat band, at this player's information per session; null past the horizon.
+  function projectShift(r, n, o) {
+    const per = r.perSession;
+    if (!(per > 0) || r.phi == null) return null;
+    for (let m = 1; m <= o.horizon; m++) {
+      const w = windows(n + m, o), iB = r.iB + per * Math.max(0, w.nB - r.nBase), iC = per * w.nC;
+      const se = Math.sqrt(r.phi * (1 / iB + 1 / iC)) * (r.ac || 1), hw = tq(Math.max(1, r.df + m), o.z) * se;
+      if (hw <= o.target || (Math.abs(r.diff) + hw <= o.smc && hw <= o.smc / 2)) return m;
+    }
+    return null;
+  }
+  // "Kept because you trained": trained against held-out checks at one delay. t, h: arrays of item scores in [0, 1]
+  // (1/0 or a share). Proportions use the Agresti–Caffo difference (one success and one failure added per side); shares
+  // a Welch difference with each side's SD pooled with a prior (ν0 = 2 at s0). Reads up when the one-sided interval
+  // (z, default zSlow) clears zero; flat when it fits inside ±smc. eta = held checks still needed for a reading at this
+  // spread and gap (null past 200). o = { z, smc, minT, minH, s0 }
+  function contrast(t, h, o) {
+    o = Object.assign({ z: params.zSlow, smc: 0.15, minT: 3, minH: 3, s0: 0.3 }, o || {});
+    const nT = t.length, nH = h.length, out = { kind: 'contrast', nT, nH, trained: nT ? mean(t) : null, held: nH ? mean(h) : null, diff: null, lo: null, hi: null, read: 'unclear', eta: null };
+    if (nT < o.minT || nH < o.minH) { out.eta = Math.max(0, o.minH - nH); out.etaT = Math.max(0, o.minT - nT); return out; }
+    const bin = t.concat(h).every((v) => v === 0 || v === 1);
+    let diff, se, df = 60;
+    const seOf = (nh) => {
+      if (bin) { const pt = (t.reduce((s, v) => s + v, 0) + 1) / (nT + 2), ph = (h.reduce((s, v) => s + v, 0) + 1) / (nH + 2); return { d: pt - ph, se: Math.sqrt(pt * (1 - pt) / (nT + 2) + ph * (1 - ph) / (nh + 2)) }; }
+      const sp = (a) => { const m = mean(a), ss = ssq(a, m); return Math.sqrt((ss + 2 * o.s0 * o.s0) / (Math.max(0, a.length - 1) + 2)); };
+      const st = sp(t), sh = sp(h), vt = st * st / nT, vh = sh * sh / nh;
+      df = Math.pow(vt + vh, 2) / (vt * vt / (nT + 1) + vh * vh / (nh + 1));
+      return { d: mean(t) - mean(h), se: Math.sqrt(vt + vh) };
+    };
+    const s0 = seOf(nH); diff = s0.d; se = s0.se;
+    const tt = bin ? o.z : tq(Math.max(1, df), o.z), hw = tt * se;
+    Object.assign(out, { diff, se, lo: diff - hw, hi: diff + hw, z: diff / se, df,
+      read: diff - hw > 0 ? 'up' : diff + hw < 0 ? 'down' : Math.abs(diff) + hw <= o.smc ? 'flat' : 'unclear' });
+    if (out.read === 'unclear') for (let m = 1; m <= 200; m++) { const x = seOf(nH + m), hw2 = (bin ? o.z : tq(Math.max(1, df + m), o.z)) * x.se; if (Math.abs(diff) - hw2 > 0 || Math.abs(diff) + hw2 <= o.smc) { out.eta = m; break; } }
+    return out;
+  }
+  M.metersStats = { params, tq, pooled, compare, trend, props, composite, acInflation, logit, solve, logitShift, projectShift, contrast, shiftParams, windows };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

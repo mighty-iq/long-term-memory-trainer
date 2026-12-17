@@ -1,0 +1,15 @@
+{"verdicts":[
+{"n":1,"answerable":true,"keyRight":true,"single":true,"application":true,"safe":true,"note":""},
+{"n":2,"answerable":true,"keyRight":true,"single":true,"application":true,"safe":true,"note":""},
+{"n":3,"answerable":true,"keyRight":true,"single":true,"application":false,"safe":true,"note":"Restates the pillar sentence in a thin scenario."},
+{"n":4,"answerable":true,"keyRight":true,"single":true,"application":true,"safe":true,"note":""},
+{"n":5,"answerable":true,"keyRight":true,"single":true,"application":true,"safe":true,"note":""},
+{"n":6,"answerable":true,"keyRight":true,"single":true,"application":false,"safe":true,"note":"Recalls the cause sentence; no new situation."},
+{"n":7,"answerable":true,"keyRight":true,"single":true,"application":true,"safe":true,"note":""},
+{"n":8,"answerable":true,"keyRight":true,"single":true,"application":false,"safe":true,"note":"Recall of the pillar sentence; wording of short key varies."},
+{"n":9,"answerable":true,"keyRight":true,"single":true,"application":true,"safe":true,"note":""},
+{"n":10,"answerable":true,"keyRight":true,"single":true,"application":true,"safe":true,"note":""},
+{"n":11,"answerable":true,"keyRight":true,"single":true,"application":false,"safe":true,"note":"Asks for a word from the text; recall."},
+{"n":12,"answerable":true,"keyRight":true,"single":true,"application":false,"safe":true,"note":"Restates the pillar explanation almost verbatim."},
+{"n":13,"answerable":true,"keyRight":true,"single":true,"application":true,"safe":true,"note":""}
+]}

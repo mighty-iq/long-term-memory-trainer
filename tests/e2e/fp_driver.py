@@ -48,12 +48,17 @@ async def serve(app, size, dark, veteran=0):
         await page.goto(url)
         await page.wait_for_timeout(1200)
         if veteran:
-            # a returning player's history (test setup only, never seen by the player): words met, sessions, a grammar stage
-            sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-            from org_common import SETUP
+            # a returning player's history (test setup only, never seen by the player): weeks of sessions played by a
+            # simulated learner through the app's own session core until <veteran> words are met, the last one 6 days
+            # ago (tests/e2e/fp_veteran.js; the earlier seed had no success history, so a 200-word returner read 0 kept,
+            # 0 lit and Level 1)
+            here = pathlib.Path(__file__).resolve().parent
             if await page.locator("#welcome-go").count():
                 await page.click("#welcome-go")
-            await page.evaluate(SETUP, {"words": veteran, "meet": True, "sessions": 5, "stage": 3, "read": [], "flags": []})
+            await page.add_script_tag(path=str(here.parent / "sim" / "learner.js"))
+            await page.add_script_tag(path=str(here / "fp_veteran.js"))
+            info = await page.evaluate("(o) => M.fpVeteran.seed(o)", {"words": veteran})
+            print("veteran history:", json.dumps({k: info[k] for k in ("days", "sessions", "words", "kana", "items")}), flush=True)
             await page.evaluate("() => { M.store.setSettings({ minutes: 10 }); M.store.save && M.store.save('fp'); }")
             await page.reload(); await page.wait_for_timeout(1500)
 

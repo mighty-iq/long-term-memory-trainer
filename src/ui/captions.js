@@ -23,6 +23,14 @@
     (C.stories || []).forEach(function (st) { (st.lines || []).forEach(function (l) { put(l.audio, text(l.parts), l.who ? people[l.who] || l.who : null); }); });
     (C.ear || []).forEach(function (e) { ['a', 'b'].forEach(function (m) { var x = e[m]; if (x) put(x.audio, x.jp + (x.kana && x.kana !== x.jp ? ' (' + x.kana + ')' : '')); }); });
     (C.probeWords || []).forEach(function (p) { put(p.audio, p.jp + (p.kana && p.kana !== p.jp ? ' (' + p.kana + ')' : '')); });
+    // Word for word's English clips ('en:<line id>', voice variants fall back to the base key in lookup) show the line's words
+    if (M.wfw && typeof M.wfw.index === 'function' && C.wfw) {
+      try {
+        var wx = M.wfw.index(C) || {};
+        var put2 = function (p) { if (p && p.local) put('en:' + p.local, p.text, p.who ? (people[p.who] || p.who.charAt(0).toUpperCase() + p.who.slice(1)) : null); };
+        (wx.lines || []).forEach(put2); (wx.pieces || []).forEach(function (pc) { (pc.lines || []).forEach(put2); }); (wx.over || []).forEach(put2);
+      } catch (e) { /* captions are a test aid: never break a session */ }
+    }
     index = ix; indexFor = C;
   }
   // lookup(key) -> { text, who, variant }
