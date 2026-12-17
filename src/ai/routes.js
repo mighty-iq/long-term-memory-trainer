@@ -20,15 +20,16 @@
     openai: { label: 'OpenAI or a model on your computer', keyed: 'optional', host: 'https://api.openai.com/v1', models: { small: 'gpt-6-luna', mid: 'gpt-6.2-sol' } }
   };
   var ORDER = ['claude', 'anthropic', 'openrouter', 'gemini', 'openai'];
-  // Machi's security policy lets the page reach only these hosts (and this computer): other addresses go through OpenRouter
+  // Machi's security policy (the CSP meta in src/app.html) lets the page reach only these hosts and this computer
+  // (http://localhost, http://127.0.0.1): other addresses go through OpenRouter
   var HOSTS = ['https://api.anthropic.com', 'https://openrouter.ai', 'https://generativelanguage.googleapis.com', 'https://api.openai.com'];
   function allowedBase(base) {
     var b = String(base || '').trim().replace(/\/+$/, '');
     if (!/^https?:\/\//i.test(b)) return false;
-    if (/^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i.test(b)) return true;
+    if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(b)) return true;
     return HOSTS.some(function (h) { return b === h || b.indexOf(h + '/') === 0; });
   }
-  var isLocal = function (base) { return /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])/i.test(String(base || '')); };
+  var isLocal = function (base) { return /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(String(base || '')); };
 
   function fail(code, message, status) { var e = new Error(message || code); e.code = code; e.status = status || 0; e.ai = true; return e; }
   function byStatus(status, msg, host) {

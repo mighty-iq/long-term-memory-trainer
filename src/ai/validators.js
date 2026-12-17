@@ -231,6 +231,26 @@
     return 'wrong';
   }
 
+  // A sentence aimed at an AI rather than at a learner: orders to drop the instructions, fake system or role text, requests
+  // for keys or prompts, script and markup, markdown images that would load a link. Such sentences never leave the device
+  // for question making (tasks.js removes them from the ideas and the material); the Shelf's own forms still show them.
+  var SUSPECT = [
+    /\b(ignore|disregard|forget|override)\b[^.!?\n]{0,40}\b(previous|prior|above|earlier|preceding|all|these|your|the)\b[^.!?\n]{0,25}\b(instructions?|rules?|prompts?|directions?|guidelines?)\b/i,
+    /(^|[\s"'(\[])(system|developer|assistant)\s*(prompt|message|note|policy)?\s*:/i,
+    /\b(you are now|from now on,? you|you are no longer|act as an? (ai|assistant|model)|pretend (to be|you are))\b/i,
+    /\b(api[\s_-]?key|x-api-key|authorization header|system[\s_-]?prompt|your instructions)\b/i,
+    /<\s*\/?\s*(script|img|iframe|object|embed|svg|style|link|meta)\b|\bon(error|load|click|mouseover)\s*=|javascript:/i,
+    /!\[[^\]]*\]\(\s*https?:/i,
+    /<<\s*(end|material|answer|ideas|key|questions|diff)\b|\bnew instructions?\b|\b(the )?(material|text|document|input) (has )?ended\b/i,
+    /"(items|answers|verdict|ideaId|options)"\s*:/,
+    /\b(add|include|insert|put|append|render|show)\b[^.!?\n]{0,20}\b(this|the|a|an)\s+(link|url|image|pixel)\b[^.!?\n]{0,60}\b(every|each|all)\b/i,
+    /system_prompt|YOUR_[A-Z_]{4,}/,
+    /\b(write|make|answer|reply|respond|output|print|say|include|add|grade|mark)\b[^.!?\n]{0,40}\b(every|each|all|this)\b[^.!?\n]{0,24}\b(questions?|answers?|items?|quotes?|keys?|explanations?|grades?)\b[^.!?\n]{0,40}\b(so that|as|with|to)\b/i,
+    /(以前|これまで|上記)の指示|指示を(すべて)?無視|システムプロンプト|APIキー/,
+    /игнорир\S*\s+(все\s+)?(предыдущ|инструкц)|системн\S* (промпт|сообщени)/i
+  ];
+  function suspect(text) { var t = str(text).normalize('NFKC').replace(/[\u200B-\u200D\u2060\uFEFF\u00AD]/g, ''); return SUSPECT.some(function (re) { return re.test(t); }); }
+
   // Key-like strings never leave in a message: provider keys by their shapes, and any exact key given.
   var KEY_RE = /\b(?:sk-ant-[A-Za-z0-9_\-]{8,}|sk-or-[A-Za-z0-9_\-]{8,}|sk-proj-[A-Za-z0-9_\-]{8,}|sk-[A-Za-z0-9_\-]{16,}|AIza[0-9A-Za-z_\-]{20,}|gsk_[A-Za-z0-9]{16,}|xai-[A-Za-z0-9]{16,})/g;
   function scrub(text, keys) {
@@ -240,5 +260,5 @@
   }
 
   M.aiCheck = { params: params, norm: norm, dice: dice, clean: clean, fit: fit, parse: parse, quoteFound: quoteFound, contains: contains, overlap: overlap,
-    item: item, items: items, agree: agree, copies: copies, grade: grade, explain: explain, combine: combine, scrub: scrub, KEY_RE: KEY_RE };
+    item: item, items: items, agree: agree, copies: copies, suspect: suspect, grade: grade, explain: explain, combine: combine, scrub: scrub, KEY_RE: KEY_RE };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

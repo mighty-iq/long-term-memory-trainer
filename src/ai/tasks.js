@@ -43,9 +43,16 @@
   function questions(input, ctx) {
     var ideas = (input.ideas || []).filter(function (x) { return x && x.id && x.text; });
     var text = (input.section && input.section.text) || '', lang = input.lang || 'en';
-    if (!ideas.length || !text) return Promise.reject(fail('invalid', 'Nothing to make questions from.'));
+    // sentences aimed at an AI never leave the device: out of the ideas and out of the material
+    var gone = ideas.filter(function (x) { return A().suspect(x.text); });
+    if (gone.length) {
+      ideas = ideas.filter(function (x) { return gone.indexOf(x) < 0; });
+      gone.forEach(function (x) { text = text.split(x.text).join(' '); });
+      text = text.replace(/[ \t]{2,}/g, ' ');
+    }
+    if (!ideas.length || !text.trim()) return Promise.reject(fail('invalid', 'Nothing to make questions from.'));
     var n = Math.max(1, Math.min(params.nMax, input.n || ideas.length)), pool = [];
-    var st = { gens: 0, generated: 0, kept: 0, dropped: {}, checked: 0, agreed: 0, partial: null }, answered = { gen: 0, check: 0 }, lastErr = null;
+    var st = { gens: 0, generated: 0, kept: 0, dropped: {}, checked: 0, agreed: 0, partial: null, withheld: gone.length }, answered = { gen: 0, check: 0 }, lastErr = null;
     var drop = function (why) { st.dropped[why] = (st.dropped[why] || 0) + 1; };
     var trace = function (x) { if (typeof ctx.trace === 'function') { try { ctx.trace(x); } catch (e) { /* a trace never breaks the run */ } } };
     var hard = function (e) { return e && /^(off|refused|rate|budget|aborted)$/.test(e.code); };
