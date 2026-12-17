@@ -12,6 +12,14 @@
   function fail(code, msg) { var e = new Error(msg || code); e.code = code; e.ai = true; return e; }
   // a cleaned answer that fits the schema, or an 'invalid' failure
   function fitted(r, schema) { var f = A().fit(r && r.data, schema); if (!f.ok) throw fail('invalid', 'The answer did not have the expected shape (' + f.why + ').'); return f.value; }
+  // the same for an answer that is mostly a list: a bad element is dropped, the rest kept (review C7) → { value, dropped }
+  function fittedSome(r, schema, key, fix) {
+    var f = A().fitSome(r && r.data, schema, key, fix);
+    if (!f.ok) throw fail('invalid', 'The answer did not have the expected shape (' + f.why + ').');
+    return { value: f.value, dropped: f.dropped || 0 };
+  }
+  // a harmless omission a model makes: a typed-answer question without its (empty) options list
+  var fixItem = function (it) { if (!('options' in it) && it.kind !== 'mc') it.options = []; return it; };
   function shuffle(list, rnd) { var a = list.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 
   // ---- questions ----
@@ -60,7 +68,12 @@
     function gen(g) {
       st.gens++;
       var req = P().questions({ title: input.title, section: { id: input.section.id, text: text }, ideas: ideas, n: n, lang: lang }, { rnd: ctx.rnd, gen: g });
-      return ctx.call(req).then(function (r) { var list = fitted(r, req.schema).items || []; answered.gen++; st.generated += list.length; return { g: g, list: list }; })
+      return ctx.call(req).then(function (r) {
+        var f = fittedSome(r, req.schema, 'items', fixItem), list = f.value.items || [];
+        answered.gen++; st.generated += list.length + f.dropped;
+        for (var d = 0; d < f.dropped; d++) drop('bad shape');
+        return { g: g, list: list };
+      })
         .catch(function (e) { if (hard(e)) throw e; lastErr = lastErr || e; drop('generation failed'); return { g: g, list: [] }; });
     }
     // rule checks for generations in order, then one checking pass that answers every surviving item without its key
@@ -76,14 +89,15 @@
       var creq = P().check({ section: { text: text }, lang: lang, items: sent }, { rnd: ctx.rnd });
       return ctx.call(creq).then(function (cr) {
         var ans = {};
-        (fitted(cr, creq.schema).answers || []).forEach(function (a) { if (a && !ans[a.n]) ans[a.n] = a; });
+        (fittedSome(cr, creq.schema, 'answers').value.answers || []).forEach(function (a) { if (a && !ans[a.n]) ans[a.n] = a; }); // an answer that does not fit leaves its item unchecked (dropped)
         answered.check++;
         cand.forEach(function (it, k) {
           st.checked++;
-          var a = ans[k + 1], ok = A().agree(it, a, sent[k].options, lang), recall = ok && a.level === 'recall';
-          trace({ stage: 'check', gen: it.gen, item: it, kept: ok && !recall, why: !ok ? 'checker disagreed' : recall ? 'recall, not application' : null, answer: a || null, sent: sent[k].options });
+          var a = ans[k + 1], ok = !!a && A().agree(it, a, sent[k].options, lang), recall = ok && a.level === 'recall';
+          var why = !a ? 'not checked' : !ok ? 'checker disagreed' : recall ? 'recall, not application' : null;
+          trace({ stage: 'check', gen: it.gen, item: it, kept: ok && !recall, why: why, answer: a || null, sent: sent[k].options });
           if (ok) st.agreed++;
-          if (!ok) drop('checker disagreed');
+          if (!ok) drop(why);
           else if (recall) drop('recall, not application'); // the Shelf's own forms already ask for recall
           else pool.push(it);
         });
@@ -112,13 +126,18 @@
   // ---- check (also offered alone): answers items without keys → { answers: { <n>: { pick, answer, single } } }
   function check(input, ctx) {
     var req = P().check(input, { rnd: ctx.rnd });
-    return ctx.call(req).then(function (r) { var o = {}; (fitted(r, req.schema).answers || []).forEach(function (a) { if (a && !o[a.n]) o[a.n] = { pick: a.pick, answer: a.answer, single: a.single }; }); return { answers: o }; });
+    return ctx.call(req).then(function (r) { var o = {}; (fittedSome(r, req.schema, 'answers').value.answers || []).forEach(function (a) { if (a && !o[a.n]) o[a.n] = { pick: a.pick, answer: a.answer, single: a.single }; }); return { answers: o }; });
   }
   // ---- grade: { question, key, answer, source, lang, ideas? } → { verdict, missing, quote, ideas: { <id>: verdict } }
   function grade(input, ctx) {
     if (!String(input.answer || '').trim()) return Promise.resolve({ verdict: 'wrong', missing: '', quote: '', ideas: {} }); // nothing typed: no call
     var req = P().grade(input, { rnd: ctx.rnd });
-    return ctx.call(req).then(function (r) { return A().grade(fitted(r, req.schema), { source: input.source, lang: input.lang, ideas: input.ideas }); });
+    return ctx.call(req).then(function (r) {
+      var d = r && r.data;
+      // a grade without its notes is still a grade: missing, quote and the per-idea list default to empty
+      if (d && typeof d === 'object' && !Array.isArray(d)) { d = Object.assign({}, d); if (typeof d.missing !== 'string') d.missing = ''; if (typeof d.quote !== 'string') d.quote = ''; if (!Array.isArray(d.ideas)) d.ideas = []; }
+      return A().grade(fittedSome({ data: d }, req.schema, 'ideas').value, { source: input.source, lang: input.lang, ideas: input.ideas });
+    });
   }
   // ---- explain: { target, answer, diff, lang, source? } → { text }
   function explain(input, ctx) {

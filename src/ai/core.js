@@ -38,7 +38,7 @@
     if (inClaude()) return false;
     if (d.adultOnly && !prefs().adult) return false;
     if (d.keyed === true) return K().has(id);
-    if (id === 'openai') return R().isLocal(prefs().base) || K().has(id);
+    if (id === 'openai') return R().isLocal(prefs().base) ? !!localModel() : K().has(id);
     return true;
   }
   function label(id) { return (R().DEF[id] && R().DEF[id].label) || ''; }
@@ -74,9 +74,12 @@
   }
   function turnOn(route) { return setPrefs({ on: true, adult: true, route: route || prefs().route || recommended() }); }
   function turnOff() { abortAll('off'); return setPrefs({ on: false }); }
+  // a model on the player's computer has no default name: only the one the player typed (either box; review C8)
+  function localModel(tier) { var m = prefs().models.openai || {}; return ((tier && m[tier]) || '').trim() || (m.small || '').trim() || (m.mid || '').trim(); }
   function modelFor(route, tier) {
     var m = prefs().models[route] || {}, d = R().DEF[route];
-    return (m[tier] || '').trim() || (route === 'openai' && R().isLocal(prefs().base) ? (m.small || m.mid || '').trim() : '') || (d && d.models[tier]) || '';
+    if (route === 'openai' && R().isLocal(prefs().base)) return localModel(tier);
+    return (m[tier] || '').trim() || (d && d.models[tier]) || '';
   }
   function cap() { return params.visitCalls + rt.extra; }
   // calls: requests sent this visit (answered or not, they count against the budget); ok: those answered
@@ -117,6 +120,7 @@
   function notReady(route) {
     if (route === 'claude') return claudeState() === 'pending' ? 'Claude is still connecting in this page.' : 'Claude is not available in this view.';
     if (inClaude()) return 'Inside claude.ai only Claude through your plan can be reached.';
+    if (route === 'openai' && R().isLocal(prefs().base)) return 'Type the name of the model on your computer (as your model program shows it) on the AI helper screen.';
     return 'The helper needs your key for ' + label(route) + ' (keys stay in memory until you close Machi).';
   }
 

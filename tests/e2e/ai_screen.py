@@ -99,7 +99,7 @@ async def own_key_flow(browser):
     check(st["ready"], "a key makes it ready")
     check(not await page.evaluate(LEAK, KEY), "the key is not in the page (field emptied, hint only)")
     hint = await page.locator('[data-k="key-state"]').inner_text()
-    check("sk-a" in hint and KEY not in hint, f"a short hint shows ({hint})")
+    check(KEY[-4:] in hint and KEY[:4] not in hint and "…" not in hint, f"only the key's last 4 characters show ({hint})")
     await page.click('[data-act="ai-test"]')
     await page.wait_for_function("() => /answered/.test((document.querySelector('.ai-msg') || {}).textContent || '')", timeout=20000)
     check(len(seen) == 1 and seen[0]["headers"].get("anthropic-dangerous-direct-browser-access") == "true", f"Test reached the provider with the browser header ({len(seen)})")

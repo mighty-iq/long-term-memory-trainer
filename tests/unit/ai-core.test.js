@@ -121,8 +121,14 @@ test('openai-compatible: allowed hosts only, a local model needs no key, schema 
   const r = await M.ai.run('explain', { target: 'a', answer: 'b', diff: 'x' });
   assert.equal(r.code, 'invalid'); assert.match(r.message, /OpenRouter/);
   M.aiKeys.forget('openai');
+  M.ai.setPrefs({ base: 'http://localhost:11434/v1', models: { openai: { small: '', mid: '' } } });
+  assert.equal(M.ai.status().ready, false, 'a local model has no default name: not ready until one is typed (review C8)');
+  assert.equal(M.ai.modelFor('openai', 'mid'), '');
+  const nm = await M.ai.run('explain', { target: 'a', answer: 'b', diff: 'x' });
+  assert.equal(nm.code, 'off'); assert.match(nm.message, /name of the model/);
   M.ai.setPrefs({ base: 'http://localhost:11434/v1', models: { openai: { small: 'llama3.2', mid: '' } } });
   assert.equal(M.ai.status().ready, true, 'a local model needs no key');
+  assert.equal(M.ai.modelFor('openai', 'mid'), 'llama3.2', 'the one name typed serves every task');
   M.aiRoutes._rt.noSchema = {};
   reply((u, i, b) => (b.response_format && b.response_format.type === 'json_schema' ? { status: 400, json: { error: { message: 'response_format json_schema is not supported' } } }
     : { status: 200, json: { choices: [{ message: { content: '```json\n{"text":"local says hi"}\n```' }, finish_reason: 'stop' }], usage: { prompt_tokens: 5, completion_tokens: 6 } } }));
@@ -307,6 +313,29 @@ test('questions: an unchecked item is never kept; a limit mid-way keeps what was
   reply(() => ({ status: 401, json: {} }));
   const f = await M.ai.run('questions', { title: 'Bread', section: { id: 's1', text: SECTION }, ideas: IDEAS, n: 3 });
   assert.equal(f.code, 'refused');
+});
+
+test('one bad item, answer or idea grade is dropped alone; the rest of the answer is kept (review C7)', async () => {
+  fresh('anthropic'); M.aiKeys.set('anthropic', KEY);
+  const noOpts = Object.assign({}, GOOD[1]); delete noOpts.options; // a typed-answer question without its empty list: fixed, kept
+  const broken = [{ ideaId: 'i3', kind: 'mc', q: 42 }, 'not an item', null, { ideaId: 'i2', kind: 'essay', q: 'A kind that does not exist?', options: [], key: 'x', quote: 'y' }];
+  const base = fakeModel([[GOOD[0], noOpts, GOOD[2]].concat(broken), [GOOD[0]]]);
+  reply((u, i, b) => {
+    const res = base(u, i, b);
+    if (/You check/.test(b.system)) { const o = JSON.parse(res.json.content[0].text); o.answers[1] = { n: 2, pick: 'two' }; res.json.content[0].text = JSON.stringify(o); } // the second answer is damaged
+    return res;
+  });
+  const r = await M.ai.run('questions', { title: 'Bread', section: { id: 's1', text: SECTION }, ideas: IDEAS, n: 4, lang: 'en' });
+  assert.equal(r.ok, true, JSON.stringify(r));
+  assert.equal(r.data.stats.dropped['bad shape'], 4, 'each broken item counted alone');
+  assert.equal(r.data.stats.dropped['generation failed'], undefined, 'the generation itself was not lost');
+  assert.equal(r.data.stats.dropped['not checked'], 1, 'the item whose answer was damaged is not kept unchecked');
+  assert.ok(r.data.items.length >= 2, JSON.stringify(r.data.items.map((x) => x.ideaId)));
+  reply(() => anth({ verdict: 'partly', ideas: [{ id: 'i1', verdict: 'right' }, { id: 'i3', verdict: 'maybe' }, 7] }));
+  const g = await M.ai.run('grade', { question: 'Recall', key: SECTION, answer: 'yeast makes gas', source: SECTION, ideas: IDEAS });
+  assert.equal(g.ok, true, JSON.stringify(g)); assert.equal(g.data.verdict, 'partly'); assert.deepEqual(g.data.ideas, { i1: 'right' });
+  reply(() => anth({ items: 'none' }));
+  assert.equal((await M.ai.run('questions', { title: 'Bread', section: { id: 's1', text: SECTION }, ideas: IDEAS, n: 2 })).code, 'invalid', 'an answer with no list at all is still invalid');
 });
 
 test('grade: idea by idea, a quote kept only when it is in the source; nothing typed costs no call', async () => {

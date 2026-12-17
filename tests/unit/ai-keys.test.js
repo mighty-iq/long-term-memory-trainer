@@ -15,7 +15,8 @@ test('memory: set, get, has, hint; forget clears', () => {
   assert.equal(K.has('anthropic'), false);
   K.set('anthropic', '  ' + KEY + '\n');
   assert.equal(K.get('anthropic'), KEY, 'spaces and new lines from a paste are dropped');
-  assert.equal(K.hint('anthropic'), 'sk-a…CDEF');
+  assert.equal(K.hint('anthropic'), 'CDEF', 'the last 4 characters only');
+  K.set('openai', 'short-key'); assert.equal(K.hint('openai'), '', 'a short key shows nothing of itself'); K.forget('openai');
   assert.deepEqual(K.all(), [KEY]);
   K.forget('anthropic');
   assert.equal(K.get('anthropic'), null);

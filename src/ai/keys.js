@@ -23,8 +23,8 @@
   function get(route) { return okRoute(route) && Object.prototype.hasOwnProperty.call(mem, route) ? mem[route] : null; }
   function has(route) { return !!get(route); }
   function all() { return Object.keys(mem).map(function (r) { return mem[r]; }); }
-  // a short, safe hint for the screen: the first 4 and last 4 characters
-  function hint(route) { var k = get(route); return k ? (k.length > 12 ? k.slice(0, 4) + '…' + k.slice(-4) : '…') : ''; }
+  // a short, safe hint for the screen: the last 4 characters of a key of 12 or more, nothing for a shorter one (review C9)
+  function hint(route) { var k = get(route); return k && k.length >= 12 ? k.slice(-4) : ''; }
 
   // ---- base64 without btoa (also runs in test sandboxes) ----
   var B = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';

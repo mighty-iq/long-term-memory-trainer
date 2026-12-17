@@ -70,6 +70,25 @@
     }
     return { ok: true, value: v };
   }
+  // fitSome(v, schema, key, fix): like fit, but an element of the top-level list v[key] that does not fit is dropped
+  // and counted instead of failing the whole answer (review C7: one bad item never costs a generation). fix(element)
+  // may fill a harmless omission first (a copy is passed). → { ok, value, dropped } | { ok: false, why }
+  function fitSome(v, s, key, fix) {
+    var ls = s && s.properties && s.properties[key];
+    if (!v || typeof v !== 'object' || Array.isArray(v) || !ls || ls.type !== 'array' || !Array.isArray(v[key])) return fit(v, s);
+    var shell = {}, k;
+    for (k in v) if (Object.prototype.hasOwnProperty.call(v, k)) shell[k] = k === key ? [] : v[k];
+    var head = fit(shell, s);
+    if (!head.ok) return head;
+    var kept = [], dropped = 0;
+    v[key].forEach(function (el, i) {
+      if (fix && el && typeof el === 'object' && !Array.isArray(el)) { try { el = fix(Object.assign({}, el)); } catch (e) { el = null; } }
+      var r = fit(el, ls.items, '$.' + key + '[' + i + ']');
+      if (r.ok) kept.push(r.value); else dropped++;
+    });
+    head.value[key] = kept; head.dropped = dropped;
+    return head;
+  }
   // JSON from a model's text: plain JSON, JSON in a code fence, or the first {...} block. → value or undefined
   function parse(text) {
     if (text && typeof text === 'object') return text;
@@ -264,6 +283,6 @@
     return s.replace(KEY_RE, '[key]').replace(/(Bearer\s+)[A-Za-z0-9._\-]{8,}/g, '$1[key]');
   }
 
-  M.aiCheck = { params: params, norm: norm, dice: dice, clean: clean, fit: fit, parse: parse, quoteFound: quoteFound, contains: contains, overlap: overlap,
+  M.aiCheck = { params: params, norm: norm, dice: dice, clean: clean, fit: fit, fitSome: fitSome, parse: parse, quoteFound: quoteFound, contains: contains, overlap: overlap,
     item: item, items: items, agree: agree, copies: copies, suspect: suspect, grade: grade, explain: explain, combine: combine, scrub: scrub, KEY_RE: KEY_RE };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));
