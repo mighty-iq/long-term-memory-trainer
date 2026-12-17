@@ -316,6 +316,25 @@
 
   // ---- trials ----
   function sectionOf(doc, idea) { return doc.sections.find((s) => s.id === idea.section) || { id: idea.section, title: null, text: '' }; }
+  // The form that always exists (release candidate: a part's first session must score at least one answer, and an idea
+  // can fail every wording's gates): a typed gap on the idea's least predictable word: its first key term that can be
+  // blanked, else its rarest word (English frequency bands; numbers and unknown words count as rarest; elsewhere the
+  // longest word). Used only where no wording of the idea can be made; the gates stay for everything else.
+  function fallbackQ(state, e, doc, idea, rng, stage) {
+    const FF = F(), lang = doc.lang;
+    const zo = (w) => { const v = FF.zipfOf(w, lang); return v == null ? 0 : v; };
+    const ws = FF.words(idea.text, lang).map((x) => x.w).filter((w) => /[\p{L}\p{N}]/u.test(w))
+      .sort((a, b) => zo(a) - zo(b) || Array.from(b).length - Array.from(a).length);
+    const cands = FF.terms(idea.text, lang, {}).map((x) => x.t).concat(ws);
+    for (const t of cands) {
+      const copy = Object.assign({}, idea, { forms: Object.assign({}, idea.forms, { terms: [{ t, i: 0 }] }) });
+      const q = FF.make(copy, doc, 'cz:0', ctxFor(state, e, doc, idea), rng);
+      if (!q) continue;
+      const sec = sectionOf(doc, idea);
+      return Object.assign(q, { wid: 'cz:x', fallback: true, ex: 'shelf', facet: q.form, key: key(doc.id, idea), novel: false, stage, title: doc.title, part: sec.title || null });
+    }
+    return null;
+  }
   // The text of a section as the player may see it again: set-aside ideas are left out until they join training.
   function visibleText(state, doc, secId) {
     const its = doc.ideas.filter((x) => x.section === secId);
@@ -452,6 +471,8 @@
           q = question(state, e, fe.doc, x, p.wid, false, rng.fork('cq' + x.id + k), 'new');
           if (!q) avail.splice(avail.indexOf(p.wid), 1);
         }
+        // no wording passes its gates: the typed gap that always exists, so every trained idea is asked once
+        if (!q) q = fallbackQ(state, e, fe.doc, x, rng.fork('cf' + x.id), 'new');
         if (q) queue.push(q);
       }
     }
@@ -499,6 +520,11 @@
         }
         if (feState === 'on') {
           feState = 'done'; checksAfterFirst();
+          // a part with nothing to practise (every idea held back, or only exact wordings) ends in no answer: its text's
+          // next part follows at once, with no offer in between (release candidate: a README whose first part was a
+          // single held-back line gave a first session with nothing scored)
+          const nx0 = !queue.length && nextSection(state, fe.doc);
+          if (nx0 && budgetMs - (segMs || 0) >= params.feMinMs * 0.5) { feMore++; fe = { doc: fe.doc, sec: nx0 }; startFirst(); continue; }
           // a source toward a date that needs more parts today: its next part, while there is time
           const b = byOf[fe.doc.id], nx = b && nextSection(state, fe.doc);
           if (nx && metDoc(fe.doc.id) + feMore + 1 < b.pace && budgetMs - (segMs || 0) >= params.feMinMs) { feMore++; fe = { doc: fe.doc, sec: nx }; feState = 'ready'; }
@@ -986,7 +1012,7 @@
     modes: { guided: 1, stories: 1, calm: 1, free: 1 }, minMs: params.minMs, maxMs: params.maxMs, grace: params.grace, eligible, create: createSegment
   });
 
-  M.shelf = Object.assign(M.shelf || {}, { params, HOME, PLATEAU, TRACK, homeFacet, itemId, key, parse, isMat, metaOf, sample, sampleFor, heldNow, nextBack, reservedTerm, metAt, nextSection, meta,
+  M.shelf = Object.assign(M.shelf || {}, { params, HOME, PLATEAU, TRACK, homeFacet, itemId, key, parse, isMat, metaOf, sample, sampleFor, heldNow, nextBack, reservedTerm, metAt, nextSection, meta, fallbackQ,
     newRec, overt, selfGraded, organic, kept, env, ctxFor, accuracy, levelFor, reserveForm, pick, due, interleave, probesDue, visibleText, question, reviewTrials, probeTrial,
     firstTrials, createSegment, recordTrial, add, remove, setLearnAll, setRest, flag, flagged, book, holdout, eligible, cache, put, drop, docsFor, offerStarter, starter, focus, takeFocus,
     on, emit, measureData, splitDue, splitParts, split, applySplit, declineSplit, SPLIT_WHY, WELCOME, setBy, byInfo, setVb, vbWaiting });
