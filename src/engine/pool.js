@@ -5,13 +5,28 @@
 // expectation rating and scores, the N1 rows and the meter readings. M.pool.merge(records) pools many exports: norms per
 // meter part (between- and within-person SD, test–retest r between the two baseline runs, practice means by run),
 // group change from baseline to each burst (mean, SD, d_z), reading counts, and expectation against change. Pure.
+// v2 (PLAN-v2 §7–§8; CONTRACTS-5 §4): every row carries its district (trk) and a release label (rel: the release that
+// wrote it when the row knows it; the export's own release at the top), exercises are counted per district with their
+// transfer bets (Word for word, Quick lines, Spot the original, the Shelf by form), both readouts per district come as
+// numbers, the Shelf's hold-out as counts per source under a one-way id; never any text, title or typed answer. Exports of
+// version 1 still import and pool.
 (function (M) { 'use strict';
-  const SCHEMA = 'machi-pool', V = 1, DAY = 86400000;
+  const SCHEMA = 'machi-pool', V = 2, DAY = 86400000;
   // the transfer bet each exercise is tagged with (PLAN §3)
   const TAG = { kana: 'decontextualised retrieval', recall: 'decontextualised retrieval', meet: 'deep incidental encoding + context binding',
     story: 'contextual diversity + incidental acquisition', spark: 'encoding stance', twins: 'keeping similar memories apart', ear: 'high-variability perception',
     flow: 'automatization', cue: 'spontaneous retrieval + bridging', drift: 'relaxed and spontaneous retrieval', moment: 'retrieval practice applied to real life',
-    stakes: 'calibration', forecast: 'calibration', wayfind: 'spatial exploration', probe: 'measurement (untrained)' };
+    stakes: 'calibration', forecast: 'calibration', wayfind: 'spatial exploration', probe: 'measurement (untrained)',
+    // v2.0 (PLAN-v2 §9)
+    wfw: 'language chunks through sentence repetition + meaning-first reproduction (randomised)', 'wfw-quick': 'hidden repeats (new bet)',
+    'wfw-spot': 'rejecting near-misses (new bet)', 'wfw-over': 'incidental verbatim memory (new bet)', shelf: 'varied retrieval with the answer held constant',
+    'shelf-first': 'prequestions and a first encounter' };
+  // the Shelf by form: the bet each form carries (exercise key 'shelf:<form>')
+  const TAG_FORM = { cz: 'varied retrieval with the answer held constant', rv: 'varied retrieval with the answer held constant', rg: 'varied retrieval with the answer held constant',
+    rc: 'free recall of a section', nx: 'worked examples and which method fits', or: 'worked examples and which method fits', ak: 'generating your own questions',
+    ap: 'applying ideas to new cases (AI-made)', br: 'explicit bridging to the player\u2019s life (under-tested)' };
+  const trackOf = (key) => (typeof key === 'string' && M.track && M.track.rowOf ? M.track.rowOf(key) : typeof key === 'string' && key.indexOf('mat/') === 0 ? 'mat' : typeof key === 'string' && (key.indexOf('wfw/') === 0 || /#vb$/.test(key)) ? 'wfw' : 'ja');
+  const oneWay = (s) => hex(M.util.hash('pool|' + s)) + hex(M.util.hash(s + '|pool'));
   const hex = (n) => ('00000000' + (n >>> 0).toString(16)).slice(-8);
   function installId(state) { const id = String((state.profile && state.profile.id) || 'player'); return hex(M.util.hash(id + '|pool|a')) + hex(M.util.hash('b|' + id + '|pool')); }
   const r3 = (x) => (x == null || !isFinite(x) ? null : Math.round(x * 1000) / 1000);
@@ -21,7 +36,7 @@
     opts = opts || {};
     const now = opts.now || 0, t0 = firstStart(state), dOf = (t) => (t0 == null || typeof t !== 'number' ? null : Math.floor((t - t0) / DAY));
     const prof = state.profile || {}, nick = String(prof.nickname || '').trim().slice(0, 40);
-    const out = { schema: SCHEMA, v: V, app: opts.appVersion || null, content: (M.content && M.content.meta && M.content.meta.version) || null, id: installId(state) };
+    const out = { schema: SCHEMA, v: V, app: opts.appVersion || null, release: opts.release || opts.appVersion || null, content: (M.content && M.content.meta && M.content.meta.version) || null, id: installId(state) };
     if (nick) out.nick = nick;
     out.opt = { dates: !!opts.dates, tz: !!opts.withTz, locale: !!opts.locale, ua: !!opts.ua };
     if (opts.dates && t0 != null) out.firstDate = new Date(t0).toISOString().slice(0, 10);
@@ -34,9 +49,19 @@
       vocab: pl.vocab ? { est: pl.vocab.est, lo: pl.vocab.lo, hi: pl.vocab.hi, reliable: !!pl.vocab.reliable, form: pl.vocab.form, f: pl.vocab.f, verified: pl.vocab.verified } : null,
       listen: pl.listen || null, kanji: pl.kanji ? { n: pl.kanji.n, ok: pl.kanji.ok, band: pl.kanji.band } : null };
     out.settings = { minutes: prof.settings && prof.settings.minutes, retention: prof.settings && prof.settings.retention, mode: prof.settings && prof.settings.mode };
-    out.sessions = (state.sessions || []).filter((s) => s && typeof s.start === 'number').sort((a, b) => a.start - b.start).map((s) => ({ d: dOf(s.start), min: r3((s.activeMs || 0) / 60000), n: s.n || 0, ok: s.correct || 0, nw: s.newN || 0 }));
+    // districts followed, with the day each was added (no dates)
+    const tr = (prof.tracks && typeof prof.tracks === 'object') ? prof.tracks : null;
+    out.tracks = tr ? Object.keys(tr).filter((k) => tr[k] && typeof tr[k] === 'object').map((k) => ({ trk: k, on: tr[k].active === true ? 1 : 0, d: dOf(tr[k].added) })) : [{ trk: 'ja', on: 1, d: 0 }];
+    // a session's districts: the districts of its log rows (rows inside its time span)
+    const rowsByTime = (state.log || []).filter((e) => e && typeof e.at === 'number' && typeof e.key === 'string').map((e) => [e.at, trackOf(e.key)]);
+    const trksOf = (s) => { const set = {}; for (const x of rowsByTime) if (x[0] >= s.start && x[0] <= (s.end || s.start) + 60000) set[x[1]] = 1; return Object.keys(set).sort(); };
+    out.sessions = (state.sessions || []).filter((s) => s && typeof s.start === 'number').sort((a, b) => a.start - b.start).map((s) => ({ d: dOf(s.start), min: r3((s.activeMs || 0) / 60000), n: s.n || 0, ok: s.correct || 0, nw: s.newN || 0, trk: trksOf(s), rel: s.rel || null }));
     const ex = {};
-    for (const e of state.log || []) { const k = e.ex || 'core'; (ex[k] = ex[k] || { n: 0, ok: 0, tag: TAG[k] || null }).n++; if (e.correct && e.fmt !== 'study') ex[k].ok++; }
+    for (const e of state.log || []) {
+      const t = typeof e.key === 'string' ? trackOf(e.key) : 'ja', base = e.ex || 'core', k = base === 'shelf' && e.fac ? 'shelf:' + e.fac : base, key = t + '|' + k;
+      const row = ex[key] = ex[key] || { trk: t, ex: k, n: 0, ok: 0, tag: TAG[k] || (base === 'shelf' && TAG_FORM[e.fac]) || TAG[base] || null };
+      row.n++; if (e.correct && e.fmt !== 'study') row.ok++;
+    }
     out.exercises = ex;
     // α distribution per material (ACT-R rate of forgetting, from item records)
     const al = { kana: [], word: [], grammar: [] };
@@ -60,7 +85,7 @@
         if (x.maps) y.maps = x.maps;
         parts[pn] = y;
       }
-      out.probes.push({ p: r.p, n: r.n, ph: r.ph, k: r.k || 0, form: r.form && r.form.set != null ? { set: r.form.set } : { h: hex(M.util.hash(String(r.form && r.form.seed))) },
+      out.probes.push({ p: r.p, trk: M.probes && M.probes.FOR && M.probes.FOR[r.p] ? M.probes.FOR[r.p].join('+') : '*', rel: r.rel || null, n: r.n, ph: r.ph, k: r.k || 0, form: r.form && r.form.set != null ? { set: r.form.set } : { h: hex(M.util.hash(String(r.form && r.form.seed))) },
         day: t0 == null ? null : r.day - Math.floor((t0 - (opts.tz || 0) * 60000) / DAY), exp: r.exp || {}, parts, void: r.void ? 1 : 0, why: r.why || null, tut: r.tut ? 1 : 0 });
     }
     out.probes.sort((a, b) => (a.p < b.p ? -1 : a.p > b.p ? 1 : a.n - b.n));
@@ -78,10 +103,24 @@
     if (M.moments && M.moments.counts) { try { const c = M.moments.counts(state, now, opts.tz || 0); out.moments = { notes: c.notes, replayed: c.replayed, held: c.held, reps: c.reps, checks: c.checks }; } catch (e) { /* counts only or nothing */ } }
     if (M.sparks && M.sparks.firstAsk) { try { const f = M.sparks.firstAsk(state); out.sparks = { n: f.n, correct: f.correct, chance: r3(f.chance), repeat: f.repeat, creep: r3(f.creep), bursts: (f.bursts || []).map((b) => ({ k: b.k, n: b.n, correct: b.correct, rn: b.rn, rc: b.rc, days: b.days })) }; } catch (e) { /* none */ } }
     if (M.cues && M.cues.popCount) { try { out.pops = M.cues.popCount(state, 0); } catch (e) { /* none */ } }
+    // both readouts per district (numbers only) and the Shelf's hold-out per source under a one-way id
+    if (M.measure && M.measure.district) {
+      out.districts = {};
+      let fol = ['ja']; try { if (M.track && M.track.followed) fol = M.track.followed(state); } catch (e) { fol = ['ja']; }
+      const copy = JSON.parse(JSON.stringify(state));
+      const num = (x) => (x ? { status: x.status, read: x.read, diff: r3(x.diff != null ? x.diff : x.value), lo: r3(x.lo), hi: r3(x.hi), trained: r3(x.trained), held: r3(x.held), p0: r3(x.p0), n: x.n == null ? null : x.n } : null);
+      for (const t of fol.concat(fol.length > 1 ? ['*'] : [])) {
+        try { const d = M.measure.district(copy, t, now, { tz: opts.tz || 0 }); out.districts[t] = { kept: num(d.kept), keeping: num(d.keeping) }; } catch (e) { out.districts[t] = null; }
+      }
+      out.holdout = [];
+      for (const id of Object.keys((state.mat && state.mat.docs) || {}).sort()) {
+        try { const h = M.measure.holdout(copy, id, now, { tz: opts.tz || 0 }); if (h.d7.h[1] || h.d7.t[1] || h.d28.h[1] || h.d28.t[1]) out.holdout.push({ src: oneWay(String(id)), d7: h.d7, d28: h.d28 }); } catch (e) { /* counts only or nothing */ }
+      }
+    }
     out.made = out.days;
     return out;
   }
-  function valid(r) { return !!r && r.schema === SCHEMA && typeof r.v === 'number' && r.v <= V && typeof r.id === 'string' && Array.isArray(r.probes); }
+  function valid(r) { return !!r && r.schema === SCHEMA && typeof r.v === 'number' && r.v >= 1 && r.v <= V && typeof r.id === 'string' && Array.isArray(r.probes); }
   // parse text that holds one export, a JSON array of them, or several pasted one after another
   function parse(text) {
     const out = [], s = String(text || '').trim();
@@ -135,7 +174,16 @@
     }
     const reads = {};
     for (const k of ['near', 'mid', 'far', 'organic', 'cti']) { const c = { up: 0, flat: 0, down: 0, unclear: 0 }; players.forEach((p) => { const x = p.meters && p.meters[k]; if (x && c[x.read] != null) c[x.read]++; }); reads[k] = c; }
-    return { n: players.length, ids: players.map((p) => p.id), days: { median: players.length ? M.util.median(players.map((p) => p.days || 0)) : null }, parts, reads };
+    // v2: both readouts per district across players (version-1 exports have none and are left out here)
+    const dist = {};
+    for (const pr of players) for (const t of Object.keys(pr.districts || {})) {
+      const d = pr.districts[t]; if (!d) continue;
+      const g = dist[t] = dist[t] || { players: 0, kept: { up: 0, flat: 0, down: 0, unclear: 0, diffs: [] }, keeping: { up: 0, flat: 0, down: 0, unclear: 0, diffs: [] } };
+      g.players++;
+      for (const k of ['kept', 'keeping']) { const x = d[k]; if (!x || x.status !== 'ready') continue; if (g[k][x.read] != null) g[k][x.read]++; if (x.diff != null) g[k].diffs.push(x.diff); }
+    }
+    for (const t in dist) for (const k of ['kept', 'keeping']) { const a = dist[t][k].diffs; dist[t][k].mean = r3(mean(a)); dist[t][k].sd = r3(sd(a)); dist[t][k].n = a.length; delete dist[t][k].diffs; }
+    return { n: players.length, ids: players.map((p) => p.id), days: { median: players.length ? M.util.median(players.map((p) => p.days || 0)) : null }, parts, reads, districts: dist, versions: players.reduce((o, p) => { o[p.v] = (o[p.v] || 0) + 1; return o; }, {}) };
   }
   // Norms a player can adopt for their own meters (pooling screen): prior SD, practice effect, smallest meaningful change
   function norms(pooled, minN) {
@@ -147,5 +195,5 @@
     }
     return out;
   }
-  M.pool = { SCHEMA, V, TAG, installId, record, valid, parse, merge, norms };
+  M.pool = { SCHEMA, V, TAG, TAG_FORM, installId, record, valid, parse, merge, norms, trackOf };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

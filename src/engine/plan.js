@@ -9,7 +9,8 @@
 // by the core). Pure: time and randomness come in.
 // Districts (v2.0, CONTRACTS-4 §2): a player who follows other districts besides Japanese gets one step per district
 // (its segment, role 'district', after Japanese's steps; see compose); segments of other districts are never drawn as
-// Japanese openers, modules or closers; a player who follows Japanese alone gets the v1.1 plan exactly.
+// Japanese openers, modules or closers; a player who follows Japanese alone gets the v1.1 plan exactly. Memory checks are
+// person-level (CONTRACTS-5 §3): with Japanese resting, a due check opens the session before the district steps.
 (function (M) { 'use strict';
   const segments = {}, inlines = {};
   function register(id, def) {
@@ -148,6 +149,13 @@
       picked.push(Object.assign({ c }, x));
     }
     if (!picked.length) return composeOne(mode, T, ctxFor, opts, rng, base); // nothing else can run: never an empty session
+    // memory checks are person-level (CONTRACTS-5 §3): with Japanese resting they open the session here (with Japanese
+    // on, its own block opens with them, as in v1.1); never in Calm
+    const pre = [];
+    if (!jaOn && (mode === 'guided' || mode === 'stories')) {
+      const pid = opts.probe || (M.probes && M.probes.due ? guard(() => M.probes.due(base.state, base.now, base.tz, base.content), null, 'probes.due') : null);
+      if (pid && segments[pid]) { const ms = bound(segments[pid], T * params.openerShare); pre.push({ kind: 'seg', id: pid, role: 'opener', plan: ms, def: segments[pid] }); T = Math.max(0, T - ms); }
+    }
     const jaMin = jaOn ? (mode === 'calm' ? params.calmMinMs : params.coreMinMs + params.closeMinMs) : 0;
     const fits = () => jaMin + picked.reduce((s, x) => s + x.c.def.minMs, 0) <= T;
     while (picked.length > (jaOn ? 0 : 1) && !fits()) {
@@ -158,7 +166,7 @@
     const share = T / (picked.length + (jaOn ? 1 : 0));
     const steps = picked.map((x) => ({ kind: 'seg', id: x.c.id, role: 'district', plan: bound(x.c.def, share), def: x.c.def, track: x.t, extra: x.extra }));
     const used = steps.reduce((s, x) => s + x.plan, 0);
-    return (jaOn ? composeOne(mode, Math.max(jaMin, T - used), ctxFor, opts, rng, base) : []).concat(steps);
+    return pre.concat(jaOn ? composeOne(mode, Math.max(jaMin, T - used), ctxFor, opts, rng, base) : [], steps);
   }
 
   // The steps of one district-free session (v1.1): [{ kind:'seg'|'core', id, role, plan (ms), part }].

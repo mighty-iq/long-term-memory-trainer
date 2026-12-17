@@ -1,0 +1,303 @@
+// Measurement in every district (PLAN-v2 §8; CONTRACTS-5 §3). Two readouts per district, in plain words:
+//  • "Kept because you trained": trained items against held-out ones, checked the same way a week on. Japanese: words you
+//    train, answered 6–14 days after their first meeting (formula-scored, so guessing gives nothing), against the Word
+//    keeper's set-aside words a week after their one study (typed). Word for word: trained lines' cold checks (typed,
+//    cue-free, a week or more after the last exposure) against held-out lines met once and checked unannounced a week
+//    later. The Shelf: set-aside ideas against their trained twins at 7 days (holdout() also gives 28).
+//  • "Getting better at keeping new things": every check with a delay of a day or more (PLAN-v2 §0.4: nothing shorter is
+//    called long-term memory) pooled into one logit shift of the latest days against the first ones
+//    (M.metersStats.logitShift): the first answer on a later day for newly met items, items met once and checked after a
+//    day or a week (held-out items, the Word keeper), and reviews against the schedule's own prediction where the
+//    district logs the schedule's stability. Track '*' pools every followed district.
+// Simulated before it was built (tests/sim/measure2.mjs): "kept" reads in weeks; a 0.4 SD gain in keeping new things moves
+// one player's checks by about 1–3 points, far inside one player's interval, so that readout says "no change larger than
+// X points so far" (X narrows as checks come in), how long until it can tell a change of 10 points, and that a gain of
+// the size research expects needs the community's pooled exports. Readings say up or down only when the look without
+// the latest day agrees. Data: Japanese from the log and the probe records; Word for word and the Shelf from w3's
+// M.wfw.measureData and M.shelf.measureData. Pure: time comes in.
+(function (M) { 'use strict';
+  const DAY = 86400000, HOUR = 3600000;
+  const S = () => M.metersStats;
+  const params = { kinds: ['first', 'week', 'day', 'rev'], minGapH: 12, jaKeptDays: [6, 14], z: 2.33, keptZ: 2.326, keptSmc: 0.15, tenPts: 0.10, sdTarget: 0.4 };
+  const TITLE = { ja: 'Japanese', wfw: 'Word for word', mat: 'The Shelf', '*': 'All districts' };
+  const rowOf = (k) => (M.track && M.track.rowOf ? M.track.rowOf(k) : 'ja');
+  const sg = (x) => 1 / (1 + Math.exp(-x));
+  const lg = (p) => { const q = Math.min(1 - 1e-4, Math.max(1e-4, p)); return Math.log(q / (1 - q)); };
+  const guess = (fmt) => (M.metersLog && M.metersLog.guess ? M.metersLog.guess(fmt) : 0);
+  const pct = (v) => Math.round(v * 100);
+
+  // ---------- data ----------
+  // Japanese: first meetings (study rows of a new word or kana), each item's first answer on a later day, trained words
+  // answered 6–14 days after meeting, and the Word keeper's set-aside words at a day and a week.
+  function jaData(state, now, tz) {
+    const log = state.log || [], met = {}, firsts = [], kept = [], done = {}, kdone = {}, recs = state.items || {};
+    for (const e of log) {
+      if (!e || typeof e.at !== 'number' || e.at > now || typeof e.key !== 'string' || e.ns || e.fixed || rowOf(e.key) !== 'ja') continue;
+      if (e.seg && e.seg !== 'core') continue;
+      const fac = e.key.slice(e.key.lastIndexOf('#') + 1);
+      if (fac !== 'mean' && fac !== 'kana') continue;
+      if (e.fmt === 'study') { if (met[e.key] == null) met[e.key] = (recs[e.key] && typeof recs[e.key].first === 'number') ? Math.min(recs[e.key].first, e.at) : e.at; continue; }
+      const t0 = met[e.key];
+      if (t0 == null) continue;
+      const later = M.util.dayIndex(e.at, tz) > M.util.dayIndex(t0, tz) && e.at - t0 >= params.minGapH * HOUR;
+      if (later && !done[e.key]) {
+        done[e.key] = 1;
+        const g = guess(e.fmt);
+        firsts.push({ id: e.key, at: e.at, firstMet: t0, ok: e.correct && !e.idk ? 1 : 0, form: g > 0 ? 'c' + Math.round(1 / g) : 't', gap: (e.at - t0) / DAY });
+      }
+      const age = (e.at - t0) / DAY;
+      if (fac === 'mean' && e.key.indexOf('w:') === 0 && age >= params.jaKeptDays[0] && age <= params.jaKeptDays[1] && !kdone[e.key]) {
+        kdone[e.key] = 1;
+        kept.push({ id: e.key, at: e.at, ok: M.metersLog ? M.metersLog.scored(e) : (e.correct ? 1 : 0) });
+      }
+    }
+    // the Word keeper (probe n2): set-aside words, one study, typed recall a day and a week later
+    const held = [], weeks = [];
+    const runs = M.probes ? M.probes.recs(state, 'n2').filter((r) => !r.void && r.ph !== 'try' && r.parts && r.parts.main && r.parts.main.done) : [];
+    for (const r of runs) for (const part of ['t1', 't7']) {
+      const x = r.parts[part];
+      if (!x || !x.done || x.done > now || !Array.isArray(x.trR)) continue;
+      x.trR.forEach((t) => { const ok = Math.max(0, Math.min(1, +t[1] || 0)); weeks.push({ at: x.done, ok, k: part === 't1' ? 'day' : 'week', form: 'n2' }); if (part === 't7') held.push({ id: 'n2:' + r.n + ':' + t[0], at: x.done, ok }); });
+    }
+    return { track: 'ja', firsts, kept, held, weeks, reviews: [] };
+  }
+  // Word for word and the Shelf: w3's rows (CONTRACTS-5 §3), normalised to the same shape.
+  function extData(state, track, now, tz) {
+    const src = track === 'wfw' ? M.wfw : track === 'mat' ? M.shelf : null;
+    let d = null;
+    try { d = src && typeof src.measureData === 'function' ? src.measureData(state, now, { tz }) : null; } catch (e) { if (M.errors && M.errors.add) M.errors.add('measure.' + track, e.message); d = null; }
+    if (!d) return { track, firsts: [], kept: [], held: [], weeks: [], reviews: [], items: [] };
+    const items = (d.items || []).filter((it) => it && Array.isArray(it.checks));
+    const first7 = (it) => it.checks.filter((c) => c && c.day === 7 && c.cueFree !== false && c.form !== 'spot' && typeof c.ok === 'number' && c.at <= now).sort((a, b) => a.at - b.at)[0] || null;
+    const kept = [], held = [], weeks = [];
+    for (const it of items) {
+      const c = first7(it);
+      if (!c) continue;
+      if (it.held) { held.push({ id: it.id, at: c.at, ok: c.ok, doc: it.doc }); weeks.push({ at: c.at, ok: c.ok, k: 'week', form: c.form || null }); }
+      else kept.push({ id: it.id, at: c.at, ok: c.ok, doc: it.doc });
+    }
+    const firsts = (d.firsts || []).filter((x) => x && x.cueFree !== false && typeof x.ok === 'number' && x.at <= now)
+      .map((x) => ({ id: x.id, at: x.at, firstMet: x.firstMet, ok: x.ok, form: x.form || '-', gap: typeof x.firstMet === 'number' ? (x.at - x.firstMet) / DAY : 1, d: x.d }));
+    const reviews = (d.reviews || []).filter((x) => x && x.cueFree !== false && typeof x.ok === 'number' && x.S > 0 && x.gap > 0 && x.at <= now)
+      .map((x) => ({ id: x.id, at: x.at, ok: x.ok, gap: x.gap, S: x.S, form: x.form || '-' }));
+    return { track, firsts, kept, held, weeks, reviews, items };
+  }
+  function dataOf(state, track, now, tz) { return track === 'ja' ? jaData(state, now, tz) : extData(state, track, now, tz); }
+  function followed(state) { return M.track && M.track.followed ? M.track.followed(state) : ['ja']; }
+
+  // ---------- "Kept because you trained" ----------
+  // Two looks: the reading with every check and without the latest check day; up or down only when both agree.
+  function keptReading(d, now, tz) {
+    const day = (x) => M.util.dayIndex(x.at, tz), t = d.kept.map((x) => x.ok), h = d.held.map((x) => x.ok);
+    const o = { z: params.keptZ, smc: params.keptSmc };
+    const cur = S().contrast(t, h, o);
+    const lastDay = Math.max(-Infinity, ...d.kept.concat(d.held).map(day));
+    const prev = isFinite(lastDay) ? S().contrast(d.kept.filter((x) => day(x) < lastDay).map((x) => x.ok), d.held.filter((x) => day(x) < lastDay).map((x) => x.ok), o) : null;
+    return settle(cur, prev);
+  }
+  function settle(cur, prev) {
+    const r = Object.assign({}, cur), dir = r.read === 'up' || r.read === 'down' ? r.read : null;
+    if (dir && (!prev || prev.read !== dir)) Object.assign(r, { read: 'unclear', lean: dir, why: 'confirm' });
+    return r;
+  }
+  // Days until the next held-out check can come in (from the held items met but not checked yet), or null.
+  function nextHeldCheck(d, now) {
+    let t = null;
+    for (const it of d.items || []) {
+      if (!it.held || typeof it.firstMet !== 'number' || it.checks.some((c) => c.day === 7)) continue;
+      const at = it.firstMet + 7 * DAY;
+      if (t == null || at < t) t = at;
+    }
+    return t == null ? null : Math.max(0, Math.ceil((t - now) / DAY));
+  }
+  function keptOf(state, track, now, tz, d) {
+    d = d || dataOf(state, track, now, tz);
+    const r = keptReading(d, now, tz), out = { status: 'none', read: r.read, lean: r.lean || null, trained: r.trained, held: r.held, diff: r.diff, lo: r.lo, hi: r.hi, n: { trained: r.nT, held: r.nH }, eta: null, text: '' };
+    const anyHeld = d.held.length || (d.items || []).some((it) => it.held) || (track === 'ja' && M.probes && M.probes.recs(state, 'n2').some((x) => !x.void && x.ph !== 'try'));
+    if (!anyHeld && !d.kept.length) { out.text = COPY.keptNone[track] || COPY.keptNone.ja; return out; }
+    if (r.diff == null) {
+      out.status = 'waiting';
+      const nxt = nextHeldCheck(d, now);
+      out.eta = nxt;
+      out.text = COPY.keptWait(r, nxt);
+      return out;
+    }
+    out.status = 'ready';
+    out.eta = r.read === 'unclear' && r.eta != null ? r.eta : null;
+    out.text = COPY.keptText(r);
+    return out;
+  }
+
+  // ---------- "Getting better at keeping new things" ----------
+  // One day = one session of the reading; the checks of a day are its observations (y, stratum, covariates, offset).
+  function obsOf(d, track) {
+    const out = [], use = (k) => params.kinds.indexOf(k) >= 0;
+    if (use('first')) for (const x of d.firsts) out.push({ at: x.at, y: x.ok, k: track + ':first:' + x.form, x: { [track + ':first:lg']: Math.log(Math.max(0.5, x.gap || 1)), [track + ':first:d']: typeof x.d === 'number' ? x.d : 0 } });
+    if (use('week') || use('day')) for (const x of d.weeks) if (use(x.k)) out.push({ at: x.at, y: x.ok, k: track + ':' + x.k + ':' + (x.form || '-') });
+    if (use('rev') && M.fsrs && M.fsrs.R) for (const x of d.reviews) {
+      const R = M.fsrs.R(x.gap, x.S);
+      out.push({ at: x.at, y: x.ok, k: track + ':rev:' + x.form, off: lg(R), x: { [track + ':rev:lS']: Math.log(x.S) } });
+    }
+    return out;
+  }
+  function sessionsOf(obs, tz) {
+    const by = new Map();
+    for (const o of obs) { const k = M.util.dayIndex(o.at, tz); let s = by.get(k); if (!s) { s = { day: k, obs: [] }; by.set(k, s); } s.obs.push(o); }
+    return Array.from(by.values()).sort((a, b) => a.day - b.day);
+  }
+  function shiftOpts() { return { z: params.z }; }
+  // points at the player's base rate for a logit change
+  const pts = (p0, dl) => (p0 == null || dl == null ? null : Math.round((sg(lg(p0) + dl) - p0) * 100));
+  function keepingOf(state, track, now, tz) {
+    const tracks = track === '*' ? followed(state) : [track];
+    let obs = [];
+    for (const t of tracks) obs = obs.concat(obsOf(dataOf(state, t, now, tz), t));
+    const ses = sessionsOf(obs, tz), o = shiftOpts();
+    const cur = S().logitShift(ses, o), prev = ses.length > 1 ? S().logitShift(ses.slice(0, -1), o) : null;
+    const r = settle(cur, prev), rate = M.meters && M.meters.sessionsPerDay ? M.meters.sessionsPerDay(state, now) : 0.8;
+    const out = { status: 'none', read: r.read, lean: r.lean || null, value: r.diff, lo: r.lo, hi: r.hi, p0: r.p0, n: r.n, eta: null, text: '', unit: 'logit' };
+    if (!obs.length) { out.text = COPY.keepNone; return out; }
+    if (r.building) { out.status = 'waiting'; out.eta = Math.ceil((r.sessionsToClear || 0) / Math.max(0.2, rate)); out.text = COPY.keepWait(r.sessionsToClear); return out; }
+    out.status = 'ready';
+    out.ptsLo = pts(r.p0, r.lo); out.ptsHi = pts(r.p0, r.hi); out.pts = pts(r.p0, r.diff);
+    out.bound = Math.max(Math.abs(out.ptsLo || 0), Math.abs(out.ptsHi || 0));
+    // the projected wait: days until it could tell a change of 10 points at this player's base rate
+    const target = r.p0 == null ? null : Math.abs(lg(Math.min(0.97, r.p0 + params.tenPts)) - lg(r.p0));
+    const toGo = target == null ? null : S().projectShift(Object.assign({}, r, { diff: r.diff }), r.n, Object.assign({}, S().shiftParams, o, { target }));
+    out.sessionsTo10 = toGo; out.eta = toGo == null ? null : Math.ceil(toGo / Math.max(0.2, rate));
+    out.text = COPY.keepText(out);
+    return out;
+  }
+
+  // ---------- API ----------
+  function district(state, track, now, opts) {
+    const tz = (opts && opts.tz) || 0;
+    if (track === '*') return { track, title: TITLE['*'], kept: null, keeping: keepingOf(state, '*', now, tz) };
+    const d = dataOf(state, track, now, tz);
+    return { track, title: TITLE[track] || track, kept: keptOf(state, track, now, tz, d), keeping: keepingOf(state, track, now, tz) };
+  }
+  // One Shelf source's 7- and 28-day result: trained twins against set-aside ideas. → { doc, d7, d28, next, ready7, ready28 }
+  function holdout(state, docId, now, opts) {
+    const tz = (opts && opts.tz) || 0, d = extData(state, 'mat', now, tz);
+    const out = { doc: docId, d7: { t: [0, 0], h: [0, 0] }, d28: { t: [0, 0], h: [0, 0] }, next: null, ready7: false, ready28: false };
+    for (const it of d.items || []) {
+      if (it.doc !== docId) continue;
+      for (const c of it.checks) { const k = c.day === 28 ? 'd28' : c.day === 7 ? 'd7' : null; if (!k || c.at > now) continue; const g = it.held ? 'h' : 't'; out[k][g][0] += c.ok ? 1 : 0; out[k][g][1]++; }
+      if (typeof it.firstMet === 'number' && !(it.held && it.learnAll)) for (const dd of [7, 28]) if (!it.checks.some((c) => c.day === dd)) { const at = it.firstMet + dd * DAY; if (out.next == null || at < out.next) out.next = at; break; }
+    }
+    out.ready7 = out.d7.h[1] > 0 && out.d7.t[1] > 0;
+    out.ready28 = out.d28.h[1] > 0 && out.d28.t[1] > 0;
+    return out;
+  }
+  // Newly ready hold-out results since the last call (marks kept in state.probes['hr:<track>:<id>:<d>']); emits the game
+  // event 'holdout-ready' for each (guarded). → [{ track, id, d }]
+  function events(state, now, opts) {
+    const tz = (opts && opts.tz) || 0, out = [], P = (state.probes = state.probes || {});
+    const mark = (track, id, d) => { const k = 'hr:' + track + ':' + id + ':' + d; if (P[k]) return; P[k] = { at: now, upd: now }; out.push({ track, id, d }); };
+    if (followed(state).indexOf('mat') >= 0 || (state.mat && state.mat.docs && Object.keys(state.mat.docs).length)) {
+      const docs = Object.keys((state.mat && state.mat.docs) || {});
+      for (const id of docs) { const h = holdout(state, id, now, { tz }); if (h.ready7) mark('mat', id, 7); if (h.ready28) mark('mat', id, 28); }
+    }
+    for (const t of ['wfw', 'ja']) {
+      if (followed(state).indexOf(t) < 0) continue;
+      const k = keptOf(state, t, now, tz);
+      if (k.status === 'ready' && k.read === 'up') mark(t, t, 7);
+    }
+    for (const e of out) if (M.game && M.game.event) { try { M.game.event({ type: 'holdout-ready', track: e.track, id: e.id, d: e.d }); } catch (x) { /* a listener's error never reaches here */ } }
+    return out;
+  }
+  // The district a session row belongs to (Word for word's Japanese passages count as Word for word, as everywhere).
+  // headline(state, now, summary) → { text, track, parts: [{ track, title, text }] } for the results screen and the
+  // finale: what this session did in each district. null for a session that touched Japanese only (the v1.1 headline
+  // stays exactly as it was).
+  function headline(state, now, summary) {
+    const sid = summary && summary.id, ids = (summary && summary.eng) || (sid ? [sid] : []);
+    if (!ids.length) return null;
+    const rows = (state.log || []).filter((e) => e && e.id && ids.some((id) => String(e.id).indexOf(id + '-') === 0) && typeof e.key === 'string');
+    const by = {};
+    for (const e of rows) { const t = rowOf(e.key); (by[t] = by[t] || []).push(e); }
+    const tracks = Object.keys(by);
+    if (!tracks.length || (tracks.length === 1 && tracks[0] === 'ja')) return null;
+    const parts = [], recs = state.items || {}, tz = (summary && summary.tz) || 0, today = M.util.dayIndex((summary && summary.start) || now, tz);
+    let backN = 0, backOk = 0;
+    const order = ['ja', 'wfw', 'mat'].filter((t) => by[t]).concat(tracks.filter((t) => ['ja', 'wfw', 'mat'].indexOf(t) < 0));
+    for (const t of order) {
+      const seen = {}, n = { back: 0, ok: 0, fresh: 0, cold: 0 };
+      for (const e of by[t]) {
+        const r = recs[e.key], first = r && typeof r.first === 'number' ? r.first : null, older = first != null && M.util.dayIndex(first, tz) < today;
+        // a line's outcome is its share of exact words (Word for word logs its own loop as one unscored row)
+        const share = e.x && typeof e.x.sh === 'number' ? e.x.sh / 100 : null, ok = share != null ? share >= 1 && !e.idk : !!e.correct && !e.idk;
+        if (e.x && e.x.st === 'cold' && ok) n.cold++;
+        if (seen[e.key]) continue;
+        if (e.fmt === 'study' || (e.x && e.x.self) || (e.ns && share == null)) { if (!older && e.fmt === 'study') { seen[e.key] = 1; n.fresh++; } continue; }
+        seen[e.key] = 1;
+        if (older) { n.back++; if (ok) n.ok++; } else n.fresh++;
+      }
+      backN += n.back; backOk += n.ok;
+      parts.push({ track: t, title: TITLE[t] || t, text: COPY.part(t, n), n });
+    }
+    const main = parts.slice().sort((a, b) => (b.n.back + b.n.fresh) - (a.n.back + a.n.fresh))[0];
+    const text = backN ? COPY.headBack(backOk, backN) : COPY.headNew(parts.reduce((s, p) => s + p.n.fresh, 0));
+    return { text, track: main ? main.track : null, parts };
+  }
+  // Baselines (PLAN-v2 §8): the district's own memory checks before its training counts. Japanese: the Word keeper's
+  // baseline runs; Word for word: the story check and the sentence span; the Shelf: the story check. → { done, runs, need, probes }
+  function baseline(state, track) {
+    const need = M.probes && M.probes.params ? M.probes.params.base : 2, probes = BASE[track] || [];
+    if (!probes.length || !M.probes) return { done: true, runs: 0, need: 0, probes };
+    const runs = Math.min(...probes.map((p) => M.probes.valid(state, p).filter((r) => r.ph === 'base').length));
+    return { done: runs >= need, runs, need, probes };
+  }
+  const BASE = { ja: ['n2'], wfw: ['wr', 'sp'], mat: ['wr'] };
+  // The Line span (working memory, never long-term memory): baseline runs and the latest burst, as a growth line over
+  // days (meters-stats trend, the probes' rule). → { runs, base, latest, span, read, text } or null without runs
+  function span(state, now, tz) {
+    if (!M.probes) return null;
+    const runs = M.probes.runs(state, 'sp', tz || 0).filter((r) => r.parts.main && r.parts.main.sc && r.parts.main.sc.share != null);
+    if (!runs.length) return null;
+    const pts = runs.filter((r) => r.ph === 'base' || r.ph === 'burst').map((r) => ({ t: r.day, y: r.parts.main.sc.share, ph: r.ph }));
+    const nB = pts.filter((x) => x.ph === 'base').length, last = runs[runs.length - 1].parts.main.sc;
+    const r = S().trend(pts, nB, { better: 1, s0: 0.08 });
+    const out = { runs: runs.length, base: r.base, latest: last.share, span: last.span, read: r.read, text: '' };
+    out.text = COPY.spanText(out, r);
+    return out;
+  }
+
+  // ---------- copy (plain words; numbers come from the readings) ----------
+  const COPY = {
+    keptNone: { ja: 'Starts with the Word keeper: a few words studied once and never trained, checked a week later against words you train.',
+      wfw: 'Starts with your first held-out line: one line in six is met once and checked a week later, against lines you train.',
+      mat: 'Starts with your first text: one idea in four is set aside and checked at 7 and 28 days, against ideas you train.' },
+    keptWait: (r, nxt) => (r.nH || r.nT ? 'Checks so far: ' + (r.nT || 0) + ' trained, ' + (r.nH || 0) + ' set aside (3 of each give a first reading). ' : '') + (nxt != null ? (nxt === 0 ? 'The next set-aside check can come today.' : 'The next set-aside check comes in about ' + nxt + (nxt === 1 ? ' day.' : ' days.')) : 'New set-aside checks come as you meet new things.'),
+    keptText: (r) => {
+      const a = 'Trained ' + pct(r.trained) + '%, set aside ' + pct(r.held) + '% after a week (' + r.nT + ' and ' + r.nH + ' checks). ';
+      if (r.read === 'up') return a + 'Kept because you trained: the difference is beyond chance.';
+      if (r.read === 'down') return a + 'The set-aside items did better so far.';
+      if (r.lean) return a + 'Pointing ' + r.lean + ': it reads ' + r.lean + ' if the next check agrees.';
+      const x = Math.max(Math.abs(pct(r.lo)), Math.abs(pct(r.hi)));
+      return a + 'No difference larger than ' + x + ' points so far' + (r.eta != null ? '; about ' + r.eta + ' more set-aside checks can tell.' : '.');
+    },
+    keepNone: 'Starts once you have answers from a day or more after meeting something new.',
+    keepWait: (n) => 'Building your start line: about ' + n + ' more ' + (n === 1 ? 'day' : 'days') + ' of practice until a first reading.',
+    keepText: (o) => {
+      if (o.read === 'up') return 'Up: you keep new things better than in your first days (' + (o.pts >= 0 ? '+' : '') + o.pts + ' points), beyond day-to-day ups and downs.';
+      if (o.read === 'down') return 'Down: you keep new things less well than in your first days (' + o.pts + ' points). A tired week can do this; it reads again every day.';
+      if (o.lean) return 'Pointing ' + o.lean + ': it reads ' + o.lean + ' if the next day agrees.';
+      const a = 'No change larger than ' + o.bound + ' points so far in how much comes back a day or more later. ';
+      const b = o.sessionsTo10 != null ? 'In about ' + o.eta + ' more days it can tell a change of 10 points. ' : '';
+      return a + b + 'A gain of the size research expects is smaller: it shows when many players pool their exports.';
+    },
+    spanText: (o, r) => 'Working memory, not long-term memory: the longest line told back word for word last time had ' + (o.span || 0) + ' words, and ' + pct(o.latest) + '% of all words came back.' +
+      (r.read === 'up' ? ' Up against your first runs.' : r.read === 'down' ? ' Down against your first runs.' : o.runs < 4 ? ' A reading comes after the first round of checks.' : ''),
+    headBack: (ok, n) => 'From earlier days: ' + ok + ' of ' + n + ' came back today',
+    headNew: (n) => (n ? n + ' new ' + (n === 1 ? 'thing' : 'things') + ' met. Tomorrow shows what stayed' : 'Session saved'),
+    part: (t, n) => {
+      const bits = [];
+      if (n.back) bits.push(n.ok + ' of ' + n.back + (t === 'wfw' ? ' lines from earlier days told back exactly' : ' from earlier days came back'));
+      if (n.fresh) bits.push(n.fresh + ' new');
+      if (n.cold) bits.push(n.cold + ' told back cold');
+      return bits.join(', ') || 'practised';
+    }
+  };
+  M.measure = { params, TITLE, COPY, BASE, jaData, extData, dataOf, keptOf, keepingOf, obsOf, sessionsOf, district, holdout, events, headline, baseline, span, pts };
+})(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

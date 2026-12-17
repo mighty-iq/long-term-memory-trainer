@@ -5,6 +5,8 @@
 // F1, F2, Moments replayed against held-out (low weight) and the pop log (lowest weight). Each part reads against the
 // player's own baseline (meters-stats.js); a distance averages its parts in SD units. Pooled norms adopted from the
 // pooling screen (state.probes.norms) replace the prior SDs, practice effects and smallest meaningful changes. Pure.
+// v2.0: the Story check a week on (wrg details, wrv exact words) joins far; the Line span stays out of these long-term
+// meters (working memory: M.measure.span). The two v2 readouts per district live in src/engine/measure.js.
 (function (M) { 'use strict';
   const DAY = 86400000;
   const S = () => M.metersStats;
@@ -28,9 +30,12 @@
     f1c: { d: 'far', g: 'f1', label: 'Cost of watching for it (slower pairs)', unit: 'rel', better: -1, s0: 0.1, w: 0.5, probe: 'f1', part: 'main' },
     f2: { d: 'far', g: 'f2', label: 'Where things were on a map (blocks off)', unit: 'cells', better: -1, s0: 0.25, w: 1, probe: 'f2', part: 'main' },
     mom: { d: 'far', g: 'mom', label: 'Your replayed moments against held-out ones', unit: 'rate', better: 1, w: 0.5 },
-    pop: { d: 'far', g: 'pop', label: 'Japanese words that popped up in daily life (per week)', unit: 'rate', better: 1, w: 0.25 }
+    pop: { d: 'far', g: 'pop', label: 'Japanese words that popped up in daily life (per week)', unit: 'rate', better: 1, w: 0.25 },
+    // v2.0: the Story check a week after reading (Word for word and the Shelf), gist and exact words
+    wrg: { d: 'far', g: 'wr', label: 'A story read once, a week later: its details', unit: 'pct', better: 1, s0: 0.15, w: 0.5, probe: 'wr', part: 't7' },
+    wrv: { d: 'far', g: 'wr', label: 'A story read once, a week later: its exact words', unit: 'pct', better: 1, s0: 0.08, w: 0.5, probe: 'wr', part: 't7' }
   };
-  const GROUP_W = { n1: 1, organic: 1, n2: 1, m1: 1, m2: 1, cti: 1, spk: 0.5, f1: 1, f2: 1, mom: 0.5, pop: 0.25 };
+  const GROUP_W = { n1: 1, organic: 1, n2: 1, m1: 1, m2: 1, cti: 1, spk: 0.5, f1: 1, f2: 1, mom: 0.5, pop: 0.25, wr: 1 };
   // a probe run's value for a part, or null
   function probeValue(id, run) {
     const x = run.parts && run.parts[DEF[id].part];
@@ -43,6 +48,8 @@
     if (id === 'f1h') return sc.hit == null ? null : sc.hit - (sc.fa || 0) / Math.max(1, 20);
     if (id === 'f1c') return sc.costRel == null ? null : sc.costRel;
     if (id === 'f2') return sc.err == null ? null : sc.err;
+    if (id === 'wrg') return sc.gist == null ? null : sc.gist;
+    if (id === 'wrv') return sc.verb == null ? null : sc.verb;
     return null;
   }
   function sessionsPerDay(state, now) {
@@ -185,7 +192,7 @@
     const base = [per(0, 1), per(1, 2)], cur = [per(weeks - 2, weeks - 1), per(weeks - 1, weeks)];
     return S().compare(base, cur, { better: 1, s0: 2, minB: 2, minC: 2 });
   }
-  const PROBE_IDS = ['n2d1', 'n2d7', 'm1a', 'm1t', 'm2', 'f1h', 'f1c', 'f2'];
+  const PROBE_IDS = ['n2d1', 'n2d7', 'm1a', 'm1t', 'm2', 'f1h', 'f1c', 'f2', 'wrg', 'wrv'];
   // One look: every reading from these session rows (slow parts — probes, sparks, moments, pops — come computed).
   function look(state, rows0, slow) {
     const rows = rows0.map((r) => Object.assign({}, r)), parts = {};

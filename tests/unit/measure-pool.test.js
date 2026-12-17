@@ -19,7 +19,7 @@ test('the export carries no name, dates, time zone, locale, user agent, Moments 
   const st = player('profile-xyz-123');
   const rec = M.pool.record(st, { now: T0 + 5 * DAY, tz: -120, envLocale: 'de-DE', envUa: 'Mozilla/5.0 Test' });
   const txt = JSON.stringify(rec);
-  assert.equal(rec.schema, 'machi-pool'); assert.equal(rec.v, 1);
+  assert.equal(rec.schema, 'machi-pool'); assert.equal(rec.v, M.pool.V);
   assert.ok(rec.id && rec.id !== 'profile-xyz-123' && txt.indexOf('profile-xyz-123') < 0, 'install id is not the profile id');
   assert.ok(!('nick' in rec));
   for (const bad of ['2026-03', 'de-DE', 'Mozilla', '-120', 'station', 'secret typed text', String(T0)]) assert.ok(txt.indexOf(bad) < 0, 'leaks ' + bad);
@@ -77,4 +77,40 @@ test('adopted norms change a meter part: the prior SD and practice effect come f
   delete st.probes.norms;
   const p2 = M.meters.compute(st, T0 + 32 * DAY, 0).parts.m2;
   assert.ok(p2.diff > p.diff + 0.05);
+});
+
+// v2 (CONTRACTS-5 §4): districts and release labels on rows, transfer tags for the new exercises, readouts as numbers,
+// the Shelf's hold-out as counts under a one-way id, never any text; version-1 exports still import and pool.
+test('v2: rows carry their district and a release label, new exercises their bet, and no text leaves', () => {
+  load('src/engine/fsrs.js'); load('src/engine/measure.js');
+  M.track = { followed: (s) => (s.profile.tracks ? Object.keys(s.profile.tracks).filter((k) => s.profile.tracks[k].active) : ['ja']), rowOf: (k) => (/#vb$/.test(k) || k.indexOf('wfw/') === 0 ? 'wfw' : k.indexOf('mat/') === 0 ? 'mat' : 'ja') };
+  const st = player('p-v2');
+  st.profile.tracks = { ja: { id: 'ja', added: T0, active: true }, wfw: { id: 'wfw', added: T0 + DAY, active: true }, mat: { id: 'mat', added: T0 + 2 * DAY, active: true } };
+  st.mat = { docs: { 'doc-secret-title': { id: 'doc-secret-title', title: 'My private notes' } } };
+  st.sessions[1].rel = '2.0.0';
+  st.log.push({ id: 'a-1', key: 'wfw/l03#vb', ex: 'wfw', fmt: null, correct: true, ns: 1, x: { sh: 100 }, at: T0 + DAY + 1000 });
+  st.log.push({ id: 'a-2', key: 'mat/doc-secret-title.i1#cz', ex: 'shelf', fac: 'or', fmt: 'or', correct: true, at: T0 + DAY + 2000 });
+  st.log.push({ id: 'a-3', key: 's:00010#vb', ex: 'wfw-spot', fmt: 'choice4', correct: false, at: T0 + DAY + 3000 });
+  M.shelf = { measureData: () => ({ track: 'mat', items: [{ id: 'mat/doc-secret-title.i1', doc: 'doc-secret-title', held: true, firstMet: T0, checks: [{ at: T0 + 7 * DAY, day: 7, ok: 0, form: 'cz', cueFree: true }] }, { id: 'mat/doc-secret-title.i2', doc: 'doc-secret-title', held: false, firstMet: T0, checks: [{ at: T0 + 7 * DAY, day: 7, ok: 1, form: 'cz', cueFree: true }] }], firsts: [], reviews: [] }) };
+  M.wfw = { measureData: () => ({ track: 'wfw', items: [], firsts: [], reviews: [] }) };
+  const rec = M.pool.record(st, { now: T0 + 9 * DAY, appVersion: '2.0.0' }), txt = JSON.stringify(rec);
+  assert.equal(rec.release, '2.0.0');
+  assert.deepEqual(rec.sessions[1].trk, ['mat', 'wfw']); assert.equal(rec.sessions[1].rel, '2.0.0'); assert.equal(rec.sessions[0].rel, null);
+  const ex = Object.values(rec.exercises);
+  assert.ok(ex.some((x) => x.trk === 'wfw' && x.ex === 'wfw' && /sentence repetition/.test(x.tag)));
+  assert.ok(ex.some((x) => x.trk === 'wfw' && x.ex === 'wfw-spot' && /near-misses/.test(x.tag)));
+  assert.ok(ex.some((x) => x.trk === 'mat' && x.ex === 'shelf:or' && /worked examples/.test(x.tag)));
+  for (const k of Object.keys(M.pool.TAG)) assert.ok(typeof M.pool.TAG[k] === 'string' && M.pool.TAG[k].length > 3);
+  assert.ok(rec.districts && rec.districts.mat && rec.districts['*']); assert.equal(rec.tracks.length, 3);
+  assert.equal(rec.holdout.length, 1); assert.deepEqual(rec.holdout[0].d7, { t: [1, 1], h: [0, 1] });
+  for (const bad of ['doc-secret-title', 'My private notes', 'secret typed text']) assert.ok(txt.indexOf(bad) < 0, 'leaks ' + bad);
+  assert.ok(rec.probes.every((p) => typeof p.trk === 'string'));
+});
+test('v2: version-1 exports still import and pool next to version-2 ones', () => {
+  const v2 = M.pool.record(player('n-v2'), { now: T0 + 5 * DAY }), v1 = JSON.parse(JSON.stringify(M.pool.record(player('n-v1'), { now: T0 + 5 * DAY })));
+  v1.v = 1; delete v1.districts; delete v1.tracks; delete v1.release; v1.exercises = { recall: { n: 10, ok: 7, tag: 'decontextualised retrieval' } };
+  assert.equal(M.pool.parse(JSON.stringify([v1, v2])).length, 2);
+  const g = M.pool.merge([v1, v2]);
+  assert.equal(g.n, 2); assert.deepEqual(g.versions, { 1: 1, 2: 1 });
+  assert.equal(M.pool.valid(Object.assign({}, v2, { v: M.pool.V + 1 })), false);
 });
