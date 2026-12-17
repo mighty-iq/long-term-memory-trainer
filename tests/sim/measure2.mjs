@@ -19,6 +19,12 @@
 // the first ones (logitShift), looked at after every session from day 7 and read up only when two looks in a row agree.
 // "Kept because you trained" contrasts trained with held-out checks per district (contrast), looked at when checks
 // arrive, two looks in a row.
+// Result 2026-12-17 (z 2.33, windows a third of the days each, 3 districts): 0.4 SD improvers read "up" by day 28 in 1.5 %
+// (gain over days 0–14) / 2 % (gain at once on day 10), by day 56 in 4–6 %; non-learners false "up" 2.5 %, false "down"
+// 4.5 % over 8 weeks; a gain moves a player's checks by 0.02–0.08 logits against an interval of ±0.9 at day 28 (SE 0.46), so
+// the general readout cannot meet ≥ 50 % by day 28 (it shows the bound and the projected wait). "Kept because you trained"
+// reads up by day 28 in 62.5 % (Japanese) and 86.5 % (the Shelf), by day 56 in 94.5–99 % (Word for word from weeks 5–8),
+// false "up" without a training benefit 0–1.5 %. Two districts (Japanese + the Shelf): kept by day 28 78.5 % / 94 %.
 // Usage: node tests/sim/measure2.mjs [--players 200] [--days 56] [--gain 0.4] [--districts 3|2] [--step] [--z 2.05]
 //   [--kB 8] [--kC 8] [--share 0.333] [--kinds first,week,rev] [--out out/measure2.json]
 import fs from 'node:fs'; import path from 'node:path'; import vm from 'node:vm'; import { fileURLToPath } from 'node:url';
@@ -27,7 +33,7 @@ const argv = process.argv;
 const arg = (n, d) => { const i = argv.indexOf('--' + n); return i > 0 ? +argv[i + 1] : d; };
 const sarg = (n, d) => { const i = argv.indexOf('--' + n); return i > 0 ? argv[i + 1] : d; };
 const NP = arg('players', 200), DAYS = arg('days', 56), GAIN = arg('gain', 0.4), ND = arg('districts', 3), STEP = argv.includes('--step');
-const ZK = arg('z', null), OUT = sarg('out', 'out/measure2.json'), KINDS = sarg('kinds', 'first,week,rev').split(',');
+const ZK = arg('z', 2.33), OUT = sarg('out', 'out/measure2.json'), KINDS = sarg('kinds', 'first,week,rev').split(',');
 const WIN = { kB: arg('kB', 8), kC: arg('kC', 8), share: arg('share', 1 / 3) };
 const ctx = { console }; ctx.globalThis = ctx; vm.createContext(ctx);
 for (const f of ['src/core/util.js', 'src/core/rng.js', 'src/engine/meters-stats.js']) vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), ctx, { filename: f });

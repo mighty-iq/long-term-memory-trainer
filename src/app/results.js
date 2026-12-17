@@ -2,6 +2,8 @@
 // practice accuracy (PLAN §5). v1.1 (CONTRACTS-3 §5; R6 §2 #14): g11's finale at the top, three headline numbers about
 // memory, what changes after a stall, milestones, lines other owners add through M.app.results.extras.push(fn(sheet, r))
 // (CONTRACTS-2 §6), the engine's lines under "See details", and one next step pinned in the lower band.
+// v2.0 (CONTRACTS-5 §3): a session with Word for word or the Shelf gets M.measure.headline (comebacks across districts) and
+// one line per district; a Japanese-only session keeps the v1.1 headline exactly.
 (function (M) { 'use strict';
   var DAY = 86400000;
   function dayOf(t) { return Math.floor((t - new Date(t).getTimezoneOffset() * 60000) / DAY); }
@@ -40,6 +42,13 @@
     if (y.n && older.n) subs.push('From earlier sessions: ' + older.ok + ' of ' + older.n);
     if (orgGain > 0 && (y.n || older.n)) subs.push(orgGain + (orgGain === 1 ? ' word came back by itself for the first time' : ' words came back by themselves for the first time'));
     var sub = subs.length ? subs.join(' · ') : null;
+    // a session with other districts (Word for word, the Shelf): the headline counts every district's comebacks and each
+    // district gets its own line (M.measure.headline; a Japanese-only session keeps the headline above exactly)
+    var dh = null;
+    if (M.measure && M.measure.headline && run.mode !== 'cup') {
+      try { dh = M.measure.headline(st, Date.now(), { id: eng[0], eng: eng, start: run.start, tz: new Date(run.start || Date.now()).getTimezoneOffset() }); } catch (e) { if (M.errors) M.errors.add('measure.headline', e.message); dh = null; }
+    }
+    if (dh && dh.text) { head = dh.text; sub = null; }
     var SK = { 'mean:word': 'Meaning', 'form:word': 'Saying it in Japanese', 'listen:word': 'Listening', 'read:word': 'Kanji reading', 'kana:h': 'Hiragana', 'kana:k': 'Katakana' };
     var events = ((sum && sum.events) || []).filter(function (e) { return e && e.reason; }).map(function (e) { return (SK[e.skill] || e.skill || 'Practice') + ': ' + (M.plain ? M.plain.change(e.reason) : e.reason); });
     var milestone = null;
@@ -47,7 +56,7 @@
     else if (t0.met < 50 && t1.met >= 50) milestone = '50 items met';
     var segs = ((sum && sum.segs) || []).filter(function (x) { return x && (x.n > 0 || (x.lines && x.lines.length)); })
       .map(function (x) { return { id: x.id, title: x.title || x.id, lines: (x.lines || []).slice(0, 3).map(function (l) { return M.plain ? M.plain.line(l) : l; }), n: x.n || 0, correct: x.correct || 0, role: x.role }; });
-    return { head: head, sub: sub, organic: orgGain, organicTotal: t1.organic || 0, secured: secGain, newN: newN, answers: run.n || 0,
+    return { head: head, sub: sub, districts: dh ? dh.parts : null, jaRows: !dh || dh.parts.some(function (p) { return p.track === 'ja'; }), organic: orgGain, organicTotal: t1.organic || 0, secured: secGain, newN: newN, answers: run.n || 0,
       activeMs: run.activeMs || 0, events: events.slice(-4), early: !!o.early, counted: !!o.counted, milestone: milestone,
       segs: segs, mode: (sum && sum.mode) || run.mode || 'guided', run: { id: run.id, start: run.start, eng: (run.eng || []).slice() },
       plateau: (o.plateau || []).map(function (f) { return M.plateau ? M.plateau.text(f) : null; }).filter(Boolean),
@@ -81,8 +90,13 @@
       // a memory check that was not finished does not count: say so where it can be seen (R6 §2 #14)
       var unfinished = (r.segs || []).some(function (x) { return /^probe-/.test(x.id) && x.lines.some(function (l) { return /^No check was finished/.test(l); }); });
       if (unfinished) sheet.appendChild(h('p.muted.res-check', { data: { check: 'unfinished' } }, 'The memory check was not finished, so it does not count this time; it comes back another day.'));
-      // three headline numbers, all about memory (never practice accuracy)
-      if (r.mode !== 'cup') {
+      // what this session did in each district (sessions with Word for word or the Shelf)
+      if (r.districts && r.districts.length) {
+        sheet.appendChild(h('ul.res-districts', r.districts.map(function (d) { return h('li', { data: { track: d.track } }, h('b', d.title), h('span.muted', ' \u00b7 ' + d.text)); })));
+      }
+      // three headline numbers, all about memory (never practice accuracy); they count Japanese, so a session without it
+      // shows the district lines above instead
+      if (r.mode !== 'cup' && r.jaRows !== false) {
         sheet.appendChild(h('dl.res-three',
           h('div', h('dt', 'new'), h('dd.num', String(r.newN)), h('span.res-help', r.newN === 1 ? 'item met' : 'items met')),
           h('div', h('dt', 'kept'), h('dd.num', String(r.secured)), h('span.res-help', 'now kept for 3+ days')),

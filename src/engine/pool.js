@@ -107,14 +107,16 @@
     if (M.measure && M.measure.district) {
       out.districts = {};
       let fol = ['ja']; try { if (M.track && M.track.followed) fol = M.track.followed(state); } catch (e) { fol = ['ja']; }
-      const copy = JSON.parse(JSON.stringify(state));
-      const num = (x) => (x ? { status: x.status, read: x.read, diff: r3(x.diff != null ? x.diff : x.value), lo: r3(x.lo), hi: r3(x.hi), trained: r3(x.trained), held: r3(x.held), p0: r3(x.p0), n: x.n == null ? null : x.n } : null);
+      const copy = JSON.parse(JSON.stringify(state)), data = {};
+      const num = (x) => (x ? { status: x.status, read: x.read, diff: r3(x.diff != null ? x.diff : x.value), lo: r3(x.lo), hi: r3(x.hi), trained: r3(x.trained), held: r3(x.held), p0: r3(x.p0), pts: x.pts == null ? null : x.pts, n: x.n == null ? null : x.n } : null);
       for (const t of fol.concat(fol.length > 1 ? ['*'] : [])) {
-        try { const d = M.measure.district(copy, t, now, { tz: opts.tz || 0 }); out.districts[t] = { kept: num(d.kept), keeping: num(d.keeping) }; } catch (e) { out.districts[t] = null; }
+        try { const d = M.measure.district(copy, t, now, { tz: opts.tz || 0, data }); out.districts[t] = { kept: num(d.kept), keeping: num(d.keeping) }; } catch (e) { out.districts[t] = null; }
       }
       out.holdout = [];
-      for (const id of Object.keys((state.mat && state.mat.docs) || {}).sort()) {
-        try { const h = M.measure.holdout(copy, id, now, { tz: opts.tz || 0 }); if (h.d7.h[1] || h.d7.t[1] || h.d28.h[1] || h.d28.t[1]) out.holdout.push({ src: oneWay(String(id)), d7: h.d7, d28: h.d28 }); } catch (e) { /* counts only or nothing */ }
+      const ids = Object.keys((state.mat && state.mat.docs) || {}).sort();
+      let mat = null; try { mat = ids.length ? M.measure.extData(copy, 'mat', now, opts.tz || 0) : null; } catch (e) { mat = null; }
+      for (const id of ids) {
+        try { const h = M.measure.holdout(copy, id, now, { tz: opts.tz || 0, data: mat || undefined }); if (h.d7.h[1] || h.d7.t[1] || h.d28.h[1] || h.d28.t[1]) out.holdout.push({ src: oneWay(String(id)), d7: h.d7, d28: h.d28 }); } catch (e) { /* counts only or nothing */ }
       }
     }
     out.made = out.days;
@@ -180,7 +182,8 @@
       const d = pr.districts[t]; if (!d) continue;
       const g = dist[t] = dist[t] || { players: 0, kept: { up: 0, flat: 0, down: 0, unclear: 0, diffs: [] }, keeping: { up: 0, flat: 0, down: 0, unclear: 0, diffs: [] } };
       g.players++;
-      for (const k of ['kept', 'keeping']) { const x = d[k]; if (!x || x.status !== 'ready') continue; if (g[k][x.read] != null) g[k][x.read]++; if (x.diff != null) g[k].diffs.push(x.diff); }
+      // kept: the trained-minus-held gap in points; keeping: the change in points at the player's own base rate
+      for (const k of ['kept', 'keeping']) { const x = d[k]; if (!x || x.status !== 'ready') continue; if (g[k][x.read] != null) g[k][x.read]++; const v = k === 'kept' ? (x.diff == null ? null : x.diff * 100) : x.pts; if (v != null) g[k].diffs.push(v); }
     }
     for (const t in dist) for (const k of ['kept', 'keeping']) { const a = dist[t][k].diffs; dist[t][k].mean = r3(mean(a)); dist[t][k].sd = r3(sd(a)); dist[t][k].n = a.length; delete dist[t][k].diffs; }
     return { n: players.length, ids: players.map((p) => p.id), days: { median: players.length ? M.util.median(players.map((p) => p.days || 0)) : null }, parts, reads, districts: dist, versions: players.reduce((o, p) => { o[p.v] = (o[p.v] || 0) + 1; return o; }, {}) };

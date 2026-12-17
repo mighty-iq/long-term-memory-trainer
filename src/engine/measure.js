@@ -148,10 +148,10 @@
   function shiftOpts() { return { z: params.z }; }
   // points at the player's base rate for a logit change
   const pts = (p0, dl) => (p0 == null || dl == null ? null : Math.round((sg(lg(p0) + dl) - p0) * 100));
-  function keepingOf(state, track, now, tz) {
+  function keepingOf(state, track, now, tz, have) {
     const tracks = track === '*' ? followed(state) : [track];
     let obs = [];
-    for (const t of tracks) obs = obs.concat(obsOf(dataOf(state, t, now, tz), t));
+    for (const t of tracks) obs = obs.concat(obsOf((have && have[t]) || dataOf(state, t, now, tz), t));
     const ses = sessionsOf(obs, tz), o = shiftOpts();
     const cur = S().logitShift(ses, o), prev = ses.length > 1 ? S().logitShift(ses.slice(0, -1), o) : null;
     const r = settle(cur, prev), rate = M.meters && M.meters.sessionsPerDay ? M.meters.sessionsPerDay(state, now) : 0.8;
@@ -170,15 +170,16 @@
   }
 
   // ---------- API ----------
+  // opts = { tz, data: { <track>: dataOf(…) } } (data already read, to read each district once on a page)
   function district(state, track, now, opts) {
-    const tz = (opts && opts.tz) || 0;
-    if (track === '*') return { track, title: TITLE['*'], kept: null, keeping: keepingOf(state, '*', now, tz) };
-    const d = dataOf(state, track, now, tz);
-    return { track, title: TITLE[track] || track, kept: keptOf(state, track, now, tz, d), keeping: keepingOf(state, track, now, tz) };
+    const tz = (opts && opts.tz) || 0, have = (opts && opts.data) || {};
+    if (track === '*') return { track, title: TITLE['*'], kept: null, keeping: keepingOf(state, '*', now, tz, have) };
+    const d = have[track] || (have[track] = dataOf(state, track, now, tz));
+    return { track, title: TITLE[track] || track, kept: keptOf(state, track, now, tz, d), keeping: keepingOf(state, track, now, tz, have) };
   }
   // One Shelf source's 7- and 28-day result: trained twins against set-aside ideas. → { doc, d7, d28, next, ready7, ready28 }
   function holdout(state, docId, now, opts) {
-    const tz = (opts && opts.tz) || 0, d = extData(state, 'mat', now, tz);
+    const tz = (opts && opts.tz) || 0, d = (opts && opts.data) || extData(state, 'mat', now, tz);
     const out = { doc: docId, d7: { t: [0, 0], h: [0, 0] }, d28: { t: [0, 0], h: [0, 0] }, next: null, ready7: false, ready28: false };
     for (const it of d.items || []) {
       if (it.doc !== docId) continue;
@@ -195,8 +196,8 @@
     const tz = (opts && opts.tz) || 0, out = [], P = (state.probes = state.probes || {});
     const mark = (track, id, d) => { const k = 'hr:' + track + ':' + id + ':' + d; if (P[k]) return; P[k] = { at: now, upd: now }; out.push({ track, id, d }); };
     if (followed(state).indexOf('mat') >= 0 || (state.mat && state.mat.docs && Object.keys(state.mat.docs).length)) {
-      const docs = Object.keys((state.mat && state.mat.docs) || {});
-      for (const id of docs) { const h = holdout(state, id, now, { tz }); if (h.ready7) mark('mat', id, 7); if (h.ready28) mark('mat', id, 28); }
+      const docs = Object.keys((state.mat && state.mat.docs) || {}), data = extData(state, 'mat', now, tz);
+      for (const id of docs) { const h = holdout(state, id, now, { tz, data }); if (h.ready7) mark('mat', id, 7); if (h.ready28) mark('mat', id, 28); }
     }
     for (const t of ['wfw', 'ja']) {
       if (followed(state).indexOf(t) < 0) continue;
@@ -283,9 +284,9 @@
       if (o.read === 'up') return 'Up: you keep new things better than in your first days (' + (o.pts >= 0 ? '+' : '') + o.pts + ' points), beyond day-to-day ups and downs.';
       if (o.read === 'down') return 'Down: you keep new things less well than in your first days (' + o.pts + ' points). A tired week can do this; it reads again every day.';
       if (o.lean) return 'Pointing ' + o.lean + ': it reads ' + o.lean + ' if the next day agrees.';
-      const a = 'No change larger than ' + o.bound + ' points so far in how much comes back a day or more later. ';
-      const b = o.sessionsTo10 != null ? 'In about ' + o.eta + ' more days it can tell a change of 10 points. ' : '';
-      return a + b + 'A gain of the size research expects is smaller: it shows when many players pool their exports.';
+      const a = 'No change larger than ' + o.bound + ' points so far in what comes back a day or more later. ';
+      const b = o.sessionsTo10 != null ? 'It can tell a change of 10 points in about ' + o.eta + ' more days. ' : '';
+      return a + b + 'Smaller gains, the size research expects, show in many players\u2019 pooled exports.';
     },
     spanText: (o, r) => 'Working memory, not long-term memory: the longest line told back word for word last time had ' + (o.span || 0) + ' words, and ' + pct(o.latest) + '% of all words came back.' +
       (r.read === 'up' ? ' Up against your first runs.' : r.read === 'down' ? ' Down against your first runs.' : o.runs < 4 ? ' A reading comes after the first round of checks.' : ''),

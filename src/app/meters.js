@@ -2,6 +2,9 @@
 // transfer, where the memory checks stand, and the poolable export (with its opt-in switches and the Chimera invite).
 // Also: the Home panel, the results hook that captures each session's organic reading, the Settings entry (wrapped
 // until the shell offers a settings hook), and "try a check now" in playtest mode.
+// v2.0 (PLAN-v2 §8; CONTRACTS-5 §3): the page opens with both readouts for every district the player follows ("Kept
+// because you trained" and "Getting better at keeping new things", from M.measure), the pooled readout across districts,
+// and the Line span as working memory; the memory checks card lists the checks that apply to the districts followed.
 (function (M) { 'use strict';
   var cache = { key: null, m: null };
   var READ = { up: 'Up', flat: 'Flat', down: 'Down', unclear: 'Not yet' }; // 'Not yet', never 'Unclear': it reads as broken on day one (R6 §2 #6)
@@ -17,6 +20,41 @@
     cache = { key: key, m: m };
     M.store.save('meters');
     return m;
+  }
+  // both readouts for each followed district (and all districts together when there are several)
+  var dcache = { key: null, at: 0, v: null };
+  function districts() {
+    var st = M.store.state, now = Date.now(), key = (st.sessions || []).length + ':' + (st.log || []).length + ':' + Object.keys(st.probes || {}).length;
+    if (dcache.key === key && dcache.v && now - dcache.at < 600000) return dcache.v;
+    var tz = new Date().getTimezoneOffset(), fol = M.track && M.track.followed ? M.track.followed(st) : ['ja'], out = [], data = {};
+    try {
+      fol.forEach(function (t) { out.push(M.measure.district(st, t, now, { tz: tz, data: data })); });
+      if (fol.length > 1) out.push(M.measure.district(st, '*', now, { tz: tz, data: data }));
+    } catch (e) { M.errors.add('measure', e.message); return []; }
+    dcache = { key: key, at: now, v: out };
+    return out;
+  }
+  // a readout's chip: Up / Down / Flat, "Within ±X" once a reading says no change larger than X, else Not yet
+  function roChip(x, bound) {
+    if (!x) return chip('unclear');
+    if (x.status === 'ready' && !x.lean && (x.read === 'unclear' || x.read === 'flat') && bound != null) return M.ui.h('span.mt-chip.mt-flat', 'Within \u00b1' + bound);
+    return chip(x.status === 'ready' ? x.read : 'unclear');
+  }
+  function keptBound(k) { return k && k.lo != null ? Math.max(Math.abs(Math.round(k.lo * 100)), Math.abs(Math.round(k.hi * 100))) : null; }
+  function districtCard(d) {
+    var h = M.ui.h, rows = [];
+    if (d.kept) rows.push(h('div.mt-ro', { data: { ro: 'kept' } }, h('div.mt-ro-head', h('h3', 'Kept because you trained'), roChip(d.kept, keptBound(d.kept))), h('p.mt-sen', d.kept.text)));
+    rows.push(h('div.mt-ro', { data: { ro: 'keeping' } }, h('div.mt-ro-head', h('h3', 'Getting better at keeping new things'), roChip(d.keeping, d.keeping && d.keeping.bound)), h('p.mt-sen', d.keeping.text)));
+    // the district's own checks before its training counts (PLAN-v2 §8: two baseline runs)
+    var b = d.track !== '*' && M.measure.baseline ? M.measure.baseline(M.store.state, d.track) : null;
+    if (b && !b.done && b.probes.length) rows.push(h('p.label.mt-base', { data: { base: d.track } }, 'Start line for this district\u2019s checks (' + b.probes.map(function (p) { return M.probes.INFO[p].title; }).join(', ') + '): ' + b.runs + ' of ' + b.need + ' runs in. ' + (M.probes.cfg(M.store.state).off ? 'Memory checks are switched off in Settings.' : 'They open your next sessions.')));
+    return h('section.mt-card.mt-dist', { data: { district: d.track } }, h('div.mt-head', h('h2', d.title)), rows);
+  }
+  function spanCard() {
+    var sp = M.measure && M.measure.span ? M.measure.span(M.store.state, Date.now(), new Date().getTimezoneOffset()) : null;
+    if (!sp) return null;
+    var h = M.ui.h;
+    return h('section.mt-card', { data: { meter: 'span' } }, h('div.mt-head', h('h2', 'Line span'), chip(sp.read)), h('p.mt-sen', sp.text));
   }
   function fmt(v, unit) {
     if (v == null || !isFinite(v)) return '–';
@@ -48,7 +86,9 @@
       h('span.mt-psen', M.meters.sentence(p)));
   }
   function distCard(m, d) {
-    var h = M.ui.h, r = m[d], parts = Object.keys(m.parts).map(function (k) { return m.parts[k]; }).filter(function (p) { return p.dist === d; });
+    // parts of checks that do not apply to the districts followed are left out (the Story check without Word for word or the Shelf)
+    var DEF = M.meters.DEF, st = M.store.state;
+    var h = M.ui.h, r = m[d], parts = Object.keys(m.parts).map(function (k) { return m.parts[k]; }).filter(function (p) { return p.dist === d && !(DEF[p.id] && DEF[p.id].probe && M.probes.applies && !M.probes.applies(st, DEF[p.id].probe)); });
     return h('section.mt-card', { data: { meter: d } },
       h('div.mt-head', h('h2', DIST[d][0]), chip(r.read)),
       h('p.mt-what.label', DIST[d][1]),
@@ -60,10 +100,11 @@
     var h = M.ui.h, st = m.status;
     if (!st) return null;
     var names = M.probes.INFO;
-    var rows = M.probes.TYPES.map(function (p) {
-      var x = st.per[p], dots = [];
-      for (var i = 0; i < 3; i++) dots.push(h('span.mt-step' + (i < x.runs ? '.on' : ''), { 'aria-hidden': 'true' }));
-      return h('li', h('b', names[p].title), ' ', h('span.mt-steps', dots), h('span.muted', ' ' + (x.runs < 1 ? 'first run to come' : x.runs < 3 ? 'baseline ' + (x.runs - 1) + ' of 2' : x.runs + ' runs') + (x.exhausted ? ' · all word sets used' : '')));
+    var rows = Object.keys(st.per).map(function (p) {
+      var x = st.per[p], dots = [], need = (x.runinNeed == null ? 1 : x.runinNeed) + 2;
+      for (var i = 0; i < need; i++) dots.push(h('span.mt-step' + (i < x.runs ? '.on' : ''), { 'aria-hidden': 'true' }));
+      var where = x.runs < need ? (x.runs < (x.runinNeed == null ? 1 : x.runinNeed) ? 'first run to come' : 'baseline ' + x.base + ' of 2') : x.runs + ' runs';
+      return h('li', { data: { probe: p } }, h('b', names[p].title), ' ', h('span.mt-steps', dots), h('span.muted', ' ' + where + (x.exhausted ? ' · all word sets used' : '')));
     });
     var line = st.off ? 'Checks are switched off in Settings.' : st.d0 == null ? 'Your baseline is being set: one short check opens some sessions.' : st.burst ? 'A round of checks is on now.' : 'Next round of checks in about ' + st.daysToBurst + ' days.';
     return h('section.mt-card.mt-checks', h('div.mt-head', h('h2', 'Memory checks')), h('p.mt-sen', line), h('ul.mt-plist', rows));
@@ -98,12 +139,21 @@
     if (!(M.app.playtest && M.app.playtest.on())) return null;
     var h = M.ui.h;
     return h('section.mt-card', h('div.mt-head', h('h2', 'Try a check now (playtest)')), h('p.label', 'Starts a session that opens with this check. Tries never count in the meters.'),
-      h('div.row.mt-try', M.probes.TYPES.map(function (p) { return M.ui.button(M.probes.INFO[p].title, function () { M.probes.force(p, { tut: true }); M.app.runner.start(); }, { cls: 'small', data: { trypb: p } }); })));
+      h('div.row.mt-try', (M.probes.typesFor ? M.probes.typesFor(M.store.state) : M.probes.TYPES).map(function (p) { return M.ui.button(M.probes.INFO[p].title, function () { M.probes.force(p, { tut: true }); M.app.runner.start(); }, { cls: 'small', data: { trypb: p } }); })));
   }
   M.app.screens.meters = {
     render: function (root) {
       var h = M.ui.h, m = compute(), page = h('div.page.meters');
       page.appendChild(h('header.page-head', M.app.link('town', '\u2190 Town', 'btn quiet small back'), h('h1', 'Meters')));
+      page.appendChild(h('details.mt-how', h('summary', 'How this works'), h('p.mt-intro', 'Each meter compares your latest sessions or checks with your own baseline, with an interval from your own day-to-day spread (93% for meters that move every session, 98% for check rounds). It reads up or down only when two sessions agree, and mid and far read up only after near does; until then it says which way it points. The meters measure; they promise nothing, and the checks use material you never train.'),
+        h('p.mt-intro', 'Every district has two readouts. “Kept because you trained” compares things you train with things set aside and checked the same way a week later. “Getting better at keeping new things” compares how much of what you meet comes back a day or more later now and in your first days; when the change is too small to tell, it says the largest change that still fits your numbers.')));
+      var ds = M.measure ? districts() : [];
+      if (ds.length) {
+        page.appendChild(h('h2.mt-sec', 'Your districts'));
+        ds.forEach(function (d) { page.appendChild(districtCard(d)); });
+      }
+      if (!m) { page.appendChild(h('p', 'The meters could not be computed this time.')); root.appendChild(page); return null; }
+      page.appendChild(h('h2.mt-sec', 'Japanese and untrained checks'));
       // first, where the meters stand: not enough data yet, with how many sessions to go (R6 §2 #6)
       var near = m && m.near, togo = near && near.read === 'unclear' && !near.lean ? near.sessionsToClear : null;
       if (!m || togo != null) {
@@ -114,9 +164,8 @@
             h('span.mt-prog-fill', { style: { '--p': String(frac) } })),
           h('p.label', done + (done === 1 ? ' session' : ' sessions') + ' so far')));
       }
-      page.appendChild(h('details.mt-how', h('summary', 'How this works'), h('p.mt-intro', 'Each meter compares your latest sessions or checks with your own baseline, with an interval from your own day-to-day spread (93% for meters that move every session, 98% for check rounds). It reads up or down only when two sessions agree, and mid and far read up only after near does; until then it says which way it points. The meters measure; they promise nothing, and the checks use material you never train.')));
-      if (!m) { page.appendChild(h('p', 'The meters could not be computed this time.')); root.appendChild(page); return null; }
       ['near', 'mid', 'far'].forEach(function (d) { page.appendChild(distCard(m, d)); });
+      var sc = spanCard(); if (sc) page.appendChild(sc);
       var o = m.organic;
       page.appendChild(h('section.mt-card', { data: { meter: 'organic' } }, h('div.mt-head', h('h2', 'Came back by themselves'), chip(o.read)),
         h('p.mt-what.label', 'Memories that come back by themselves: hint-free, quick, in three or more contexts, after a week or more.'),
@@ -141,11 +190,18 @@
     var m = compute(); if (!m) return;
     // each meter with its reading and one plain line on what it measures
     var h = M.ui.h, bit = function (d) { var r = m[d]; return h('li.mt-hp', h('b', DIST[d][0]), ' ', chip(r.read), h('span.mt-hwhat', DIST[d][2])); };
-    el.appendChild(h('div.mt-home', h('p.label', 'Meters'), h('ul.mt-hlist', bit('near'), bit('mid'), bit('far')), M.app.link('meters', 'Open meters', 'btn small quiet')));
+    // both readouts per district in one line each (the Meters page says them in words)
+    var ds = M.measure ? districts().filter(function (d) { return d.track !== '*'; }) : [];
+    // (their chips take their own class: the strip's three distance chips stay the only .mt-chip there)
+    var small = function (c) { c.className = c.className.replace('mt-chip', 'mt-chip2'); return c; };
+    var drow = function (d) { return h('li.mt-hp', { data: { district: d.track } }, h('b', d.title), h('span.mt-hk', 'Kept because you trained'), small(roChip(d.kept, keptBound(d.kept))), h('span.mt-hk', 'Keeping new things'), small(roChip(d.keeping, d.keeping && d.keeping.bound))); };
+    el.appendChild(h('div.mt-home', h('p.label', 'Meters'), h('ul.mt-hlist', bit('near'), bit('mid'), bit('far')), ds.length ? h('ul.mt-hlist.mt-hdist', ds.map(drow)) : null, M.app.link('meters', 'Open meters', 'btn small quiet')));
   } });
   // ---- after each session: capture the organic reading; say once when a meter first reads up ----
   if (M.app.results && M.app.results.extras) M.app.results.extras.push(function (sheet) {
-    try { M.metersLog.capture(M.store.state, Date.now()); cache.key = null; } catch (e) { M.errors.add('meters.capture', e.message); return; }
+    try { M.metersLog.capture(M.store.state, Date.now()); cache.key = null; dcache.key = null; } catch (e) { M.errors.add('meters.capture', e.message); return; }
+    // hold-out results that became ready this session: the game event (w3 shows the moment, g2 the share card)
+    try { if (M.measure && M.measure.events && M.measure.events(M.store.state, Date.now(), { tz: new Date().getTimezoneOffset() }).length) M.store.save('holdout-ready'); } catch (e) { M.errors.add('measure.events', e.message); }
     var m = compute(); if (!m) return;
     ['near', 'mid', 'far'].forEach(function (d) {
       if (m[d].read !== 'up' || M.store.hasFlag('meter-up:' + d)) return;
@@ -166,5 +222,5 @@
       h('h3', 'Share with the community'), h('p.label', 'Make a poolable export on the Meters page (“Export for pooling”) to compare results with other players, or load several exports on the Pooling page.'),
       h('div.row', M.app.link('meters', 'Export for pooling', 'btn small primary'), M.app.link('meters', 'Open meters', 'btn small'), M.app.link('pool', 'Pooling page', 'btn small quiet'))));
   });
-  M.app.meters = { compute: compute, exportPool: exportPool, fmt: fmt };
+  M.app.meters = { compute: compute, districts: districts, exportPool: exportPool, fmt: fmt };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));
