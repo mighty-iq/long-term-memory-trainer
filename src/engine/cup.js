@@ -4,9 +4,19 @@
 // a Twins round (V1's segment, device-independent scope), a story with sparks when that segment exists (V2), and
 // fresh words: six words just past the tier, learned now and recalled again three or more days later. Results are
 // stored per week; the share text shows tier, week and scores as a grid with the Discord link, never answers. Pure.
+// v2.0 (CONTRACTS-5 §2-§3): the week's challenges on one board. A player who follows Word for word gets a Word for word
+// round in the same run: a part { id: 'wfw', ms, fixed: { seed: 'cup/<week>/wfw', n } } that deals the same lines to
+// everyone that week (Word for word's segment builds them from the seed alone); the Japanese parts and their seed stay
+// exactly as they were, and a player who follows Japanese alone gets exactly the v1.1 Cup.
 (function (M) { 'use strict';
   const DAY = 86400000, MARK_IDK = 2;
-  const params = { words: 6, retestDays: 3, retestUntil: 8, tiers: [50, 250, 750], twinsMs: 100000, wordsMs: 120000, storyMs: 150000, link: 'https://discord.gg/chmr' };
+  const params = { words: 6, retestDays: 3, retestUntil: 8, tiers: [50, 250, 750], twinsMs: 100000, wordsMs: 120000, storyMs: 150000, wfwMs: 150000, wfwLines: 5, link: 'https://discord.gg/chmr' };
+  // which districts take part: Japanese (a save without districts follows it), Word for word when followed
+  function follows(state, id) {
+    if (!M.track || typeof M.track.followed !== 'function') return id === 'ja';
+    return M.track.followed(state).indexOf(id) >= 0;
+  }
+  const wfwSeed = (wk) => 'cup/' + wk + '/wfw';
   // ISO week of a UTC time: '2026-W49'
   function week(now) {
     const d = new Date(now), day = (d.getUTCDay() + 6) % 7, th = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - day * DAY + 3 * DAY;
@@ -24,10 +34,13 @@
   function spec(state, content, now) {
     const wk = week(now), r = rec(state, wk), tier = r && r.tier ? r.tier : tierOf(state, content);
     const seed = 'cup/' + wk + '/' + ((content.meta && content.meta.version) || '0') + '/' + tier;
-    const parts = [];
-    if (M.plan.segments.twins) parts.push({ id: 'twins', ms: params.twinsMs });
-    if (M.plan.segments.story && M.plan.segments.story.fixed !== false && M.plan.segments.story.cup) parts.push({ id: 'story', ms: params.storyMs });
-    parts.push({ id: 'cup-words', ms: params.wordsMs, phase: 'learn' });
+    const parts = [], ja = follows(state, 'ja');
+    if (ja) {
+      if (M.plan.segments.twins) parts.push({ id: 'twins', ms: params.twinsMs });
+      if (M.plan.segments.story && M.plan.segments.story.fixed !== false && M.plan.segments.story.cup) parts.push({ id: 'story', ms: params.storyMs });
+      parts.push({ id: 'cup-words', ms: params.wordsMs, phase: 'learn' });
+    }
+    if (M.plan.segments.wfw && follows(state, 'wfw')) parts.push({ id: 'wfw', ms: params.wfwMs, fixed: { seed: wfwSeed(wk), n: params.wfwLines } });
     return { week: wk, tier, seed, parts };
   }
   function retestSpec(state, content, now) {
@@ -84,9 +97,12 @@
 
   // Did this run finish its fresh words? Every planned recall answered (the share card and the three-day retest rest on
   // them); a run ended early (Pause, End session) leaves the week open to play again.
+  // v2: with a Word for word round the week rests on the fresh words when they are part of the run (they come first),
+  // else on the round's lines all told back.
   function complete(summary) {
-    const w = ((summary && summary.segs) || []).find((s) => s.id === 'cup-words');
-    return !!w && w.n > 0 && w.n >= (w.of || params.words);
+    const segs = (summary && summary.segs) || [], w = segs.find((s) => s.id === 'cup-words'), v = segs.find((s) => s.id === 'wfw');
+    if (w) return w.n > 0 && w.n >= (w.of || params.words);
+    return !!v && v.n > 0 && v.n >= (v.of || params.wfwLines);
   }
   // Store a finished Cup run (from the plan's summary): per part n / ok / marks in answer order; the retest under
   // 'words3'. Returns null and stores nothing for a run that ended before its fresh words were all recalled.
@@ -116,7 +132,8 @@
     }
     return null;
   }
-  const NAMES = { twins: 'Twins', words: 'Fresh words', words3: 'Three days on', story: 'Story' };
+  const NAMES = { twins: 'Twins', words: 'Fresh words', words3: 'Three days on', story: 'Story', wfw: 'Word for word' };
+  const ORDER = ['twins', 'story', 'words', 'wfw', 'words3'];
   // One answer's square in the share grid: ● right, ○ not right, □ "I don't know" (neutral: never ✕, never counted).
   const SQUARE = (m) => (m === MARK_IDK ? '\u25A1' : m ? '\u25CF' : '\u25CB');
   // The share text: tier, week, a grid of ● (right), ○ (not right) and □ ("I don't know") per part, the Discord link.
@@ -125,7 +142,7 @@
     const r = rec(state, wk);
     if (!r) return null;
     const lines = ['Machi Weekly Cup ' + wk + ' · group ' + r.tier];
-    ['twins', 'story', 'words', 'words3'].forEach((p) => {
+    ORDER.forEach((p) => {
       const x = r.parts[p]; if (!x) return;
       const grid = x.marks && x.marks.length === x.n ? x.marks.map(SQUARE).join('') : '●'.repeat(x.ok) + '○'.repeat(Math.max(0, x.n - x.ok));
       lines.push(NAMES[p] + ' ' + grid + ' ' + x.ok + '/' + x.n);
@@ -133,5 +150,5 @@
     lines.push('Same set for everyone in this group this week. Play along with the Chimera community: ' + params.link);
     return lines.join('\n');
   }
-  M.cup = { params, week, tierOf, spec, retestSpec, words, save, complete, retestDue, share, square: SQUARE, MARK_IDK, record: rec };
+  M.cup = { params, week, tierOf, spec, retestSpec, words, save, complete, retestDue, share, square: SQUARE, MARK_IDK, record: rec, NAMES, ORDER, wfwSeed, follows };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));
