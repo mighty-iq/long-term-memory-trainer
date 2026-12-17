@@ -115,6 +115,13 @@ async def act(pf, s, right=True, kb=False):
         else:
             await pf.click('[data-prac="continue"]')
         return "prac-continue"
+    if await pf.locator('.trial .stk-ask [data-conf]').count():
+        # a Stakes block: after the answer, say how sure you are (the answer and its verdict come after this step)
+        if kb:
+            await pf.keyboard.press("1")  # the row's keys: 1 is "just guessing"
+        else:
+            await pf.click('.trial .stk-ask [data-conf]:last-of-type' if right else '.trial .stk-ask [data-conf]')
+        return "stakes-confidence"
     if await pf.locator('.trial .stk-card [data-prac="continue"]').count():
         # the Stakes card ("how it works") opens the first Stakes block in front of that block's first trial, whatever its exercise
         if kb:
