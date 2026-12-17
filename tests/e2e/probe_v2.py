@@ -17,6 +17,11 @@ FOLLOW = r"""(o) => { const st = M.store.state, now = Date.now(); for (const t o
 FAST = "() => { M.probeTasks.sp.params.readBase = 300; M.probeTasks.sp.params.readPerWord = 40; return true; }"
 SECRET = "zebrapancake"
 
+async def theme(page, scheme):
+    """light runs in the day look, dark in the night look (the app's own setting; it does not follow the system)"""
+    await page.evaluate("t => M.store.setSettings({ theme: t })", "day" if scheme == "light" else "night")
+    await page.wait_for_timeout(100)
+
 async def click(page, sel):
     await page.locator(sel).first.click()
     await page.wait_for_timeout(120)
@@ -81,6 +86,7 @@ async def probe_run(browser, vp, scheme, shots):
     tag = f"{vp}-{scheme}"
     ctx, page, errors = await open_app(browser, vp, scheme)
     await setup(page)
+    await theme(page, scheme)
     types = await page.evaluate(FOLLOW, {"tracks": ["wfw"]})
     check("wr" in types and "sp" in types, f"{tag}: following Word for word adds the Story check and the Line span ({types})")
     await page.evaluate(FAST)
@@ -123,6 +129,7 @@ async def meters(browser, vp, scheme):
     tag = f"{vp}-{scheme}"
     ctx, page, errors = await open_app(browser, vp, scheme)
     await setup(page)
+    await theme(page, scheme)
     fol = await page.evaluate(STUB)
     await page.evaluate("() => M.app.go('meters')")
     await page.wait_for_timeout(500)
@@ -158,6 +165,7 @@ async def results_town(browser, vp, scheme):
     tag = f"{vp}-{scheme}"
     ctx, page, errors = await open_app(browser, vp, scheme)
     await setup(page)
+    await theme(page, scheme)
     fol = await page.evaluate(STUB)
     await page.evaluate("() => M.app.go('town')")
     await page.wait_for_timeout(400)

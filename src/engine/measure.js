@@ -69,8 +69,14 @@
     if (!d) return { track, firsts: [], kept: [], held: [], weeks: [], reviews: [], items: [] };
     const items = (d.items || []).filter((it) => it && Array.isArray(it.checks));
     const first7 = (it) => it.checks.filter((c) => c && c.day === 7 && c.cueFree !== false && c.form !== 'spot' && typeof c.ok === 'number' && c.at <= now).sort((a, b) => a.at - b.at)[0] || null;
-    const kept = [], held = [], weeks = [];
+    const kept = [], held = [], weeks = [], extra = { spot: [0, 0], t28: [0, 0], h28: [0, 0] };
     for (const it of items) {
+      // second looks: held lines' spot-the-original a week on; the Shelf's 28-day checks
+      for (const c of it.checks) {
+        if (!(c && c.at <= now && typeof c.ok === 'number')) continue;
+        if (it.held && c.form === 'spot' && c.day === 7) { extra.spot[1]++; extra.spot[0] += c.ok ? 1 : 0; }
+        if (c.day === 28) { const g = it.held ? extra.h28 : extra.t28; g[1]++; g[0] += c.ok ? 1 : 0; }
+      }
       const c = first7(it);
       if (!c) continue;
       if (it.held) { held.push({ id: it.id, at: c.at, ok: c.ok, doc: it.doc }); weeks.push({ at: c.at, ok: c.ok, k: 'week', form: c.form || null }); }
@@ -80,7 +86,7 @@
       .map((x) => ({ id: x.id, at: x.at, firstMet: x.firstMet, ok: x.ok, form: x.form || '-', gap: typeof x.firstMet === 'number' ? (x.at - x.firstMet) / DAY : 1, d: x.d }));
     const reviews = (d.reviews || []).filter((x) => x && x.cueFree !== false && typeof x.ok === 'number' && x.S > 0 && x.gap > 0 && x.at <= now)
       .map((x) => ({ id: x.id, at: x.at, ok: x.ok, gap: x.gap, S: x.S, form: x.form || '-' }));
-    return { track, firsts, kept, held, weeks, reviews, items };
+    return { track, firsts, kept, held, weeks, reviews, items, extra };
   }
   function dataOf(state, track, now, tz) { return track === 'ja' ? jaData(state, now, tz) : extData(state, track, now, tz); }
   function followed(state) { return M.track && M.track.followed ? M.track.followed(state) : ['ja']; }
@@ -124,7 +130,8 @@
     }
     out.status = 'ready';
     out.eta = r.read === 'unclear' && r.eta != null ? r.eta : null;
-    out.text = COPY.keptText(r);
+    out.text = COPY.keptText(r) + COPY.keptMore(d.extra);
+    if (d.extra) out.extra = d.extra;
     return out;
   }
 
@@ -277,6 +284,13 @@
       if (r.lean) return a + 'Pointing ' + r.lean + ': it reads ' + r.lean + ' if the next check agrees.';
       const x = Math.max(Math.abs(pct(r.lo)), Math.abs(pct(r.hi)));
       return a + 'No difference larger than ' + x + ' points so far' + (r.eta != null ? '; about ' + r.eta + ' more set-aside checks can tell.' : '.');
+    },
+    keptMore: (x) => {
+      if (!x) return '';
+      let t = '';
+      if (x.spot[1]) t += ' Set-aside lines a week on: the original picked from close rewordings ' + x.spot[0] + ' of ' + x.spot[1] + ' times.';
+      if (x.t28[1] || x.h28[1]) t += ' After 28 days: ' + [x.t28[1] ? 'trained ' + x.t28[0] + ' of ' + x.t28[1] : null, x.h28[1] ? 'set aside ' + x.h28[0] + ' of ' + x.h28[1] : null].filter(Boolean).join(', ') + '.';
+      return t;
     },
     keepNone: 'Starts once you have answers from a day or more after meeting something new.',
     keepWait: (n) => 'Building your start line: about ' + n + ' more ' + (n === 1 ? 'day' : 'days') + ' of practice until a first reading.',

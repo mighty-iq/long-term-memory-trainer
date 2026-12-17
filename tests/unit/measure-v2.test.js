@@ -84,7 +84,7 @@ test('district: kept reads up with a training benefit; keeping reads from the po
   assert.equal(w.kept.status, 'ready'); assert.equal(w.kept.read, 'up', w.kept.text); assert.ok(/Trained \d+%, set aside \d+%/.test(w.kept.text));
   assert.equal(w.keeping.status, 'ready'); assert.ok(typeof w.keeping.bound === 'number'); assert.ok(/points/.test(w.keeping.text));
   const m = MS.district(st, 'mat', now);
-  assert.equal(m.kept.read, 'up');
+  assert.equal(m.kept.read, 'up'); assert.ok(/After 28 days: set aside 0 of 10\./.test(m.kept.text), m.kept.text);
   const all = MS.district(st, '*', now);
   assert.equal(all.kept, null); assert.equal(all.keeping.status, 'ready'); assert.ok(all.keeping.n >= w.keeping.n);
 });
