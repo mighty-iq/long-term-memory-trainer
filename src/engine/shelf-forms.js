@@ -571,21 +571,31 @@
   // Steps that fit the place of a missing step: the step itself with one of its terms changed to that term's lures
   // (hand-checked lures first), every option changed at the same place, so no option is the centre of the set and only
   // the detail tells them apart (review2-items S4; blind readers placed steps by their order alone). → [text] (0 or n)
+  // Fix round 2 (review2-items re-check: the right step was the shortest option 0.406, chance 0.333): every usable term and
+  // pair of its lures is a candidate set, and the set is drawn so the right step is the shortest, the longest or neither
+  // about equally often (a candidate in that place when there is one).
   function variants(idea, doc, ctx, rng, n) {
-    const f = idea.forms || {}, lang = doc.lang, out = [];
-    const ts = rng.shuffle((f.terms || []).slice(0, 2));
-    for (const t of ts) {
+    const f = idea.forms || {}, lang = doc.lang, cands = [];
+    for (const t of (f.terms || []).slice(0, 2)) {
       const stem = blankOut(idea.text, t.t, lang);
       if ((stem.split(BLANK).length - 1) !== 1) continue; // one place only, so the variants differ in one detail
       const hand = f.lures && f.lures[t.t];
-      const ls = hand ? rng.shuffle(hand.slice(0, 3)) : lureTerms(t.t, ctx.pool, n + 1, rng, { lang, stem, doc: doc.id, section: idea.section, atStart: stem.indexOf(BLANK) === 0, count: counter(doc, idea.id, lang) });
+      const ls = hand ? hand.slice(0, 3) : lureTerms(t.t, ctx.pool, n + 1, rng, { lang, stem, doc: doc.id, section: idea.section, atStart: stem.indexOf(BLANK) === 0, count: counter(doc, idea.id, lang) });
       if (ls.length < n) continue;
       const atStart = stem.indexOf(BLANK) === 0;
-      const vs = ls.slice(0, n).map((l) => stem.replace(BLANK, atStart ? String(l).charAt(0).toUpperCase() + String(l).slice(1) : l));
-      if (vs.some((v) => norm(v) === norm(idea.text))) continue;
-      return vs;
+      const vAll = ls.map((l) => stem.replace(BLANK, atStart ? String(l).charAt(0).toUpperCase() + String(l).slice(1) : l)).filter((v) => norm(v) !== norm(idea.text));
+      // every pair (n = 2) or the first n of them
+      const sets = n === 2 ? [] : [vAll.slice(0, n)];
+      if (n === 2) for (let a = 0; a < vAll.length; a++) for (let b = a + 1; b < vAll.length; b++) sets.push([vAll[a], vAll[b]]);
+      for (const vs of sets) if (vs.length === n) cands.push(vs);
     }
-    return out;
+    if (!cands.length) return [];
+    // a tie at an end counts as that end (a reader picking the shortest still finds it half the time)
+    const place = (vs) => { const L = idea.text.length, ls = vs.map((v) => v.length); return L <= Math.min.apply(null, ls) ? 0 : L >= Math.max.apply(null, ls) ? 2 : 1; };
+    // the drawn place, else one of the places the step allows, drawn alike
+    const want = rng.int(3), at = (k) => cands.filter((vs) => place(vs) === k), open = [0, 1, 2].filter((k) => at(k).length);
+    const pool = at(want).length ? at(want) : at(open[rng.int(open.length)]);
+    return rng.shuffle(pool[rng.int(pool.length)].slice());
   }
 
   // The AI-made items of an idea: ctx.ai (a list, for tests and callers that have them) or the document's sidecar record

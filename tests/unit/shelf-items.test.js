@@ -125,3 +125,12 @@ test('missing step: the lures are the step with one detail changed, so order alo
   const r = responders(docs(), /^or:f/, 10);
   if (r.n.all >= 9) assert.ok(r.hits.centre / r.n.all < r.chance + 0.15, 'centre ' + (r.hits.centre / r.n.all).toFixed(3));
 });
+
+test('missing step on the starter procedures (fix round 2, review2-items re-check): the right step is the shortest option no more than chance + 0.05', () => {
+  load('src/content/starter-shelf.js');
+  const list = M.starterShelf.map(F.fromStarter), r = responders(list, /^or:f/, 30);
+  assert.ok(r.n.all > 300, 'items ' + r.n.all);
+  assert.ok(r.hits.shortest / r.n.all <= r.chance + 0.05, 'shortest ' + (r.hits.shortest / r.n.all).toFixed(3));
+  assert.ok(r.hits.longest / r.n.all <= r.chance + 0.05, 'longest ' + (r.hits.longest / r.n.all).toFixed(3));
+  assert.ok(r.hits.centre / r.n.all <= r.chance + 0.05, 'centre ' + (r.hits.centre / r.n.all).toFixed(3));
+});
