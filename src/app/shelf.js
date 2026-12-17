@@ -8,6 +8,15 @@
   var C = function () { return M.shelfCopy || {}; };
   // this screen's own words for the second half (the shared Shelf copy lives with the question views)
   var W3 = {
+    // fix round 1 (fp2-shelf): plain words for the hold-out, as the book's drawing says it ("held back for a memory
+    // check"), and why those ideas stay unnamed until their check
+    holdLine: function (n) {
+      return n + (n === 1 ? ' idea of this text is' : ' ideas of this text are') + ' held back for a memory check: you read ' + (n === 1 ? 'it' : 'them') +
+        ' once and do not practise ' + (n === 1 ? 'it' : 'them') + '. Which ones stays hidden until the check, so you cannot practise them by accident; a week after reading, the check compares them with the ideas you practised, and then they join the rest.';
+    },
+    learnAllLine: 'For exam material: nothing is held back and there are no memory checks for this source.',
+    // a one-line look at a starter text before it goes on the shelf
+    preview: function (st) { var s = (st.ideas[0] && st.ideas[0].text) || ''; return s.length > 140 ? s.slice(0, 139) + '…' : s; },
     // fix round 1 (S9): the 28-day check comes after the idea's 7-day check, and says so
     holdResult: function (d, t, h) {
       return (d === 28 ? 'After 28 days (their second check; the first came at 7 days)' : 'After 7 days') + ': ideas you practised ' + t[0] + ' of ' + t[1] + ', ideas set aside ' + h[0] + ' of ' + h[1] + '.';
@@ -37,7 +46,7 @@
       return 'By ' + date + ': ' + (b.secLeft ? 'about ' + b.pace + (b.pace === 1 ? ' part' : ' parts') + ' a day until every part is read, then reviews. ' : 'every part is read; now reviews. ') +
         'Its ideas aim at ' + Math.round(P.byNearRet * 100) + '% recall (' + Math.round(P.byFarRet * 100) + '% while the day is more than ' + P.byFarDays + ' days away).';
     },
-    byHold: 'Set-aside ideas still get their 7-day check; then any whose 28-day check would come too close to the day join your practice.',
+    byHold: 'Held-back ideas still get their 7-day check; then any whose 28-day check would come too close to the day join your practice.',
     readyHead: 'Your memory check is ready',
     readyHome: function (title) { return 'A memory check is ready for “' + title + '”.'; },
     readySee: 'See it',
@@ -437,7 +446,7 @@
       page.appendChild(h('ul.sh-starters', (M.starterShelf || []).map(function (st) {
         var on = !!M.shelf.metaOf(state(), st.id), words = st.ideas.reduce(function (s, x) { return s + x.text.split(/\s+/).length; }, 0);
         var b = M.ui.button(on ? C().open : C().addOne, function () { var r = addStarter(st.id); if (r) done(r); }, { cls: 'small' + (on ? '' : ' primary'), data: { starter: st.id } });
-        return h('li.sh-starter', h('span.sh-book-t', h('b', st.title), h('span.label', st.topic + ' · ' + words + ' words')), b);
+        return h('li.sh-starter', h('span.sh-book-t', h('b', st.title), h('span.label', st.topic + ' · ' + words + ' words'), h('span.sh-preview.muted', W3.preview(st))), b);
       })));
       return;
     }
@@ -523,7 +532,7 @@
       // the hold-out line (one in four set aside) and the "learn all" switch
       var hold = h('section.sh-hold');
       if (b.held && !m.learnAll) {
-        hold.appendChild(h('p', C().holdLine(b.held)));
+        hold.appendChild(h('p', W3.holdLine(b.held)));
         [7, 28].forEach(function (dd) { var c = b.checks[dd]; if (c.h[1] || c.t[1]) hold.appendChild(h('p.sh-result', W3.holdResult(dd, c.t, c.h))); });
         if (b.nextCheck) hold.appendChild(h('p.label', C().holdNext(fmtDay(b.nextCheck))));
       }
@@ -531,7 +540,7 @@
       var la = h('input#sh-learnall', { type: 'checkbox', checked: !!m.learnAll });
       la.addEventListener('change', function () { M.shelf.setLearnAll(state(), m.id, la.checked, now()); M.store.save('shelf-learnall'); M.app.go('shelf', { view: 'book', id: m.id }, { keepFocus: true }); });
       hold.appendChild(h('label.switch', la, h('span', C().learnAll)));
-      hold.appendChild(h('p.label', C().learnAllLine));
+      hold.appendChild(h('p.label', W3.learnAllLine));
       page.appendChild(hold);
       vbList(page, m, d);
       if (m.series) seriesRow(page, m);

@@ -133,3 +133,5 @@
   .trial.sh-ex .choice.sh-stack .opt { min-height: var(--tap); padding: 6px 10px; }
   .sh-steps { gap: 3px; }
 }
+/* a starter text's first sentence under its title (fix round 1) */
+.sh-preview { display: block; font-size: var(--s-label, 13px); line-height: 1.35; margin-top: 2px; }

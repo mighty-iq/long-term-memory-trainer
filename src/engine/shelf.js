@@ -511,6 +511,8 @@
       const lines = [];
       if (tally.n) lines.push(tally.n + (tally.n === 1 ? ' answer, ' : ' answers, ') + tally.ok + ' right');
       if (tally.fresh) lines.push('New: part ' + tally.fresh.part + ' of ' + tally.fresh.of + ' of “' + tally.fresh.title + '”');
+      // the whole text read: say what comes next instead of just stopping (fix round 1, fp2-shelf)
+      if (tally.fresh && tally.fresh.part === tally.fresh.of) lines.push('That was all of “' + tally.fresh.title + '”. Its ideas come back for practice from tomorrow; for more today, add another text on the Shelf.');
       if (tally.probes) lines.push('Memory check: ' + tally.probesOk + ' of ' + tally.probes + ' right');
       if (tally.vb) lines.push('Word for word: ' + tally.vb + (tally.vb === 1 ? ' line' : ' lines') + ' from your texts' + (tally.vbKnown ? ', ' + tally.vbKnown + ' now known cold' : ''));
       if (welcome) lines.unshift('Welcome back: this round started with the ideas you most likely kept.');
