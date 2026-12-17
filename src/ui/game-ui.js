@@ -372,6 +372,24 @@
     });
   }
   if (M.app && M.app.results && Array.isArray(M.app.results.extras)) M.app.results.extras.push(function (sheet, r) { try { doorFollow(sheet, r); } catch (e) { err('door.follow', e); } });
+  // fix round 3 (fp3-ret: the Discord invitation three or four times on one results page): at most one Chimera
+  // invitation (.invite, M.app.chimera.invite) per results screen, the one that came first; any later one, whichever
+  // owner's line adds it (the results' own milestones and plateau card, the experiments' reveals, the moments, the first
+  // session's end), is taken out as it arrives, until the player leaves the screen
+  var inv = { obs: null, sheet: null, hooked: false };
+  function oneInvite(sheet) {
+    if (inv.obs) inv.obs.disconnect();
+    inv.obs = null; inv.sheet = sheet;
+    if (!inv.hooked && M.app.onScreen) { inv.hooked = true; M.app.onScreen(function () { if (inv.obs && inv.sheet && !inv.sheet.isConnected) { inv.obs.disconnect(); inv.obs = null; inv.sheet = null; } }); }
+    var kept = null;
+    var tidy = function () {
+      if (!kept || !sheet.contains(kept)) kept = sheet.querySelector('.invite');
+      Array.prototype.forEach.call(sheet.querySelectorAll('.invite'), function (e) { if (e !== kept && e.parentNode) e.parentNode.removeChild(e); });
+    };
+    tidy();
+    if (typeof MutationObserver === 'function') { inv.obs = new MutationObserver(tidy); inv.obs.observe(sheet, { childList: true, subtree: true }); }
+  }
+  if (M.app && M.app.results && Array.isArray(M.app.results.extras)) M.app.results.extras.push(function (sheet) { try { oneInvite(sheet); } catch (e) { err('results.invite', e); } });
   // built a moment after the other extras ran (m2's results extras emit 'holdout-ready'), in the place this extra holds
   if (M.app && M.app.results && Array.isArray(M.app.results.extras)) M.app.results.extras.push(function (sheet, r) {
     var spot = M.ui.h('div.moments-spot'); sheet.appendChild(spot);
@@ -383,5 +401,5 @@
   M.ui.quests = { card: questCard, board: board };
   M.ui.cards = { grid: grid, el: cardEl2 };
   M.ui.books = { cover: cover, forDoc: forDoc, row: row, spine: spine, of: bookOf, line: bookLine };
-  M.gameUI = { ensure: ensure, markDirty: function () { dirty = true; }, running: running, wxPanel: wxPanel, moments: moments, longestLine: longestLine, holdoutOf: holdoutOf, dname: dname, doorFollow: doorFollow };
+  M.gameUI = { ensure: ensure, markDirty: function () { dirty = true; }, running: running, wxPanel: wxPanel, moments: moments, longestLine: longestLine, holdoutOf: holdoutOf, dname: dname, doorFollow: doorFollow, oneInvite: oneInvite };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));
