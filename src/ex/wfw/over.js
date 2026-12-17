@@ -40,7 +40,7 @@
       M.ui.clear(el);
       var fin = h('div.wf-screen.wf-over', { data: { wf: 'over-done' } });
       fin.appendChild(h('figure.wf-card.is-done', { data: { wf: 'done' } }, h('figcaption.wf-who', T().nameOf(t.frame.speaker)), P().finalLine(p, P().wordClasses(p, idk ? { ops: [] } : res, null))));
-      fin.appendChild(P().react(T().overReact(t.out.first, idk)));
+      fin.appendChild(P().react(T().overReact(t.out.first, idk, !!t.first)));
       if (t.first) fin.appendChild(h('p.wf-note', { role: 'note' }, T().overWhy));
       if (t.audio && host.audio && host.audio.has(t.audio)) fin.appendChild(h('div.wf-hear', M.exu.playBtn(T().hear, function () { host.audio.play(t.audio, { rate: 1 }); }, { data: { act: 'hear-final' } })));
       var next = M.ui.button(T().next, function () {

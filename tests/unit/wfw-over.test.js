@@ -98,3 +98,26 @@ test('no clips, no moments; never in a welcome-back round', () => {
     assert.ok(tr.seg.welcome && !tr.some((t) => t.ex === 'wfw-over'));
   });
 });
+
+test('fix round 1 (S6, P1): only the first ask says "without trying"; a line without a clip is never heard in passing or listened to', () => {
+  load('src/ex/wfw/parts.js'); load('src/ex/wfw/copy.js');
+  const T = M.exWfwCopy, first = { exact: 3, total: 6, share: 0.5 };
+  assert.ok(/without/.test(T.overReact(first, false, true).text), 'first ask');
+  assert.ok(!/without/.test(T.overReact(first, false, false).text) && !/without/.test(T.overReact(null, true, false).text), 'later asks');
+  assert.ok(/surprise/i.test(T.overAsk({ first: true, frame: {}, ago: 3 })) && !/surprise/i.test(T.overAsk({ first: false, frame: {}, ago: 3 })));
+  load('src/audio/wfw-index.js'); // the English clips' index (the packs themselves are not needed here)
+  const ix = M.wfw.index(M.content), e116 = ix.lines.find((p) => p.local === 'e116');
+  assert.ok(e116, 'the line exists');
+  assert.ok(M.wfw.enAudio(ix.lines.find((p) => p.local === 'e101')), 'other lines have clips');
+  assert.equal(M.wfw.enAudio(e116), null, 'no clip for e116');
+  // a review of e116 with every listening dimension on: no clip, no listen-only, normal speed
+  const st = { items: {}, log: [], sessions: [], profile: { id: 'p1', settings: {} }, game: {} }, T1 = Date.UTC(2027, 0, 4, 9);
+  M.wfw.newRec(st, e116.id, T1, { arm: 'pl' }, null, false);
+  M.wfw.apply(st, e116.id, { at: T1, tz: 0, step: 'new', mode: 'type', cue: 4, share: 1, exact: 6, total: 6 });
+  const w = M.wfw.prof(st); w.dims.en = Object.assign({}, w.dims.en, { mod: 1, voice: 1, rate: 2 });
+  const seg = M.wfwSeg.createSegment({ state: st, content: M.content, rng: M.rng.make('p1'), now: T1 + 2 * 86400000, tz: 0, ctx: { wfwPart: 'passages' } }, 600000);
+  let t, found = null;
+  for (let k = 0; k < 20 && (t = seg.next(T1 + 2 * 86400000, k * 30000)); k++) { t.id = 'p' + k; if (t.pid === e116.id && t.ex === 'wfw') found = t; assert.notEqual(t.pid === e116.id && t.ex === 'wfw-over', true); t.out = { first: { share: 1, exact: 6, total: 6 }, mode: 'type' }; seg.record({ id: t.id, at: T1 + 2 * 86400000 + k * 30000, correct: true }); }
+  assert.ok(found, 'e116 is dealt for review');
+  assert.equal(found.audio, null); assert.equal(found.mod, 0); assert.equal(found.rate, 1);
+});

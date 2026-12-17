@@ -67,10 +67,12 @@
         box.appendChild(h('div.wf-hear', hb));
         setTimeout(function () { if (el.isConnected && !host.isDone()) heard = playAudio() || heard; }, 150);
       }
-      var go = M.ui.button(hidden ? (k < t.exp ? T().againHear : T().tellBack) : k < t.exp ? T().again : T().hide, function () { hide(); }, { cls: 'primary big wf-hide', data: { act: 'hide' } });
+      var label = hidden ? (k < t.exp ? T().againHear : T().tellBack) : k < t.exp ? T().again : T().hide;
+      // a short reading time first: the button says so while it waits, then shows what it does
+      var go = M.ui.button(T().reading, function () { hide(); }, { cls: 'primary big wf-hide', data: { act: 'hide' } });
       go.disabled = true;
       box.appendChild(go);
-      var en = setTimeout(function () { go.disabled = false; M.exu.focusSoon(go); }, 900);
+      var en = setTimeout(function () { go.disabled = false; go.textContent = label; M.exu.focusSoon(go); }, 900);
       // the soft cap: no countdown on screen, and it waits while the session is paused
       var cap = P().timer(t.softCapMs || 15000, hide);
       var gone = false;
@@ -96,6 +98,7 @@
       if (ask) box.appendChild(P().frameLine(t, ask) || h('span'));
       if (!reading && t.frame && t.frame.prev) box.appendChild(h('p.wf-prev', h('span.label', T().prevLine + ' '), t.frame.prev));
       if (!reading && t.twist) box.appendChild(P().note(T().twist + ': ' + t.twist.label + '. ' + t.twist.reason, 'wf-twist'));
+      if (modeNote) { box.appendChild(P().note(modeNote, 'wf-modenote')); modeNote = null; }
       var area = h('div.wf-answer');
       box.appendChild(area);
       var cue = mode === 'type' && t.cue < 4 && t.cue >= 2 ? P().cueLine(p, t.cue) : null;
@@ -134,6 +137,7 @@
     }
     function idk() { out.idk = true; var res = M.wfwScore.score(p, '', { lang: p.lang }); res.share = 0; second(res); }
     var typed = null; // the player's own words stay on this screen (the AI helper's Explain may send them, on a tap)
+    var modeNote = null; // a mode met for the first time on a scored line: its one-line explanation, shown once
     function scoreTyped(text) {
       typed = String(text || '');
       var res = M.wfwScore.score(p, text, { lang: p.lang });
@@ -226,9 +230,11 @@
     // start
     if (t.step === 'new' || t.step === 'held' || t.step === 'cup' || o.practice) expose(1); else answer();
     // a mode change in the middle of an attempt starts its tutorial first (only for modes never practised)
+    // switching mode on a scored line keeps that line: the new mode is explained in one line above the answer, with no
+    // practice line in between (fix round 1: the practice line pushed the line to tell back out of mind)
     function withTutorial(m, then) {
       if (o.practice || M.exu.seen('wfw-mode-' + m)) { then(); return; }
-      practiceMode(el, host, m, p.lang, then);
+      M.exu.mark('wfw-mode-' + m); modeNote = modeText(m); then();
     }
   }
 

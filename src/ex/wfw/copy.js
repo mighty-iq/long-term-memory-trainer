@@ -12,6 +12,8 @@
     hide: 'Hide it and tell it back',
     practiceFrame: 'Read it, hide it, then tell it back exactly, word for word.',
     again: 'Read it once more',
+    // shown on the read view's button while it waits (a short reading time first, fix round 1: it read as broken)
+    reading: 'Reading…',
     againHear: 'Listen once more',
     tellBack: 'Tell it back',
     hear: '▶ Hear it',
@@ -37,9 +39,9 @@
     sayTap: 'Here it is. Tap every word you missed or changed, then Done.',
     typeAsk: 'Type it exactly.',
     typeCold: 'No hints this time: type it exactly as you remember it.',
-    modes: { type: 'Type', tiles: 'Tiles', letters: 'Letters', say: 'Say' },
+    modes: { type: 'Type', tiles: 'Tiles', letters: 'First letters', say: 'Say' },
     modesLabel: 'How to answer',
-    modeWhy: { type: 'Typing in full is the only way a line can become known cold.', tiles: 'Tiles show every word, so they help you learn but never count as knowing it.',
+    modeWhy: { type: 'Typing in full is the only way a line can become known cold.', tiles: 'Tiles show every word. A tiles answer moves the line along its schedule like any answer; only typing can make it known cold.',
       letters: 'Quick on phones. It trains the words; known cold still needs a typed check.', say: 'You check yourself. Known cold still needs a typed check.' },
     legend: 'lit: exact · amber: close · teal: on the second try · dotted: filled in for you',
     meaning: 'meaning kept',
@@ -75,12 +77,13 @@
   // Overheard lines: a moment to listen, and days later a pleasant surprise (never a test sprung on the player).
   T.overHear = function (t) { var f = t.frame || {}; return 'Overheard at ' + placeOf(f.place) + '. ' + nameOf(f.speaker) + ' is talking about ' + f.cue + '.'; };
   T.overFirst = 'A moment to just listen. There is nothing to do.';
-  T.overAsk = function (t) { var f = t.frame || {}; return 'A small surprise! ' + ago(t.ago || 2) + ', at ' + placeOf(f.place) + ', you overheard ' + nameOf(f.speaker) + ' talking about ' + f.cue + '. What did ' + heShe(f.speaker) + ' say?'; };
+  T.overAsk = function (t) { var f = t.frame || {}; return (t.first ? 'A small surprise! ' : 'Another overheard line. ') + ago(t.ago || 2) + ', at ' + placeOf(f.place) + ', you overheard ' + nameOf(f.speaker) + ' talking about ' + f.cue + '. What did ' + heShe(f.speaker) + ' say?'; };
   T.overAskHow = 'Type what you remember. Every word you get counts, and nobody expects them all.';
-  T.overReact = function (first, idk) {
-    if (idk || !first || !first.exact) return { mood: 'smile', text: 'Most overheard words slip away. That is normal: this shows the memory you make without trying.' };
+  // "without trying" is true only of the first ask: after it, a player knows an ask may come (review2-science S6)
+  T.overReact = function (first, idk, firstAsk) {
+    if (idk || !first || !first.exact) return { mood: 'smile', text: firstAsk ? 'Most overheard words slip away. That is normal: this shows the memory you make without trying.' : 'Most overheard words slip away. That is normal for a line heard once.' };
     if (first.share === 1) return { mood: 'wow', text: 'Every word, from hearing it once, days ago!' };
-    return { mood: 'grin', text: 'You kept ' + first.exact + ' of ' + first.total + ' words without even trying.' };
+    return { mood: 'grin', text: 'You kept ' + first.exact + ' of ' + first.total + ' words' + (firstAsk ? ' without even trying.' : ', from hearing it once.') };
   };
   T.overWhy = 'Overheard lines show the memory you make without effort: you heard this once, with nothing to do.';
   // Welcome back after a break: the first trial says so (no counts, nothing to catch up on).

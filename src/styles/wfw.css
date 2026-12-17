@@ -131,7 +131,9 @@ input.wf-gap { width: 5.5em; }
   .wf-final { line-height: 1.6; }
 }
 @media (orientation: landscape) and (max-height: 520px) {
-  .trial[data-ex="wfw"], .trial[data-ex="wfw-quick"], .trial[data-ex="wfw-spot"] { display: flex; flex-direction: column; }
+  /* one column, every block from the same left edge (the trial grid's centring made the practice header ragged, P3) */
+  .trial[data-ex="wfw"], .trial[data-ex="wfw-quick"], .trial[data-ex="wfw-spot"] { display: flex; flex-direction: column; align-items: stretch; }
+  .ex-prac-head > p { margin: 0; }
   .wf-in { font-size: 17px; }
   .wf-in[rows] { min-height: 0; }
   .wf-legend, .wf-modewhy { display: none; }

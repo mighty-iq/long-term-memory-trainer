@@ -30,6 +30,8 @@
   padding: 10px 12px; font-size: 16px; line-height: 1.45; }
 .sh-paste { min-height: 9em; resize: vertical; }
 .sh-title { min-height: var(--tap); margin-top: 8px; }
+/* a one- or two-line note: no drag handle (review2-play P6) */
+.sh-note-in { resize: none; }
 .sh-paste:focus-visible, .sh-title:focus-visible, .sh-recall:focus-visible, .sh-note-in:focus-visible { border-color: var(--tide); outline: none; box-shadow: 0 0 0 2px var(--tide); }
 .sh-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
 .sh-stats div { padding: 8px 10px; border: 1.5px solid var(--rule); border-radius: var(--r); background: var(--paper-2); }
