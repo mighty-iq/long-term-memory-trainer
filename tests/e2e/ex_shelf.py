@@ -280,8 +280,7 @@ async def scenario_cjk(browser):
         info = await page.evaluate("() => { const id = Object.keys(M.store.state.mat.docs)[0], d = M.shelf.cache.docs[id]; return { lang: d.lang, title: d.title, text: d.text, ideas: d.ideas.length, maps: Object.keys(window.MachiPdfCMaps || {}).length }; }")
         print(f"cjk {where}:", {k: v for k, v in info.items() if k != "text"}, info["text"][:60])
         want = "".join(JA_LINES).replace("、", "").replace("。", "")
-        got = info["text"].replace("
-", "").replace(" ", "").replace("、", "").replace("。", "")
+        got = info["text"].replace("\n", "").replace(" ", "").replace("、", "").replace("。", "")
         if info["lang"] != "ja": fail(f"cjk {where}: language {info['lang']}")
         if want[:20] not in got or "四度" not in got: fail(f"cjk {where}: text not read: {info['text'][:80]!r}")
         if not info["maps"]: fail(f"cjk {where}: the character maps were not loaded")
