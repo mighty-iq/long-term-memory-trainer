@@ -122,10 +122,10 @@
   // The records. calls: the most model calls one run may spend (the budget is checked before a run starts).
   var TASKS = {
     questions: { id: 'questions', tier: 'mid', checkTier: 'small', maxOut: 3200, checkOut: 1400, timeoutMs: 180000, calls: 5, run: questions,
-      fallback: 'Without the helper the Shelf asks its own kinds of question: gaps, names, what comes next, steps in order, recall a part.' },
+      fallback: 'Questions: the Shelf keeps asking its own kinds (gaps, names, what comes next, steps in order, recall a part).' },
     check: { id: 'check', tier: 'small', maxOut: 1400, timeoutMs: 60000, calls: 1, run: check, fallback: 'Items that were not checked are never kept.' },
-    grade: { id: 'grade', tier: 'small', maxOut: 450, timeoutMs: 30000, calls: 1, run: grade, fallback: 'Without the helper you check your own answer against the text.' },
-    explain: { id: 'explain', tier: 'small', maxOut: 420, timeoutMs: 30000, calls: 1, run: explain, fallback: 'Without the helper the marked differences are the explanation.' },
+    grade: { id: 'grade', tier: 'small', maxOut: 450, timeoutMs: 30000, calls: 1, run: grade, fallback: 'Grading: you check your own answer against the text.' },
+    explain: { id: 'explain', tier: 'small', maxOut: 420, timeoutMs: 30000, calls: 1, run: explain, fallback: 'Explanations: the marked differences show what changed.' },
     test: { id: 'test', tier: 'small', maxOut: 40, timeoutMs: 25000, calls: 1, run: test, fallback: '' }
   };
   // the cap and tier a request gets: generation on the mid tier, the checking pass on the small one
