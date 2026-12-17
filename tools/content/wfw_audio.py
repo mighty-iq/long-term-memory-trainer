@@ -1,5 +1,5 @@
 """Word for word audio (v2.0, CONTRACTS-5 §1, PLAN-v2 §3): every English practice line and every Piece line (poems,
-the speech, the scenes) in several Supertonic 3 English voices, each clip gated on its decoded MP3 by an
+the speech, the scenes) in several Supertonic 3 English voices (overheard lines in their speaker's voice only), each clip gated on its decoded MP3 by an
 open-vocabulary recogniser, packed for the web build (lazy packs) and the single file (compact packs).
 
 Usage (content venv, from the repository root; heavy steps take the machine-wide render lock):
@@ -76,6 +76,7 @@ const load = (r) => vm.runInContext(fs.readFileSync(root + '/' + r, 'utf8'), ctx
 const ix = ctx.M.wfw.index(ctx.M.content), out = [];
 ix.lines.forEach((p) => out.push({ id: p.local, text: p.text, who: p.who || '', kind: 'line', band: p.band }));
 ix.pieces.forEach((pc) => pc.lines.forEach((p) => out.push({ id: p.local, text: p.text, who: p.who || '', kind: pc.kind, piece: pc.id, band: p.band })));
+(ix.over || []).forEach((p) => out.push({ id: p.local, text: p.text, who: p.who || '', kind: 'over', band: 0 }));
 process.stdout.write(JSON.stringify(out));
 """
     p = subprocess.run(["node", "-e", js, ROOT], capture_output=True, text=True, check=True)
@@ -357,7 +358,7 @@ def plan(st):
     for l in ls:
         g = GENDER.get(l["who"]) if l["who"] else NARRATOR.get(l.get("piece"), "f")
         h = home[l["who"]] if l["who"] else pieces.get(l.get("piece"), st["voices"][g][0])
-        others = [v for v in st["voices"][g] if v != h]
+        others = [v for v in st["voices"][g] if v != h] if l["kind"] != "over" else []  # an overheard line: its speaker's voice only
         out.append((l, [h] + others))
     return out, home, pieces
 
