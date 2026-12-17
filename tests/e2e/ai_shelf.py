@@ -181,6 +181,8 @@ async def act(page, seen):
         await click(page, "[data-act=reread-done]")
     elif st in ("ask", "bridge"):
         await click(page, "[data-act=note-skip]")
+    elif st == "more": # the what-next offer after a first reading (w3, fix round 2): done for now
+        await click(page, "[data-more=done]")
     elif fmt == "type":
         await page.fill(".trial .rmj-input", s["answer"]); await page.press(".trial .rmj-input", "Enter")
     elif fmt == "choice":
