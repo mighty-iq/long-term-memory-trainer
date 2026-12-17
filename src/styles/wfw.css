@@ -12,6 +12,8 @@
 .wf-card.wf-quick .wf-line { text-align: center; }
 .btn.wf-hide { align-self: stretch; }
 .wf-hear { display: flex; justify-content: center; }
+.wf-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -6px 0 0; }
+.wf-card-head .btn { flex: 0 0 auto; }
 .wf-note { margin: 0; font-size: 15px; line-height: 1.4; border-left: 3px solid var(--tide); padding: 2px 0 2px 10px; }
 .wf-note.wf-twist { border-left-color: var(--gold); }
 .wf-note.wf-welcome { border-left-color: var(--glow); }

@@ -161,9 +161,11 @@
       }
       var f = t.frame || {}, head = f.piece ? T().pieceOf(f) : f.mat ? f.mat.title : (f.speaker || p.who) ? T().nameOf(f.speaker || p.who) : null;
       var wc = P().wordClasses(p, res, s);
-      box.appendChild(h('figure.wf-card.is-done', { data: { wf: 'done' } }, head ? h('figcaption.wf-who', head) : null, P().finalLine(p, wc)));
+      // the line can be heard again from its card (inside it, so the final view keeps its height on a sideways phone)
+      var hearIn = canPlay() ? M.exu.playBtn(T().hear, function () { playAudio(1); }, { data: { act: 'hear-final' } }) : null;
+      var cap = head ? h('figcaption.wf-who', head) : null;
+      box.appendChild(h('figure.wf-card.is-done', { data: { wf: 'done' } }, hearIn ? h('div.wf-card-head', cap || h('span'), hearIn) : cap, P().finalLine(p, wc)));
       box.appendChild(h('p.wf-legend.label', T().legend));
-      if (canPlay()) box.appendChild(h('div.wf-hear', M.exu.playBtn(T().hear, function () { playAudio(1); }, { data: { act: 'hear-final' } })));
       if (mode === 'type' || mode === 'tiles') box.appendChild(P().scores(res));
       var meaningAll = res.meaning && res.meaning.of ? res.meaning.kept >= res.meaning.of : false;
       box.appendChild(P().react(T().react({ known: known, share: share, cold: t.step === 'cold', meaningAll: meaningAll })));
