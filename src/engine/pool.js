@@ -30,6 +30,10 @@
   const oneWay = (s) => hex(M.util.hash('pool|' + s)) + hex(M.util.hash(s + '|pool'));
   const hex = (n) => ('00000000' + (n >>> 0).toString(16)).slice(-8);
   function installId(state) { const id = String((state.profile && state.profile.id) || 'player'); return hex(M.util.hash(id + '|pool|a')) + hex(M.util.hash('b|' + id + '|pool')); }
+  // A per-install salt that never leaves the device (from the private profile id, never exported, by another rule than
+  // the install id): a source's export id is salted with it, so whoever holds a candidate text cannot confirm that this
+  // player studied it, and two players with the same text get different ids (review C5).
+  function salt(state) { const id = String((state.profile && state.profile.id) || 'player'); return hex(M.util.hash('src-salt|' + id)) + hex(M.util.hash(id + '|src-salt|2')); }
   const r3 = (x) => (x == null || !isFinite(x) ? null : Math.round(x * 1000) / 1000);
   function firstStart(state) { let t = null; for (const s of state.sessions || []) if (s && typeof s.start === 'number' && (t == null || s.start < t)) t = s.start; return t; }
   // opts = { now, tz, dates, tz, locale, ua, appVersion, meters (precomputed), envLocale, envUa }
@@ -116,10 +120,10 @@
       // Word for word's meaning-first experiment: one row per passage with its arm and first later-day outcome (no ids)
       try { const x = M.measure.experiment ? M.measure.experiment(copy, now, opts.tz || 0, data.wfw) : null; if (x && x.rows.length) out.wfwArms = x.rows; } catch (e) { /* rows or nothing */ }
       out.holdout = [];
-      const ids = Object.keys((state.mat && state.mat.docs) || {}).sort();
+      const ids = Object.keys((state.mat && state.mat.docs) || {}).sort(), sl = salt(state);
       let mat = null; try { mat = ids.length ? M.measure.extData(copy, 'mat', now, opts.tz || 0) : null; } catch (e) { mat = null; }
       for (const id of ids) {
-        try { const h = M.measure.holdout(copy, id, now, { tz: opts.tz || 0, data: mat || undefined }); if (h.d7.h[1] || h.d7.t[1] || h.d28.h[1] || h.d28.t[1]) out.holdout.push({ src: oneWay(String(id)), d7: { t: h.d7.t, h: h.d7.h }, d28: { t: h.d28.t, h: h.d28.h } }); } catch (e) { /* counts only or nothing */ }
+        try { const h = M.measure.holdout(copy, id, now, { tz: opts.tz || 0, data: mat || undefined }); if (h.d7.h[1] || h.d7.t[1] || h.d28.h[1] || h.d28.t[1]) out.holdout.push({ src: oneWay(sl + '|' + String(id)), d7: { t: h.d7.t, h: h.d7.h }, d28: { t: h.d28.t, h: h.d28.h } }); } catch (e) { /* counts only or nothing */ }
       }
     }
     out.made = out.days;

@@ -118,3 +118,21 @@ test('v2: version-1 exports still import and pool next to version-2 ones', () =>
   assert.equal(g.n, 2); assert.deepEqual(g.versions, { 1: 1, 2: 1 });
   assert.equal(M.pool.valid(Object.assign({}, v2, { v: M.pool.V + 1 })), false);
 });
+
+test('C5/C11: hold-out source ids are salted per install (same text, two players, two ids; not the plain hash); a resting district exports as off', () => {
+  load('src/engine/fsrs.js'); load('src/engine/measure.js');
+  M.track = { followed: (s) => (s.profile.tracks ? Object.keys(s.profile.tracks).filter((k) => s.profile.tracks[k].active === true) : ['ja']), rowOf: (k) => (k.indexOf('mat/') === 0 ? 'mat' : 'ja') };
+  const mk = (pid) => {
+    const st = player(pid);
+    st.profile.tracks = { ja: { id: 'ja', added: T0, active: true }, mat: { id: 'mat', added: T0, active: true }, wfw: { id: 'wfw', added: T0, active: 0 } };
+    st.mat = { docs: { d123abc: { id: 'd123abc' } } };
+    return st;
+  };
+  M.shelf = { measureData: () => ({ track: 'mat', items: [{ id: 'mat/d123abc.i1', doc: 'd123abc', held: true, firstMet: T0, checks: [{ at: T0 + 7 * DAY, day: 7, ok: 1, form: 'cz', cueFree: true }] }], firsts: [], reviews: [] }) };
+  M.wfw = { measureData: () => ({ track: 'wfw', items: [], firsts: [], reviews: [] }) };
+  const a = M.pool.record(mk('pa'), { now: T0 + 9 * DAY }), b = M.pool.record(mk('pb'), { now: T0 + 9 * DAY });
+  assert.equal(a.holdout.length, 1); assert.notEqual(a.holdout[0].src, b.holdout[0].src);
+  const plain = ('00000000' + (M.util.hash('pool|d123abc') >>> 0).toString(16)).slice(-8);
+  assert.ok(a.holdout[0].src.indexOf(plain) !== 0, 'not the unsalted hash of the document id');
+  assert.equal(a.tracks.find((t) => t.trk === 'wfw').on, 0);
+});
