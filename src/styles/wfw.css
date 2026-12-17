@@ -123,6 +123,10 @@ input.wf-gap { width: 5.5em; }
 .wf-res p { margin: 0; }
 .wf-follow { display: flex; flex-direction: column; gap: 8px; border: 1.5px solid var(--rule); border-radius: var(--r); padding: 10px 12px; }
 .wf-follow .btn { align-self: flex-start; }
+/* a line's screens hang from the top of the stage on wide screens and sideways phones too (the stage centres other
+   exercises there), so a taller answer widget never moves the mode chips under the finger (fix round 2) */
+@media (min-width: 700px) and (min-height: 600px) { .stage > .trial[data-ex="wfw"] { margin-top: clamp(8px, 5vh, 48px); margin-bottom: auto; } }
+@media (orientation: landscape) and (max-height: 520px) { .stage > .trial[data-ex="wfw"] { margin-bottom: auto; } }
 /* small screens and sideways phones: one column, tighter */
 @media (max-height: 700px) {
   .wf-screen { gap: 9px; }

@@ -2,7 +2,8 @@
 time (390x844 and 1366x768), each answer mode with its own practice, the second try with hints, the complete line,
 the next day's reviews with Spot the original, a Quick lines block (12-20 lines, about five minutes, a slope), answers
 above a 280 px keyboard at 360x640, no scroll on small screens, night and day screenshots, no page errors.
-Run: timeout 1800 tools/with-browser.sh python3 tests/e2e/ex_wfw.py [first|modes|fit|spot|quick|ja|cold ...]"""
+Run: timeout 1800 tools/with-browser.sh python3 tests/e2e/ex_wfw.py [first|modes|fit|spot|chips|quick|ja|cold ...]
+chips: a mode switch on a review never moves the chips under the finger (one tap at the old place switches each mode)."""
 import asyncio, sys, pathlib, re, time
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from lib import async_playwright, OUT, VIEWPORTS, app_url
@@ -245,6 +246,48 @@ async def next_day(b, c, vp="phone", scheme="dark"):
     c.ok(not errors, f"{vp}: errors {errors[:3]}")
     await ctx.close()
 
+CHIPS = """() => [...document.querySelectorAll('.wf-modes .wf-mode')].map(b => { const r = b.getBoundingClientRect();
+  return { mode: b.dataset.mode, on: b.classList.contains('is-on'), x: r.x + r.width / 2, y: r.y + r.height / 2 }; })"""
+
+async def chips(b, c, vp="phone"):
+    """Fix round 2, item 3: on a review a day later, a mode switch never moves the chips under the finger. Taps land at
+    the chip positions measured before any switch (a person taps where the chip was): one tap each, every mode."""
+    ctx, page, errors = await open_app(b, vp)
+    if await page.locator('#welcome-go').count(): await page.click('#welcome-go')
+    await page.evaluate("() => M.exWfw.start()")
+    hu = Human()
+    await play_on(page, c, hu, f"chips-d0-{vp}")
+    if await page.locator('[data-act="wfw-follow"]').count(): await page.click('[data-act="wfw-follow"]')
+    await page.evaluate("ms => window.__machiShift(ms)", DAY + 3600000)
+    await page.evaluate("() => M.exWfw.start()")
+    tested, moved, taps = 0, [], []
+    for _ in range(80):
+        s = await page.evaluate(SCREEN)
+        if s["scr"] != "session": break
+        if s["kind"] in ("type", "letters", "tiles", "say") and await page.locator(".wf-modes").count() and not tested:
+            before = await page.evaluate(CHIPS)
+            pos = {x["mode"]: (x["x"], x["y"]) for x in before}
+            cur = next(x["mode"] for x in before if x["on"])
+            for m in [x["mode"] for x in before if x["mode"] != cur] + [cur]:
+                await page.mouse.click(*pos[m]); await page.wait_for_timeout(150)
+                if await page.locator(".ex-prac, .wf-intro").count(): taps.append((m, "practice in between")); break
+                after = await page.evaluate(CHIPS)
+                on = [x["mode"] for x in after if x["on"]]
+                taps.append((m, on[0] if on else None))
+                for x in after:
+                    if abs(x["x"] - pos[x["mode"]][0]) > 1 or abs(x["y"] - pos[x["mode"]][1]) > 1: moved.append((m, x["mode"], round(x["y"] - pos[x["mode"]][1])))
+            await page.screenshot(path=str(OUT / f"wfw-chips-{vp}.png"))
+            tested = 1
+            s = await page.evaluate(SCREEN)
+        k = await act(page, s, hu, True)
+        if k is None: c.ok(False, f"chips {vp}: stuck on {s['kind']}"); break
+        if tested: break
+    c.ok(tested == 1, f"chips {vp}: a review with the mode chips")
+    c.ok(all(a == b for a, b in taps) and taps, f"chips {vp}: one tap at the old place switches each mode ({taps})")
+    c.ok(not moved, f"chips {vp}: the chips stay put after a switch ({moved[:6]})")
+    c.ok(not errors, f"chips {vp}: errors {errors[:3]}")
+    await ctx.close()
+
 async def quick(b, c, vp="desktop", scheme="dark"):
     """A Quick lines block: intro (with its practice), 12-20 lines read for a set time, the end card; the block's slope."""
     ctx, page, errors = await open_app(b, vp, scheme)
@@ -329,7 +372,7 @@ async def cold(b, c, vp="phone", scheme="dark"):
 
 async def main():
     c = Checks("ex_wfw")
-    want = set(a for a in sys.argv[1:]) or {"first", "modes", "fit", "spot", "quick", "ja", "cold"}
+    want = set(a for a in sys.argv[1:]) or {"first", "modes", "fit", "spot", "chips", "quick", "ja", "cold"}
     async with async_playwright() as p:
         b = await p.chromium.launch()
         if "first" in want:
@@ -341,6 +384,8 @@ async def main():
             await next_day(b, c, "narrow", "light")
             await next_day(b, c, "sideways", "dark")
             await next_day(b, c, "desktop", "light")
+        if "chips" in want:
+            for vp in ("phone", "desktop", "sideways"): await chips(b, c, vp)
         if "quick" in want:
             await quick(b, c, "desktop", "dark")
         if "cold" in want:
