@@ -205,7 +205,10 @@ async def main():
         if want("meters-empty"):
             ctx, page, errors = await new_page(browser, PHONE)
             report["newcomer"] = await page.evaluate(SEED, {"days": 4, "end": end_ms})
-            await go(page, 'meters'); save(await shot(page, "meters-empty"), "meters-empty", crop=(0, 0, 780, 1100), width=520)
+            # memory checks on, as for any new player (the seed switches them off for the other shots); the card that says
+            # how long the Japanese meters still need, under their section of the Meters page
+            await page.evaluate("() => { M.probes.setCfg(M.store.state, { off: 0 }, Date.now()); M.store.save('seed'); }")
+            await go(page, 'meters'); save(await shot(page, "meters-empty", '.mt-card.mt-empty'), "meters-empty", width=520)
             report["errors2"] = errors[:5]
             await ctx.close()
         # --- v2.0: a player who follows Japanese, Word for word and the Shelf (two weeks) ---
