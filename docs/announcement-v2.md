@@ -6,7 +6,7 @@ Machi now trains memory beyond Japanese: each district you follow takes a turn i
 
 **Word for word**
 • Read or hear a line, then tell it back exactly, with a second try and hints
-• Six English voices, short lines, three classic poems and speeches, and Japanese passages
+• Six English voices, short lines, two classic poems and a speech, and Japanese passages
 • A line is "known cold" only when you can say it a week later with no help
 • New bets to test: hidden repeats, spotting the original among near-misses, lines you only overheard
 
