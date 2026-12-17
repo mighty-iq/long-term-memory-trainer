@@ -34,6 +34,7 @@
       M.app.go('home', null, { keepFocus: true });
       inAppNotice();
       M.app.chimera.onOpen();
+      if (M.pwa) M.pwa.init(); // v2.0.1: the app install and offline use (src/app/pwa.js)
       root.setAttribute('data-ready', '1');
     } catch (e) {
       if (M.errors) M.errors.add('boot', e.message, e.stack ? String(e.stack).split('\n')[1] : '');
