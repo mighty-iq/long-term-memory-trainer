@@ -1,0 +1,8 @@
+# Backlog for v2.1 (deferred from v2.0; one line per item with its reason)
+
+- **Russian district** at parity with Japanese (PLAN-v2 §5 parity table, stress release gate); the Russian voice host is still open (decision 4 of the v2 board).
+- **AI story writer for languages** (PLAN-v2 §6): generate, check level, words and length on the device, rewrite flagged words; labelled optional extra reading. Moved because M4's acceptance does not need it and the helper's main job is the Shelf (2026-12-17).
+- **Reading Cup** (PLAN-v2 §10): a seeded original text everyone learns identically; cut-line item moved so usage goes to reviews and fixes; the Cup already gains a Word for word round (2026-12-17).
+- **Chrome's built-in model route** for the AI helper (PLAN-v2 §6): cut-line item; the other routes cover claude.ai and every own-key provider (2026-12-17).
+- **One player's general readout** ("Getting better at keeping new things") cannot show a 0.4 SD gain within weeks (tests/sim/measure2.mjs); look for a fixed-protocol design with far more checks per week, or lean on pooled community exports (DECISIONS 2026-12-17).
+- Items still open from PLAN-v1.2.md stay there.
