@@ -69,19 +69,26 @@
     try { d = src && typeof src.measureData === 'function' ? src.measureData(state, now, { tz }) : null; } catch (e) { if (M.errors && M.errors.add) M.errors.add('measure.' + track, e.message); d = null; }
     if (!d) return { track, firsts: [], kept: [], held: [], weeks: [], reviews: [], items: [], over: [] };
     const items = (d.items || []).filter((it) => it && Array.isArray(it.checks));
-    const first7 = (it) => it.checks.filter((c) => c && c.day === 7 && c.cueFree !== false && c.form !== 'spot' && typeof c.ok === 'number' && c.at <= now).sort((a, b) => a.at - b.at)[0] || null;
-    const kept = [], held = [], weeks = [], extra = { spot: [0, 0], t28: [0, 0], h28: [0, 0] };
+    // a check counts when it was cue-free, or when it was "I don't know" (a miss, ok 0: review S1); spot checks stay out
+    const counts = (c) => c && c.day === 7 && c.form !== 'spot' && typeof c.ok === 'number' && c.at <= now && (c.cueFree !== false || c.idk === true);
+    const first7 = (it) => it.checks.filter(counts).sort((a, b) => a.at - b.at)[0] || null;
+    // Word for word's trained arm (review S2): the trained lines first met alongside a held line, each checked a week after
+    // its first meeting whatever its cue level (w3's kind 'twin'); cold checks of lines at cue level 3+ are a selected
+    // sample and stay out of the contrast. The Shelf's twins are its own unselected sample.
+    const trainedArm = (it) => !it.held && (track !== 'wfw' || it.kind === 'twin');
+    const kept = [], held = [], weeks = [], extra = { t28: [0, 0], h28: [0, 0] };
     for (const it of items) {
-      // second looks: held lines' spot-the-original a week on; the Shelf's 28-day checks
+      // second looks: the Shelf's 28-day checks (held lines' spot check is left out: it came seconds after the line was
+      // shown again, review S4)
       for (const c of it.checks) {
         if (!(c && c.at <= now && typeof c.ok === 'number')) continue;
-        if (it.held && c.form === 'spot' && c.day === 7) { extra.spot[1]++; extra.spot[0] += c.ok ? 1 : 0; }
-        if (c.day === 28) { const g = it.held ? extra.h28 : extra.t28; g[1]++; g[0] += c.ok ? 1 : 0; }
+        if (c.day === 28) { const g = it.held ? extra.h28 : extra.t28; g[1]++; g[0] += c.idk ? 0 : c.ok ? 1 : 0; }
       }
       const c = first7(it);
       if (!c) continue;
-      if (it.held) { held.push({ id: it.id, at: c.at, ok: c.ok, doc: it.doc }); weeks.push({ at: c.at, ok: c.ok, k: 'week', form: c.form || null }); }
-      else kept.push({ id: it.id, at: c.at, ok: c.ok, doc: it.doc });
+      const ok = c.idk === true ? 0 : c.ok;
+      if (it.held) { held.push({ id: it.id, at: c.at, ok, doc: it.doc }); weeks.push({ at: c.at, ok, k: 'week', form: c.form || null }); }
+      else if (trainedArm(it)) kept.push({ id: it.id, at: c.at, ok, doc: it.doc });
     }
     const firsts = (d.firsts || []).filter((x) => x && x.cueFree !== false && typeof x.ok === 'number' && x.at <= now)
       .map((x) => ({ id: x.id, at: x.at, firstMet: x.firstMet, ok: x.ok, form: x.form || '-', gap: typeof x.firstMet === 'number' ? (x.at - x.firstMet) / DAY : 1, d: x.d }));
@@ -109,11 +116,13 @@
     if (dir && (!prev || prev.read !== dir)) Object.assign(r, { read: 'unclear', lean: dir, why: 'confirm' });
     return r;
   }
-  // Days until the next held-out check can come in (from the held items met but not checked yet), or null.
+  // Days until the next check of either arm can come in (held items, or the trained arm's twins, met but not checked
+  // yet), or null.
   function nextHeldCheck(d, now) {
     let t = null;
     for (const it of d.items || []) {
-      if (!it.held || typeof it.firstMet !== 'number' || it.checks.some((c) => c.day === 7)) continue;
+      const arm = it.held || (d.track !== 'wfw' || it.kind === 'twin');
+      if (!arm || typeof it.firstMet !== 'number' || it.checks.some((c) => c.day === 7)) continue;
       const at = it.firstMet + 7 * DAY;
       if (t == null || at < t) t = at;
     }
@@ -296,9 +305,9 @@
   // ---------- copy (plain words; numbers come from the readings) ----------
   const COPY = {
     keptNone: { ja: 'Starts with the Word keeper: a few words studied once and never trained, checked a week later against words you train.',
-      wfw: 'Starts with your first held-out line: one line in six is met once and checked a week later, against lines you train.',
+      wfw: 'Starts with your first held-out line: one line in six is met once and checked a week later, against the lines met the same day and trained.',
       mat: 'Starts with your first text: one idea in four is set aside and checked at 7 and 28 days, against ideas you train.' },
-    keptWait: (r, nxt) => (r.nH || r.nT ? 'Checks so far: ' + (r.nT || 0) + ' trained, ' + (r.nH || 0) + ' set aside (3 of each give a first reading). ' : '') + (nxt != null ? (nxt === 0 ? 'The next set-aside check can come today.' : 'The next set-aside check comes in about ' + nxt + (nxt === 1 ? ' day.' : ' days.')) : 'New set-aside checks come as you meet new things.'),
+    keptWait: (r, nxt) => (r.nH || r.nT ? 'Checks so far: ' + (r.nT || 0) + ' trained, ' + (r.nH || 0) + ' set aside (3 of each give a first reading). ' : '') + (nxt != null ? (nxt === 0 ? 'The next check can come today.' : 'The next check comes in about ' + nxt + (nxt === 1 ? ' day.' : ' days.')) : 'New checks come as you meet new things.'),
     keptText: (r) => {
       const a = 'Trained ' + pct(r.trained) + '%, set aside ' + pct(r.held) + '% after a week (' + r.nT + ' and ' + r.nH + ' checks). ';
       if (r.read === 'up') return a + 'Kept because you trained: the difference is beyond chance.';
@@ -310,7 +319,6 @@
     keptMore: (x) => {
       if (!x) return '';
       let t = '';
-      if (x.spot[1]) t += ' Set-aside lines a week on: the original picked from close rewordings ' + x.spot[0] + ' of ' + x.spot[1] + ' times.';
       if (x.t28[1] || x.h28[1]) t += ' After 28 days: ' + [x.t28[1] ? 'trained ' + x.t28[0] + ' of ' + x.t28[1] : null, x.h28[1] ? 'set aside ' + x.h28[0] + ' of ' + x.h28[1] : null].filter(Boolean).join(', ') + '.';
       return t;
     },

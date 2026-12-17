@@ -67,7 +67,7 @@ function stubbed(o) {
   M.track = { followed: (s) => Object.keys(s.profile.tracks).filter((k) => s.profile.tracks[k].active), rowOf: (k) => (k.indexOf('wfw/') === 0 || /#vb$/.test(k) ? 'wfw' : k.indexOf('mat/') === 0 ? 'mat' : 'ja') };
   const items = (track, nT, nH, pT, pH, doc) => {
     const r = rngOf(track + nT + nH), out = [];
-    for (let i = 0; i < nT; i++) out.push({ id: track + '/t' + i, track, doc: doc && doc(i), held: false, firstMet: T0 + i * DAY, checks: [{ at: T0 + (i + 8) * DAY, day: 7, ok: track === 'wfw' ? Math.min(1, pT + 0.1 * r.next()) : (r.next() < pT ? 1 : 0), form: 'cz', cueFree: true }] });
+    for (let i = 0; i < nT; i++) out.push({ id: track + '/t' + i, track, doc: doc && doc(i), held: false, kind: track === 'wfw' ? 'twin' : undefined, firstMet: T0 + i * DAY, checks: [{ at: T0 + (i + 8) * DAY, day: 7, ok: track === 'wfw' ? Math.min(1, pT + 0.1 * r.next()) : (r.next() < pT ? 1 : 0), form: 'cz', cueFree: true }] });
     for (let i = 0; i < nH; i++) out.push({ id: track + '/h' + i, track, doc: doc && doc(i), held: true, firstMet: T0 + i * DAY, checks: o.noHeldChecks ? [] : [{ at: T0 + (i + 7) * DAY, day: 7, ok: track === 'wfw' ? Math.max(0, pH + 0.1 * r.next()) : (r.next() < pH ? 1 : 0), form: track === 'wfw' ? 'type' : 'cz', cueFree: true }].concat(track === 'mat' ? [{ at: T0 + (i + 28) * DAY, day: 28, ok: 0, form: 'cz', cueFree: true }] : []) });
     return out;
   };
@@ -92,7 +92,7 @@ test('district: kept reads up with a training benefit; keeping reads from the po
 test('district: kept waits with the checks so far and when the next set-aside check comes', () => {
   const st = stubbed({ nT: 2, nH: 3, noHeldChecks: true }), now = T0 + 5 * DAY;
   const k = MS.district(st, 'wfw', now).kept;
-  assert.equal(k.status, 'waiting'); assert.equal(k.eta, 2); assert.ok(/next set-aside check comes in about 2 days/.test(k.text), k.text);
+  assert.equal(k.status, 'waiting'); assert.equal(k.eta, 2); assert.ok(/next check comes in about 2 days/.test(k.text), k.text);
 });
 
 test('district: no rows means status none with a plain line; a failing measureData is reported, not thrown', () => {
@@ -175,4 +175,22 @@ test('Overheard lines join "keeping new things" as checks of things heard once; 
   st.log = [{ id: 'S-1', key: 'wfw/o001', ex: 'wfw-over', fmt: 'study', correct: true, at: T0 + 1000 }, { id: 'S-2', key: 'wfw/l1#vb', ex: 'wfw', correct: true, ns: 1, x: { sh: 100 }, at: T0 + 2000 }];
   const h = MS.headline(st, T0 + 5000, { id: 'S', start: T0 });
   assert.equal(h.text, 'From earlier days: 1 of 1 came back today'); assert.equal(h.parts.length, 1);
+});
+
+test('S1/S2: an "I don\u2019t know" check counts as a miss; Word for word\u2019s trained arm is its twins, never cue-selected cold checks', () => {
+  const st = stubbed(), now = T0 + 40 * DAY;
+  const held = (i, ok, extra) => Object.assign({ id: 'wfw/h' + i, track: 'wfw', held: true, firstMet: T0 + i * DAY, checks: [Object.assign({ at: T0 + (i + 7) * DAY, day: 7, ok, form: 'type', cueFree: true }, extra || {})] });
+  const twin = (i, ok) => ({ id: 'wfw/t' + i, track: 'wfw', held: false, kind: 'twin', firstMet: T0 + i * DAY, checks: [{ at: T0 + (i + 7) * DAY, day: 7, ok, form: 'type', cueFree: true }] });
+  const cold = (i) => ({ id: 'wfw/c' + i, track: 'wfw', held: false, kind: 'line', firstMet: T0 + i * DAY, checks: [{ at: T0 + (i + 9) * DAY, day: 7, ok: 1, form: 'type', cueFree: true }] });
+  M.wfw = { measureData: () => ({ track: 'wfw', firsts: [], reviews: [], items: [held(0, 0.9), held(1, 0.8), held(2, 0, { cueFree: false, idk: true }), held(3, 0, { cueFree: false, idk: true }), held(4, 0.5, { cueFree: false })]
+    .concat([twin(0, 0.6), twin(1, 0.7), twin(2, 0.5)], [cold(5), cold(6), cold(7), cold(8)]) }) };
+  const d = MS.extData(st, 'wfw', now, 0);
+  assert.equal(d.held.length, 4, 'two idk misses kept, the hinted check left out');
+  assert.deepEqual(d.held.map((x) => x.ok), [0.9, 0.8, 0, 0]);
+  assert.equal(d.kept.length, 3, 'only the twins are the trained arm');
+  const k = MS.district(st, 'wfw', now).kept;
+  assert.equal(k.n.trained, 3); assert.equal(k.n.held, 4);
+  // no twins yet: the card waits instead of reading cold checks
+  M.wfw = { measureData: () => ({ track: 'wfw', firsts: [], reviews: [], items: [held(0, 0.2), held(1, 0.3), held(2, 0.1), cold(5), cold(6), cold(7)] }) };
+  assert.equal(MS.district(st, 'wfw', now).kept.status, 'waiting');
 });

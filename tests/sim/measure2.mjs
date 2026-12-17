@@ -25,8 +25,12 @@
 // the general readout cannot meet ≥ 50 % by day 28 (it shows the bound and the projected wait). "Kept because you trained"
 // reads up by day 28 in 62.5 % (Japanese) and 86.5 % (the Shelf), by day 56 in 94.5–99 % (Word for word from weeks 5–8),
 // false "up" without a training benefit 0–1.5 %. Two districts (Japanese + the Shelf): kept by day 28 78.5 % / 94 %.
+// Fix round 1 (S2), Word for word's trained arm with cue levels and cold checks modelled, the sham drawn at the held arm's
+// 7-day delay so only the selection can differ: cue-selected cold checks (--wfwArm select) false "up" 2.0 % over 8 weeks,
+// up by day 28 78.5 % with the benefit; twins met the same day as a held line (--wfwArm twins, the design) false "up"
+// 0.5 %, up by day 28 75.5 %, by day 56 99.5 %. Both stay under the 8.7 % target; twins remove the selection.
 // Usage: node tests/sim/measure2.mjs [--players 200] [--days 56] [--gain 0.4] [--districts 3|2] [--step] [--z 2.05]
-//   [--kB 8] [--kC 8] [--share 0.333] [--kinds first,week,rev] [--out out/measure2.json]
+//   [--kB 8] [--kC 8] [--share 0.333] [--kinds first,week,rev] [--wfwArm twins|select] [--out out/measure2.json]
 import fs from 'node:fs'; import path from 'node:path'; import vm from 'node:vm'; import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const argv = process.argv;
@@ -34,6 +38,10 @@ const arg = (n, d) => { const i = argv.indexOf('--' + n); return i > 0 ? +argv[i
 const sarg = (n, d) => { const i = argv.indexOf('--' + n); return i > 0 ? argv[i + 1] : d; };
 const NP = arg('players', 200), DAYS = arg('days', 56), GAIN = arg('gain', 0.4), ND = arg('districts', 3), STEP = argv.includes('--step');
 const ZK = arg('z', 2.33), OUT = sarg('out', 'out/measure2.json'), KINDS = sarg('kinds', 'first,week,rev').split(',');
+// Word for word's trained arm (fix round 1, S2): 'twins' = every trained line first met on the same day as a held line,
+// checked 7 days after its first meeting whatever its cue level (the design); 'select' = the first-half rule, cold checks
+// only for lines at cue level 3 or more a week after their last exposure (survivorship)
+const WFW_ARM = sarg('wfwArm', 'twins');
 const WIN = { kB: arg('kB', 8), kC: arg('kC', 8), share: arg('share', 1 / 3) };
 const ctx = { console }; ctx.globalThis = ctx; vm.createContext(ctx);
 for (const f of ['src/core/util.js', 'src/core/rng.js', 'src/engine/meters-stats.js']) vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), ctx, { filename: f });
@@ -67,19 +75,24 @@ function play(id, gain, benefit) {
       // reviews of trained items due today (oldest due first, capped); the first cross-day review of an item is a 'first' check
       const dueAll = items.filter((it) => it.t === t && !it.held && it.next <= day).sort((a, b) => a.next - b.next), due = dueAll.slice(0, D.revCap);
       const light = dueAll.length <= D.revCap; // no piles: new items only on a day whose reviews all fit (plan rule, R5 2.5)
+      // Word for word's cold checks (first-half rule): a line at cue level 3+ unseen for a week is checked cue-free
+      if (t === 'wfw') for (const it of items.filter((x) => x.t === 'wfw' && !x.held && !x.coldDone && x.cue >= 3 && day - x.last >= 7).slice(0, 2)) if (due.indexOf(it) < 0) due.push(Object.assign(it, { coldNow: 1 }));
       for (const it of due) {
-        const gap = day - it.last, pTrue = benefit ? recall(it, gap, rho, shift) : recall({ S: it.S0 }, day - it.met, rho, shift);
+        // without a training benefit (sham), a cold check is drawn like a held line's check at the same 7-day delay, so a
+        // trained-held difference can only come from which lines get checked (the selection, S2)
+        const gap = day - it.last, pTrue = benefit ? recall(it, gap, rho, shift) : recall({ S: it.S0 }, it.coldNow ? 7 : day - it.met, rho, shift);
         const Rest = Math.pow(0.9, gap / it.Se);
         let y;
         if (t === 'wfw') { let k = 0; for (let w = 0; w < it.len; w++) if (rng.next() < pTrue) k++; y = k / it.len; } else y = rng.next() < pTrue ? 1 : 0;
-        const cueFree = t !== 'wfw' || it.revs >= D.cueFreeAfter;
+        const cueFree = t !== 'wfw' || it.cue >= 4 || !!it.coldNow;
         if (cueFree) {
           obs.push({ y, k: t + ':rev', off: lg(Rest), x: { [t + ':lS']: Math.log(it.Se), [t + ':reps']: Math.min(it.revs, 8) } });
           if (it.revs === 0) obs.push({ y, k: t + ':first', x: { [t + ':lg']: Math.log(gap) } });
         }
         // kept-trained checks: Word for word cold checks (cue-free, a week or more after the last exposure); Japanese
         // trained words answered 6–14 days after their first meeting (the first answer in that window)
-        if (t === 'wfw' && cueFree && gap >= 7) kept.wfw.t.push(y);
+        if (t === 'wfw' && it.coldNow) { if (WFW_ARM === 'select') kept.wfw.t.push(y); it.coldDone = 1; it.coldNow = 0; }
+        if (t === 'wfw' && !it.coldDone) { if (y >= 0.9 && it.cue < 4) it.cue++; else if (y < 0.5 && it.cue > 1) it.cue--; }
         if (t === 'ja' && !it.kjDone && day - it.met >= 6 && day - it.met <= 14) { kept.ja.t.push(y); it.kjDone = 1; }
         const ok = y >= 0.5;
         // memory and the scheduler's estimate (the scheduler assumes rho = 1)
@@ -89,7 +102,7 @@ function play(id, gain, benefit) {
         it.next = day + Math.max(1, Math.round(it.Se * Math.log(P.due) / Math.log(0.9)));
       }
       // checks of held-out items (and the Shelf's trained twins) at 7 days (the first session on or after day 7, within 9)
-      for (const it of items.filter((x) => x.t === t && x.chk7 == null && day - x.met >= 7 && day - x.met <= 9 && (x.held || x.twin))) {
+      for (const it of items.filter((x) => x.t === t && x.chk7 == null && day - x.met >= 7 && day - x.met <= 9 && (x.held || (x.twin && (t !== 'wfw' || WFW_ARM === 'twins'))))) {
         const pr = it.held || !benefit ? recall({ S: it.S0 }, day - it.met, rho, shift) : recall(it, day - it.last, rho, shift);
         let y; if (t === 'wfw') { let k = 0; for (let w = 0; w < it.len; w++) if (rng.next() < pr) k++; y = k / it.len; } else y = rng.next() < pr ? 1 : 0;
         it.chk7 = y;
@@ -98,7 +111,11 @@ function play(id, gain, benefit) {
       // new items today
       const mk = (o) => { const diff = 0.75 + 0.6 * rng.next(), S0 = D.s0 * (1 + 0.35 * Math.min(o.held ? 1 : D.study, 6)) / diff; const it = Object.assign({ t, met: day, last: day, S: S0, S0, Se: S0, revs: 0, next: day + 1 }, o); items.push(it); return it; };
       if (t === 'ja' && light) for (let i = 0; i < D.newPer; i++) mk({});
-      if (t === 'wfw' && light) for (let i = 0; i < D.newPer; i++) { const n = (items.filter((x) => x.t === 'wfw').length + 1), held = n > 2 && rng.int(D.holdEvery) === 0; mk({ held, len: 6 + rng.int(7) }); }
+      if (t === 'wfw' && light) {
+        const made = [];
+        for (let i = 0; i < D.newPer; i++) { const n = (items.filter((x) => x.t === 'wfw').length + 1), held = n > 2 && rng.int(D.holdEvery) === 0; made.push(mk({ held, len: 6 + rng.int(7), cue: 3 })); }
+        if (made.some((x) => x.held)) made.forEach((x) => { if (!x.held) x.twin = 1; }); // trained lines met the same day as a held line
+      }
       if (t === 'mat' && light && (si % D.secEvery === 0)) {
         const nh = rng.next() < 0.5 ? 1 : 2;
         for (let i = 0; i < D.ideas; i++) mk({ held: i < nh, twin: i >= nh && i < 2 * nh });
@@ -132,7 +149,7 @@ const non = run('non', 0, true, 0), imp = run('imp', GAIN, true, 10000), sham = 
 const S = summarise();
 const share_ = (arr, f) => Math.round((arr.filter(f).length / arr.length) * 1000) / 10;
 const lastDay = (p) => p.looks.length ? p.looks[p.looks.length - 1].day : 0;
-const report = { players: NP, days: DAYS, gain: GAIN, step: STEP, kinds: KINDS, districts: TRACKS, minutesPerDistrict: share, dose: DOSE, windows: WIN, z: ZK != null ? ZK : ST.shiftParams.z,
+const report = { players: NP, days: DAYS, gain: GAIN, step: STEP, kinds: KINDS, wfwArm: WFW_ARM, districts: TRACKS, minutesPerDistrict: share, dose: DOSE, windows: WIN, z: ZK != null ? ZK : ST.shiftParams.z,
   keeping: {
     improversUpAtDay28: share_(imp, (p) => S.at(p, 'read', null, 28) === 'up'),
     improversEverUpBy28: share_(imp, (p) => S.ever(p, 'read', null, 28)),
