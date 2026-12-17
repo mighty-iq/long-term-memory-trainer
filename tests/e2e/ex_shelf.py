@@ -6,6 +6,8 @@
   docx     : a .docx (python-docx) and a saved web page (.html) keep their headings, lists and text
   play     : a long run over several sources: every form a session deals renders, has a practice round the first time,
              and a right answer moves on; screenshots of each layout in night and day
+  first    : a new text's first session: a retrieval round after each first reading, then an offer of what next
+             ("next part" reads part 2 in the same session; "done for now" ends it)
   texts    : ten texts the Shelf has never seen (tests/unit/fixtures/shelf-texts.json): paste (or open the HTML page),
              its parts and ideas, then practice to a first scored answer for each
   single   : the one offline file (dist/machi.html, built first): a PDF and a .docx from disk (libraries inline), and the
@@ -113,6 +115,9 @@ async def act(page, right=True, seen=None):
         await page.fill(".sh-note-in >> nth=0", "Why does this happen?"); await page.fill(".sh-note-in >> nth=1", "Because of the text."); await click(page, "[data-act=note-save]")
     elif st == "bridge":
         await click(page, "[data-act=note-skip]")
+    elif st == "more":
+        # the next step after a first reading (fix round 2): flows here end the round, as before
+        await click(page, "[data-more=done]")
     elif fmt == "type":
         await page.fill(".trial .rmj-input", s["answer"] if right else "zzzz"); await page.press(".trial .rmj-input", "Enter")
     elif fmt == "choice":
@@ -368,6 +373,57 @@ async def scenario_play(browser):
     if errors: fail(f"play: {errors[:5]}")
     await ctx.close()
 
+# Fix round 2, item 1: a new text's first session goes on after the first reading: a retrieval round on that part's trained
+# ideas (never a held one), then an offer of what next; "next part" reads part 2 in the same session, "done for now" ends it.
+HELD_JS = """() => { const R = M.app.runner._R(), t = R && R.trial; if (!t || !t.key) return false;
+  return Object.entries(M.store.state.mat.docs).some(([id, m]) => (m.held || []).some(h => t.key.split('#')[0] === 'mat/' + id + '.' + h)); }"""
+
+async def scenario_first(browser):
+    ctx, page, errors = await open_app(browser, "phone", block_net=True)
+    await go_shelf(page, {"view": "add", "mode": "paste"})
+    await page.fill(".sh-paste", EN_TEXT)
+    await click(page, "[data-act=add]")
+    await page.wait_for_selector("[data-act=read]")
+    await page.evaluate("() => { M.app.shelf.addStarter('st-sky'); M.store.save('t'); }")
+    await click(page, "[data-act=read]")
+    await page.wait_for_function("M.app.current() === 'session'")
+    t0 = time.perf_counter()
+    offers, reads, held_asked, after_done = [], 0, 0, None
+    for k in range(240):
+        s = await page.evaluate(STATE)
+        if s["scr"] != "session": break
+        if after_done is not None: after_done += 1
+        if s.get("phase") == "trial" and s.get("step") == "more":
+            info = await page.evaluate("() => ({ text: document.querySelector('.trial .sh-more').innerText, picks: [...document.querySelectorAll('.trial [data-more]')].map(b => b.dataset.more), scored: M.app.runner._R().run.scored })")
+            offers.append(info)
+            if len(offers) == 1:
+                await shot(page, "first-more-night"); await theme(page, "day"); await shot(page, "first-more-day"); await theme(page, "night")
+                await click(page, "[data-more=next]")
+            else:
+                await click(page, "[data-more=done]"); after_done = 0
+            await page.wait_for_timeout(60)
+            continue
+        if s.get("phase") == "trial" and s.get("ex") == "shelf-first" and s.get("step") == "read": reads += 1
+        if s.get("phase") == "trial" and s.get("ex") == "shelf" and await page.evaluate(HELD_JS): held_asked += 1
+        await act(page, True)
+        await page.wait_for_timeout(30)
+    secs = time.perf_counter() - t0
+    end = await page.evaluate("() => M.app.current()")
+    print(f"first: {len(offers)} offers {[(o['picks'], o['scored']) for o in offers]}, parts read {reads}, end on {end} after {secs:.0f} s")
+    if not offers: fail("first: no offer of what next after the first reading")
+    else:
+        if offers[0]["scored"] < 3: fail(f"first: only {offers[0]['scored']} scored answers before the offer")
+        if offers[0]["picks"][:1] != ["next"] or "other" not in offers[0]["picks"] or offers[0]["picks"][-1] != "done":
+            fail(f"first: offer after part 1 should be next, another text, done: {offers[0]['picks']}")
+        if len(offers) < 2: fail("first: no offer after part 2")
+        elif "next" in offers[1]["picks"] or "other" not in offers[1]["picks"]: fail(f"first: offer after the last part: {offers[1]['picks']}")
+        elif offers[1]["scored"] <= offers[0]["scored"] + 1: fail(f"first: part 2 gave no retrieval round ({offers[0]['scored']} → {offers[1]['scored']})")
+    if reads != 2: fail(f"first: {reads} parts read, expected 2")
+    if held_asked: fail(f"first: {held_asked} questions on held ideas")
+    if end != "results" or (after_done or 0) > 2: fail(f"first: done for now should end the session (on {end}, {after_done} steps after)")
+    if errors: fail(f"first: {errors[:3]}")
+    await ctx.close()
+
 FIX = json.loads((ROOT / "tests/unit/fixtures/shelf-texts.json").read_text(encoding="utf-8"))
 
 def fixture_text(t):
@@ -503,7 +559,7 @@ async def scenario_desktop(browser):
         await ctx.close()
 
 SCEN = {"empty": scenario_empty, "paste": scenario_paste, "starter": scenario_starter, "pdf": scenario_pdf, "docx": scenario_docx, "play": scenario_play,
-        "texts": scenario_texts, "single": scenario_single, "fit": scenario_fit, "desktop": scenario_desktop, "cjk": scenario_cjk}
+        "first": scenario_first, "texts": scenario_texts, "single": scenario_single, "fit": scenario_fit, "desktop": scenario_desktop, "cjk": scenario_cjk}
 
 async def main(names):
     async with async_playwright() as p:

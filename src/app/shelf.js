@@ -605,7 +605,7 @@
   if (M.ex && M.ex.register && !M.ex.get('shelf-more')) M.ex.register('shelf-more', { title: 'The Shelf: what next', tag: 'shelf', render: function (t, host) {
     var h = M.ui.h, box = h('div.sh-more', { data: { step: 'more' } });
     box.appendChild(h('p.ex-prac-tag.label', 'The Shelf'));
-    box.appendChild(h('p.ex-ask', 'That was today’s reading. What next?'));
+    box.appendChild(h('p.ex-ask', 'That part is done. What next?'));
     box.appendChild(h('p.muted', 'What you just read comes back from tomorrow, spaced out so it stays.'));
     var row = h('div.sh-more-opts');
     (t.options || []).forEach(function (o, i) {
