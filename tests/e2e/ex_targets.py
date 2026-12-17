@@ -34,7 +34,7 @@ WAIT = """() => { if (M.app.current() !== 'session') return true; const R = M.ap
     || (R.phase === 'repro' && document.querySelector('.repro')); }"""
 
 async def play(pf, page, c, tag, steps=80, small=False):
-    await pf.wait_for_function("document.documentElement.getAttribute('data-ready') === '1'")
+    await pf.wait_for_function("() => document.documentElement.getAttribute('data-ready') === '1'")  # arrow form: a bare string is eval-ed in the frame, which the CSP forbids
     if await pf.locator('#welcome-go').count():
         await pf.click('#welcome-go')
     if await pf.locator('.light-x').count():
@@ -44,7 +44,7 @@ async def play(pf, page, c, tag, steps=80, small=False):
     for q in range(3):
         await pf.wait_for_function("q => M.exPlacement._step === 'q' + q", arg=q)
         await pf.click('.plc .opt[data-i="0"]')
-    await pf.wait_for_function("M.app.current() === 'session'")
+    await pf.wait_for_function("() => M.app.current() === 'session'")
     done, kinds = 0, set()
     for i in range(steps):
         await pf.wait_for_function(WAIT, timeout=10000)
