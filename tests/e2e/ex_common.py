@@ -115,6 +115,13 @@ async def act(pf, s, right=True, kb=False):
         else:
             await pf.click('[data-prac="continue"]')
         return "prac-continue"
+    if await pf.locator('.trial .stk-card [data-prac="continue"]').count():
+        # the Stakes card ("how it works") opens the first Stakes block in front of that block's first trial, whatever its exercise
+        if kb:
+            await press_enter_on(pf, "continue")
+        else:
+            await pf.click('.trial .stk-card [data-prac="continue"]')
+        return "stakes-card"
     if s.get("ex") in ("twins", "flow", "ear") and await pf.locator('.trial.is-prac').count():
         # an intro card of Twins, Flow or Ear (demo steps, practice trials that do not count): answer the practice, then continue
         ans = await pf.evaluate("() => { const e = document.querySelector('.trial.is-prac'); return e ? e.getAttribute('data-prac-ans') : null; }")
