@@ -110,7 +110,8 @@ _NAME_OF = {v: k for k, vs in NAMES.items() for v in vs}
 # words that sound the same: a recogniser cannot tell them apart by ear, so the gate treats them as one (both sides)
 SOUND = {"you're": "your", "they're": "there", "their": "there", "it's": "its", "too": "to", "two": "to", "who's": "whose",
          "we're": "were", "hear": "here", "knew": "new", "know": "no", "right": "write", "by": "buy", "bye": "buy",
-         "for": "four", "sea": "see", "one": "won"}
+         "for": "four", "sea": "see", "one": "won", "soar": "sore", "herd": "heard", "whole": "hole", "wait": "weight",
+         "piece": "peace", "road": "rode", "rows": "rose", "tail": "tale", "week": "weak", "allowed": "aloud"}
 NAME_SOUND = {"ken": ["can"], "emi": ["amy"], "mari": ["mary"], "jun": ["june"]}  # a name and the common word it sounds like
 
 
@@ -377,9 +378,11 @@ def render():
         for style in vs:
             k = l["id"] + "|" + style
             old = st["clips"].get(k)
-            if old and old.get("text") == l["text"] and old.get("rule") == GATE_VERSION:
+            if old and old.get("text") == l["text"] and old.get("rule") == GATE_VERSION and old.get("ok"):
                 n += 1
                 continue
+            # a clip that failed before is checked again (renders and transcripts are cached; the comparison may have
+            # learned a homophone since)
             rec = None
             for attempt in range(1, ATTEMPTS + 1):
                 rec = eng.clip(style, l, attempt)
