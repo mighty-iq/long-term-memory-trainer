@@ -304,7 +304,8 @@
     }
     // held-out: the one meeting, then the unannounced check a week later (afterwards it joins training)
     if (r.ho && o.step === 'held') { r.ho.share = Math.round(o.share * 100); }
-    if (r.ho && o.step === 'held7') { r.ho.d7 = { at: now, share: Math.round(o.share * 100), free: cueFree(o) ? 1 : 0 }; }
+    // the week check completes the hold-out (no Spot follows it any more); "I don't know" is a miss, kept as one (S1)
+    if (r.ho && o.step === 'held7') { r.ho.d7 = Object.assign({ at: now, share: o.idk ? 0 : Math.round(o.share * 100), free: cueFree(o) ? 1 : 0 }, o.idk ? { idk: 1 } : {}); r.ho.done = now; }
     if (r.ho && o.step === 'held7spot') { r.ho.d7 = Object.assign(r.ho.d7 || { at: now }, { spot: o.share === 1 ? 1 : 0 }); r.ho.done = now; }
     // every attempt ends with the whole line on screen: that is an exposure
     r.lastExp = now;
@@ -357,8 +358,13 @@
   }
 
   // ---------- Spot the original ----------
-  // Original O, pivot P = O with change A, and two lures P + B, P + C: P is the centre and the per-position majority, so
-  // neither shortcut finds O. Needs three close paraphrases in the line.
+  // Fix round 1 (review2-items I1-I3). The original O and three rewordings with no centre and no per-position majority:
+  // either a square of two swaps (O, O+A, O+B, O+A+B: every option one change from two others, two from the third) or a
+  // simplex of three (O, O+A+B, O+A+C, O+B+C: every pair two changes apart); at every swap half the options keep the
+  // original word. Among all such sets the line allows, one is drawn aiming at O being the shortest option one time in
+  // four, the longest one in four, the commonest-worded (mean Zipf of its words, English wordfreq) one in four and the
+  // rarest one in four, as any option is; a line whose paraphrases leave O stuck in one place on either measure is not
+  // used for Spot. pivot: the option farthest from O in letters (logged as pv).
   function applySwaps(p, picks) {
     const words = p.words.slice(), repl = [];
     picks.forEach((x) => repl.push({ w: x.sw.w, alt: x.alt }));
@@ -372,15 +378,64 @@
     }
     return words.join(' ');
   }
+  const zipfOf = (t) => (M.shelfForms && typeof M.shelfForms.zipfOf === 'function' ? M.shelfForms.zipfOf(t, 'en') : null);
+  // where O sits among the options on one measure: 0 the lowest (a tie included: a reader picking the lowest still finds
+  // it half the time), 2 the highest, 1 strictly between
+  const classOf = (vals) => { const o = vals[0], rest = vals.slice(1); return o <= Math.min.apply(null, rest) ? 0 : o >= Math.max.apply(null, rest) ? 2 : 1; };
+  function spotSets(p) {
+    if (p._spot !== undefined) return p._spot;
+    const sw = (p.swaps || []).filter((s) => s.alts.length > 1), out = [];
+    const meanZ = (t) => { const zs = SC().enNorm(t).map((w) => zipfOf(w)); return zs.some((z) => z == null) ? null : zs.reduce((a, b) => a + b, 0) / zs.length; };
+    const picks = [];
+    sw.forEach((s, i) => s.alts.slice(1).forEach((alt) => picks.push({ i, sw: s, alt })));
+    const sets = [];
+    for (let x = 0; x < picks.length; x++) for (let y = x + 1; y < picks.length; y++) {
+      if (picks[x].i === picks[y].i) continue;
+      sets.push([[picks[x]], [picks[y]], [picks[x], picks[y]]]); // square
+      for (let z = y + 1; z < picks.length; z++) {
+        if (picks[z].i === picks[x].i || picks[z].i === picks[y].i) continue;
+        sets.push([[picks[x], picks[y]], [picks[x], picks[z]], [picks[y], picks[z]]]); // simplex
+      }
+    }
+    for (const lures of sets) {
+      const texts = [p.text].concat(lures.map((ps) => applySwaps(p, ps.map((q) => ({ sw: q.sw, alt: q.alt })))));
+      if (new Set(texts.map((x) => SC().enNorm(x).join(' '))).size < 4) continue;
+      const zs = texts.map(meanZ);
+      // content words each option shares with the others (fewest: a reader's "the odd wording")
+      const cw = texts.map((x) => new Set(SC().enNorm(x).filter((w) => w.length > 3)));
+      const ov = cw.map((a, k) => cw.reduce((t, b, j) => t + (j === k ? 0 : [...a].filter((w) => b.has(w)).length), 0));
+      const ls = texts.map((x) => x.length), tie = ls.slice(1).some((v) => v === ls[0] && (v === Math.min.apply(null, ls) || v === Math.max.apply(null, ls)));
+      const strict = (v) => (v[0] < Math.min.apply(null, v.slice(1)) ? 0 : v[0] > Math.max.apply(null, v.slice(1)) ? 2 : 1); // shared-word counts tie often
+      out.push({ texts, len: classOf(ls), z: zs.some((v) => v == null) ? null : classOf(zs), ov: strict(ov), tie });
+    }
+    // where O can sit on each measure; usable only when it can sit between and at one end at least (stuck in one place,
+    // or only at the two ends, O would stand out)
+    const reach = (k) => { const r = new Set(out.map((c) => c[k])); return r.has(null) ? '012' : [0, 1, 2].filter((v) => r.has(v)).join(''); };
+    const R = { len: reach('len'), z: reach('z'), ov: reach('ov') };
+    const ok = out.length && ['012', '01', '12'].indexOf(R.len) >= 0 && ['012', '01', '12'].indexOf(R.z) >= 0 && R.ov !== '0';
+    if (spotSets.debug) spotSets.debug(p, out, R);
+    Object.defineProperty(p, '_spot', { value: ok ? { sets: out, reach: R } : null, enumerable: false, configurable: true });
+    return p._spot;
+  }
   function lureSet(p, rng) {
-    const sw = (p.swaps || []).filter((s) => s.alts.length > 1);
-    if (p.lang !== 'en' || sw.length < 3) return null;
-    const pick = rng.shuffle(sw.map((s, i) => i)).slice(0, 3).map((i) => ({ sw: sw[i], alt: sw[i].alts[1 + rng.int(sw[i].alts.length - 1)] }));
-    const O = p.text, P = applySwaps(p, [pick[0]]), L2 = applySwaps(p, [pick[0], pick[1]]), L3 = applySwaps(p, [pick[0], pick[2]]);
-    const set = [O, P, L2, L3];
-    if (new Set(set.map((x) => SC().enNorm(x).join(' '))).size < 4) return null;
+    if (p.lang !== 'en') return null;
+    const sp = spotSets(p);
+    if (!sp) return null;
+    const all = sp.sets;
+    // targets: O's place on length and on frequency. With all three places open: the lowest one time in four, between two
+    // in four, the highest one in four (as any option); with one end closed, that end never and the other one time in
+    // three (so "pick the lowest", "the highest" and "one between" each find O at most one time in three). Shared words:
+    // a softer target, lowest / between / highest as with three places.
+    const drawIn = (r) => { const u = rng.next(); if (r === '01') return u < 1 / 3 ? 0 : 1; if (r === '12') return u < 1 / 3 ? 2 : 1; return u < 0.25 ? 0 : u < 0.75 ? 1 : 2; };
+    const T = { len: drawIn(sp.reach.len), z: drawIn(sp.reach.z), ov: drawIn(sp.reach.ov) };
+    // length and frequency first, shared words after; a set where O ties for the shortest or longest is avoided
+    const fit = (x) => (x.len === T.len ? 5 : 0) + (x.z == null || x.z === T.z ? 3 : 0) + (x.ov === T.ov ? 2 : 0) - (x.tie ? 0.5 : 0);
+    const top = Math.max.apply(null, all.map(fit)), c = all.filter((x) => fit(x) === top);
+    const set = c[rng.int(c.length)].texts;
     const options = rng.shuffle(set.slice());
-    return { options, answerIdx: options.indexOf(O), pivot: options.indexOf(P) };
+    let far = 1;
+    for (let k = 2; k < 4; k++) if (Math.abs(set[k].length - set[0].length) > Math.abs(set[far].length - set[0].length)) far = k;
+    return { options, answerIdx: options.indexOf(set[0]), pivot: options.indexOf(set[far]) };
   }
 
   // ---------- meaning first ----------
@@ -478,5 +533,5 @@
 
   M.wfw = Object.assign(M.wfw || {}, { params, DIMS, ORDER, DIM_NAME, DIM_EASE, parseMarkup, enPassage, jaPassage, jaChunks, index, jaIndex, passage, keyOf,
     prof, closeRound, plateauCheck, rec, armOf, newRec, grade, recall, isDue, coldDue, heldDue, cueFree, apply, wouldKnow, listenerFor, softCapMs,
-    cueLine, chunkWordsOf, hintFor, applySwaps, lureSet, gistFor, isHeld, hash, dayOf, measureData, enAudio, enAudioOn, dimsOf, AUDIO_DIMS, matPassage });
+    cueLine, chunkWordsOf, hintFor, applySwaps, lureSet, spotSets, gistFor, isHeld, hash, dayOf, measureData, enAudio, enAudioOn, dimsOf, AUDIO_DIMS, matPassage });
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

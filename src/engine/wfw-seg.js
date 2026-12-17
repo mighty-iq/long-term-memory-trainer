@@ -253,12 +253,12 @@
     const laters = [];
     const takeReview = () => { const x = reviews.shift(); if (x && !used.has(x.p.id) && room(est.review)) { add(trialBase(x.p, 'review'), est.review); return true; } return false; };
     const takeCold = () => { const x = cold.shift(); if (x && !used.has(x.p.id) && room(est.cold)) { add(trialBase(x.p, 'cold'), est.cold); return true; } return false; };
+    // the held line's week check is the typed attempt alone: a Spot the original right after it would follow the line
+    // shown in full (review2-science S4), so the check completes the hold-out by itself (held7spot is no longer dealt)
     const takeHeld7 = () => {
-      const x = held7.shift(); if (!x || used.has(x.p.id) || !room(est.held7 + est.spot)) return false;
+      const x = held7.shift(); if (!x || used.has(x.p.id) || !room(est.held7)) return false;
       add(trialBase(x.p, 'held7'), est.held7);
-      const ls = W().lureSet(x.p, rng.fork('ho' + x.p.id));
-      if (ls) queue.push({ ex: 'wfw-spot', fmt: 'spot', key: x.p.id + '#vb', pid: x.p.id, step: 'held7spot', options: ls.options, answerIdx: ls.answerIdx, pivot: ls.pivot, frame: frameFor(x.p, x.r, rng.fork('hs' + x.p.id), false, ix) });
-      planned += est.spot; return true;
+      return true;
     };
     const takeNew = () => {
       const x = news.shift(); if (!x || used.has(x.p.id)) return false;
@@ -291,10 +291,10 @@
       if (!did) break;
     }
     flushLater();
-    // Spot the original: one passage met before today, with three close paraphrases
+    // Spot the original: one passage met before today whose paraphrases make a balanced set (W.spotSets)
     // (a line also told back today gets its spot after that attempt, never before it)
     const spotPool = recs.filter((x) => !(x.r.ho && !x.r.ho.done) && W().dayOf(x.r.first, tz) < W().dayOf(now, tz))
-      .map((x) => W().passage(C, x.id)).filter((p) => p && p.lang === 'en' && (p.swaps || []).length >= 3);
+      .map((x) => W().passage(C, x.id)).filter((p) => p && p.lang === 'en' && W().spotSets(p));
     if (spotPool.length) {
       const sp = spotPool[rng.int(spotPool.length)], ls = W().lureSet(sp, rng.fork('spot'));
       let at = -1; queue.forEach((t, i) => { if (t.pid === sp.id) at = i; });

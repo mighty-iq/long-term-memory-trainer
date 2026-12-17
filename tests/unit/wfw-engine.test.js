@@ -6,6 +6,8 @@ load('src/core/rng.js');
 load('src/engine/fsrs.js');
 load('src/engine/plan.js');
 load('src/content/wfw-lex.js');
+load('src/content/wfw-freq.js');
+load('src/engine/shelf-forms.js'); // English Zipf bands for Spot the original
 load('src/engine/wfw-score.js');
 load('src/content/wfw-lines.js');
 load('src/content/words.js');
@@ -142,28 +144,41 @@ test('plateau: three rounds without a gain change something and say why', () => 
   assert.ok(ev, 'a plateau event');
   assert.ok(/Three sessions without a gain/.test(ev.reason));
 });
-test('spot the original: the original is never the centre or the majority of its lures', () => {
-  const ix = W.index(C), osa = M.wfwScore.osa, N = M.wfwScore.enNorm;
-  let sets = 0, centreHits = 0, majHits = 0, oddHits = 0;
-  for (const p of ix.lines) for (let s = 0; s < 60; s++) {
+test('spot the original: no shortcut finds the original (review2-items I1-I3), pooled and per line', () => {
+  // the responders of review2-items: drop the centre (then at random, or the commonest-worded), the centre itself, the
+  // commonest-worded (mean and rarest-word Zipf), the shortest, the longest, the one sharing the fewest words, the odd one
+  // out, first, last; plus the middle length and middle frequency (the balance must not move O there instead)
+  const ix = W.index(C), osa = M.wfwScore.osa, N = M.wfwScore.enNorm, Z = (w) => { const z = M.shelfForms.zipfOf(w, 'en'); return z == null ? 2.5 : z; };
+  const share = (vals, f, a) => { const best = f.apply(null, vals), idx = vals.map((v, j) => (v === best ? j : -1)).filter((j) => j >= 0); return idx.indexOf(a) >= 0 ? 1 / idx.length : 0; };
+  const middle = (vals, a) => { const mx = Math.max.apply(null, vals), mn = Math.min.apply(null, vals), mid = vals.map((v, j) => (v !== mx && v !== mn ? j : -1)).filter((j) => j >= 0); return mid.length ? (mid.indexOf(a) >= 0 ? 1 / mid.length : 0) : 1 / vals.length; };
+  const pooled = {}, per = {};
+  let sets = 0;
+  const usable = ix.lines.filter((p) => W.spotSets(p));
+  assert.ok(usable.length >= 20, 'lines usable for Spot ' + usable.length);
+  for (const p of usable) for (let s = 0; s < 60; s++) {
     const ls = W.lureSet(p, M.rng.make('spot/' + p.id + '/' + s));
-    if (!ls) continue;
+    assert.ok(ls, 'a set for a usable line ' + p.id);
     sets++;
-    const toks = ls.options.map((o) => N(o)), tot = toks.map((a) => toks.reduce((x, b) => x + osa(a, b), 0));
-    const min = Math.min(...tot), max = Math.max(...tot);
-    const centres = tot.map((v, i) => (v === min ? i : -1)).filter((i) => i >= 0);
-    assert.ok(tot[ls.answerIdx] > min, 'original is not the centre: ' + p.id);
-    if (centres.indexOf(ls.answerIdx) >= 0) centreHits++;
-    // per-position majority over aligned words (all options share the original's frame)
-    const odd = tot.map((v, i) => (v === max ? i : -1)).filter((i) => i >= 0);
-    if (odd.indexOf(ls.answerIdx) >= 0) oddHits += 1 / odd.length;
-    const maj = ls.options[ls.pivot];
-    if (maj === ls.options[ls.answerIdx]) majHits++;
+    const o = ls.options, a = ls.answerIdx, toks = o.map((x) => N(x));
+    assert.equal(new Set(toks.map((t) => t.join(' '))).size, 4);
+    const tot = toks.map((t) => toks.reduce((x, u) => x + osa(t, u), 0)), minT = Math.min.apply(null, tot);
+    const mz = toks.map((t) => t.reduce((x, w) => x + Z(w), 0) / t.length), minz = toks.map((t) => Math.min.apply(null, t.map(Z)));
+    const cw = toks.map((t) => new Set(t.filter((w) => w.length > 3))), ov = cw.map((c, k) => cw.reduce((x, d, j) => x + (j === k ? 0 : [...c].filter((w) => d.has(w)).length), 0));
+    const len = o.map((x) => x.length);
+    const cen = tot.map((v, j) => (v === minT ? j : -1)).filter((j) => j >= 0), rest = o.map((x, j) => j).filter((j) => cen.length === 4 || cen.indexOf(j) < 0);
+    const rz = rest.map((j) => mz[j]), win = rest.filter((j, k) => rz[k] === Math.max.apply(null, rz));
+    const r = { dropCentre: rest.indexOf(a) >= 0 ? 1 / rest.length : 0, dropCentreCommon: win.indexOf(a) >= 0 ? 1 / win.length : 0, centre: share(tot, Math.min, a),
+      common: share(mz, Math.max, a), commonRarestWord: share(minz, Math.max, a), shortest: share(len, Math.min, a), longest: share(len, Math.max, a),
+      fewestShared: share(ov, Math.min, a), oddOne: share(tot, Math.max, a), first: a === 0 ? 1 : 0, last: a === 3 ? 1 : 0, middleLength: middle(len, a), middleFrequency: middle(mz, a) };
+    for (const k of Object.keys(r)) { pooled[k] = (pooled[k] || 0) + r[k]; per[k] = per[k] || {}; per[k][p.id] = (per[k][p.id] || 0) + r[k] / 60; }
   }
-  assert.ok(sets >= ix.lines.length * 30, 'sets ' + sets);
-  assert.equal(centreHits, 0);
-  assert.equal(majHits, 0);
-  assert.ok(oddHits / sets < 0.45, 'odd-one-out shortcut ' + (oddHits / sets).toFixed(2));
+  for (const k of Object.keys(pooled)) {
+    assert.ok(pooled[k] / sets < 0.25 + 0.15, k + ' pooled ' + (pooled[k] / sets).toFixed(3));
+    const worst = Object.entries(per[k]).sort((x, y) => y[1] - x[1])[0];
+    assert.ok(worst[1] <= 0.7, k + ' per line ' + worst[0] + ' ' + worst[1].toFixed(2));
+  }
+  // the structure alone (square or simplex): O is the centre, the odd one out and the "drop the centre" pick at chance
+  for (const k of ['centre', 'oddOne', 'dropCentre']) assert.ok(Math.abs(pooled[k] / sets - 0.25) < 0.02, k + ' ' + (pooled[k] / sets).toFixed(3));
 });
 test('quick lines: a block of 12–20 trials with two hidden repeats and a slope', () => {
   const pl = Q.plan(M.rng.make('q'), C.wfw.quick, 0);
