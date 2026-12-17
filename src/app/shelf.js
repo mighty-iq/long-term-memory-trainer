@@ -12,7 +12,7 @@
     // check"), and why those ideas stay unnamed until their check
     holdLine: function (n) {
       return n + (n === 1 ? ' idea of this text is' : ' ideas of this text are') + ' held back for a memory check, to measure what your practice adds: you read ' + (n === 1 ? 'it' : 'them') +
-        ' once and do not practise ' + (n === 1 ? 'it' : 'them') + '. Which ones stays hidden until the check, so you cannot practise them by accident; a week after reading, the check compares them with the ideas you practised, and then they join the rest.';
+        ' once and do not practise ' + (n === 1 ? 'it' : 'them') + '. Which ones stays hidden until the check, so you cannot practise them by accident; a week after reading, the check compares them with the ideas you practised, and after a second check at 28 days they join the rest.';
     },
     // fix round 2: what "kept" means, and when ideas come back (in words, never a count)
     statKept: 'Right on 3+ days',
