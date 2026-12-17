@@ -226,3 +226,12 @@ test('fp2-shelf 4: the headline counts new things by the finale\u2019s rule (rec
   assert.deepEqual(MS.metSince(st, T0), { total: 9, by: { mat: 8, ja: 1 } });
   assert.ok(/8 new/.test(h.parts.find((p) => p.track === 'mat').text));
 });
+
+test('fp2-ret: a thing answered before the session counts as from an earlier day even without a first-meeting time', () => {
+  const st = { profile: { id: 'pr' }, items: { 'w:0007#mean': {}, 'wfw/l2#vb': { first: T0 - 5 * DAY } }, log: [], probes: {} };
+  M.track = { followed: () => ['ja', 'wfw'], rowOf: (k) => (/#vb$/.test(k) ? 'wfw' : 'ja') };
+  st.log.push({ id: 'old-1', key: 'w:0007#mean', fmt: 'type', correct: true, at: T0 - 3 * DAY });
+  st.log.push({ id: 'S-1', key: 'w:0007#mean', fmt: 'type', correct: true, at: T0 + 1000 });
+  st.log.push({ id: 'S-2', key: 'wfw/l2#vb', ex: 'wfw', correct: true, ns: 1, x: { sh: 100 }, at: T0 + 2000 });
+  assert.equal(MS.headline(st, T0 + 5000, { id: 'S', start: T0 }).text, 'From earlier days: 2 of 2 came back today');
+});

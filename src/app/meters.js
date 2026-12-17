@@ -199,7 +199,10 @@
     // (their chips take their own class: the strip's three distance chips stay the only .mt-chip there)
     var small = function (c) { c.className = c.className.replace('mt-chip', 'mt-chip2'); return c; };
     var drow = function (d) { return h('li.mt-hp', { data: { district: d.track } }, h('b', d.title), h('span.mt-hk', 'Kept because you trained'), small(roChip(d.kept, keptBound(d.kept))), h('span.mt-hk', 'Keeping new things'), small(roChip(d.keeping, d.keeping && d.keeping.bound))); };
-    el.appendChild(h('div.mt-home', h('p.label', 'Meters'), h('ul.mt-hlist', bit('near'), bit('mid'), bit('far')), ds.length ? h('ul.mt-hlist.mt-hdist', ds.map(drow)) : null, M.app.link('meters', 'Open meters', 'btn small quiet')));
+    // "Not yet" says when (fp2-ret: a returner read the bare chips as lost progress)
+    var near = m.near, wait = near && near.read === 'unclear' && !near.lean && near.sessionsToClear != null ? near.sessionsToClear : null;
+    var when = wait != null ? h('p.label.mt-hwait', 'Not yet means not enough answers to compare: the first reading comes in about ' + wait + (wait === 1 ? ' session' : ' sessions') + '. Your progress is all kept.') : null;
+    el.appendChild(h('div.mt-home', h('p.label', 'Meters'), h('ul.mt-hlist', bit('near'), bit('mid'), bit('far')), when, ds.length ? h('ul.mt-hlist.mt-hdist', ds.map(drow)) : null, M.app.link('meters', 'Open meters', 'btn small quiet')));
   } });
   // ---- after each session: capture the organic reading; say once when a meter first reads up ----
   if (M.app.results && M.app.results.extras) M.app.results.extras.push(function (sheet) {

@@ -264,13 +264,16 @@
     const parts = [], recs = state.items || {}, tz = (summary && summary.tz) || 0, today = M.util.dayIndex((summary && summary.start) || now, tz);
     // new things met: the finale's rule (records first met since the session started, one per item), so both say the
     // same number (fp2-shelf item 4)
-    const met = metSince(state, typeof (summary && summary.start) === 'number' ? summary.start : now);
+    const t0 = typeof (summary && summary.start) === 'number' ? summary.start : now, met = metSince(state, t0);
+    // a thing answered before this session counts as from an earlier day even when its record lacks a first meeting
+    const before = new Set();
+    for (const e of state.log || []) if (e && typeof e.key === 'string' && typeof e.at === 'number' && e.at < t0 && M.util.dayIndex(e.at, tz) < today) before.add(e.key);
     let backN = 0, backOk = 0;
     const order = ['ja', 'wfw', 'mat'].filter((t) => by[t]).concat(tracks.filter((t) => ['ja', 'wfw', 'mat'].indexOf(t) < 0));
     for (const t of order) {
       const seen = {}, n = { back: 0, ok: 0, fresh: 0, cold: 0 };
       for (const e of by[t]) {
-        const r = recs[e.key], first = r && typeof r.first === 'number' ? r.first : null, older = first != null && M.util.dayIndex(first, tz) < today;
+        const r = recs[e.key], first = r && typeof r.first === 'number' ? r.first : null, older = (first != null && M.util.dayIndex(first, tz) < today) || (first == null && before.has(e.key));
         // a line's outcome is its share of exact words (Word for word logs its own loop as one unscored row)
         const share = e.x && typeof e.x.sh === 'number' ? e.x.sh / 100 : null, ok = share != null ? share >= 1 && !e.idk : !!e.correct && !e.idk;
         if (e.x && e.x.st === 'cold' && ok) n.cold++;

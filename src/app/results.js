@@ -70,7 +70,7 @@
     // answers: the ones each part of the session counts (its own line says "N answers"), never study cards or check steps,
     // so the number agrees with the lines under it (fp2-shelf item 4)
     var answersShown = sum && typeof sum.n === 'number' ? sum.n + ((sum.segs || []).reduce(function (a, x) { return a + (x && x.n > 0 ? x.n : 0); }, 0)) : run.n || 0;
-    return { head: head, sub: sub, answersShown: answersShown, districts: dh ? dh.parts : null, jaRows: !dh || dh.parts.some(function (p) { return p.track === 'ja'; }), organic: orgGain, organicTotal: t1.organic || 0, secured: secGain, newN: newN, answers: run.n || 0,
+    return { head: head, sub: sub, answersShown: answersShown, securedTotal: t1.secured || 0, districts: dh ? dh.parts : null, jaRows: !dh || dh.parts.some(function (p) { return p.track === 'ja'; }), organic: orgGain, organicTotal: t1.organic || 0, secured: secGain, newN: newN, answers: run.n || 0,
       activeMs: run.activeMs || 0, events: events.slice(-4), early: !!o.early, counted: !!o.counted, milestone: milestone,
       segs: segs, mode: (sum && sum.mode) || run.mode || 'guided', run: { id: run.id, start: run.start, eng: (run.eng || []).slice() },
       plateau: (o.plateau || []).map(function (f) { return M.plateau ? M.plateau.text(f) : null; }).filter(Boolean),
@@ -113,7 +113,8 @@
       if (r.mode !== 'cup' && r.jaRows !== false) {
         sheet.appendChild(h('dl.res-three',
           h('div', h('dt', 'new'), h('dd.num', String(r.newN)), h('span.res-help', r.newN === 1 ? 'item met' : 'items met')),
-          h('div', h('dt', 'kept'), h('dd.num', String(r.secured)), h('span.res-help', 'now kept for 3+ days')),
+          // a session that newly kept nothing shows the total kept, like the column beside it (fp2-ret: "0 kept" read as lost)
+          h('div', h('dt', 'kept'), h('dd.num', String(r.secured > 0 ? r.secured : r.securedTotal || 0)), h('span.res-help', r.secured > 0 ? 'now kept for 3+ days' : (r.securedTotal || 0) > 0 ? 'kept for 3+ days in all' : 'kept once recalled on 3 later days')),
           h('div', { data: { k: 'organic' } }, h('dt', 'by themselves'), h('dd.num', String(r.organic > 0 ? r.organic : r.organicTotal)),
             h('span.res-help', r.organic > 0 ? 'came back by themselves for the first time' : r.organicTotal > 0 ? 'come back by themselves in all' : 'come after a week or more'))));
       }
