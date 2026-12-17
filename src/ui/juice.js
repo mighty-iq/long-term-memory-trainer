@@ -76,6 +76,23 @@
   }
 
   // ---------- shared pieces ----------
+  // fix round 1 (fp2-wfw, fp2-shelf): the companion speaks Japanese, with its gloss, to a player who has started Japanese
+  // (follows it and has met something there); anyone else hears her line in plain English
+  function jaStarted(state) {
+    if (M.track && M.track.follows && !M.track.follows(state, 'ja')) return false;
+    var items = (state && state.items) || {};
+    for (var k in items) if (!M.track || !M.track.rowOf || M.track.rowOf(k) === 'ja') return true;
+    return false;
+  }
+  function cpEl(line, o) {
+    if (!line || !M.ui.companion) return null;
+    var s = st(), L = M.ui.companion.LINES && M.ui.companion.LINES[line];
+    if (!s || !L || jaStarted(s)) return M.ui.companion.el(line, o);
+    var box = M.ui.companion.el(null, Object.assign({}, o || {}, { mood: L[2] }));
+    box.setAttribute('data-line', line);
+    box.appendChild(M.ui.h('p.cp-say', M.ui.h('span.cp-en', L[1])));
+    return box;
+  }
   function itemWord(key) {
     var id = M.game ? M.game.itemOf(key) : key, C = M.content || {};
     if (id.indexOf('k:') === 0) { var k = (C.kana || []).find(function (x) { return x.id === id; }); return k ? { jp: k.ch, en: k.romaji } : null; }
@@ -196,7 +213,7 @@
     var first = false;
     try { first = !M.store.hasFlag('jz:hello'); if (first) M.store.flag('jz:hello', true); } catch (e) { first = false; }
     var line = M.ui.companion ? M.ui.companion.pick({ level: lvUp, organic: t[4], t3: t[3], t2: t[2], right: sum.right, n: blockN, first: first }) : null;
-    var wrap = h('div.jz-wrap-row', line ? M.ui.companion.el(line, { small: true }) : null, card);
+    var wrap = h('div.jz-wrap-row', line ? cpEl(line, { small: true }) : null, card);
     ov.appendChild(wrap);
     if (M.sfx) { if (lvUp) M.sfx.motif(); else M.sfx.resolve(t[3] > 0 || t[4] > 0); }
   }
@@ -321,8 +338,9 @@
         if (card) box.appendChild(cardEl(card, true));
         // the line fits how the session ended: a session ended early gets no "good work today" over "Session ended early"
         var line = M.ui.companion ? M.ui.companion.pick({ level: lvUp, card: !!card, finale: true, early: !!sum.early }) : null;
-        if (line) box.appendChild(M.ui.companion.el(line, { small: true }));
-        if (tot.points <= 0 && !calm) box.appendChild(h('p.jz-next', 'Depth points start when words come back after a gap: from your next day of practice.'));
+        if (line) box.appendChild(cpEl(line, { small: true }));
+        if (tot.points <= 0 && !calm) box.appendChild(h('p.jz-next', jaStarted(state) ? 'Depth points start when words come back after a gap: from your next day of practice.'
+          : 'Depth points pay for memories, not time: from your next day, everything that comes back after a gap earns them.'));
         box.appendChild(h('p.jz-next', nextTime(state, now)));
         if (typeof sum.share === 'function') box.appendChild(M.ui.button('Share', function () { sum.share(); }, { cls: 'small' }));
         M.ui.clear(el); el.appendChild(box);
