@@ -1,9 +1,9 @@
 # STATE (rewritten at every milestone; under 100 lines; times UTC)
 
-Updated: 2026-12-17 22:26 UTC
+Updated: 2026-12-17 23:02 UTC
 
 ## Phase
-v2.0 **released** 2026-12-17 22:24 UTC on the owner's go (22:19 UTC): `build` merged into `main` (2f9d733, "Release Machi v2.0"), `build` fast-forwarded to it, both pushed; GitHub Pages deployed 2f9d733 at 22:25 UTC. Idle until the owner's next word (v2.1: the install update, the online layer, Russian; see PLAN-v2.1).
+v2.0 **released** 2026-12-17 22:24 UTC (2f9d733 on `main`, Pages deployed 22:25 UTC). **v2.0.1 (Machi as an app)** built on `build` on the owner's go of 22:32 UTC (961873d: web app manifest, icons, generated service worker, install offer, You → Machi as an app; plan `docs/dev/PLAN-v2.0.1.md`), verified on clean worktrees; waiting for the owner's yes to merge into `main`. The single offline file stays v2.0.
 
 ## Done in v2.0
 - First half (2026-12-16): districts core (track registry, scoped ids, save schema 3, IndexedDB document store, district segments in one minutes budget, identity fixture for Japanese-only saves); Word for word; the Shelf without AI; first playable test build.
@@ -12,6 +12,7 @@ v2.0 **released** 2026-12-17 22:24 UTC on the owner's go (22:19 UTC): `build` me
 - Release candidate: guide HTML and PDF committed once; verification table `docs/dev/VERIFICATION-v2.md`; announcement `docs/announcement-v2.md`; backlog `docs/dev/PLAN-v2.1.md`.
 
 ## Last verified
+- v2.0.1 on clean worktrees of 961873d: pwa 28/0 (manifest and icons, the shell cached, boot and a session offline, saving everything, an update waiting outside sessions and switching without new downloads, the install offer once, nothing registered in the single file, on file:// or without ?sw=1), shell_sandbox, a11y_axe, journey --quick, shell_cup, ex_targets 20/0, districts_flow 47/0, shell_twotab 15/0, ex_play 1007/0 and shell_boot 194/0; before the commit unit 704/0, shell_boot 194/0, shell_strings 152 files/0.
 - `docs/dev/VERIFICATION-v2.md`: full run on a clean worktree of 5a7fe90 (both builds, unit, every browser suite), the full 30-day journey on 5a7fe90, and after the last fix (549eca9) ai_shelf, ex_shelf, ex_shelf_v2, districts_flow and journey --quick on a clean worktree of 549eca9; guide checks (claims, PDF metadata and links, OCR for clock times); privacy check over the history; six-word shingles against the brief.
 - The private test build carries the final app code (549eca9).
 
