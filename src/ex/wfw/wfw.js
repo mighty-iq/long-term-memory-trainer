@@ -72,6 +72,7 @@
       var go = M.ui.button(T().reading, function () { hide(); }, { cls: 'primary big wf-hide', data: { act: 'hide' } });
       go.disabled = true;
       box.appendChild(go);
+      if (canPlay() && !hidden && k < t.exp) box.appendChild(h('p.wf-sub.label', T().readHearWhy));
       var en = setTimeout(function () { go.disabled = false; go.textContent = label; M.exu.focusSoon(go); }, 900);
       // the soft cap: no countdown on screen, and it waits while the session is paused
       var cap = P().timer(t.softCapMs || 15000, hide);
@@ -98,6 +99,10 @@
       if (ask) box.appendChild(P().frameLine(t, ask) || h('span'));
       if (!reading && t.frame && t.frame.prev) box.appendChild(h('p.wf-prev', h('span.label', T().prevLine + ' '), t.frame.prev));
       if (!reading && t.twist) box.appendChild(P().note(T().twist + ': ' + t.twist.label + '. ' + t.twist.reason, 'wf-twist'));
+      // the mode chips sit above the answer, so a switch never moves them under the finger (fix round 2: the answer
+      // widgets differ in height and the row jumped about 60 px); a new mode's one-line explanation comes below them
+      var switchable = !t.force && !o.practice && t.cue > 1;
+      if (switchable) box.appendChild(P().modeSwitch(mode, MODES[p.lang] || MODES.en, function (m) { setPref(p.lang, m); mode = m; out.mode = m; withTutorial(m, answer); }));
       if (modeNote) { box.appendChild(P().note(modeNote, 'wf-modenote')); modeNote = null; }
       var area = h('div.wf-answer');
       box.appendChild(area);
@@ -129,11 +134,7 @@
         } });
         area.appendChild(sb.el);
       }
-      if (!t.force && !o.practice && t.cue > 1) {
-        var ms = P().modeSwitch(mode, MODES[p.lang] || MODES.en, function (m) { setPref(p.lang, m); mode = m; out.mode = m; withTutorial(m, answer); });
-        box.appendChild(ms);
-        box.appendChild(h('p.wf-modewhy.label', T().modeWhy[mode] || ''));
-      }
+      if (switchable) box.appendChild(h('p.wf-modewhy.label', T().modeWhy[mode] || ''));
     }
     function idk() { out.idk = true; var res = M.wfwScore.score(p, '', { lang: p.lang }); res.share = 0; second(res); }
     var typed = null; // the player's own words stay on this screen (the AI helper's Explain may send them, on a tap)

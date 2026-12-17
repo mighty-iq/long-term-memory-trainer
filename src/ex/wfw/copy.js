@@ -46,6 +46,10 @@
     legend: 'lit: exact · amber: close · teal: on the second try · dotted: filled in for you',
     meaning: 'meaning kept',
     exact: 'words exact on the first try',
+    // fix round 2: the two numbers, the meaning question and the two read-view buttons, each in one plain line
+    scoresWhy: 'The first number counts the line’s key ideas you kept, in any words; the second counts every word you wrote exactly, first try.',
+    gistWhy: 'Meaning first: knowing what it was about helps you rebuild the exact words.',
+    readHearWhy: 'Hear it again plays the voice once more; Read it once more gives you a second look before you tell it back.',
     extra: function (n) { return n + (n === 1 ? ' extra word' : ' extra words'); },
     cueUp: 'Next time: fewer hints for this line.',
     cueDown: 'Next time: a few more hints for this line.',

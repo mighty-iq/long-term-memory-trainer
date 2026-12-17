@@ -136,9 +136,12 @@ input.wf-gap { width: 5.5em; }
   .ex-prac-head > p { margin: 0; }
   .wf-in { font-size: 17px; }
   .wf-in[rows] { min-height: 0; }
-  .wf-legend, .wf-modewhy { display: none; }
+  .wf-legend, .wf-modewhy, .wf-scorewhy { display: none; }
   .wf-fig svg { width: 36px; height: 36px; }
   .choice.wf-spot-opts { grid-template-columns: 1fr 1fr; }
   .wf-spot-opts .opt { font-size: 15px; min-height: 0; padding: 6px 10px; }
   .wf-sub { display: none; }
 }
+/* the two numbers explained under them (fix round 2) */
+.wf-scorebox { display: flex; flex-direction: column; gap: 4px; }
+.wf-scorewhy { margin: 0; }

@@ -38,7 +38,7 @@
 
   // The gist tap (meaning first): three options, one right; the right one is marked after the tap.
   function gist(g, onDone) {
-    var box = h('div.wf-gist', h('p.wf-ask', T().gistAsk));
+    var box = h('div.wf-gist', h('p.wf-ask', T().gistAsk), h('p.wf-sub.label', T().gistWhy));
     var ch = M.ui.choice({ options: g.options, label: T().gistAsk, onPick: function (i) {
       ch.lock(); ch.mark(g.answerIdx, 'right'); if (i !== g.answerIdx) ch.mark(i, 'picked');
       var go = M.ui.button(T().next, function () { ch.destroy(); onDone({ ok: i === g.answerIdx }); }, { cls: 'primary big', data: { act: 'gist-next' } });
@@ -115,6 +115,7 @@
     var row = h('div.wf-scores', { data: { wf: 'scores' } });
     if (res.meaning && res.meaning.of) row.appendChild(h('div.wf-score', h('b.num', res.meaning.kept + '/' + res.meaning.of), h('span', T().meaning)));
     row.appendChild(h('div.wf-score', h('b.num', res.exact + '/' + res.total), h('span', T().exact + (res.extra ? ' · ' + T().extra(res.extra) : ''))));
+    if (res.meaning && res.meaning.of) return h('div.wf-scorebox', row, h('p.wf-scorewhy.label', T().scoresWhy));
     return row;
   }
   // The listener reacts (the companion, Yuki, as the listener; her face only, a line in English).
