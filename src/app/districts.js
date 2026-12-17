@@ -46,7 +46,7 @@
   // has something to deal (an empty Shelf has not)
   function tryOf(t) {
     if (t.id === 'ja') return null;
-    if (t.route && M.app.screens[t.route]) return { label: 'Open ' + t.title, run: function () { M.app.go(t.route); } };
+    if (t.route && M.app.screens[t.route]) return { label: 'Open ' + t.title.replace(/^The /, 'the '), run: function () { M.app.go(t.route); } };
     var segs = M.plan && M.plan.segments ? Object.keys(M.plan.segments).sort().map(function (k) { return M.plan.segments[k]; }) : [];
     for (var i = 0; i < segs.length; i++) {
       var d = segs[i];
@@ -58,6 +58,10 @@
   }
   function stats(id) {
     try {
+      // Word for word counts lines known cold (its organic criterion, the Recital Hall's windows); the store's organic count
+      // skips the verbatim facet by design
+      var q = id === 'wfw' && M.town && M.town.quarters ? (M.town.quarters(M.store.state, M.content, now(), {}) || {}).wfw : null;
+      if (q) return q.met ? q.met + (q.met === 1 ? ' line' : ' lines') + ' met · ' + q.lit + ' known cold' : 'Nothing met yet.';
       var d = M.storeSchema.derive(M.store.state, now(), { track: id, tz: tzNow() });
       if (!d.met) return 'Nothing met yet.';
       return d.met + ' met · ' + d.organic + ' come back by themselves';
