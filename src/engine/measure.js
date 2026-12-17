@@ -7,8 +7,9 @@
 //  • "Getting better at keeping new things": every check with a delay of a day or more (PLAN-v2 §0.4: nothing shorter is
 //    called long-term memory) pooled into one logit shift of the latest days against the first ones
 //    (M.metersStats.logitShift): the first answer on a later day for newly met items, items met once and checked after a
-//    day or a week (held-out items, the Word keeper), and reviews against the schedule's own prediction where the
-//    district logs the schedule's stability. Track '*' pools every followed district.
+//    day or a week (held-out items, the Word keeper), Overheard lines asked days after they were heard once, and reviews
+//    against the schedule's own prediction where the district logs the schedule's stability. Track '*' pools every
+//    followed district.
 // Simulated before it was built (tests/sim/measure2.mjs): "kept" reads in weeks; a 0.4 SD gain in keeping new things moves
 // one player's checks by about 1–3 points, far inside one player's interval, so that readout says "no change larger than
 // X points so far" (X narrows as checks come in), how long until it can tell a change of 10 points, and that a gain of
@@ -18,7 +19,7 @@
 (function (M) { 'use strict';
   const DAY = 86400000, HOUR = 3600000;
   const S = () => M.metersStats;
-  const params = { kinds: ['first', 'week', 'day', 'rev'], minGapH: 12, jaKeptDays: [6, 14], z: 2.33, keptZ: 2.326, keptSmc: 0.15, tenPts: 0.10, sdTarget: 0.4 };
+  const params = { kinds: ['first', 'week', 'day', 'rev', 'over'], minGapH: 12, jaKeptDays: [6, 14], z: 2.33, keptZ: 2.326, keptSmc: 0.15, tenPts: 0.10, sdTarget: 0.4 };
   const TITLE = { ja: 'Japanese', wfw: 'Word for word', mat: 'The Shelf', '*': 'All districts' };
   const rowOf = (k) => (M.track && M.track.rowOf ? M.track.rowOf(k) : 'ja');
   const sg = (x) => 1 / (1 + Math.exp(-x));
@@ -66,7 +67,7 @@
     const src = track === 'wfw' ? M.wfw : track === 'mat' ? M.shelf : null;
     let d = null;
     try { d = src && typeof src.measureData === 'function' ? src.measureData(state, now, { tz }) : null; } catch (e) { if (M.errors && M.errors.add) M.errors.add('measure.' + track, e.message); d = null; }
-    if (!d) return { track, firsts: [], kept: [], held: [], weeks: [], reviews: [], items: [] };
+    if (!d) return { track, firsts: [], kept: [], held: [], weeks: [], reviews: [], items: [], over: [] };
     const items = (d.items || []).filter((it) => it && Array.isArray(it.checks));
     const first7 = (it) => it.checks.filter((c) => c && c.day === 7 && c.cueFree !== false && c.form !== 'spot' && typeof c.ok === 'number' && c.at <= now).sort((a, b) => a.at - b.at)[0] || null;
     const kept = [], held = [], weeks = [], extra = { spot: [0, 0], t28: [0, 0], h28: [0, 0] };
@@ -86,7 +87,9 @@
       .map((x) => ({ id: x.id, at: x.at, firstMet: x.firstMet, ok: x.ok, form: x.form || '-', gap: typeof x.firstMet === 'number' ? (x.at - x.firstMet) / DAY : 1, d: x.d }));
     const reviews = (d.reviews || []).filter((x) => x && x.cueFree !== false && typeof x.ok === 'number' && x.S > 0 && x.gap > 0 && x.at <= now)
       .map((x) => ({ id: x.id, at: x.at, ok: x.ok, gap: x.gap, S: x.S, form: x.form || '-' }));
-    return { track, firsts, kept, held, weeks, reviews, items, extra };
+    // Overheard lines (Word for word, stretch): heard once in passing, asked once 2–21 days later (share of words kept)
+    const over = (d.over || []).filter((x) => x && typeof x.ok === 'number' && x.asked != null && x.asked <= now && x.gap > 0).map((x) => ({ id: x.id, at: x.asked, ok: x.ok, gap: x.gap }));
+    return { track, firsts, kept, held, weeks, reviews, items, extra, over };
   }
   function dataOf(state, track, now, tz) { return track === 'ja' ? jaData(state, now, tz) : extData(state, track, now, tz); }
   function followed(state) { return M.track && M.track.followed ? M.track.followed(state) : ['ja']; }
@@ -156,6 +159,7 @@
     const out = [], use = (k) => params.kinds.indexOf(k) >= 0;
     if (use('first')) for (const x of d.firsts) out.push({ at: x.at, y: x.ok, k: track + ':first:' + x.form, x: { [track + ':first:lg']: Math.log(Math.max(0.5, x.gap || 1)), [track + ':first:d']: typeof x.d === 'number' ? x.d : 0 } });
     if (use('week') || use('day')) for (const x of d.weeks) if (use(x.k)) out.push({ at: x.at, y: x.ok, k: track + ':' + x.k + ':' + (x.form || '-') });
+    if (use('over')) for (const x of d.over || []) out.push({ at: x.at, y: x.ok, k: track + ':over', x: { [track + ':over:lg']: Math.log(x.gap) } });
     if (use('rev') && M.fsrs && M.fsrs.R) for (const x of d.reviews) {
       const R = M.fsrs.R(x.gap, x.S);
       out.push({ at: x.at, y: x.ok, k: track + ':rev:' + x.form, off: lg(R), x: { [track + ':rev:lS']: Math.log(x.S) } });
@@ -241,7 +245,7 @@
     if (!ids.length) return null;
     const rows = (state.log || []).filter((e) => e && e.id && ids.some((id) => String(e.id).indexOf(id + '-') === 0) && typeof e.key === 'string');
     const by = {};
-    for (const e of rows) { const t = rowOf(e.key); (by[t] = by[t] || []).push(e); }
+    for (const e of rows) { if (e.ex === 'wfw-over') continue; const t = rowOf(e.key); (by[t] = by[t] || []).push(e); } // overheard lines are heard in passing: not counted
     const tracks = Object.keys(by);
     if (!tracks.length || (tracks.length === 1 && tracks[0] === 'ja')) return null;
     const parts = [], recs = state.items || {}, tz = (summary && summary.tz) || 0, today = M.util.dayIndex((summary && summary.start) || now, tz);

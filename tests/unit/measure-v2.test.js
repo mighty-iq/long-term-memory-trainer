@@ -163,3 +163,16 @@ test('Japanese kept waits for the Word keeper: the next week check is the projec
   const k = MS.district(st, 'ja', T0 + 2 * DAY).kept;
   assert.equal(k.status, 'waiting'); assert.equal(k.eta, 4); assert.ok(/in about 4 days/.test(k.text), k.text);
 });
+
+test('Overheard lines join "keeping new things" as checks of things heard once; their rows stay out of the headline', () => {
+  const st = stubbed(), now = T0 + 40 * DAY, base = M.wfw.measureData;
+  const without = MS.district(st, 'wfw', now).keeping.n;
+  M.wfw.measureData = (s, n, o) => Object.assign(base(s, n, o), { over: [{ id: 'wfw/o001', track: 'wfw', heard: T0 + DAY, asked: T0 + 5 * DAY, gap: 4, ok: 0.5 }, { id: 'wfw/o002', track: 'wfw', heard: T0 + 2 * DAY, asked: null, gap: null, ok: null }] });
+  const d = MS.extData(st, 'wfw', now, 0);
+  assert.equal(d.over.length, 1); assert.ok(MS.obsOf(d, 'wfw').some((o) => o.k === 'wfw:over'));
+  assert.ok(MS.district(st, 'wfw', now).keeping.n >= without);
+  st.items = { 'wfw/l1#vb': { first: T0 - 3 * DAY } };
+  st.log = [{ id: 'S-1', key: 'wfw/o001', ex: 'wfw-over', fmt: 'study', correct: true, at: T0 + 1000 }, { id: 'S-2', key: 'wfw/l1#vb', ex: 'wfw', correct: true, ns: 1, x: { sh: 100 }, at: T0 + 2000 }];
+  const h = MS.headline(st, T0 + 5000, { id: 'S', start: T0 });
+  assert.equal(h.text, 'From earlier days: 1 of 1 came back today'); assert.equal(h.parts.length, 1);
+});
