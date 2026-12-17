@@ -364,6 +364,8 @@
   }
 
   // ---------- copy (plain words; numbers come from the readings) ----------
+  // a wait said as a number only within the meters' caps (M.metersStats.params.waitMax, waitMaxDays)
+  const shown = (n, unit) => { const P = S().params; return n != null && isFinite(n) && n >= 0 && n <= (unit === 'days' ? P.waitMaxDays : P.waitMax); };
   const COPY = {
     keptNone: { ja: 'Starts with the Word keeper: a few words studied once and never trained, checked a week later against words you train.',
       wfw: 'Starts with your first held-out line: one line in six is met once and checked a week later, against the lines met the same day and trained.',
@@ -375,7 +377,7 @@
       if (r.read === 'down') return a + 'The set-aside items did better so far.';
       if (r.lean) return a + 'Pointing ' + r.lean + ': it reads ' + r.lean + ' if the next check agrees.';
       const x = Math.max(Math.abs(pct(r.lo)), Math.abs(pct(r.hi)));
-      return a + 'No difference larger than ' + x + ' points so far' + (r.eta != null ? '; about ' + r.eta + ' more set-aside checks can tell.' : '.');
+      return a + 'No difference larger than ' + x + ' points so far' + (shown(r.eta) ? '; about ' + r.eta + ' more set-aside checks can tell.' : '; each set-aside check sharpens it.');
     },
     // review S10: Japanese compares two different sets of words, unlike the other districts' set-aside items
     keptJa: ' The set-aside words are the Word keeper\u2019s: another set of words, studied once and checked by typing, while your trained words come in your usual formats.',
@@ -386,13 +388,14 @@
       return t;
     },
     keepNone: 'Starts once you have answers from a day or more after meeting something new.',
-    keepWait: (n) => 'Building your start line: about ' + n + ' more ' + (n === 1 ? 'day' : 'days') + ' of practice until a first reading.',
+    keepWait: (n) => (shown(n, 'days') ? 'Building your start line: about ' + n + ' more ' + (n === 1 ? 'day' : 'days') + ' of practice until a first reading.' : 'Building your start line: it reads once you have practised on enough days.'),
     keepText: (o) => {
       if (o.read === 'up') return 'Up: new things come back better than in your first days (' + (o.pts >= 0 ? '+' : '') + o.pts + ' points), beyond day-to-day ups and downs.';
       if (o.read === 'down') return 'Down: new things come back less well than in your first days (' + o.pts + ' points). A tired week can do this; it reads again every day.';
       if (o.lean) return 'Pointing ' + o.lean + ': it reads ' + o.lean + ' if the next day agrees.';
       const a = 'No change larger than ' + o.bound + ' points so far in what comes back a day or more later. ';
-      const b = o.sessionsTo10 != null ? 'It can tell a change of 10 points in about ' + o.eta + ' more days. ' : '';
+      // a wait beyond about four weeks is not said as a number (fix round 3): the readout made for one player instead
+      const b = o.sessionsTo10 != null && shown(o.eta, 'days') ? 'It can tell a change of 10 points in about ' + o.eta + ' more days. ' : 'For one player, \u201cKept because you trained\u201d gives a reading sooner. ';
       return a + b + 'Smaller gains, the size research expects, show in many players\u2019 pooled exports.';
     },
     armText: (o) => {

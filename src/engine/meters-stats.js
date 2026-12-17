@@ -14,7 +14,10 @@
 (function (M) { 'use strict';
   const DAY = 86400000;
   const params = { skip: 2, kB: 8, kC: 8, kCmax: 12, minB: 3, minC: 3, smc: 0.8, nu0: 4, horizon: 400, burstEvery: 21,
-    z: 1.8, zSlow: 2.326, confirm: 1, gate: 1, ac: 1, acMax: 0.6 };
+    z: 1.8, zSlow: 2.326, confirm: 1, gate: 1, ac: 1, acMax: 0.6,
+    // waits the screens may say as a number (fix round 3, fp3-ret: "about 329 sessions"): beyond these they say what the
+    // reading needs instead; waitWin = the latest sessions that tell how often a session adds to a measure
+    waitMax: 20, waitMaxDays: 28, waitWin: 10 };
   // one-sided 95 % t quantiles (= a two-sided 90 % interval), interpolated in 1/df
   const TQ = [[1, 6.314], [2, 2.92], [3, 2.353], [4, 2.132], [5, 2.015], [6, 1.943], [7, 1.895], [8, 1.86], [9, 1.833], [10, 1.812], [12, 1.782], [15, 1.753], [20, 1.725], [30, 1.697], [60, 1.671], [120, 1.658], [1e9, 1.645]];
   // t quantile at level z (default params.z): the table at z = 1.645, else a Cornish-Fisher expansion in z (df >= 3)

@@ -132,6 +132,14 @@
     const r = S().compare(b, c, { better: D.better, s0: N.s != null ? N.s : (D.s0 != null ? D.s0 : null), pe: N.pe || 0, smc: N.smc, series: true, infl });
     // sessions to go count the run-in sessions not yet played too (review S14)
     if (nb < P.kB) { r.read = 'unclear'; r.lo = r.hi = null; r.sessionsToClear = P.kB - nb + P.minC + Math.max(0, P.skip - rows.length); r.building = true; }
+    // the count assumes every session adds a value; a returner's sessions can be all reviews (no new words: fix round 3,
+    // the veteran seed's "about 3 sessions" never came), so it is scaled by how many of the latest sessions added one,
+    // and with none of them it waits for sessions that do (idle)
+    const recent = rows.slice(P.skip).slice(-P.waitWin), got = recent.filter((x) => { const v = pick(x); return v != null && isFinite(v); }).length;
+    if (r.sessionsToClear != null && recent.length >= 3 && got < recent.length) {
+      if (!got) Object.assign(r, { sessionsToClear: null, idle: true });
+      else r.sessionsToClear = Math.ceil(r.sessionsToClear * recent.length / got);
+    }
     return r;
   }
   const N1PICK = { n1a: (r) => r.aAdj, n1c: (r) => r.cUse, n1d: (r) => r.n1 && r.n1.nd, n1f: (r) => r.fxf, n1s: (r) => r.fxs };
@@ -256,6 +264,13 @@
     return { near: out.near, mid: out.mid, far: out.far, organic, cti, n1: out.groups.n1, groups: out.groups, parts: out.parts, sessions: cur.n, rate,
       status: M.probes ? M.probes.status(state, now, tz) : null, at: now };
   }
+  // A wait the screens may say as a number: within about four weeks of play (fix round 3: "about 329 sessions" told a
+  // returner nothing but to give up); beyond it they say what the reading needs. unit: 'sessions' (also checks) | 'days'
+  function waitShown(n, unit) {
+    const P = S().params;
+    return n != null && isFinite(n) && n >= 0 && n <= (unit === 'days' ? P.waitMaxDays : P.waitMax);
+  }
+  const sessionsWord = (n) => n + (n === 1 ? ' more session' : ' more sessions');
   // One plain sentence for a reading (the screen shows it under each meter).
   function sentence(r) {
     if (!r) return '';
@@ -267,10 +282,12 @@
     if (r.lean && r.id === 'far') return 'Pointing ' + r.lean + ': it reads ' + r.lean + ' once the mid meter does.';
     if (r.lean) return 'Pointing ' + r.lean + ': it reads ' + r.lean + ' once its distance as a whole does.';
     if (r.building && r.sessionsToClear == null && r.waitOrg) return 'Building your baseline: it starts once ' + r.waitOrg + ' items come back by themselves.';
-    if (r.building) return 'Building your baseline: ' + r.sessionsToClear + ' more sessions with this measure until a first reading.';
-    if (r.sessionsToClear != null) return 'Unclear so far: about ' + r.sessionsToClear + ' more sessions until it reads clearly' + (r.burstsToClear ? ' (' + r.burstsToClear + ' more burst' + (r.burstsToClear > 1 ? 's' : '') + ' of checks)' : '') + '.';
+    if (r.idle) return 'Waiting for sessions that add to this measure: your latest sessions had none to measure (it reads as they come).';
+    if (r.building) return waitShown(r.sessionsToClear) ? 'Building your baseline: ' + sessionsWord(r.sessionsToClear) + ' with this measure until a first reading.' : 'Building your baseline: it needs more sessions with this measure before a first reading; they come as you play.';
+    if (waitShown(r.sessionsToClear)) return 'Unclear so far: about ' + sessionsWord(r.sessionsToClear) + ' until it reads clearly' + (r.burstsToClear ? ' (' + r.burstsToClear + ' more burst' + (r.burstsToClear > 1 ? 's' : '') + ' of checks)' : '') + '.';
+    if (r.diff != null) return 'Unclear so far: the change since your start is still within your day-to-day ups and downs; a reading needs a bigger one.';
     if (r.waitDays != null) return 'Waiting for the next round of checks (in about ' + r.waitDays + ' days).';
     return 'Unclear so far: not enough data yet.';
   }
-  M.meters = { DEF, GROUP_W, compute, look, settle, sentence, probeValue, sessionsPerDay, fixedRows, ols, seriesComposite };
+  M.meters = { DEF, GROUP_W, compute, look, settle, sentence, waitShown, probeValue, sessionsPerDay, fixedRows, ols, seriesComposite };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

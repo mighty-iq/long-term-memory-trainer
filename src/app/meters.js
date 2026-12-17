@@ -36,6 +36,14 @@
     dcache = { key: key, at: now, v: out };
     return out;
   }
+  // the near meter's wait while it reads Not yet: n = sessions to go when that may be said as a number (else null), has =
+  // it already compares (a change too small to call), any = some wait exists (said or not); null when it reads
+  function nearWait(m) {
+    var near = m && m.near;
+    if (!near || near.read !== 'unclear' || near.lean) return null;
+    var raw = near.sessionsToClear;
+    return { n: M.meters.waitShown(raw) ? raw : null, has: near.diff != null, any: raw != null };
+  }
   // a readout's chip: Up / Down / Flat, "Within ±X" once a reading says no change larger than X, else Not yet
   function roChip(x, bound) {
     if (!x) return chip('unclear');
@@ -158,8 +166,9 @@
       }
       if (!m) { page.appendChild(h('p', 'The meters could not be computed this time.')); root.appendChild(page); return null; }
       page.appendChild(h('h2.mt-sec', 'Japanese and untrained checks'));
-      // first, where the meters stand: not enough data yet, with how many sessions to go (R6 §2 #6)
-      var near = m && m.near, togo = near && near.read === 'unclear' && !near.lean ? near.sessionsToClear : null;
+      // first, where the meters stand: not enough data yet, with how many sessions to go (R6 §2 #6); a wait past the cap
+      // is never said as a number (fix round 3, fp3-ret: "about 329 sessions"): what a reading needs, and what reads now
+      var w = nearWait(m), togo = w && w.n != null && !w.has ? w.n : null;
       if (!m || togo != null) {
         var done = m ? m.sessions || 0 : 0, need = done + (togo || 0), frac = need ? Math.min(1, done / need) : 0;
         page.appendChild(h('section.mt-card.mt-empty', { data: { state: 'empty' } }, h('div.mt-head', h('h2', 'Not enough data yet')),
@@ -167,6 +176,15 @@
           h('div.mt-prog', { role: 'progressbar', 'aria-label': 'Sessions toward the first reading', 'aria-valuemin': '0', 'aria-valuemax': String(need || 1), 'aria-valuenow': String(done) },
             h('span.mt-prog-fill', { style: { '--p': String(frac) } })),
           h('p.label', done + (done === 1 ? ' session' : ' sessions') + ' so far')));
+      } else if (w && w.n != null) {
+        page.appendChild(h('section.mt-card.mt-empty', { data: { state: 'close' } }, h('div.mt-head', h('h2', 'Too close to call so far')),
+          h('p', 'About ' + (w.n === 1 ? '1 more session' : w.n + ' more sessions') + ' can tell, if the change holds. Every session you play adds to it.')));
+      } else if (w && (w.any || w.has)) {
+        page.appendChild(h('section.mt-card.mt-empty', { data: { state: w.has ? 'small' : 'more' } }, h('div.mt-head', h('h2', w.has ? 'Too close to call so far' : 'Not enough data yet')),
+          h('p', w.has ? 'Near, Mid and Far read when your latest sessions differ from your start by more than your day-to-day ups and downs, and two sessions agree. So far the change is smaller than that.'
+            : 'Near, Mid and Far need more sessions with new things to measure before they can compare your latest sessions with your start.'),
+          h('p', 'For one player, the readout to watch is \u201cKept because you trained\u201d in your districts above: it compares what you train with what is set aside, checked the same way.'),
+          h('p', 'Smaller changes, the size research expects, show in many players\u2019 pooled exports: ', M.app.link('pool', 'Pooling page'), '.')));
       }
       ['near', 'mid', 'far'].forEach(function (d) { page.appendChild(distCard(m, d)); });
       var sc = spanCard(); if (sc) page.appendChild(sc);
@@ -199,9 +217,14 @@
     // (their chips take their own class: the strip's three distance chips stay the only .mt-chip there)
     var small = function (c) { c.className = c.className.replace('mt-chip', 'mt-chip2'); return c; };
     var drow = function (d) { return h('li.mt-hp', { data: { district: d.track } }, h('b', d.title), h('span.mt-hk', 'Kept because you trained'), small(roChip(d.kept, keptBound(d.kept))), h('span.mt-hk', 'Keeping new things'), small(roChip(d.keeping, d.keeping && d.keeping.bound))); };
-    // "Not yet" says when (fp2-ret: a returner read the bare chips as lost progress)
-    var near = m.near, wait = near && near.read === 'unclear' && !near.lean && near.sessionsToClear != null ? near.sessionsToClear : null;
-    var when = wait != null ? h('p.label.mt-hwait', 'Not yet means not enough answers to compare: the first reading comes in about ' + wait + (wait === 1 ? ' session' : ' sessions') + '. Your progress is all kept.') : null;
+    // "Not yet" says when (fp2-ret: a returner read the bare chips as lost progress), and past the cap what a reading
+    // needs and which readout reads for one player (fix round 3, fp3-ret: "about 329 sessions")
+    var w = nearWait(m), when = null, kept = 'Your progress is all kept.';
+    if (w && w.n != null) when = w.has ? 'Not yet means the change since your start is still too small to call: about ' + w.n + (w.n === 1 ? ' more session' : ' more sessions') + ' can tell. ' + kept
+      : 'Not yet means not enough answers to compare: the first reading comes in about ' + w.n + (w.n === 1 ? ' session' : ' sessions') + '. ' + kept;
+    else if (w && (w.any || w.has)) when = (w.has ? 'Not yet: a reading needs a change bigger than your day-to-day ups and downs. For one player, watch \u201cKept because you trained\u201d; smaller changes show in many players\u2019 pooled results. '
+      : 'Not yet: the meters need more sessions with new things to measure. For one player, watch \u201cKept because you trained\u201d; for many players, see the pooled results. ') + kept;
+    when = when ? h('p.label.mt-hwait', when) : null;
     el.appendChild(h('div.mt-home', h('p.label', 'Meters'), h('ul.mt-hlist', bit('near'), bit('mid'), bit('far')), when, ds.length ? h('ul.mt-hlist.mt-hdist', ds.map(drow)) : null, M.app.link('meters', 'Open meters', 'btn small quiet')));
   } });
   // ---- after each session: capture the organic reading; say once when a meter first reads up ----
