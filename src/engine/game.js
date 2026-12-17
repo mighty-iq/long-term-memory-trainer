@@ -325,6 +325,28 @@
     return out;
   }
 
+  // v2: the noun for a set of record keys (block wraps, moments): the kind most of them are — [one, many]
+  const NOUNS = { word: ['word', 'words'], kana: ['kana', 'kana'], idea: ['idea', 'ideas'], line: ['line', 'lines'], item: ['item', 'items'] };
+  function kindOfKey(k) {
+    const t = rowOf(k);
+    if (t === 'mat') return 'idea';
+    if (t === 'wfw') return 'line';
+    const id = itemOf(k);
+    return isWord(id) ? 'word' : isKana(id) ? 'kana' : 'item';
+  }
+  function nounOf(keys) {
+    const n = {};
+    let best = null;
+    (keys || []).forEach((k) => { if (typeof k !== 'string') return; const x = kindOfKey(k); n[x] = (n[x] || 0) + 1; if (!best || n[x] > n[best]) best = x; });
+    return NOUNS[best || 'word'];
+  }
+  // v2: does this record come back by itself now, by its own district's rule (a passage: known cold)?
+  function organicNow(state, key) {
+    const r = state && state.items ? state.items[key] : null;
+    if (!r) return false;
+    return isVb(key) ? typeof r.known === 'number' : organicOf(r, key);
+  }
+
   // ---------- notifications (v2; CONTRACTS-5 §2) ----------
   // event(e) — owners call it, guarded, when a memory event happens ({ type, track, id, … }: 'vb-cold', 'idea-organic',
   // 'piece-known', 'holdout-ready', 'district-added'). It pays nothing: points stay derived from the records. Listeners
@@ -367,5 +389,5 @@
 
   M.game = Object.assign(M.game || {}, { params, LOOKS, UNLOCKS, emptyBlock, block, view, gapPoints, organicOf, snapshot, detect, tier, commit, points,
     sidOf, rowGap, logPoints, sessionPoints, ledgerSum, sync, levelBase, levelFor, totals, unlocked, nextUnlock, look, setLook, itemOf, isWord, isKana,
-    rowOf, isVb, gotKey, pieceKey, districtRow, answerGap, firsts, event, on, recent });
+    rowOf, isVb, gotKey, pieceKey, districtRow, answerGap, firsts, event, on, recent, nounOf, kindOfKey, organicNow });
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

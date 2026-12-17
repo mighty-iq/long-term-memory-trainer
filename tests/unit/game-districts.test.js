@@ -237,3 +237,14 @@ test('a Shelf idea learned word for word counts for the Shelf: an idea card, an 
   const q = (kind, scope) => ({ id: kind + scope, kind, scope, target: 3, from: T0, acceptedAt: T0 });
   assert.equal(Q.progress(st, q('organic', 'ideas')), 1); assert.equal(Q.progress(st, q('organic', 'lines')), 0);
 });
+
+test('the noun of a block follows its district (block wraps and moments): words, kana, ideas, lines', () => {
+  assert.deepEqual(G.nounOf(['w:0001#mean', 'w:0002#form', 'k:h:あ#kana']), ['word', 'words']);
+  assert.deepEqual(G.nounOf(['k:h:あ#kana']), ['kana', 'kana']);
+  assert.deepEqual(G.nounOf(['mat/d1.i1#cz', 'mat/d1.i2#rv']), ['idea', 'ideas']);
+  assert.deepEqual(G.nounOf(['wfw/l1#vb', 's:x#vb']), ['line', 'lines']);
+  assert.deepEqual(G.nounOf([]), ['word', 'words']);
+  const st = fresh();
+  st.items['wfw/l1#vb'] = { first: T0, known: T0 + 9 * DAY };
+  assert.equal(G.organicNow(st, 'wfw/l1#vb'), true); assert.equal(G.organicNow(st, 'mat/x.y#cz'), false);
+});
