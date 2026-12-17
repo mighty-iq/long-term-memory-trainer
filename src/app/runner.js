@@ -33,19 +33,19 @@
 
   // The engine for a run: the plan (modes, segments) when it exists, else the core composer alone.
   function makeEngine(run, now, rng, set, left) {
-    var opts = { minutes: left, retention: set.retention, tz: new Date().getTimezoneOffset(), mode: run.mode || set.mode, pick: run.pick || null, cup: run.cup || null,
+    var opts = { minutes: left, retention: set.retention, tz: new Date().getTimezoneOffset(), mode: run.mode || set.mode, pick: run.pick || null, cup: run.cup || null, part: run.part || null,
       has: M.audio && M.audio.has ? M.audio.has : null };
     if (M.plan && M.plan.create) return M.plan.create(M.store.state, M.content, now, rng.fork('session'), opts);
     return M.session.create(M.store.state, M.content, now, rng.fork('session'), opts);
   }
-  // start({ mode, pick, cup, minutes, resume })
+  // start({ mode, pick, cup, part, minutes, resume }) — part: a district's own block in Free play (Word for word's Quick lines)
   function start(o) {
     o = o || {};
     if (M.app.chimera) M.app.chimera.closeLight();
     if (!ready()) { M.app.go('session', { missing: true }); return false; }
     var now = Date.now(), set = M.store.settings();
     var run = o.resume || { id: rid(), start: now, last: now, activeMs: 0, n: 0, scored: 0, correct: 0, newN: 0, minutes: o.minutes || set.minutes, eng: [],
-      mode: o.mode || set.mode || 'guided', pick: o.pick || null, cup: o.cup || null };
+      mode: o.mode || set.mode || 'guided', pick: o.pick || null, cup: o.cup || null, part: o.part || null };
     run.seed = run.seed || (M.store.state.profile.id + ':' + run.id);
     var rng = M.rng && M.rng.make ? M.rng.make(run.seed + ':' + run.eng.length) : fallbackRng(run.seed + ':' + run.eng.length);
     var left = Math.max(1, (run.minutes * 60000 - run.activeMs) / 60000);
@@ -114,6 +114,8 @@
     R.ui.bar.setAttribute('aria-valuenow', String(Math.round(f * 100)));
     var chk = R.trial && R.trial.ex === 'probe' && R.phase === 'trial', sc = scoredN(), step = stepNow();
     var text = chk ? 'Memory check: not scored' : (sc === 0 && R.trial && R.trial.ex === 'wayfind' && R.phase === 'trial') ? 'Scored at the route\u2019s end'
+      // a Weekly Cup run says so (fresh players began the Cup unawares), within the bar's ~22 characters
+      : R.run.mode === 'cup' ? (step && step.n > 1 ? 'Cup \u00b7 step ' + (step.i + 1) + ' of ' + step.n : 'Weekly Cup \u00b7 ' + minutesLeft())
       : (step && step.n > 1 ? 'Step ' + (step.i + 1) + ' of ' + step.n + ' \u00b7 ' : '') + minutesLeft();
     R.ui.count.textContent = text;
     R.ui.bar.setAttribute('aria-valuetext', text);

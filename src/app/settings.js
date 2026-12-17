@@ -51,6 +51,10 @@
     var msg = r.ok ? 'Backup merged: ' + r.added + ' new ' + (r.added === 1 ? 'record' : 'records') + (r.dropped ? ', ' + r.dropped + ' damaged parts skipped' : '') + (r.saved ? '.' : ' (not saved: storage unavailable).') : why[r.why] || 'Import failed.';
     if (msgEl) msgEl.textContent = msg;
     M.ui.announce(msg);
+    // the Shelf's texts restore after the merge (IndexedDB, async): say what came back and what was skipped (review C4)
+    if (r.ok && r.docs && typeof r.docs.then === 'function' && M.docstore && M.docstore.restoreNote) r.docs.then(function (d) {
+      var n = M.docstore.restoreNote(d); if (n) { msg += ' ' + n; if (msgEl) msgEl.textContent = msg; M.ui.announce(n); }
+    }, function () { /* restore never rejects; nothing to add */ });
     return r;
   }
 
