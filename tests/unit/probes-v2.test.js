@@ -109,3 +109,37 @@ test('the plan opens with a check when Japanese rests and another district is fo
   const calm = M.plan.create(st, M.content, T0, M.rng.make('pl2'), { minutes: 10, mode: 'calm' }).summary().steps;
   assert.ok(!calm.some((x) => /probe-/.test(x)), JSON.stringify(calm));
 });
+
+test('T1: lists of guessed days, colours, numbers or everyday nouns, and the cue alone, score about 0; told-back stories keep their units', () => {
+  const lists = ['monday tuesday wednesday thursday friday saturday sunday red blue green yellow white black grey brown pink orange purple silver gold one two three four five six seven eight nine ten eleven twelve twenty thirty forty fifty sixty hundred',
+    'bread key phone train garden coat dog car book door table chair cup water house tree street shop bag ticket bus window box letter lamp bed money hat shoe road',
+    'Monday, Wednesday, Friday, red, green, white, two, ten, twenty, bread, phone, door, chair, cup, water, house, tree, money, shoe'];
+  let sum = 0, n = 0;
+  for (const st of M.content.probeWr.stories) {
+    for (const l of lists) { const g = T.wr.score(st, l).gist; assert.ok(g <= 0.05, st.id + ' list gist ' + g); sum += g; n++; }
+    assert.equal(T.wr.score(st, st.cue).gist, 0, st.id + ' cue alone');
+    const cueWords = st.cue.split(/\s+/);
+    assert.ok(T.wr.units(st).every((u) => !u.some((a) => cueWords.indexOf(a) >= 0)), st.id + ' cue units left out');
+    assert.ok(T.wr.units(st).length >= 18, st.id + ' units left ' + T.wr.units(st).length);
+    assert.equal(T.wr.score(st, st.text).gist, 1);
+  }
+  assert.ok(sum / n < 0.02, 'mean list gist ' + (sum / n));
+  const wr1 = T.wr.form(M.content, 1), told = T.wr.score(wr1, 'On a windy Tuesday Ada went to the bakery on Mill Street for bread for her grandmother. Her bike key was gone; she searched her red coat and found two coins and a bus ticket. A boy with newspapers had seen it by the fountain, next to a blue bench.');
+  assert.ok(told.gist >= 0.8, JSON.stringify(told));
+  const para = T.wr.score(T.wr.form(M.content, 2), 'A man missed his ride home in the rain, his mobile died, and a kind lady at the coffee shop let him plug in.');
+  assert.ok(para.gist > 0 && para.gist < 0.3, JSON.stringify(para));
+});
+
+test('S15: after every story has run, the one with the longest gap comes back, marked as a repeat and left out of the meter', () => {
+  const st = { profile: { id: 'q9', tracks: tracks('ja', 'wfw') }, sessions: [{ start: T0 - DAY }], probes: {}, items: {}, log: [] };
+  const sets = [];
+  for (let n = 1; n <= 8; n++) { const r = P.begin(st, 'wr', T0 + n * DAY, 0, { ph: 'base', k: 0 }, M.content); r.parts.main = { done: T0 + n * DAY + 1000 }; sets.push([r.form.set, r.form.rep]); }
+  const first6 = sets.slice(0, 6).map((x) => x[0]);
+  assert.equal(new Set(first6).size, 6, 'six different stories first');
+  assert.deepEqual(sets[6], [first6[0], 1]); assert.deepEqual(sets[7], [first6[1], 1]);
+  assert.ok(sets.slice(0, 6).every((x) => x[1] === 0));
+  load('src/engine/meters-stats.js'); load('src/engine/meters.js');
+  const run = { form: { set: 1, rep: 1 }, parts: { t7: { done: 1, sc: { gist: 0.5, verb: 0.2 } } } };
+  assert.equal(M.meters.probeValue('wrg', run), null);
+  assert.equal(M.meters.probeValue('wrg', Object.assign({}, run, { form: { set: 1, rep: 0 } })), 0.5);
+});

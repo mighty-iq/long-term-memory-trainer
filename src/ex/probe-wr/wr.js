@@ -31,7 +31,8 @@
   // read once: the story on its paper card until "I have read it" or the soft cap of unpaused time
   B['wr-read'] = function (t, host) {
     var h = M.ui.h, el = host.el, finished = false;
-    el.appendChild(h('div.ex-top', h('p.label.pb-prog', 'Read it once, at your own pace'), h('p.wr-story', { lang: 'en' }, t.story.text)));
+    // a story that comes back after every other story has run says so (it is read again; the meters leave it out)
+    el.appendChild(h('div.ex-top', h('p.label.pb-prog', t.rep ? 'You read this story some weeks ago: read it once more, at your own pace' : 'Read it once, at your own pace'), h('p.wr-story', { lang: 'en' }, t.story.text)));
     var tk = D().ticker(function (ms) { if (!finished && ms >= t.readMaxMs) end(null, false); }, 200);
     var go = D().btn('I have read it', function (ev) { end(ev, true); }, 'primary big', { act: 'read-done' });
     el.appendChild(h('div.pb-go', go));

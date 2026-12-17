@@ -66,7 +66,7 @@
       } else if (q.p === 'wr') {
         const st = T().wr.form(content, r.form.set);
         if (st && q.part === 'main') {
-          out.push(base(q, 'wr-read', { story: { id: st.id, text: st.text }, cue: st.cue, readMaxMs: T().wr.params.readMaxMs }));
+          out.push(base(q, 'wr-read', { story: { id: st.id, text: st.text }, cue: st.cue, readMaxMs: T().wr.params.readMaxMs, rep: r.form.rep || 0 }));
           out.push(base(q, 'wr-fill', { sums: T().wr.filler(rng('fill'), T().wr.params.fillN) }));
           out.push(base(q, 'wr-recall', { cue: st.cue, when: 'now' }));
         } else if (st) out.push(base(q, 'wr-recall', { cue: st.cue, when: 'week' }));

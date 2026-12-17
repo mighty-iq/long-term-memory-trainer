@@ -179,8 +179,16 @@
     const all = recs(state, p), n = (all.length ? all[all.length - 1].n : 0) + 1, pid = String((state.profile && state.profile.id) || 'player');
     const form = { seed: pid + ':' + p + ':' + n };
     if (p === 'n2') { const nSets = new Set(((content && content.probeWords) || []).map((w) => w.set)).size || 12; form.set = setOrder(state, nSets)[n - 1]; }
-    // the Story check's forms in a fixed per-player order, then round again (a story comes back only after all the others)
-    if (p === 'wr') { const nS = (M.probeTasks && M.probeTasks.wr ? M.probeTasks.wr.count(content) : 0) || 6; form.set = setOrder(state, nS, 'wr')[(n - 1) % nS]; }
+    // the Story check's forms: each story once, in a fixed per-player order; once all have run, the story with the longest
+    // gap since its last run comes back, marked as a repeat (form.rep = its earlier runs; the meters leave repeats out and
+    // the reading screen says so; review T1/S15)
+    if (p === 'wr') {
+      const nS = (M.probeTasks && M.probeTasks.wr ? M.probeTasks.wr.count(content) : 0) || 6, ord = setOrder(state, nS, 'wr'), last = {}, runs = {};
+      for (const x of all) { const st = x.form && x.form.set; if (st == null) continue; last[st] = Math.max(last[st] || 0, x.at || 0); if (!x.void && x.ph !== 'try') runs[st] = (runs[st] || 0) + 1; }
+      const fresh = ord.find((st) => last[st] == null);
+      form.set = fresh != null ? fresh : ord.slice().sort((a, b) => last[a] - last[b] || ord.indexOf(a) - ord.indexOf(b))[0];
+      form.rep = runs[form.set] || 0;
+    }
     const r = { p, n, ph: ph.ph, k: ph.k || 0, form, day: M.util.dayIndex(now, tz), at: now, exp: {}, parts: {}, done: 0, void: 0, upd: now };
     P0(state)[p + ':' + n] = r;
     return r;

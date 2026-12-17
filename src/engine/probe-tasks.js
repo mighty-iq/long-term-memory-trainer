@@ -284,11 +284,35 @@
       for (let i = 0; i < n; i++) { const a = 2 + rng.int(8), b = 2 + rng.int(8), r = a + b, opts = rng.shuffle([r, r + 1 + rng.int(2), r - 1 - rng.int(2)]); out.push({ a, b, options: opts, answerIdx: opts.indexOf(r) }); }
       return out;
     },
+    // Gist (review T1): a unit counts only when its own words come back, and units the cue gives away (its words are in
+    // the cue, e.g. "key" in "the lost key") are left out. Words that are not in the story (not its words, not a unit's
+    // words) take gist away once they pass an allowance that grows with the answer's sentence words, so a told-back story
+    // in other words keeps its units while a list of guessed days, colours, numbers or everyday nouns scores about 0.
+    params2: { penalty: 0.5, allowBase: 2, allowPerStop: 0.5 },
+    units(story) {
+      const W = M.wfwScore, cue = new Set(W ? W.enNorm(story.cue || '') : []);
+      return (story.units || []).filter((u) => !u.some((a) => cue.has(W ? W.enNorm(a)[0] : a)));
+    },
+    intrusions(story, text) {
+      const W = M.wfwScore; if (!W) return { n: 0, stop: 0 };
+      const vocab = new Set(W.enNorm(story.text));
+      for (const u of story.units || []) for (const a of u) for (const x of W.enNorm(a)) vocab.add(x);
+      const own = Array.from(vocab), seen = new Set();
+      let stop = 0;
+      for (const x of W.enNorm(text)) {
+        if (W.STOP.has(x)) { stop++; continue; }
+        if (x.length < 3 || vocab.has(x) || seen.has(x)) continue;
+        if (own.some((y) => W.sameWord(y, x))) continue;
+        seen.add(x);
+      }
+      return { n: seen.size, stop };
+    },
     score(story, text) {
       if (!story || !(M.wfw && M.wfw.score)) return null;
-      const t = String(text || '').slice(0, 4000), sc = M.wfw.score(story.text, t, { lang: 'en', units: story.units });
-      const words = t.trim() ? t.trim().split(/\s+/).length : 0;
-      return { gist: sc.meaning.of ? Math.round((sc.meaning.kept / sc.meaning.of) * 1000) / 1000 : 0, kept: sc.meaning.kept, of: sc.meaning.of,
+      const t = String(text || '').slice(0, 4000), units = wr.units(story), sc = M.wfw.score(story.text, t, { lang: 'en', units });
+      const words = t.trim() ? t.trim().split(/\s+/).length : 0, P = wr.params2, intr = wr.intrusions(story, t);
+      const minus = P.penalty * Math.max(0, intr.n - (P.allowBase + P.allowPerStop * intr.stop)), kept = Math.max(0, sc.meaning.kept - minus);
+      return { gist: sc.meaning.of ? Math.round((kept / sc.meaning.of) * 1000) / 1000 : 0, kept: Math.round(kept * 10) / 10, of: sc.meaning.of, raw: sc.meaning.kept, intr: intr.n,
         verb: sc.total ? Math.round((sc.exact / sc.total) * 1000) / 1000 : 0, exact: sc.exact, total: sc.total, words };
     }
   };

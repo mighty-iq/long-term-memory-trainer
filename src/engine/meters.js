@@ -48,6 +48,8 @@
     if (id === 'f1h') return sc.hit == null ? null : sc.hit - (sc.fa || 0) / Math.max(1, 20);
     if (id === 'f1c') return sc.costRel == null ? null : sc.costRel;
     if (id === 'f2') return sc.err == null ? null : sc.err;
+    // a story read again (after every form has run) is not comparable with a first reading: left out
+    if ((id === 'wrg' || id === 'wrv') && run.form && run.form.rep > 0) return null;
     if (id === 'wrg') return sc.gist == null ? null : sc.gist;
     if (id === 'wrv') return sc.verb == null ? null : sc.verb;
     return null;
