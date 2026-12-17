@@ -434,9 +434,10 @@ def report(rec, logs):
             met_off = sorted((off_seg & seg_met) | (off_ex & ex_met))
             check(not met_off, f"a player who follows only Japanese never meets another district (met: {met_off})")
         rare = {"forecast"}  # a rationed closer (weekly at most); in --quick runs and short runs it may not appear
-        # v2: in five days Word for word's Quick lines (every few days) and Spot the original (lines met on an earlier day)
-        # may not come yet
-        if a_quick(): miss_ex = [x for x in miss_ex if x not in rare | {"cue", "spark", "moment", "story", "flow", "ear", "wayfind", "probe", "drift", "twins", "cup-study", "cup-test", "wfw-quick", "wfw-spot"}]; miss_seg = [x for x in miss_seg if x not in rare | {"cues", "sparks", "moment-note", "moment-replay", "story", "flow", "ear", "wayfind", "drift", "twins", "cup-words"} and not x.startswith("probe-")]
+        # v2: in five days Word for word's Quick lines (every few days), Spot the original (lines met on an earlier day) and
+        # Overheard lines (four lines met before a later round; English clips are in the build now) may not come yet; the
+        # 30-day run requires them
+        if a_quick(): miss_ex = [x for x in miss_ex if x not in rare | {"cue", "spark", "moment", "story", "flow", "ear", "wayfind", "probe", "drift", "twins", "cup-study", "cup-test", "wfw-quick", "wfw-spot", "wfw-over"}]; miss_seg = [x for x in miss_seg if x not in rare | {"cues", "sparks", "moment-note", "moment-replay", "story", "flow", "ear", "wayfind", "drift", "twins", "cup-words"} and not x.startswith("probe-")]
         if "forecast" in miss_ex: print("note: forecast (rationed closer) not met in this run"); miss_ex = [x for x in miss_ex if x != "forecast"]
         miss_seg = [x for x in miss_seg if x != "forecast"]
         if "wfw-over" in miss_ex and not reg.get("enClips"): print("note: Overheard lines (wfw-over) need English clips, which this build does not have"); miss_ex = [x for x in miss_ex if x != "wfw-over"]
@@ -463,6 +464,20 @@ def report(rec, logs):
             shelf = sorted({t["day"] for t in rec.trials if t.get("tag") == lg["vp"] and t.get("seg") == "shelf" and t.get("day")})
             check(len(shelf) >= 2, f"the Shelf takes turns in the sessions after its starter text (days {shelf[:12]})")
     check(not rec.duecounts, f"no count of what is due on Today or the results ({len(rec.duecounts)}: {rec.duecounts[:3]})")
+    # the bar's "Step i of n" never grows inside a session (fp2-ret: the review the plan adds at the end read "Step 7 of 7"
+    # after "Step 6 of 6"; it reads "Review · n min left")
+    import re as _re
+    grew, tails, top = [], 0, {}
+    for t in rec.trials:
+        sid = str(t.get("id") or "").rsplit("-", 1)[0]
+        m = _re.match(r"Step (\d+) of (\d+)", t.get("bar") or "")
+        if (t.get("bar") or "").startswith("Review"): tails += 1
+        if not m or not sid: continue
+        g = (t.get("tag"), t.get("day"), sid); n = int(m.group(2))
+        if g in top and n > top[g]: grew.append((t.get("tag"), t.get("day"), top[g], n))
+        top[g] = max(top.get(g, 0), n)
+    print(f"note: {tails} trials in a review tail ('Review · n min left')")
+    check(not grew, f"the step count never grows inside a session ({len(grew)}: {grew[:3]})")
     sm = {}
     for x in rec.small: sm.setdefault((x["ex"], x["step"], tuple(x["small"][:1])), 0); sm[(x["ex"], x["step"], tuple(x["small"][:1]))] += 1
     check(not sm, f"every control on a scored screen is at least 44 px ({len(sm)} kinds: {list(sm)[:4]})")

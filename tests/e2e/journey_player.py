@@ -50,7 +50,7 @@ class Player:
         self.last_trial_t = now
         f = await fits(self.page)
         self.rec.trials.append({"id": t.get("id"), "ex": t.get("ex"), "seg": t.get("seg"), "fmt": t.get("fmt"), "step": t.get("step"), "tphase": t.get("tphase"),
-                                "fit": f["ok"], "tag": self.tag, "day": getattr(self, "day", None)})
+                                "fit": f["ok"], "tag": self.tag, "day": getattr(self, "day", None), "bar": s.get("bar")})
         self.rec.met("ex:" + str(t.get("ex")))
         if t.get("seg"): self.rec.met("seg:" + str(t.get("seg")))
         if t.get("wb"): self.rec.met("welcome:" + str(t.get("seg"))); self.rec.welcome.append({"tag": self.tag, "seg": t.get("seg"), "day": getattr(self, "day", None)})

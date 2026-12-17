@@ -24,7 +24,7 @@ SNAP = r"""() => {
   const scr = M.app.current();
   const o = { scr, dlg: M.ui.dialog && M.ui.dialog.count ? M.ui.dialog.count() : 0 };
   const R = M.app.runner._R ? M.app.runner._R() : null;
-  if (R) { o.phase = R.phase; o.loading = !!R.loading; o.n = R.run.n; o.active = R.clock.read(); o.paused = !!R.paused; }
+  if (R) { o.phase = R.phase; o.loading = !!R.loading; o.n = R.run.n; o.active = R.clock.read(); o.paused = !!R.paused; o.bar = R.ui && R.ui.count ? R.ui.count.textContent : null; }
   if (R && R.trial) {
     const t = R.trial;
     o.t = { id: t.id, ex: t.ex, seg: t.seg, fmt: t.fmt, step: t.step || null, tphase: t.phase || null, facet: t.facet || null, answerIdx: t.answerIdx == null ? null : t.answerIdx,
