@@ -135,7 +135,7 @@
     }
     if (c.scenes) meta.push(plural(c.scenes, 'kind of question', 'kinds of question'));
     return h('div.mcard.mcard-idea.fin-' + c.finish, { role: 'group', 'aria-label': 'Idea card' + (c.title ? ' from ' + c.title : '') },
-      h('span.mcard-kind', c.gone ? 'From a text you removed' : c.title ? 'From “' + c.title + '”' : 'From your shelf'),
+      h('span.mcard-kind', (c.exact ? 'Word for word \u00b7 ' : '') + (c.gone ? 'From a text you removed' : c.title ? 'From “' + c.title + '”' : 'From your shelf')),
       h('span.mcard-text', c.text || (c.gone ? 'The text is gone; the memory stays.' : 'An idea from your shelf')), h('span.mcard-meta', meta.join(' · ')));
   }
   var KIND_H = { word: 'Words', line: 'Lines known cold', piece: 'Pieces known by heart', idea: 'Ideas from your shelf' };

@@ -47,7 +47,7 @@
     for (const k in items) if (k.indexOf('mat/') === 0) { const i = k.lastIndexOf('#'); if (i > 0 && !matRec[k.slice(0, i)]) matRec[k.slice(0, i)] = items[k]; }
     for (const id in v.got) {
       const base = { id, got: num(v.got[id], 0), revealed: v.cards.revealed[id] != null };
-      if (G.isVb(id)) {
+      if (G.isVb(id) && G.rowOf(id) !== 'mat') {
         // a passage known cold: its line, the listeners it was told to cold, the day it was met
         const r = items[id] || {}, pid = id.slice(0, -3), p = passageOf(content, pid), lst = {};
         (r.cold || []).forEach((c) => { if (Array.isArray(c) && c[1]) lst[String(c[1]).split(':')[0]] = 1; });
@@ -62,12 +62,13 @@
         continue;
       }
       if (G.rowOf(id) === 'mat') {
-        const m = /^mat\/([^.#/]+)\.([^.#/]+)$/.exec(id);
+        // an idea of the Shelf (one learned word for word comes as '<item>#vb', known cold)
+        const m = /^mat\/([^.#/]+)\.([^.#/]+)(#vb)?$/.exec(id);
         if (!m) continue;
-        const r = matRec[id] || {}, d = docs[m[1]];
+        const r = (m[3] ? items[id] : matRec[id]) || {}, d = docs[m[1]];
         let text = null; try { text = o.ideaText ? o.ideaText(m[1], m[2]) : null; } catch (e) { text = null; }
         const forms = {}; (r.succ || []).forEach((s) => { if (Array.isArray(s) && s[2]) forms[String(s[2]).replace('*', '')] = 1; });
-        out.push(Object.assign(base, { kind: 'idea', track: 'mat', doc: m[1], title: d ? d.title || '' : '', gone: !d, text: typeof text === 'string' ? text : null,
+        out.push(Object.assign(base, { kind: 'idea', track: 'mat', doc: m[1], exact: !!m[3], title: d ? d.title || '' : '', gone: !d, text: typeof text === 'string' ? text : null,
           met: typeof r.first === 'number' ? r.first : null, scenes: Object.keys(forms).length, finish: finishOf(id, false), rare: false }));
         continue;
       }
@@ -159,7 +160,7 @@
       let back1 = 0, cold = 0, met = 0;
       for (const k in items) {
         const r = items[k];
-        if (!isLine(k) || !r || (r.ho && !r.ho.done)) continue;
+        if (!isLine(k) || !r || (r.ho && !r.ho.done) || G.rowOf(k) !== 'wfw') continue;
         met++;
         if (typeof r.first === 'number' && now - r.first >= DAY) back1++;
         if (!r.known && (Array.isArray(r.cold) && r.cold.length || (typeof r.lastExp === 'number' && now - r.lastExp >= 7 * DAY))) cold++;
@@ -280,12 +281,12 @@
     const seen = {};
     if (q.kind === 'organic') {
       let c = 0;
-      for (const k in v.got) if (num(v.got[k], -1) >= from && (q.scope === 'lines' ? G.isVb(k) : G.rowOf(k) === 'mat' && k.indexOf('#') < 0)) c++;
+      for (const k in v.got) if (num(v.got[k], -1) >= from && G.rowOf(k) === (q.scope === 'lines' ? 'wfw' : 'mat') && (q.scope !== 'lines' || G.isVb(k))) c++;
       return c;
     }
     for (const k in items) {
       const r = items[k];
-      if (!r || (q.scope === 'lines' ? !isLine(k) : !isIdea(k))) continue;
+      if (!r || (q.scope === 'lines' ? !isLine(k) || G.rowOf(k) !== 'wfw' : !isIdea(k))) continue;
       const id = q.scope === 'lines' ? k : G.itemOf(k);
       if (seen[id]) continue;
       if (q.kind === 'meet') { if (num(r.first, -1) >= from) seen[id] = 1; continue; }

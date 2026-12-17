@@ -225,3 +225,15 @@ test('cards: a line card per passage known cold, a gold Piece card per Piece kno
   const rv = G.cards.toReveal(st, { words: [], sents: [] }, 0, 5);
   assert.ok(rv.length >= 1 && rv.every((c) => c.kind === 'word'));
 });
+
+test('a Shelf idea learned word for word counts for the Shelf: an idea card, an idea quest, never a Word for word line', () => {
+  const { st } = multi(['ja', 'wfw', 'mat']);
+  st.items['mat/d1.i7#vb'] = { first: T0, known: T0 + 12 * DAY, cold: [[T0 + 12 * DAY, 'ken']] };
+  const r = G.sync(st, T0 + 13 * DAY, {});
+  assert.deepEqual(r.got, ['mat/d1.i7#vb']);
+  const c = G.cards.list(st, { words: [], sents: [] }).find((x) => x.id === 'mat/d1.i7#vb');
+  assert.equal(c.kind, 'idea'); assert.equal(c.exact, true); assert.equal(c.title, 'Cells');
+  assert.equal(G.firsts(st, T0).mat.ideas, 1); assert.equal(G.firsts(st, T0).wfw.lines, 0);
+  const q = (kind, scope) => ({ id: kind + scope, kind, scope, target: 3, from: T0, acceptedAt: T0 });
+  assert.equal(Q.progress(st, q('organic', 'ideas')), 1); assert.equal(Q.progress(st, q('organic', 'lines')), 0);
+});
