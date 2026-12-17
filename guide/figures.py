@@ -222,7 +222,7 @@ async def main():
 # Shelf, one bound), read from that file so that the guide shows the player the test checks. The install id is fixed
 # first, so the hold-out picks and every hash stay the same run to run.
 # heights (raw pixels at 2x) that end each session screen just below its last control
-CROP_H = {"wfw-read": 578, "wfw-final": 705, "wfw-gist": 785, "wfw-spot": 890, "shelf-q": 800, "shelf-probe": 880}
+CROP_H = {"wfw-read": 578, "wfw-final": 688, "wfw-gist": 785, "wfw-spot": 890, "shelf-q": 800, "shelf-probe": 880}
 V2_FIGS = ("districts", "hall", "workshop", "meters-districts", "ai", "shelf-book", "shelf-q", "shelf-probe", "wfw-read", "wfw-final", "wfw-gist", "wfw-spot")
 def g2_seed():
     import re
