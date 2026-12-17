@@ -359,7 +359,9 @@ const claims = [
  // ---- chapter 3: district steps ----
  ['3.1', 'a Word for word step runs 2 to 6 minutes', '[M.wfwSeg.params.minMs, M.wfwSeg.params.maxMs].join()', '120000,360000', ['src/engine/wfw-seg.js', 'minMs: 120000, maxMs: 360000']],
  ['3.1', 'the district you played most recently waits for the next session', '1', 1, ['src/engine/plan.js', 'when the minimums do not fit, the district played most recently waits']],
- ['3.2', 'Word for word takes its turn in Guided, Stories-first and Calm sessions, and in Free play', 'Object.keys(M.plan.segments.wfw.modes).sort().join()', 'calm,free,guided,stories', ['src/engine/wfw-seg.js', 'modes: { guided: 1, stories: 1, calm: 1, free: 1 }']],
+ ['3.2', 'Word for word and the Shelf take their turns in Guided, Stories-first and Calm sessions, and in Free play', '[Object.keys(M.plan.segments.wfw.modes).sort().join(), Object.keys(M.plan.segments.shelf.modes).sort().join()].join("|")', 'calm,free,guided,stories|calm,free,guided,stories', ['src/engine/wfw-seg.js', 'modes: { guided: 1, stories: 1, calm: 1, free: 1 }']],
+ ['3.1', 'then one step for each other district you follow, in the order you added them', 'M.track.list().filter((t) => t.id !== "ja").every((t) => (t.segments || []).every((s) => M.plan.segments[s] && M.plan.segments[s].role === "district" && M.plan.segments[s].modes.guided > 0))', true, ['src/engine/shelf.js', 'a followed Shelf takes its turn in every session mode']],
+ ['3.2', 'In Calm the Shelf keeps to its gentler forms (recognition and cued questions) and leaves out its memory checks and its writing prompts (Bridge, your own question)', String.raw`[M.shelf.params.calmLevel, /const probes = calm \? \[\]/.test(src("src/engine/shelf.js")), /if \(bridged \|\| calm \|\|/.test(src("src/engine/shelf.js"))].join()`, '1,true,true', ['src/engine/shelf.js', 'calmLevel: 1']],
  ['3.5', 'From earlier days: ... came back today', 'M.measure.COPY.headBack(3, 4)', 'From earlier days: 3 of 4 came back today', ['src/engine/measure.js', "headBack: (ok, n) => 'From earlier days: '"]],
  // ---- chapter 5: Word for word ----
  ['5.2', '4 seconds plus 0.65 seconds a word, between 6 and 30 seconds', '[M.wfw.params.softCap.base, M.wfw.params.softCap.perWord, M.wfw.params.softCap.min, M.wfw.params.softCap.max].join()', '4000,650,6000,30000', ['src/engine/wfw.js', 'softCap: { base: 4000, perWord: 650, min: 6000, max: 30000 }']],
@@ -622,7 +624,6 @@ for (const b of evBad) console.log('EVFAIL', JSON.stringify(b));
 const pending = [
  ['7.5', '[PENDING: the injection round’s result', 'tests/ai/round3/report.json (a2)', 'replace with the injection result (kept items following an order, request files holding a key), as code rows reading the report'],
  ['5.12', 'PENDING-WFW-VOICES', 'src/audio/wfw-index.js and the packs (w3, render in progress)', 'after w3 commits the English packs: the number of English voices and of clips, the gate result, and the Sources/DATA-LICENSES credit wording'],
- ['3.1', 'then one step for each other district you follow, in the order you added them', 'src/engine/shelf.js segment modes (w3; g2 09:28 request)', 'the Shelf segment registers modes { free } only, so Guided, Stories and Calm sessions never give it a turn; confirm the fix or change the guide'],
 ];
 let pOk = 0; const pBad = [];
 for (const [sec, phrase, source, why] of pending) {
