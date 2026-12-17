@@ -74,6 +74,7 @@ dl.ex-dl dd p { margin-bottom: 1.4mm; }
 table { border-collapse: collapse; width: 100%; margin: 1.6mm 0 3.6mm; font-size: 8.7pt; }
 th { text-align: left; font: 600 8pt Barlow; letter-spacing: .05em; text-transform: uppercase; color: #fff; background: var(--ink); padding: 1.3mm 2mm; }
 td { padding: 1.3mm 2mm; border-bottom: .4pt solid var(--rule); vertical-align: top; }
+p:has(+ table), p:has(+ ul), p:has(+ ol) { break-after: avoid; }
 tr { break-inside: avoid; } tbody tr:nth-child(even) td { background: #FFFBF4; }
 td.c { text-align: center; } td.n { text-align: right; font-variant-numeric: tabular-nums; }
 /* figures */
