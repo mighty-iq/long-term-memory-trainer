@@ -316,7 +316,7 @@
         if (g) t.gist = g;
       }
     }
-    if (twist && queue.length) { queue[0].twist = { label: twist.label, reason: twist.reason }; w.evSeen = twist.at; }
+    if (twist && queue.length) { queue[0].twist = W().notice ? W().notice(twist) : { label: twist.label, reason: twist.reason }; w.evSeen = twist.at; }
     if (welcome && queue.length) queue[0].welcome = { days: Math.round(away) };
     // Overheard lines (wfw-over): days after a line was heard in passing, the round asks what was said (after its first
     // step, never first); otherwise, now and then, a moment to just listen between two steps. Never in the first round

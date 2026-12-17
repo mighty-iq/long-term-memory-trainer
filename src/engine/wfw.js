@@ -33,6 +33,33 @@
   const AUDIO_DIMS = { mod: 1, voice: 1, rate: 1 };
   const DIM_NAME = { len: 'longer lines', exp: 'one read instead of two', delay: 'a short pause before you answer', mod: 'listening without the text', voice: 'a new voice', rate: 'faster audio' };
   const DIM_EASE = { len: 'shorter lines', exp: 'two reads again', delay: 'answering straight away', mod: 'the text with the audio again', voice: 'the same voice again', rate: 'slower audio again' };
+  // An adaptive change says what changes and why in plain words, never as a threshold (release candidate: the notice
+  // read "Twist: longer lines. 97% of words exact on the first try is above 85%, so longer lines."):
+  // "Longer lines from now on: you got 97% of the words right on the first try." / "Shorter lines for now: about half the
+  // words were right on the first try." The same for every dimension and for Japanese passages.
+  const DIM_UP = { len: 'Longer lines', exp: 'One read instead of two', delay: 'A short pause before you answer', mod: 'Listening without the text', voice: 'A new voice', rate: 'Faster audio' };
+  const DIM_DOWN = { len: 'Shorter lines', exp: 'Two reads again', delay: 'Answering straight away', mod: 'The text with the audio again', voice: 'The same voice again', rate: 'Slower audio again' };
+  function shareWords(pct, up) {
+    if (up) return pct >= 100 ? 'you got every word right on the first try.' : 'you got ' + pct + '% of the words right on the first try.';
+    return (pct < 20 ? 'only a few of the words were' : pct < 40 ? 'about a third of the words were' : pct < 58 ? 'about half the words were' : 'about two in three of the words were') + ' right on the first try.';
+  }
+  function changeNotice(dim, up, pct) { return { label: up ? DIM_UP[dim] + ' from now on' : DIM_DOWN[dim] + ' for now', reason: shareWords(pct, up) }; }
+  const PLATEAU_LABEL = { switch: 'A different change next', shorten: 'Shorter lines for a while', meaning: 'Meaning first for a week' };
+  // The notice a stored event shows (events saved before this wording are said the new way from their own fields)
+  function notice(ev) {
+    if (!ev) return null;
+    if (ev.kind === 'twist' && /^(Twist|Easier): /.test(ev.label || '')) { const m = /(\d+)%/.exec(ev.reason || ''); return changeNotice(ev.dim, ev.dir > 0, m ? +m[1] : (ev.dir > 0 ? 90 : 50)); }
+    if (ev.kind === 'plateau' && /^Three sessions/.test(ev.reason || '')) {
+      const m = /gain on (.+), so the next change comes from (.+)\.$/.exec(ev.reason);
+      return { label: PLATEAU_LABEL[ev.act] || 'Something new', reason: plateauReason(ev.act, m ? m[1] : null, m ? m[2] : null) };
+    }
+    return { label: ev.label, reason: ev.reason };
+  }
+  function plateauReason(act, cur, next) {
+    if (act === 'switch') return 'three sessions brought no gain' + (cur ? ' on ' + cur : '') + (next ? ', so the next change comes from ' + next : ', so the next change comes from another side') + '.';
+    if (act === 'shorten') return 'three sessions brought no gain, and shorter lines help more of each line stick.';
+    return 'three sessions brought no gain, so every new line starts with its meaning, which helps some people keep the exact words.';
+  }
 
   // ---------- passages ----------
   // Markup → display text, display words, chunk ranges (over display words), units and swaps (over display words).
@@ -201,8 +228,8 @@
         const d = list[(k + t) % list.length], v = dims[d];
         if (up ? v < D[d][1] : v > D[d][0]) {
           dims[d] = v + (up ? 1 : -1);
-          ev = { kind: 'twist', dim: d, dir: up ? 1 : -1, to: dims[d], lang, at: now, label: up ? 'Twist: ' + DIM_NAME[d] : 'Easier: ' + DIM_EASE[d],
-            reason: pct + '% of words exact on the first try ' + (up ? 'is above ' + Math.round(hi * 100) + '%' : 'is below ' + Math.round(lo * 100) + '%') + ', so ' + (up ? DIM_NAME[d] : DIM_EASE[d]) + '.' };
+          const nt = changeNotice(d, up, pct);
+          ev = { kind: 'twist', dim: d, dir: up ? 1 : -1, to: dims[d], lang, at: now, label: nt.label, reason: nt.reason };
           k = (k + t) % list.length;
           break;
         }
@@ -230,11 +257,11 @@
     const acts = ['switch', 'shorten', 'meaning'], act = acts[w.plateau.act % acts.length];
     w.plateau.act++; w.plateau.n++; w.plateau.last = now; w.plateau.lang = lang;
     let reason;
-    if (act === 'switch') { w.rot[lang] = (w.rot[lang] + 1) % list.length; reason = 'Three sessions without a gain on ' + DIM_NAME[cur] + ', so the next change comes from ' + DIM_NAME[list[w.rot[lang]]] + '.'; }
-    else if (act === 'shorten') { w.dims[lang].len = Math.max(DIMS[lang].len[0], w.dims[lang].len - 1); reason = 'Three sessions without a gain: shorter lines for a while, so more of each line sticks.'; }
-    else { w.mfUntil = now + params.mfWeek * DAY; reason = 'Three sessions without a gain: for a week every new line starts with its meaning, which helps some people keep the exact words.'; }
+    if (act === 'switch') { w.rot[lang] = (w.rot[lang] + 1) % list.length; reason = plateauReason(act, DIM_NAME[cur], DIM_NAME[list[w.rot[lang]]]); }
+    else if (act === 'shorten') { w.dims[lang].len = Math.max(DIMS[lang].len[0], w.dims[lang].len - 1); reason = plateauReason(act); }
+    else { w.mfUntil = now + params.mfWeek * DAY; reason = plateauReason(act); }
     r.length = 0; // the next plateau needs three new rounds
-    return { kind: 'plateau', act, lang, at: now, label: 'Something new', reason };
+    return { kind: 'plateau', act, lang, at: now, label: PLATEAU_LABEL[act], reason };
   }
 
   // ---------- items ----------
@@ -574,7 +601,7 @@
     return { track: 'wfw', items, firsts, reviews: reviews.slice(-params.reviewsKeep), over };
   }
 
-  M.wfw = Object.assign(M.wfw || {}, { params, DIMS, ORDER, DIM_NAME, DIM_EASE, parseMarkup, enPassage, jaPassage, jaChunks, index, jaIndex, passage, keyOf,
+  M.wfw = Object.assign(M.wfw || {}, { params, DIMS, ORDER, DIM_NAME, DIM_EASE, DIM_UP, DIM_DOWN, notice, changeNotice, parseMarkup, enPassage, jaPassage, jaChunks, index, jaIndex, passage, keyOf,
     prof, closeRound, plateauCheck, rec, armOf, newRec, grade, recall, isDue, coldDue, heldDue, cueFree, apply, wouldKnow, listenerFor, softCapMs,
     cueLine, chunkWordsOf, hintFor, applySwaps, lureSet, spotSets, twins, twinDue, gistFor, isHeld, hash, dayOf, measureData, enAudio, enAudioOn, dimsOf, AUDIO_DIMS, matPassage });
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

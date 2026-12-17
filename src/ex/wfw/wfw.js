@@ -55,7 +55,7 @@
     function expose(k) {
       var box = screen();
       if (t.welcome && k === 1) box.appendChild(P().note(T().welcome(t.welcome.days), 'wf-welcome'));
-      if (t.twist && k === 1) box.appendChild(P().note(T().twist + ': ' + t.twist.label + '. ' + t.twist.reason, 'wf-twist'));
+      if (t.twist && k === 1) box.appendChild(P().note(t.twist.label + ': ' + t.twist.reason, 'wf-twist')); // one label, plain words (no rule text)
       var fl = k === 1 ? P().frameLine(t, o.practice ? T().practiceFrame : t.step === 'cup' ? T().cupFrame(t) : T().frame(t)) : null;
       if (fl) box.appendChild(fl);
       var hidden = t.mod === 1 && canPlay();
@@ -100,7 +100,7 @@
       if (!reading && t.welcome) box.appendChild(P().note(T().welcome(t.welcome.days), 'wf-welcome'));
       if (ask) box.appendChild(P().frameLine(t, ask) || h('span'));
       if (!reading && t.frame && t.frame.prev) box.appendChild(h('p.wf-prev', h('span.label', T().prevLine + ' '), t.frame.prev));
-      if (!reading && t.twist) box.appendChild(P().note(T().twist + ': ' + t.twist.label + '. ' + t.twist.reason, 'wf-twist'));
+      if (!reading && t.twist) box.appendChild(P().note(t.twist.label + ': ' + t.twist.reason, 'wf-twist'));
       // the mode chips sit above the answer, so a switch never moves them under the finger (fix round 2: the answer
       // widgets differ in height and the row jumped about 60 px); a new mode's one-line explanation comes below them
       var switchable = !t.force && !o.practice && t.cue > 1;

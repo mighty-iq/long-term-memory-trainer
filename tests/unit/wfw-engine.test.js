@@ -130,19 +130,34 @@ test('difficulty: rounds step one dimension at a time toward 70–85 %, with a s
   const w = st.profile.wfw;
   const ups = w.ev.filter((e) => e.kind === 'twist' && e.dir > 0);
   assert.ok(ups.length >= 2, 'twists: ' + ups.length);
-  ups.forEach((e) => assert.ok(/exact on the first try/.test(e.reason) && W.DIM_NAME[e.dim]));
+  // plain words, never a threshold (release candidate): "Longer lines from now on: you got 97% of the words right on the first try."
+  ups.forEach((e) => {
+    assert.ok(e.label === W.DIM_UP[e.dim] + ' from now on' && /^you got (every word|\d+% of the words) right on the first try\.$/.test(e.reason), e.label + ': ' + e.reason);
+    assert.ok(!/above|below|Twist|85|70/.test(e.label + ' ' + e.reason) && (e.label + e.reason).toLowerCase().split(W.DIM_NAME[e.dim]).length <= 2, 'one label, no rule: ' + e.label + ': ' + e.reason);
+  });
   assert.ok(new Set(ups.map((e) => e.dim)).size >= 2, 'more than one dimension stepped');
   const low = fresh();
   low.profile.wfw = { dims: { en: { len: 3, exp: 1, delay: 2 } } };
   for (let d = 0; d < 6; d++) play(low, T0 + d * DAY, atShare(0.3));
   assert.ok(low.profile.wfw.ev.some((e) => e.kind === 'twist' && e.dir < 0), 'steps back below 70 %');
+  const down = low.profile.wfw.ev.find((e) => e.kind === 'twist' && e.dir < 0);
+  assert.ok(down.label === W.DIM_DOWN[down.dim] + ' for now' && /^(only a few|about a third|about half|about two in three) (of )?the words were right on the first try\.$/.test(down.reason), down.label + ': ' + down.reason);
+  // the fields logged with the event stay as they were
+  assert.deepEqual(Object.keys(down).sort(), ['at', 'dim', 'dir', 'kind', 'label', 'lang', 'reason', 'to']);
+  // an event saved with the old wording is said the new way
+  const old = { kind: 'twist', dim: 'len', dir: 1, to: 2, lang: 'en', at: T0, label: 'Twist: longer lines', reason: '97% of words exact on the first try is above 85%, so longer lines.' };
+  assert.deepEqual(W.notice(old), { label: 'Longer lines from now on', reason: 'you got 97% of the words right on the first try.' });
+  assert.deepEqual(W.notice({ kind: 'twist', dim: 'exp', dir: -1, to: 0, lang: 'ja', at: T0, label: 'Easier: two reads again', reason: '50% of words exact on the first try is below 70%, so two reads again.' }),
+    { label: 'Two reads again for now', reason: 'about half the words were right on the first try.' });
 });
 test('plateau: three rounds without a gain change something and say why', () => {
   const w = W.prof(fresh());
   let ev = null;
   for (let r = 0; r < 6 && !ev; r++) { w.win.en = [0.78, 0.78, 0.78, 0.78, 0.78]; const e = W.closeRound(w, 'en', T0 + r * DAY); if (e && e.kind === 'plateau') ev = e; }
   assert.ok(ev, 'a plateau event');
-  assert.ok(/Three sessions without a gain/.test(ev.reason));
+  assert.ok(/^three sessions brought no gain/.test(ev.reason) && ev.label && !/Something new/.test(ev.label), ev.label + ': ' + ev.reason);
+  assert.deepEqual(W.notice({ kind: 'plateau', act: 'shorten', lang: 'en', at: T0, label: 'Something new', reason: 'Three sessions without a gain: shorter lines for a while, so more of each line sticks.' }),
+    { label: 'Shorter lines for a while', reason: 'three sessions brought no gain, and shorter lines help more of each line stick.' });
 });
 test('spot the original: no shortcut finds the original (review2-items I1-I3), pooled and per line', () => {
   // the responders of review2-items: drop the centre (then at random, or the commonest-worded), the centre itself, the
