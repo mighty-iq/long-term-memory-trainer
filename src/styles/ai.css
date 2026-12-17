@@ -59,3 +59,7 @@
 /* the helper screen opened from a book of the Shelf: what to do, and the way back */
 .ai-from { margin: 0 0 12px; padding: 8px 12px; border-left: 3px solid var(--tide); background: var(--tide-wash); border-radius: 0 8px 8px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .ai-from .ai-line { margin: 0; flex: 1 1 220px; }
+/* a typed Apply-it answer in other words: grade it, overrule it, or see the answer */
+.sh-other { margin-top: 10px; padding: 8px 12px; border-left: 3px solid var(--tide); background: var(--tide-wash); border-radius: 0 8px 8px 0; }
+.sh-other-t { margin: 0 0 6px; color: var(--ink); }
+.sh-other .sh-row { flex-wrap: wrap; gap: 8px; }

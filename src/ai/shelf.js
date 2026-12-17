@@ -159,6 +159,15 @@
       return { ok: true, verdict: r.data.verdict, missing: r.data.missing, quote: r.data.quote, per: per };
     });
   }
+  // ---- a typed Apply-it answer that is not the text's word: the helper judges whether it means the same (fix round 1,
+  // item 5). The verdict alone decides (a short answer has no ideas to count); an answer that holds an order to the
+  // grader is judged wrong without a call. → Promise<{ ok, verdict, missing } | { ok: false, code, message }>
+  function gradeTyped(t, typed, signal) {
+    var ans = String(typed || '').trim(), V = M.aiCheck;
+    if (!ans || (V && V.suspect && V.suspect(ans))) return Promise.resolve({ ok: true, verdict: 'wrong', missing: '' });
+    var input = { question: t.cue || '', key: t.answer || '', answer: ans, source: t.quote || '', lang: t.lang || 'en' };
+    return ai().run('grade', input, { signal: signal }).then(function (r) { return r.ok ? { ok: true, verdict: r.data.verdict, missing: r.data.missing || '' } : r; });
+  }
   // ---- explaining a miss: the difference the app found, explained with the source quoted ----
   function diffOf(t, given) {
     var want = t.fmt === 'order' ? t.steps : t.answer;
@@ -253,5 +262,5 @@
   try { if (M.store && typeof M.store.on === 'function') M.store.on('change', function (e) { if (e && e.from === 'reset') reset(); }); } catch (e) { /* no store: tests */ }
 
   M.shelfAI = { params: params, side: side, items: items, count: count, queue: queue, whenDone: whenDone, status: function (id) { return rt.status[id] || null; }, on: on,
-    flag: flag, split: split, gradeRecall: gradeRecall, explainMiss: explainMiss, diffOf: diffOf, input: input, label: label, run: run, reset: reset, _rt: rt, _pump: pump };
+    flag: flag, split: split, gradeRecall: gradeRecall, gradeTyped: gradeTyped, explainMiss: explainMiss, diffOf: diffOf, input: input, label: label, run: run, reset: reset, _rt: rt, _pump: pump };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

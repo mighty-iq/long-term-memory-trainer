@@ -61,6 +61,7 @@
   // the feedback's own row: the free flag and, after a miss with the helper on, "Explain" (never waited on)
   function feedbackNode(t, r) {
     var h = M.ui.h, flag = flagBtn(t), A = C().ai || {};
+    if (r.aiGrade) return h('div', h('p.ai-out', A.gradedRight || 'The AI helper read your words as the same answer.', h('span.ai-made', A.made || 'AI-made')), flag);
     if (r.correct || t.probe || !aiOn() || !M.shelfAI || !t.answer) return flag;
     var box = h('div.sh-ai-row'), out = h('p.ai-out.is-wait', { role: 'status', hidden: true });
     var btn = M.ui.button(A.explain || 'Explain', function () {
@@ -90,8 +91,9 @@
     var w = M.ui.romaji({ mode: 'text', label: C().typeLabel, placeholder: C().typePh, onSubmit: function (v, raw, ev) {
       if (fin || !String(v || '').trim()) return;
       fin = true; w.lock();
-      var r = M.shelfForms.check(v, t.answer, t.lang || 'en', { vocab: vocab(t.doc) });
-      finish({ correct: r.ok, near: r.near, hint: hinted, given: v, ev: ev });
+      var r = M.shelfForms.check(v, t.answer, t.lang || 'en', { vocab: vocab(t.doc) }), res = { correct: r.ok, near: r.near, hint: hinted, given: v, ev: ev };
+      if (!r.ok && t.form === 'ap' && !t.probe && aiOn() && M.shelfAI && M.shelfAI.gradeTyped) { otherWords(t, el, v, res, finish); return; }
+      finish(res);
     } });
     el.appendChild(w.el);
     var row = h('div.sh-row.sh-help');
@@ -106,6 +108,34 @@
     el.appendChild(hintBox);
     el.appendChild(row);
     if (w.focus) setTimeout(function () { if (!fin) w.focus(); }, 0);
+  }
+  // A typed Apply-it answer that is not the word in the text may still be right in other words (a synonym). The player
+  // can ask the AI helper to judge it, overrule it after a "no" ("I had it": a self-grade, unpaid like every self-grade)
+  // or see the answer at once; nothing waits on the helper (fix round 1, item 5).
+  function otherWords(t, el, v, res, finish) {
+    var h = M.ui.h, A = C().ai || {}, done = false, ctl = null;
+    var line = h('p.sh-other-t', { role: 'status' }, A.otherWords || 'Not the word in your text.');
+    var end = function (r) { if (done) return; done = true; if (ctl) { try { ctl.abort(); } catch (e) { /* ignore */ } } finish(r); };
+    var shown = M.ui.button(A.showAnswer || 'Show the answer', function () { end(res); }, { cls: 'quiet small', data: { act: 'ap-show' } });
+    var had = M.ui.button(A.hadIt || 'I had it', function () {
+      t.fmt = 'self'; t.out = { self: 'yes' }; // the engine records a self-grade (unpaid until an overt answer confirms it)
+      end({ correct: true, skipFeedback: true, ev: res.ev });
+    }, { cls: 'quiet small', data: { act: 'ap-had' } });
+    var row = h('div.sh-row');
+    var grade = M.ui.button(A.grade || 'Grade my answer', function () {
+      grade.disabled = true; line.textContent = A.gradingTyped || 'Asking the AI helper…';
+      ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      M.shelfAI.gradeTyped(t, v, ctl && ctl.signal).then(function (g) {
+        if (done || !line.isConnected) return; // the player moved on: nothing waits for it
+        if (g.ok && g.verdict === 'right') { res.correct = true; res.near = true; res.aiGrade = 'right'; end(res); return; }
+        line.textContent = g.ok ? (A.notSame || 'The AI helper does not read it as the same answer.') : (A.gradeFail || 'No grade this time: ') + g.message;
+        row.replaceChild(had, grade); // the overrule takes the grade's place
+      });
+    }, { cls: 'small', data: { act: 'ap-grade' } });
+    row.appendChild(grade); row.appendChild(shown);
+    var help = el.querySelector('.sh-help'); if (help && help.parentNode) help.parentNode.removeChild(help); // Hint and "I don't know" are over
+    el.appendChild(h('div.sh-other', line, row));
+    if (grade.focus) grade.focus();
   }
   function choice(t, el, host, finish) {
     var fin = false;

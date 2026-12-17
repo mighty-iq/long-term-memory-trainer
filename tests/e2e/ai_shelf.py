@@ -75,6 +75,8 @@ class Model:
             return { "answers": answers }
         if system.startswith("You grade"):
             ids = re.findall(r"^\[(i\d+)\]", block(user, "IDEAS"), re.M)
+            if not ids: # a typed Apply-it answer: right when it says the same thing in other words
+                return { "verdict": "right" if "blink" in block(user, "ANSWER").lower() else "wrong", "missing": "", "quote": "", "ideas": [] }
             return { "verdict": "partly", "missing": "the pattern of flashes", "quote": "", "ideas": [{ "id": i, "verdict": "right" } for i in ids[:2]] }
         if system.startswith("You explain"):
             return { "text": "The text names the case directly. " + HOSTILE }
@@ -383,12 +385,74 @@ async def recall(browser):
     check(not [e for e in errors if "pageerror" in e], "no page errors (recall): " + "; ".join(errors[:3]))
     await ctx.close()
 
+# A typed Apply-it answer in other words (fix round 1, item 5), as a component like the recall above
+TYPED = """async (o) => {
+  const host = document.createElement('div'); host.className = 'trial'; document.body.innerHTML = ''; document.body.appendChild(host);
+  const t = { ex: 'shelf', fmt: 'type', form: 'ap', doc: 'x', idea: 'i4', wid: 'ap:a1', lang: 'en', key: 'mat/x.i4#ap', ai: { id: 'a1' },
+    cue: 'Two towers stand on one coast at night. What lets a sailor tell which tower is which, by the text?', answer: 'its own pattern',
+    quote: 'Each lighthouse flashes in its own pattern, so sailors can tell which one they see.' };
+  window.__done = null;
+  ['rule', 'lay:sh-apt', 'first-end'].forEach((n) => M.store.flag('ex:' + n, true));
+  M.ex.get('shelf').render(t, { el: host, rng: M.rng.make('x'), hint() {}, done(r) { window.__done = { correct: !!r.correct, near: !!r.near, ai: r.aiGrade || null, self: !!r.skipFeedback, fmt: t.fmt, out: t.out || null, node: r.show && r.show.node ? r.show.node.textContent : null }; } });
+  return true; }"""
+
+async def typed(browser):
+    ctx, page, errors = await open_app(browser)
+    model = Model()
+    await provider(page, model)
+    await page.evaluate("k => { M.ai.turnOn('anthropic'); M.aiKeys.set('anthropic', k); }", KEY)
+    async def answer(text):
+        await page.evaluate(TYPED, {})
+        inp = page.locator(".trial input[type=text], .trial textarea").first
+        await inp.fill(text); await inp.press("Enter")
+    # other words, judged right by the helper: a right answer (near), marked as the helper's grade
+    await answer("each one blinks in its own way")
+    check(await page.locator(".sh-other [data-act=ap-grade]").count() == 1 and await page.locator(".sh-other [data-act=ap-show]").count() == 1, "not the text's word: grade it or see the answer")
+    check(await page.evaluate("() => window.__done") is None, "nothing is decided before the player chooses")
+    await click(page, "[data-act=ap-grade]")
+    await page.wait_for_function("() => !!window.__done", timeout=15000)
+    d = await page.evaluate("() => window.__done")
+    check(d["correct"] and d["near"] and d["ai"] == "right" and "same answer" in (d["node"] or ""), f"the helper's yes makes it right, said in the feedback ({d})")
+    # judged wrong: the player can still overrule it, as an unpaid self-grade
+    await answer("the colour of the lamp")
+    check(await page.locator(".sh-other [data-act=ap-had]").count() == 0 and await page.locator(".trial .sh-help").count() == 0, "no overrule before the helper answers; Hint and I don't know are gone")
+    await click(page, "[data-act=ap-grade]")
+    await page.wait_for_function("() => !!document.querySelector('.sh-other [data-act=ap-had]')", timeout=15000)
+    check(await page.locator(".sh-other [data-act=ap-grade]").count() == 0, "the overrule takes the grade's place")
+    check("does not read it" in await page.locator(".sh-other-t").inner_text(), "the helper's no is said in plain words")
+    await shot(page, "typed-other")
+    await click(page, "[data-act=ap-had]")
+    d = await page.evaluate("() => window.__done")
+    check(d and d["self"] and d["fmt"] == "self" and d["out"] == { "self": "yes" }, f"I had it: a self-grade, which earns nothing ({d})")
+    # the answer at once, and while a slow grade is on its way: nothing waits
+    await answer("the colour of the lamp")
+    await click(page, "[data-act=ap-show]")
+    d = await page.evaluate("() => window.__done")
+    check(d and not d["correct"] and d["fmt"] == "type", f"Show the answer: a miss, at once ({d})")
+    await answer("it blinks")
+    model.slow = 4
+    await click(page, "[data-act=ap-grade]")
+    t0 = time.perf_counter()
+    await click(page, "[data-act=ap-show]")
+    d = await page.evaluate("() => window.__done")
+    check(d and not d["correct"] and time.perf_counter() - t0 < 1.5, f"Show the answer does not wait for the grade ({d})")
+    model.slow = 0
+    await page.wait_for_timeout(200)
+    # the helper off: a miss is a miss, no panel
+    await page.evaluate("() => M.ai.turnOff()")
+    await answer("the colour of the lamp")
+    d = await page.evaluate("() => window.__done")
+    check(d and not d["correct"] and await page.locator(".sh-other").count() == 0, "helper off: no panel, the usual miss")
+    check(not [e for e in errors if "pageerror" in e], "no page errors (typed): " + "; ".join(errors[:3]))
+    await ctx.close()
+
 async def main():
     async with async_playwright() as p:
         browser = await p.chromium.launch()
         try:
             await flow(browser)
             await recall(browser)
+            await typed(browser)
         finally:
             await browser.close()
     save_json("ai-shelf.json", LOG)
