@@ -116,6 +116,8 @@
     var text = chk ? 'Memory check: not scored' : (sc === 0 && R.trial && R.trial.ex === 'wayfind' && R.phase === 'trial') ? 'Scored at the route\u2019s end'
       // a Weekly Cup run says so (fresh players began the Cup unawares), within the bar's ~22 characters
       : R.run.mode === 'cup' ? (step && step.n > 1 ? 'Cup \u00b7 step ' + (step.i + 1) + ' of ' + step.n : 'Weekly Cup \u00b7 ' + minutesLeft())
+      // the review the plan adds when its steps leave time over is not another step (fp2-ret: "Step 6 of 6" became "Step 7 of 7")
+      : step && step.id === 'core:tail' ? 'Review \u00b7 ' + minutesLeft()
       : (step && step.n > 1 ? 'Step ' + (step.i + 1) + ' of ' + step.n + ' \u00b7 ' : '') + minutesLeft();
     R.ui.count.textContent = text;
     R.ui.bar.setAttribute('aria-valuetext', text);

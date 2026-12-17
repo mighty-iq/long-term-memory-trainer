@@ -23,7 +23,7 @@
 (function (M) { 'use strict';
   const params = { warmEnd: 0.07, flcMs: 30000, closeStart: 0.88, warmMax: 6, maxRep: 6, maxRepReview: 3, errGap: 4, errSpread: 5, checkMin: 4, checkSpread: 5,
     minGap: 2, openMax: 4, openOrder: ['listen', 'read', 'form'], extendMax: 6, extendN: 3, extendAcc: 0.8, extendAccLow: 0.6, extendEnd: 0.75, lateBatch: 0.12, relaxedP: 0.97, ctxDefaultRt: 3000, rtKeep: 60,
-    grammarEvery: 3, logMax: 2000, ctxKeep: 12, ctxOkKeep: 8, succKeep: 6, welcomeWarm: 12, welcomeEnd: 0.25 };
+    grammarEvery: 3, logMax: 2000, ctxKeep: 12, ctxOkKeep: 8, succKeep: 6, welcomeWarm: 12, welcomeEnd: 0.25, tailEarlyR: 0.95 };
 
   function create(state, content, now, rng, opts) {
     opts = opts || {};
@@ -227,6 +227,34 @@
       return { key: batch.shift(), phase: 'new', study: true };
     }
     const newDoneRef = { n: 0 };
+    // The review-only tail with other districts followed (fp2-ret): their steps come after Japanese's close and often end
+    // early, so the tail can last minutes; once nothing is due it takes early reviews (items met before today and not
+    // reviewed today, lowest predicted recall first, below tailEarlyR; one facet of a word per session, never an
+    // experiment's held or test-day item, never a parked one) and then ends, instead of cycling the session's few new
+    // items until their re-presentations run out. Japanese alone keeps v1.1's tail (the identity fixture deals it again).
+    const tailMix = !TR && !relearn && !!(M.track && typeof M.track.followed === 'function') && M.track.followed(state).length > 1;
+    let early = null;
+    function pickEarly(nowMs, blockedFn) {
+      if (!early) {
+        early = [];
+        for (const key of Object.keys(items)) {
+          const r = items[key], p = F.parse(key), f = r && r.fsrs;
+          if (!f || !ix.byId[p.itemId] || p.facet === 'vb' || r.park || r.reanchor || dueItems.has(p.itemId) || U.dayIndex(f.last, tz) === today) continue;
+          if (XP && XP.dueRule(r, nowMs, tz)) continue;
+          const R = FS.R((nowMs - f.last) / DAY, f.S);
+          if (R < params.tailEarlyR) early.push({ key, id: p.itemId, R });
+        }
+        early.sort((a, b) => a.R - b.R || (a.key < b.key ? -1 : 1));
+      }
+      const ids = new Set();
+      touched.forEach((k) => ids.add(F.parse(k).itemId));
+      for (let i = 0; i < early.length; i++) {
+        const e = early[i];
+        if (touched.has(e.key) || ids.has(e.id)) { early.splice(i--, 1); continue; }
+        if (!blockedFn(e.key)) { early.splice(i, 1); return e.key; }
+      }
+      return null;
+    }
     function buildClose() {
       const ks = []; for (const k of introduced.concat(Array.from(failed))) if (ks.indexOf(k) < 0 && items[k]) ks.push(k);
       closeQ = rng.shuffle(ks);
@@ -247,6 +275,7 @@
         // review-only tail: time left after the plan's steps
         const a = pickActr(nowSec, false); if (a) return { key: a.key, phase: 'review' };
         const d = pickDue(strictBlocked) || pickDue(looseBlocked); if (d) return { key: d.key, phase: 'review', xpTest: d.test };
+        if (tailMix) { const e = pickEarly(nowMs, strictBlocked) || pickEarly(nowMs, looseBlocked); return e ? { key: e, phase: 'review' } : null; }
         const r = pickActr(nowSec, true); return r ? { key: r.key, phase: 'review' } : null;
       }
       if (t < warmEnd && (k = takeFrom(warm, strictBlocked, true))) return { key: k, phase: 'warm', easy: true };
