@@ -94,6 +94,7 @@
       rt.chan = new BroadcastChannel(CHANNEL);
       rt.chan.onmessage = function (ev) {
         var m = ev && ev.data;
+        if (m && m.type === 'clear') { rt.cache = {}; rt.sizes = {}; rt.failed = {}; emit({ type: 'clear', from: 'tab' }); return; }
         if (!m || !okId(m.id)) return;
         if (m.type === 'del') { delete rt.cache[m.id]; delete rt.sizes[m.id]; emit({ type: 'del', id: m.id, from: 'tab' }); }
         else if (m.type === 'put') load(m.id).then(function () { emit({ type: 'put', id: m.id, from: 'tab' }); });
@@ -169,17 +170,25 @@
       return Promise.all(want.map(function (id) { return get(id).then(function (d) { if (d) out[id] = d; }); }));
     }).then(function () { return out; });
   }
+  // keys a backup may not bring (a damaged or hostile file): never a prototype name, never an odd shape
+  var okKey = function (k) { return typeof k === 'string' && k.length > 0 && k.length <= 64 && k !== '__proto__' && k !== 'constructor' && k !== 'prototype'; };
+  var isObj = function (x) { return !!x && typeof x === 'object' && !Array.isArray(x); };
   // Two sidecar records as one: items by id within each idea (a flag on either side stays; the newer copy otherwise), the
   // newer generation note per section.
   function mergeSide(a, b) {
-    a = a || {}; b = b || {};
-    var out = { items: {}, gen: Object.assign({}, a.gen || {}) };
-    Object.keys(b.gen || {}).forEach(function (k) { var x = b.gen[k], y = out.gen[k]; if (!y || ((x && x.at) || 0) > ((y && y.at) || 0)) out.gen[k] = x; });
-    [a.items || {}, b.items || {}].forEach(function (src) {
+    a = isObj(a) ? a : {}; b = isObj(b) ? b : {};
+    var out = { items: {}, gen: {} };
+    [a.gen, b.gen].forEach(function (g) {
+      if (!isObj(g)) return;
+      Object.keys(g).forEach(function (k) { if (!okKey(k) || !isObj(g[k])) return; var x = g[k], y = out.gen[k]; if (!y || (x.at || 0) > (y.at || 0)) out.gen[k] = clone(x); });
+    });
+    [a.items, b.items].forEach(function (src) {
+      if (!isObj(src)) return;
       Object.keys(src).forEach(function (idea) {
-        var list = out.items[idea] = out.items[idea] || [];
-        (Array.isArray(src[idea]) ? src[idea] : []).forEach(function (it) {
-          if (!it || typeof it.id !== 'string') return;
+        if (!okKey(idea) || !Array.isArray(src[idea])) return;
+        var list = Object.prototype.hasOwnProperty.call(out.items, idea) ? out.items[idea] : (out.items[idea] = []);
+        src[idea].forEach(function (it) {
+          if (!isObj(it) || typeof it.id !== 'string' || !okKey(it.id)) return;
           var k = list.findIndex(function (x) { return x.id === it.id; });
           if (k < 0) { list.push(clone(it)); return; }
           var keep = (it.made || 0) > (list[k].made || 0) ? clone(it) : list[k];
@@ -188,17 +197,82 @@
         });
       });
     });
-    Object.keys(a).concat(Object.keys(b)).forEach(function (k) { if (k !== 'items' && k !== 'gen' && !(k in out)) out[k] = k in b ? clone(b[k]) : clone(a[k]); });
+    [a, b].forEach(function (src) { Object.keys(src).forEach(function (k) { if (okKey(k) && k !== 'items' && k !== 'gen' && !(k in out)) out[k] = clone(src[k]); }); });
     return out;
   }
-  // Put a backup's documents back: → Promise<{ restored, skipped: [ids] }> (a document over the cap or malformed is skipped)
+  // A backup's copy of a document this device already holds: the same text (its id comes from the text), so only what
+  // the player wrote can differ. Own questions join, one per wording, the newer copy of a wording winning; a Bridge line
+  // the device lacks comes in, and when both carry a time the newer line wins. The device's copy is never wiped.
+  function mergeDoc(local, inc) {
+    var out = clone(local);
+    if (!isObj(inc) || !Array.isArray(inc.ideas) || !Array.isArray(out.ideas)) return out;
+    var by = {};
+    inc.ideas.forEach(function (it) { if (isObj(it) && typeof it.id === 'string' && okKey(it.id)) by['i:' + it.id] = it; });
+    out.ideas.forEach(function (it) {
+      var b = it && by['i:' + it.id];
+      if (!b || !isObj(b.forms)) return;
+      it.forms = isObj(it.forms) ? it.forms : {};
+      var qs = {}, order = [];
+      (Array.isArray(it.forms.ak) ? it.forms.ak : []).concat(Array.isArray(b.forms.ak) ? b.forms.ak : []).forEach(function (q) {
+        if (!isObj(q) || typeof q.q !== 'string' || !q.q.trim()) return;
+        var k = 'q:' + q.q.trim().toLowerCase().replace(/\s+/g, ' ');
+        if (!qs[k]) order.push(k);
+        if (!qs[k] || (q.at || 0) > (qs[k].at || 0)) qs[k] = clone(q);
+      });
+      if (order.length) it.forms.ak = order.map(function (k) { return qs[k]; });
+      if (typeof b.forms.br === 'string' && b.forms.br && (!it.forms.br || (b.forms.brAt || 0) > (it.forms.brAt || 0))) {
+        it.forms.br = b.forms.br;
+        if (b.forms.brAt) it.forms.brAt = b.forms.brAt;
+      }
+    });
+    return out;
+  }
+  // Put a backup's documents back, merged with what this device holds: → Promise<{ restored, skipped: [ids], why: { id:
+  // 'too-big'|'bad' }, merged, visit, sides }>. restored counts texts now here (merged ones included), sides the sidecars
+  // put back beside them; visit counts texts kept only until the page closes (storage full or refused); one entry that
+  // fails never stops the others.
   function restore(map) {
     var out = { restored: 0, skipped: [] };
-    if (!map || typeof map !== 'object' || Array.isArray(map)) return Promise.resolve(out);
-    var ids = Object.keys(map).filter(function (id) { if (okId(id) && map[id] && typeof map[id] === 'object' && !Array.isArray(map[id])) return true; out.skipped.push(id); return false; });
+    if (!isObj(map)) return Promise.resolve(out);
+    out.why = {}; out.merged = 0; out.visit = 0; out.sides = 0;
+    var skip = function (id, why) { if (out.skipped.indexOf(id) < 0) out.skipped.push(id); out.why[okKey(id) ? id : '?'] = why; };
+    var ids = Object.keys(map).filter(function (id) { if (okId(id) && isObj(map[id])) return true; skip(id, 'bad'); return false; });
+    ids.sort(function (x, y) { return (isSide(x) ? 1 : 0) - (isSide(y) ? 1 : 0); }); // documents before their sidecars
     return ids.reduce(function (p, id) {
-      return p.then(function () { var d = /~ai$/.test(id) && rt.cache[id] ? mergeSide(rt.cache[id], map[id]) : map[id]; return put(id, d).then(function () { out.restored++; }, function () { out.skipped.push(id); }); });
+      return p.then(function () {
+        var inc = map[id], have = Object.prototype.hasOwnProperty.call(rt.cache, id) ? rt.cache[id] : null, d;
+        if (/~ai$/.test(id)) d = mergeSide(have || {}, inc);
+        else if (isSide(id)) { if (have) { out.sides++; return null; } d = inc; }
+        else {
+          if (!Array.isArray(inc.ideas) || !Array.isArray(inc.sections)) { skip(id, 'bad'); return null; }
+          d = have ? mergeDoc(have, inc) : inc;
+        }
+        return put(id, d).then(function (r) { if (isSide(id)) { out.sides++; return; } out.restored++; if (have) out.merged++; if (r && r.kept === 'visit') out.visit++; },
+          function (e) { skip(id, e && e.message === 'too-big' ? 'too-big' : 'bad'); });
+      }).catch(function () { skip(id, 'bad'); });
     }, Promise.resolve()).then(function () { return out; });
+  }
+  // The import screen's line about documents (null when the backup held none): plain words, numbers from restore()
+  function restoreNote(r) {
+    if (!r || (!r.restored && !(r.skipped || []).length)) return null;
+    var parts = [], n = r.restored || 0, big = 0, bad = 0;
+    (r.skipped || []).forEach(function (id) { if (r.why && r.why[id] === 'too-big') big++; else bad++; });
+    if (n) parts.push(n + (n === 1 ? ' text' : ' texts') + ' of your Shelf restored' + (r.merged ? ' (' + r.merged + ' joined with the copy on this device, your newer notes kept)' : '') + '.');
+    if (r.visit) parts.push(r.visit + (r.visit === 1 ? ' is' : ' are') + ' kept only until you close Machi: this browser could not store ' + (r.visit === 1 ? 'it' : 'them') + '.');
+    if (big) parts.push(big + (big === 1 ? ' text was' : ' texts were') + ' too big to restore (over 2 MB of text).');
+    if (bad) parts.push(bad + (bad === 1 ? ' entry was' : ' entries were') + ' damaged and left out.');
+    return parts.join(' ');
+  }
+  // "Delete everything": every document and sidecar of this device, here and in the other tabs → Promise<bool>
+  function clearAll() {
+    rt.cache = {}; rt.sizes = {}; rt.failed = {};
+    return ready().then(function () {
+      if (rt.mode !== 'idb') { emit({ type: 'clear' }); return true; }
+      return run('readwrite', function (s) { return s.clear(); }).then(function () {
+        if (rt.chan) { try { rt.chan.postMessage({ type: 'clear' }); } catch (e) { /* ignore */ } }
+        emit({ type: 'clear' }); return true;
+      }, function (e) { fail('clear ' + ((e && e.name) || e)); return false; });
+    });
   }
   // What the Shelf says about keeping documents (null when they are kept on this device).
   function notice() {
@@ -207,9 +281,12 @@
     return null;
   }
 
+  // "Delete everything" (the store's reset) takes the Shelf's texts and the AI helper's questions with it (review C1)
+  try { if (M.store && typeof M.store.on === 'function') M.store.on('change', function (e) { if (e && e.from === 'reset') clearAll(); }); } catch (e) { /* no store: tests */ }
   // in a browser the store opens at once, so documents are in memory before a session needs them
   if (typeof window !== 'undefined' && typeof document !== 'undefined') { try { init(); } catch (e) { fail('init ' + e.message); } }
   M.docstore = { params: params, init: init, ready: ready, put: put, get: get, peek: peek, del: del, refresh: refresh, list: list, estimate: estimate, gather: gather, restore: restore,
     notice: notice, bytes: bytes, on: function (fn) { rt.subs.push(fn); }, isSide: isSide, sideId: sideId, sidesOf: sidesOf, mergeSide: mergeSide,
+    mergeDoc: mergeDoc, restoreNote: restoreNote, clearAll: clearAll,
     get mode() { return rt.mode; }, get reason() { return rt.reason; }, _rt: rt };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

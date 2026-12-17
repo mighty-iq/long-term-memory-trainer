@@ -38,7 +38,7 @@ test('sidecars: beside their document, never listed, deleted with it, carried by
   // restore: a backup's older copy with a flag merges into the newer local one
   const back = { 'd1~ai': { items: { i1: [{ id: 'a1', kind: 'short', q: 'Q?', key: 'honey', quote: 'Bees make honey.', made: 0, flagged: true }, { id: 'a2', kind: 'short', q: 'Q2?', key: 'bees', quote: 'Bees make honey.', made: 2 }] }, gen: { s1: { at: 0 }, s2: { at: 5 } } } };
   const r = await D.restore(back);
-  assert.equal(r.restored, 1);
+  assert.equal(r.sides, 1); assert.equal(r.restored, 0, 'a sidecar is not a text');
   const m = D.peek('d1~ai');
   assert.deepEqual(m.items.i1.map((x) => x.id).sort(), ['a1', 'a2']);
   assert.equal(m.items.i1.find((x) => x.id === 'a1').flagged, true, 'a flag on either side stays');

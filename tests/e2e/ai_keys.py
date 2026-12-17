@@ -140,6 +140,17 @@ async def main():
         check("sk-ant" not in sinks["backup"] and "sk-ant" not in sinks["backupFull"] and "sk-ant" not in sinks["pool"], "no key-shaped text in the exports")
         hit = [c for c in console if any(x in c for x in PIECES)]
         check(not hit, f"no key in the console ({hit[:1]})")
+        # "Delete everything" (review C1/C10): texts, AI questions, the key (memory and device), the helper's settings and count
+        check(sinks["idb"].count('"id"') >= 2 and "~ai" in sinks["idb"], "before the reset the database holds the text and its AI questions")
+        await page.evaluate("() => M.app.go('you')")
+        await page.click('.you a[data-go="backup"]')
+        await page.click('[data-act="reset"]'); await page.click('[data-act="reset-confirm"]')
+        await page.wait_for_function("() => M.docstore.list().length === 0", timeout=20000)
+        await page.wait_for_timeout(500)
+        after = await page.evaluate(SINKS)
+        gone = await page.evaluate("() => ({ key: M.aiKeys.has('anthropic'), kept: M.aiKeys.remembered('anthropic'), on: M.ai.status().on, calls: M.ai.usage().calls, side: M.docstore.peek(%s), store: Object.keys(localStorage).filter((k) => k.indexOf('machi:ai:') === 0) })" % json.dumps(doc + "~ai"))
+        check(after["idb"] == "[]", f"the database is empty after Delete everything ({after['idb'][:80]})")
+        check(gone == { "key": False, "kept": False, "on": False, "calls": 0, "side": None, "store": [] }, f"the helper forgot the key, its settings and its count ({gone})")
         save_json("ai-keys.json", { "log": LOG, "sizes": { k: len(v or "") for k, v in sinks.items() } })
         await browser.close()
     print("\n".join(LOG))

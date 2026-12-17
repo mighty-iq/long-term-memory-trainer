@@ -11,7 +11,7 @@
 // explaining a miss are helpers for src/ex/shelf/review.js; neither ever holds up Next.
 (function (M) { 'use strict';
   var params = { perSection: 8, ahead: 2, retryMs: 60000, tries: 2 };
-  var rt = { jobs: [], running: null, later: [], status: {}, subs: [], tries: {}, hooked: false, pause: 0 };
+  var rt = { jobs: [], running: null, later: [], status: {}, subs: [], tries: {}, hooked: false, pause: 0, epoch: 0 };
   var C = function () { return (M.shelfCopy && M.shelfCopy.ai) || {}; };
   var ai = function () { return M.ai; };
   function emit(docId) { rt.subs.slice().forEach(function (fn) { try { fn(docId); } catch (e) { /* listeners never break the queue */ } }); }
@@ -84,7 +84,9 @@
     if (!inp) { setTimeout(pump, 0); return; }
     rt.running = job;
     setStatus(job.docId, { state: 'running', part: doc.sections.indexOf(sec) + 1, parts: doc.sections.length });
+    var epoch = rt.epoch;
     ai().run('questions', inp, { background: true }).then(function (r) {
+      if (epoch !== rt.epoch) return; // "Delete everything" came in between: nothing of this run is kept
       rt.running = null;
       var done = function () { finish(job, inp, r); pump(); };
       if (busy()) rt.later.push(done); else done();
@@ -227,7 +229,10 @@
   }
   hook();
   if (!rt.hooked && typeof document !== 'undefined') { try { document.addEventListener('DOMContentLoaded', hook); } catch (e) { /* ignore */ } }
+  // "Delete everything": nothing queued, nothing waiting, no status left (the documents themselves go with the store)
+  function reset() { rt.epoch++; rt.jobs = []; rt.running = null; rt.later = []; rt.status = {}; rt.tries = {}; rt.pause = 0; }
+  try { if (M.store && typeof M.store.on === 'function') M.store.on('change', function (e) { if (e && e.from === 'reset') reset(); }); } catch (e) { /* no store: tests */ }
 
   M.shelfAI = { params: params, side: side, items: items, count: count, queue: queue, whenDone: whenDone, status: function (id) { return rt.status[id] || null; }, on: on,
-    flag: flag, split: split, gradeRecall: gradeRecall, explainMiss: explainMiss, diffOf: diffOf, input: input, label: label, run: run, _rt: rt, _pump: pump };
+    flag: flag, split: split, gradeRecall: gradeRecall, explainMiss: explainMiss, diffOf: diffOf, input: input, label: label, run: run, reset: reset, _rt: rt, _pump: pump };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

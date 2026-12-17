@@ -10,7 +10,7 @@
   var params = { visitCalls: 120, prefsKey: 'machi:ai:prefs', recentMax: 20 };
   var R = function () { return M.aiRoutes; }, K = function () { return M.aiKeys; }, T = function () { return M.aiTasks; };
   var CODES = { off: 1, refused: 1, rate: 1, budget: 1, invalid: 1, network: 1, aborted: 1 };
-  var rt = { prefs: null, used: { calls: 0, in: 0, out: 0 }, extra: 0, subs: [], fg: [], bg: [], recent: [], hooked: false, lastModel: {} };
+  var rt = { prefs: null, used: { calls: 0, ok: 0, in: 0, out: 0 }, extra: 0, subs: [], fg: [], bg: [], recent: [], hooked: false, lastModel: {} };
 
   function storage() { try { return typeof localStorage !== 'undefined' ? localStorage : null; } catch (e) { return null; } }
   function blankPrefs() { return { on: false, adult: false, route: null, models: {}, base: '' }; }
@@ -79,7 +79,8 @@
     return (m[tier] || '').trim() || (route === 'openai' && R().isLocal(prefs().base) ? (m.small || m.mid || '').trim() : '') || (d && d.models[tier]) || '';
   }
   function cap() { return params.visitCalls + rt.extra; }
-  function usage() { return { calls: rt.used.calls, cap: cap(), in: rt.used.in, out: rt.used.out }; }
+  // calls: requests sent this visit (answered or not, they count against the budget); ok: those answered
+  function usage() { return { calls: rt.used.calls, ok: rt.used.ok, cap: cap(), in: rt.used.in, out: rt.used.out }; }
   function allowMore() { rt.extra += params.visitCalls; emit('budget'); return usage(); }
 
   // ---- aborting: a screen's calls stop when the player leaves it; everything stops when the page goes ----
@@ -141,7 +142,7 @@
         var sh = T().shape(rec, req);
         req.tier = req.tier || sh.tier; req.maxOut = req.maxOut || sh.maxOut;
         return R().call(route, req, { key: K().get(route), model: modelFor(route, req.tier), base: route === 'openai' ? prefs().base : '', signal: c.signal }).then(function (r) {
-          rt.used.in += (r.usage && r.usage.in) || 0; rt.used.out += (r.usage && r.usage.out) || 0; rt.lastModel[route] = r.model || '';
+          rt.used.ok++; rt.used.in += (r.usage && r.usage.in) || 0; rt.used.out += (r.usage && r.usage.out) || 0; rt.lastModel[route] = r.model || '';
           emit('usage');
           return r;
         });
@@ -169,14 +170,27 @@
   // the route's model as last reported (for the "AI-made" credit on stored items)
   function modelOf(route) { return rt.lastModel[route] || (route === 'claude' ? 'claude.ai' : modelFor(route, 'mid')); }
 
+  // "Delete everything": the helper forgets every key (memory and device), its preferences and this visit's count, and
+  // stops what is running (review C10); the store's reset event calls it
+  function reset() {
+    abortAll('reset');
+    try { K().forget(); } catch (e) { /* no keys module: tests */ }
+    rt.prefs = blankPrefs();
+    var st = storage();
+    if (st) { try { st.removeItem(params.prefsKey); } catch (e) { /* ignore */ } }
+    rt.used = { calls: 0, ok: 0, in: 0, out: 0 }; rt.extra = 0; rt.recent = []; rt.lastModel = {};
+    emit('reset');
+  }
+  try { if (M.store && typeof M.store.on === 'function') M.store.on('change', function (e) { if (e && e.from === 'reset') reset(); }); } catch (e) { /* no store: tests */ }
+
   // two tabs: preferences changed elsewhere arrive here
   try { if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('storage', function (ev) { if (ev && ev.key === params.prefsKey) { rt.prefs = readPrefs(); emit('tab'); } }); } catch (e) { /* ignore */ }
   try { if (M.aiKeys && M.aiKeys.on) M.aiKeys.on(function () { emit('keys'); }); } catch (e) { /* ignore */ }
 
   M.ai = Object.assign(M.ai || {}, { params: params, status: status, run: run, onChange: onChange, routes: routes, recommended: recommended, prefs: function () { return JSON.parse(JSON.stringify(prefs())); },
     setPrefs: setPrefs, turnOn: turnOn, turnOff: turnOff, modelFor: modelFor, modelOf: modelOf, usage: usage, allowMore: allowMore, test: test, inClaude: inClaude, routeReady: routeReady,
-    label: label, recent: function () { return rt.recent.slice(); }, scrub: scrub, abortAll: abortAll,
-    _changed: function (why) { emit(why); }, _rt: rt, _reset: function () { rt.prefs = null; rt.used = { calls: 0, in: 0, out: 0 }; rt.extra = 0; rt.recent = []; } });
+    label: label, recent: function () { return rt.recent.slice(); }, scrub: scrub, abortAll: abortAll, reset: reset,
+    _changed: function (why) { emit(why); }, _rt: rt, _reset: function () { rt.prefs = null; rt.used = { calls: 0, ok: 0, in: 0, out: 0 }; rt.extra = 0; rt.recent = []; } });
   // claude.ai's runtime answers later: ask it once, now (the first real call asks the viewer's consent, on a click)
   try { if (typeof window !== 'undefined') R().detect(window); } catch (e) { /* not in a browser */ }
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));
