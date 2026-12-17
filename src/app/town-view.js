@@ -142,7 +142,13 @@
         root.appendChild(page);
         return null;
       }
-      page.appendChild(h('p.label.tv-key', 'Every word is a window. Lit windows are words that come back by themselves; tap a district to see its houses.'));
+      // fix round 1 (fp2-wfw): a player who has not started Japanese sees their own quarters first, Japanese as a quarter
+      // that can open, and their quarters' numbers instead of Japanese zeros
+      var jaOn = !M.ui.town || !M.ui.town.jaStarted || M.ui.town.jaStarted(st), qs = null;
+      if (!jaOn) { try { qs = M.ui.town.quarters({ now: now }); } catch (e) { qs = null; } }
+      var mine = !jaOn && qs && ((qs.wfw && (qs.wfw.on || qs.wfw.rest)) || (qs.mat && (qs.mat.on || qs.mat.rest)));
+      page.appendChild(h('p.label.tv-key', mine ? 'Every line and every idea has its window or its book here. Lit ones come back by themselves; tap a quarter to look inside.'
+        : 'Every word is a window. Lit windows are words that come back by themselves; tap a district to see its houses.'));
       var town = h('div.tv-town');
       if (!guard(M.ui.town && M.ui.town.full, town, 'full', { onDistrict: districtSheet }) && typeof M.ui.town === 'function') {
         var model = null;
@@ -152,12 +158,22 @@
       page.appendChild(h('section.tv-plan', { 'aria-label': 'Your memory town' }, town));
       // v2: districts not added yet, as one quiet line (never an empty plot)
       var notYet = [];
-      try { if (M.track && M.track.list) M.track.list().forEach(function (d) { if (d.id !== 'ja' && !M.track.block(st, d.id)) notYet.push(d.title); }); } catch (e) { notYet = []; }
+      try { if (M.track && M.track.list) M.track.list().forEach(function (d) { if ((d.id === 'ja' && mine) || (d.id !== 'ja' && !M.track.block(st, d.id))) notYet.push(d.title); }); } catch (e) { notYet = []; }
       if (notYet.length && M.app.screens.districts) page.appendChild(h('p.label.tv-more', 'More quarters can open in your town: ' + notYet.join(', ') + '. ', M.app.link('districts', 'See districts', 'tap-link')));
-      var vals = { met: t.met, secured: t.secured, organic: t.organic, deep: r.deep || 0 };
-      page.appendChild(h('section.tv-nums', { 'aria-label': 'Your numbers' }, NUMS.map(function (n) {
-        return h('div.ro', { data: { k: n[0] } }, h('span.ro-num.num', String(vals[n[0]])), h('span.ro-lab', n[1]), h('span.tv-help', n[2]));
-      })));
+      if (mine) {
+        // the quarters' own numbers (never the player's text): lines met and known cold, ideas met and coming back
+        var qn = [];
+        if (qs.wfw && (qs.wfw.on || qs.wfw.rest)) qn.push(['wfw-met', qs.wfw.met, 'lines met', 'Word for word: lines you have told back.'], ['wfw-lit', qs.wfw.lit, 'known cold', 'Told back exactly, without a cue, a week after the last look, on two days.']);
+        if (qs.mat && (qs.mat.on || qs.mat.rest)) qn.push(['mat-met', qs.mat.met, 'ideas met', 'The Shelf: ideas from your texts you have read.'], ['mat-lit', qs.mat.lit, 'come back by themselves', 'Answered without a hint in new kinds of questions a week or more later.']);
+        page.appendChild(h('section.tv-nums', { 'aria-label': 'Your numbers' }, qn.map(function (n) {
+          return h('div.ro', { data: { k: n[0] } }, h('span.ro-num.num', String(n[1])), h('span.ro-lab', n[2]), h('span.tv-help', n[3]));
+        })));
+      } else {
+        var vals = { met: t.met, secured: t.secured, organic: t.organic, deep: r.deep || 0 };
+        page.appendChild(h('section.tv-nums', { 'aria-label': 'Your numbers' }, NUMS.map(function (n) {
+          return h('div.ro', { data: { k: n[0] } }, h('span.ro-num.num', String(vals[n[0]])), h('span.ro-lab', n[1]), h('span.tv-help', n[2]));
+        })));
+      }
       // the meters strip: one tap to the Meters page
       var ctx = M.app.home.ctx();
       var meters = M.app.home.renderPanels(ctx, { only: ['meters'], label: 'Meters' });

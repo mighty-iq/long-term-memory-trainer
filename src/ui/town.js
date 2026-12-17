@@ -172,7 +172,11 @@
     var fresh = freshSet(o), k = { n: 0 };
     // v2: Japanese resting shows quietly too (its windows stay as they are)
     var jaRest = !!(M.town && M.town.followState && M.store && !M.town.followState(M.store.state, 'ja').on);
-    ((model && model.districts) || []).forEach(function (d) {
+    // fix round 1 (fp2-wfw): a player who has not started Japanese sees their own quarters, and Japanese only as a quarter
+    // that can open (Town's line under the map), never a town of empty Japanese streets
+    var qEls = quarterEls(o), jaShown = jaStarted(M.store && M.store.state) || !qEls.length;
+    if (!jaShown) qEls.forEach(function (q) { wrap.appendChild(q); });
+    (jaShown && model ? model.districts : []).forEach(function (d) {
       var perRow = Math.floor((W - 16) / (HW + 4)), rows = [], cur = [];
       d.buildings.forEach(function (b) { cur.push(b); if (cur.length === perRow) { rows.push(cur); cur = []; } });
       if (cur.length) rows.push(cur);
@@ -201,7 +205,7 @@
       wrap.appendChild(s);
     });
     // v2: the other districts' quarters after the Japanese town
-    quarterEls(o).forEach(function (q) { wrap.appendChild(q); });
+    if (jaShown) qEls.forEach(function (q) { wrap.appendChild(q); });
     if (!model && wrap.childNodes.length <= 1) wrap.appendChild(h('p.muted', o.empty || 'Your town grows as you learn.'));
     if (el) { M.ui.clear(el); el.appendChild(wrap); }
     return wrap;
@@ -318,6 +322,14 @@
     if (empty) s.appendChild(sv('text', { x: (WL + WR) / 2, y: wy + 34, 'text-anchor': 'middle', class: 'town-empty' }, 'Add a text to open the workshop'));
     return s;
   }
+  // has the player started Japanese? (follows it and has met something there; a fresh save follows it without having)
+  function jaStarted(state) {
+    if (!state) return true;
+    if (M.track && M.track.follows && !M.track.follows(state, 'ja') && !(M.track.block && M.track.block(state, 'ja'))) return false;
+    var items = state.items || {};
+    for (var k in items) if (!M.track || !M.track.rowOf || M.track.rowOf(k) === 'ja') return true;
+    return false;
+  }
   // the quarters the player follows or rests, in district order
   function quarterEls(o) {
     var qs = quartersNow(o), out = [];
@@ -328,7 +340,7 @@
 
   // v1 call: M.ui.town(model, { onDistrict, title }) → the whole town for that model.
   function town(model, o) { return full(null, Object.assign({}, o || {}, { model: model && model.districts ? model : null })); }
-  town.mini = mini; town.full = full; town.house = house; town.HW = HW; town.hall = hall; town.workshop = workshop; town.quarters = quartersNow; town.docs = docsNow;
+  town.mini = mini; town.full = full; town.house = house; town.HW = HW; town.hall = hall; town.workshop = workshop; town.quarters = quartersNow; town.docs = docsNow; town.jaStarted = jaStarted;
   M.ui = M.ui || {};
   M.ui.town = town;
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

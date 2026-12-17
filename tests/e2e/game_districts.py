@@ -6,7 +6,8 @@ results moments (a Piece known by heart, lines known cold, ideas, a book bound, 
 cards with the Chimera link). Then the same player rests Word for word: the hall stays lit and says it rests.
 Run: timeout 1800 tools/with-browser.sh python3 tests/e2e/game_districts.py [--only night|day] [--sizes phone,desktop]
 Shots in out/districts/; report in out/game_districts.json."""
-import asyncio, re, sys
+import asyncio, re, sys, pathlib
+sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from lib import ROOT, OUT, save_json
 from playwright.async_api import async_playwright
 
@@ -99,6 +100,49 @@ async def screen(pg, route):
     await pg.wait_for_timeout(350)
     return await pg.evaluate("() => (document.getElementById('app') || document.body).innerText")
 
+async def fresh_door(b, theme="night"):
+    """Fix round 1 (fp2-wfw, fp2-shelf): a fresh player's Word for word door round, once finished, follows the district in
+    one line (no second offer); Play lists Word for word with its parts and the Shelf with a way in; Today's district rows
+    are ways in; the finale greets in English a player who has not started Japanese; Town shows the hall first."""
+    import ex_wfw as WFW
+    ctx = await b.new_context(viewport={"width": 390, "height": 844}, has_touch=True)
+    pg = await ctx.new_page(); errs = []
+    pg.on("pageerror", lambda e: errs.append(str(e)))
+    await pg.goto((ROOT / "index.html").as_uri())
+    await pg.wait_for_selector('html[data-ready="1"]', timeout=120000)
+    await pg.evaluate("t => M.store.setSettings({ theme: t })", theme)
+    if await pg.locator('#welcome-go').count(): await pg.click('#welcome-go')
+    await pg.click('[data-act="door-wfw"]')
+    hu = WFW.Human()
+    for _ in range(80):
+        sc = await pg.evaluate(WFW.SCREEN)
+        if sc["scr"] != "session": break
+        k = await WFW.act(pg, sc, hu, True)
+        if k is None: await pg.wait_for_timeout(150)
+    await pg.wait_for_function("M.app.current() === 'results'", timeout=20000)
+    await pg.wait_for_timeout(300)
+    res = await pg.evaluate("""() => ({ follow: (document.querySelector('.res-follow') || {}).textContent || '', offer: !!document.querySelector('[data-act=wfw-follow-offer]'),
+      followed: M.track.follows(M.store.state, 'wfw'), cp: Array.from(document.querySelectorAll('.jz-fin .cp-say')).map(e => e.innerText).join(' | ') })""")
+    await pg.screenshot(path=str(OUT / "districts" / ("fresh-results-%s.png" % theme)), full_page=True)
+    check(res["followed"] and "is now in your sessions" in res["follow"] and not res["offer"], f"{theme} fresh: the door round follows Word for word in one line, no second offer ({res['follow'][:80]})")
+    check(not re.search(r"[\u3040-\u30ff\u4e00-\u9fff]", res["cp"]), f"{theme} fresh: the finale greets a player who has not started Japanese in English ({res['cp']})")
+    await pg.click(".res-back"); await pg.wait_for_function("M.app.current() === 'home'", timeout=5000)
+    rows = await pg.evaluate("() => Array.from(document.querySelectorAll('.today-next-row')).map(e => e.dataset.act)")
+    check("next-wfw" in rows, f"{theme} fresh: Today's district rows are buttons ({rows})")
+    await screen(pg, "free")
+    pl = await pg.evaluate("""() => { const c = document.querySelector('[data-card=wfw]'), s = document.querySelector('[data-card=shelf]');
+      return { wfw: !!c, parts: c ? Array.from(c.querySelectorAll('.free-parts li')).map(e => e.dataset.part) : [], wfwBtn: c ? !c.querySelector('button[data-pick=wfw]').disabled : false,
+        shelf: s ? s.querySelector('button[data-pick=shelf]').textContent : null }; }""")
+    await pg.screenshot(path=str(OUT / "districts" / ("fresh-play-%s.png" % theme)), full_page=True)
+    check(pl["wfw"] and pl["parts"] == ["quick", "spot", "pieces"], f"{theme} fresh: Play lists Word for word with Quick lines, Spot the original and Pieces ({pl})")
+    check(pl["shelf"] in ("Open the Shelf", "Play", "Try a round"), f"{theme} fresh: Play offers the Shelf a way in ({pl['shelf']})")
+    await screen(pg, "town")
+    tw = await pg.evaluate("() => Array.from(document.querySelectorAll('.town-full svg[data-district]')).map(e => e.dataset.district)")
+    await pg.screenshot(path=str(OUT / "districts" / ("fresh-town-%s.png" % theme)), full_page=True)
+    check(tw[:1] == ["q:wfw"] and not any(x.startswith("pl:") or x == "kana" for x in tw), f"{theme} fresh: Town shows the player's quarter first and Japanese as not added ({tw[:4]})")
+    check(not errs, f"{theme} fresh: no page errors ({errs[:2]})")
+    await ctx.close()
+
 async def main():
     only = sys.argv[sys.argv.index("--only") + 1] if "--only" in sys.argv else None
     sizes = sys.argv[sys.argv.index("--sizes") + 1].split(",") if "--sizes" in sys.argv else list(SIZES)
@@ -106,6 +150,8 @@ async def main():
     report = {"seed": None, "errors": [], "moments": None}
     async with async_playwright() as p:
         b = await p.chromium.launch()
+        if "--no-fresh" not in sys.argv:
+            for theme in ([only] if only else ["night", "day"]): await fresh_door(b, theme)
         for theme in ([only] if only else ["night", "day"]):
             ctx = await b.new_context(viewport={"width": 390, "height": 844}, has_touch=True)
             pg = await ctx.new_page(); errs = []
@@ -183,4 +229,4 @@ async def main():
     print("seed", report["seed"])
     print("\nFAILED: %d" % len(FAILS) if FAILS else "\nALL CHECKS PASSED")
     sys.exit(1 if FAILS else 0)
-asyncio.run(main())
+if __name__ == "__main__": asyncio.run(main())
