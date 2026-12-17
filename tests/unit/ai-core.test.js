@@ -270,8 +270,8 @@ test('questions: an unchecked item is never kept; a limit mid-way keeps what was
   assert.equal(r.ok, false); assert.equal(r.code, 'network', 'no check came back: the caller hears it and tries later');
   let n = 0;
   const base = fakeModel([GOOD, GOOD]);
-  reply((u, i, b) => { n++; return n > 2 ? { status: 429, json: {} } : base(u, i, b); });
-  const p = await M.ai.run('questions', { title: 'Bread', section: { id: 's1', text: SECTION }, ideas: IDEAS, n: 3 });
+  reply((u, i, b) => { n++; return n > 3 ? { status: 429, json: {} } : base(u, i, b); }); // two generations and the check pass, then a limit
+  const p = await M.ai.run('questions', { title: 'Bread', section: { id: 's1', text: SECTION }, ideas: IDEAS, n: 4 });
   assert.equal(p.ok, true); assert.equal(p.data.items.length, 3); assert.equal(p.data.stats.partial, 'rate');
   reply(() => ({ status: 401, json: {} }));
   const f = await M.ai.run('questions', { title: 'Bread', section: { id: 's1', text: SECTION }, ideas: IDEAS, n: 3 });
