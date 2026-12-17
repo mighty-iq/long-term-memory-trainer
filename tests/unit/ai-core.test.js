@@ -190,6 +190,29 @@ test('claude.ai sample: detected later, one user turn with the schema, refusals 
   M.aiRoutes._rt.claude = { state: 'none', api: null, why: null };
 });
 
+test('claude.ai sample that never answers: a stop and a time-out both end the call (review C6)', async () => {
+  fresh();
+  let calls = 0, texts = 0;
+  const hang = Object.assign(() => { texts++; return new Promise(() => {}); }, { json: () => { calls++; return new Promise(() => {}); } });
+  M.aiRoutes._rt.claude = { state: 'ready', api: hang, why: null };
+  M.ai.turnOn('claude');
+  const ac = new AbortController();
+  const p = M.ai.run('explain', { target: 'a', answer: 'b', diff: 'x' }, { signal: ac.signal });
+  setTimeout(() => ac.abort(), 10);
+  const r = await p;
+  assert.equal(r.ok, false); assert.equal(r.code, 'aborted', 'the caller\'s stop ends a call the page ignores');
+  const keep = M.aiRoutes.params.claudeMs;
+  M.aiRoutes.params.claudeMs = 20;
+  const r2 = await M.ai.run('explain', { target: 'a', answer: 'b', diff: 'x' });
+  M.aiRoutes.params.claudeMs = keep;
+  assert.equal(r2.code, 'network'); assert.match(r2.message, /too long/);
+  assert.equal(calls, 2); assert.equal(texts, 0, 'a stop or a time-out is not retried as text');
+  const boom = Object.assign(() => { throw new Error('sync'); }, { json: () => { throw new Error('sync'); } });
+  M.aiRoutes._rt.claude = { state: 'ready', api: boom, why: null };
+  assert.equal((await M.ai.run('explain', { target: 'a', answer: 'b', diff: 'x' })).code, 'network', 'a throw inside the page counts as a failed call');
+  M.aiRoutes._rt.claude = { state: 'none', api: null, why: null };
+});
+
 // ---- the question pipeline ----
 const SECTION = 'Bread rises because yeast eats sugar and gives off carbon dioxide. The gas is trapped by gluten, a stretchy protein network formed when flour is kneaded with water. Warmth speeds the yeast up, while salt slows it down. Dough left in a cold fridge overnight rises slowly and develops more flavour.';
 const IDEAS = [

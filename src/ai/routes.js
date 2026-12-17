@@ -11,6 +11,8 @@
 (function (M) { 'use strict';
   var A = function () { return M.aiCheck; };
   var rt = { noSchema: {}, claude: { state: 'none', api: null, why: null } };
+  // claudeMs: one claude.ai call may take this long before it counts as failed (the task's own time-out still applies)
+  var params = { claudeMs: 120000 };
 
   var DEF = {
     claude: { label: 'Claude in claude.ai', keyed: false, models: { small: 'quick', mid: 'default' } },
@@ -89,6 +91,23 @@
       function () { rt.claude.state = 'absent'; if (M.ai && M.ai._changed) M.ai._changed('claude'); });
     return rt.claude.state;
   }
+  // claude.ai's `sample` may ignore the signal: its call races the signal and a time-out, so a stop or a hang always
+  // ends the call (review C6). A synchronous throw counts as a failed call.
+  function raced(start, signal, ms) {
+    return new Promise(function (ok, ko) {
+      var done = false, timer = null, onAbort = null;
+      var end = function (f, v) {
+        if (done) return; done = true; clearTimeout(timer);
+        if (onAbort && signal && signal.removeEventListener) { try { signal.removeEventListener('abort', onAbort); } catch (e) { /* ignore */ } }
+        f(v);
+      };
+      var stopped = function () { return Object.assign(new Error('Stopped.'), { name: 'AbortError', code: 'aborted' }); };
+      if (signal && signal.aborted) { end(ko, stopped()); return; }
+      if (signal && signal.addEventListener) { onAbort = function () { end(ko, stopped()); }; signal.addEventListener('abort', onAbort); }
+      if (ms) timer = setTimeout(function () { end(ko, Object.assign(new Error('time'), { code: 'time' })); }, ms);
+      new Promise(function (r) { r(start()); }).then(function (v) { end(ok, v); }, function (e) { end(ko, e); });
+    });
+  }
   function claudeCall(req, cfg) {
     var api = rt.claude.api;
     if (!api || rt.claude.state !== 'ready') return Promise.reject(fail('refused', rt.claude.state === 'pending' ? 'Claude is still connecting in this page.' : 'Claude is not available in this view.'));
@@ -99,18 +118,19 @@
       if (code === 'not_granted') { rt.claude.state = 'refused'; rt.claude.why = 'not_granted'; if (M.ai && M.ai._changed) M.ai._changed('claude'); return fail('refused', 'Claude was not allowed in this page.'); }
       if (code === 'rate_limited') return fail('rate', 'Claude asks to slow down for now.');
       if ((e && e.name === 'AbortError') || code === 'aborted' || (cfg.signal && cfg.signal.aborted)) return fail('aborted', 'Stopped.');
+      if (code === 'time') return fail('network', 'Claude took too long to answer.');
       return fail('network', 'Claude could not answer just now.');
     };
     var viaText = function () {
-      return Promise.resolve(api(input, opts)).then(function (r) { return { data: decode(r && r.text, r && r.truncated), usage: { in: est(input[0].content), out: est(r && r.text) }, model: 'claude.ai' }; }, function (e) { throw map(e); });
+      return raced(function () { return api(input, opts); }, cfg.signal, params.claudeMs).then(function (r) { return { data: decode(r && r.text, r && r.truncated), usage: { in: est(input[0].content), out: est(r && r.text) }, model: 'claude.ai' }; }, function (e) { throw map(e); });
     };
     if (typeof api.json !== 'function') return viaText();
-    return Promise.resolve(api.json(input, opts)).then(function (v) {
+    return raced(function () { return api.json(input, opts); }, cfg.signal, params.claudeMs).then(function (v) {
       if (typeof v === 'string') v = decode(v);
       return { data: v, usage: { in: est(input[0].content), out: est(JSON.stringify(v)) }, model: 'claude.ai' };
     }, function (e) {
       var c = e && e.code;
-      if (c === 'not_granted' || c === 'rate_limited' || c === 'aborted' || (e && e.name === 'AbortError') || (cfg.signal && cfg.signal.aborted)) throw map(e);
+      if (c === 'not_granted' || c === 'rate_limited' || c === 'aborted' || c === 'time' || (e && e.name === 'AbortError') || (cfg.signal && cfg.signal.aborted)) throw map(e);
       return viaText(); // the answer did not parse as JSON there: read it as text once
     });
   }
@@ -190,5 +210,5 @@
     return Promise.reject(fail('invalid', 'Unknown route.'));
   }
 
-  M.aiRoutes = { DEF: DEF, ORDER: ORDER, HOSTS: HOSTS, allowedBase: allowedBase, isLocal: isLocal, detect: detect, call: call, fail: fail, byStatus: byStatus, _rt: rt };
+  M.aiRoutes = { params: params, DEF: DEF, ORDER: ORDER, HOSTS: HOSTS, allowedBase: allowedBase, isLocal: isLocal, detect: detect, call: call, fail: fail, byStatus: byStatus, _rt: rt };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));
