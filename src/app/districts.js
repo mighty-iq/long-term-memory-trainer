@@ -51,7 +51,7 @@
     for (var i = 0; i < segs.length; i++) {
       var d = segs[i];
       if (d.role === 'district' && M.plan.trackOfSeg(d) === t.id && d.modes && d.modes.free > 0 && (!M.plan.canRun || M.plan.canRun(M.store.state, M.content, now(), tzNow(), d.id, 'free'))) {
-        return { label: 'Try a short round', run: (function (id) { return function () { M.app.runner.start({ mode: 'free', pick: id }); }; })(d.id) };
+        return { label: 'Try a short round (2 minutes)', run: (function (id) { return function () { M.app.runner.start({ mode: 'free', pick: id, minutes: 2 }); }; })(d.id) };
       }
     }
     return null;
