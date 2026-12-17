@@ -45,8 +45,10 @@
 .wf-tile[lang="ja"] { font-family: var(--ja); font-size: 20px; }
 .wf-tile:disabled { opacity: 0.32; cursor: default; }
 .btn.wf-back { flex: 0 0 auto; min-width: var(--tap); }
-.wf-tilebox .wf-actions { flex-wrap: wrap; }
-.wf-tilebox .wf-actions > .opt-idk-row { flex-basis: 100%; }
+/* back, Check and I don't know on one row, as typing has them (release candidate: on a 360x640 phone a tiles line with
+   five pieces made the page 4 px too tall with I don't know on a row of its own) */
+.wf-tilebox .wf-actions { flex-wrap: nowrap; }
+.wf-tilebox .wf-actions > .opt-idk-row { flex-basis: auto; }
 /* first letters */
 .wf-slots { margin: 0; font-size: 20px; line-height: 1.7; }
 .wf-slot { display: inline-block; min-width: 1.5em; text-align: center; color: transparent; border-bottom: 2px solid var(--rule); line-height: 1.3; }
@@ -143,8 +145,21 @@ input.wf-gap { width: 5.5em; }
   .wf-legend, .wf-modewhy, .wf-scorewhy, .wf-nextsteps { display: none; }
   .wf-fig svg { width: 36px; height: 36px; }
   .choice.wf-spot-opts { grid-template-columns: 1fr 1fr; }
-  .wf-spot-opts .opt { font-size: 15px; min-height: 0; padding: 6px 10px; }
+  .wf-spot-opts .opt { font-size: 15px; min-height: var(--tap); padding: 6px 10px; } /* every control 44 px at least */
   .wf-sub { display: none; }
+  /* every answer screen fits a sideways phone (release candidate, journey: a review in first letters with a change note
+     made the page 374 px of 360, and tiles reached 426): tighter rows, the mode chips beside the scene line, and the
+     tiles' back, Check and I don't know on one row */
+  .wf-screen, .wf-answer, .wf-type, .wf-tilebox, .wf-letters, .wf-sayb { gap: 6px; }
+  .wf-screen:has(> .wf-modes) { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center; }
+  .wf-screen:has(> .wf-modes) > * { grid-column: 1 / -1; }
+  .wf-screen:has(> .wf-modes) > .wf-frame { grid-column: 1; grid-row: 1; }
+  .wf-screen:has(> .wf-modes) > .wf-modes { grid-column: 2; grid-row: 1; justify-content: flex-end; flex-wrap: nowrap; }
+  /* the complete line on the left, the numbers, the listener, the notes and Next on the right */
+  .wf-screen:has(> .wf-card.is-done) { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); column-gap: 14px; row-gap: 0; align-items: start; align-content: start; }
+  .wf-screen:has(> .wf-card.is-done) > * { grid-column: 2; }
+  .wf-screen:has(> .wf-card.is-done) > :not(.wf-card) ~ :not(.wf-card) { margin-top: 6px; } /* no gaps from the card's empty rows */
+  .wf-screen:has(> .wf-card.is-done) > .wf-card { grid-column: 1; grid-row: 1 / span 9; }
 }
 /* the two numbers explained under them (fix round 2) */
 .wf-scorebox { display: flex; flex-direction: column; gap: 4px; }

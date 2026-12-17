@@ -3,7 +3,9 @@ time (390x844 and 1366x768), each answer mode with its own practice, the second 
 the next day's reviews with Spot the original, a Quick lines block (12-20 lines, about five minutes, a slope), answers
 above a 280 px keyboard at 360x640, no scroll on small screens, night and day screenshots, no page errors.
 Run: timeout 1800 tools/with-browser.sh python3 tests/e2e/ex_wfw.py [first|modes|fit|spot|chips|quick|ja|cold ...]
-chips: a mode switch on a review never moves the chips under the finger (one tap at the old place switches each mode)."""
+chips: a mode switch on a review never moves the chips under the finger (one tap at the old place switches each mode).
+fit also plays three days in first letters and in tiles at 390x844, 360x640 and 640x360: every screen (reviews with a
+change note, Spot the original, the complete line) fits without a page scroll, every control on a scored screen 44 px."""
 import asyncio, sys, pathlib, re, time
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from lib import async_playwright, OUT, VIEWPORTS, app_url
@@ -233,6 +235,47 @@ async def keyboard_fit(b, c):
         c.ok(not errors, f"fit: errors {errors[:3]}")
         await ctx.close()
 
+# every screen fits with no page scroll (a box that scrolls on its own may hold the rest) and every control on a scored
+# screen is at least 44 px (release candidate, the 30-day journey: a sideways review in first letters with a change note
+# ran 14 px past the screen, tiles 66 px, and Spot's options were 33 px tall)
+FIT3 = """() => { const inScroller = e => { for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) { const o = getComputedStyle(p).overflowY; if ((o === 'auto' || o === 'scroll') && p.scrollHeight > p.clientHeight) return true; } return false; };
+  const H = innerHeight, W = innerWidth, out = [];
+  document.querySelectorAll('.trial *, .fb *').forEach(e => { const r = e.getBoundingClientRect(); if ((r.bottom > H + 1 || r.right > W + 1) && r.height && getComputedStyle(e).position !== 'fixed' && !inScroller(e)) out.push((typeof e.className === 'string' ? e.className : e.tagName) + ':' + Math.round(r.bottom)); });
+  const small = [...document.querySelectorAll('.trial button, .trial .opt, .trial [role=button]')].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.height && e.offsetParent !== null && getComputedStyle(e).visibility !== 'hidden' && !e.disabled && !e.hasAttribute('data-rt-ignore') && (r.width < 43.5 || r.height < 43.5); })
+    .map(e => (typeof e.className === 'string' ? e.className : e.tagName) + ' ' + Math.round(e.getBoundingClientRect().width) + 'x' + Math.round(e.getBoundingClientRect().height));
+  return { ok: document.documentElement.scrollHeight <= H + 1 && document.documentElement.scrollWidth <= W + 1 && !out.length, sh: document.documentElement.scrollHeight, out: out.slice(0, 4), small: small.slice(0, 3) }; }"""
+
+async def screens_fit(b, c, vp):
+    """Day 0 all right (so a round closes and the next day opens with its change note), then two days of reviews (with
+    Spot the original), in first letters and in tiles (the tallest answers): every screen fits, every control 44 px."""
+    bad, small, kinds = {}, {}, set()
+    for mode in ("letters", "tiles"):
+        ctx, page, errors = await open_app(b, vp)
+        if await page.locator('#welcome-go').count(): await page.click('#welcome-go')
+        await page.evaluate("m => M.exWfw.setPref('en', m)", mode)
+        await page.evaluate("() => M.exWfw.start()")
+        hu = Human()
+        for day in range(3):
+            for i in range(70):
+                s = await page.evaluate(SCREEN)
+                if s["scr"] != "session": break
+                f = await page.evaluate(FIT3)
+                key = f"{s['kind']}/{s.get('step')}"; kinds.add(key)
+                if not f["ok"] and key not in bad:
+                    bad[key] = f; await page.screenshot(path=str(OUT / f"wfw-fit3-{vp}-{mode}-{s['kind']}.png"))
+                if f["small"] and s["kind"] not in ("card", "rate", "read") and key not in small: small[key] = f["small"]
+                k = await act(page, s, hu, day == 0 or i % 3 != 2)
+                if k is None: break
+            if await page.evaluate("() => M.app.current()") == "session": await page.evaluate("() => M.app.runner.finish(true)")
+            if await page.locator('[data-act="wfw-follow"]').count(): await page.click('[data-act="wfw-follow"]')
+            await page.evaluate("ms => window.__machiShift(ms)", DAY + 3600000)
+            await page.evaluate("() => M.exWfw.start()")
+        c.ok(not errors, f"fit3 {vp} {mode}: errors {errors[:2]}")
+        await ctx.close()
+    c.ok(not bad, f"fit3 {vp}: every screen fits without a page scroll ({bad})")
+    c.ok(not small, f"fit3 {vp}: every control on a scored screen is 44 px at least ({small})")
+    c.ok(any(k.startswith(("letters/review", "tiles/review")) for k in kinds) and any(k.startswith("spot/") for k in kinds), f"fit3 {vp}: reviews and Spot were seen ({sorted(kinds)})")
+
 async def next_day(b, c, vp="phone", scheme="dark"):
     """A first round, then a day later: reviews from a prompt (no reading first) and Spot the original."""
     ctx, page, errors = await open_app(b, vp, scheme)
@@ -387,7 +430,9 @@ async def main():
         if "first" in want:
             for vp in ("phone", "desktop"): await first_run(b, c, vp)
         if "modes" in want: await modes(b, c)
-        if "fit" in want: await keyboard_fit(b, c)
+        if "fit" in want:
+            await keyboard_fit(b, c)
+            for vp in ("phone", "narrow", "sideways"): await screens_fit(b, c, vp)
         if "spot" in want:
             await next_day(b, c, "phone", "dark")
             await next_day(b, c, "narrow", "light")
