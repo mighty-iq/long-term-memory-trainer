@@ -43,6 +43,10 @@
 .sh-part { display: flex; justify-content: space-between; gap: 10px; }
 .sh-part.is-read .sh-part-t { color: var(--ink-2); }
 .sh-more { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--rule); display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+/* split the idea: the offer, its reason and the two halves */
+.sh-split { margin: 8px 0; }
+.sh-split-one { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1.5px solid var(--rule); border-radius: var(--r); background: var(--paper-2); }
+.sh-split-parts { margin: 0; padding-left: 1.6em; display: flex; flex-direction: column; gap: 4px; font-size: 15px; line-height: 1.45; }
 /* actions other owners add to a book (CONTRACTS-5 §3) */
 .sh-acts { margin: 8px 0; }
 .sh-ideas { margin: 6px 0; border: 1.5px solid var(--rule); border-radius: var(--r); background: var(--paper-2); }

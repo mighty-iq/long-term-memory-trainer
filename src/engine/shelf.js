@@ -15,6 +15,7 @@
   const params = { firstFive: 5, novelShare: 0.1, retention: 0.85, holdEvery: 4, probeDays: [7, 28], probesPerSession: 10, newPerDay: 2, checks: 2,
     relearnAfter: 3, relearnMax: 2, wdKeep: 12, ctxKeep: 12, ctxOkKeep: 8, succKeep: 6, accWindow: 30, accLow: 0.7, accHigh: 0.85,
     organicGap: 7, organicForms: 3, organicHintFree: 3, askAfterSucc: 2, askShare: 1 / 6, bridgeEvery: 3, feMinMs: 120000, backlogMax: 25,
+    splitDays: 3, splitForms: 2, splitKeep: 6, splitMinWords: 4, splitAgainDays: 30,
     minMs: 60000, maxMs: 900000, grace: 150000, reviewsKeep: 600, breakDays: 4, welcomePile: 12, welcomeFirst: 2 };
   const HOME = { fact: 'cz', definition: 'rv', step: 'or', exact: 'vb' };
   const RESERVE = ['rv', 'nx', 'or', 'cz', 'rg'];
@@ -36,6 +37,11 @@
   // twins = as many trained ideas with two or more key terms (their best term is kept for the checks).
   function sample(doc) {
     if (doc._sample) return doc._sample;
+    // a document whose ideas were split keeps the sample it had (the hold-out never moves; split halves never join it)
+    if (doc.sample && Array.isArray(doc.sample.held) && Array.isArray(doc.sample.twins)) {
+      Object.defineProperty(doc, '_sample', { value: { held: doc.sample.held.slice(), twins: doc.sample.twins.slice() }, enumerable: false, configurable: true });
+      return doc._sample;
+    }
     const rng = M.rng.make('shelf-hold/' + doc.id);
     const cand = doc.ideas.filter((x) => (x.kind === 'fact' || x.kind === 'definition') && x.forms && (x.forms.terms || []).length >= 1);
     const n = cand.length >= params.holdEvery ? Math.round(cand.length / params.holdEvery) : 0;
@@ -102,6 +108,7 @@
     note(rec, t.wid, form);
     if (!res.correct) {
       rec.miss = at;
+      rec.mx = (rec.mx || []).concat([[today, form]]).slice(-params.splitKeep); // misses by day and form (split the idea)
       const mf = (rec.mf || '').split(' ').filter(Boolean);
       if (mf.indexOf(form) < 0) mf.push(form);
       rec.mf = mf.join(' ');
@@ -447,6 +454,7 @@
       if (tally.fresh) lines.push('New: part ' + tally.fresh.part + ' of ' + tally.fresh.of + ' of “' + tally.fresh.title + '”');
       if (tally.probes) lines.push('Memory check: ' + tally.probesOk + ' of ' + tally.probes + ' right');
       if (welcome) lines.unshift('Welcome back: this round started with the ideas you most likely kept.');
+      if (tally.split) lines.push(tally.split === 1 ? 'One idea keeps slipping: its book page offers to split it into two smaller ones.' : tally.split + ' ideas keep slipping: their book pages offer to split them into smaller ones.');
       return { title: 'The Shelf', lines, n: tally.n, correct: tally.ok };
     }
     if (!probes.length && !reviews.length && feState !== 'ready') return null;
@@ -455,6 +463,76 @@
 
   // ---- recording ----
   const WELCOME = 'Welcome back! First, ideas you most likely still know.';
+  const SPLIT_WHY = 'This idea slipped in three sessions, in more than one kind of question. A long idea is harder to keep in one piece, so it can become two smaller ideas that come back on their own.';
+
+  // ---- split the idea (plateau action) ----
+  // Is a split due? Misses on splitDays different days in splitForms kinds of question, no offer pending or recently declined.
+  function splitDue(rec, at) {
+    const mx = (rec && rec.mx) || [];
+    if (rec.sp || rec.split || (rec.spNo && at - rec.spNo < params.splitAgainDays * DAY)) return false;
+    return new Set(mx.map((x) => x[0])).size >= params.splitDays && new Set(mx.map((x) => x[1])).size >= params.splitForms;
+  }
+  // Where an idea's sentence splits into two ideas that each stand alone: the strongest clause boundary nearest the
+  // middle, each half with splitMinWords words and a key term. → [textA, textB] or null (steps never split)
+  // (strong clause boundaries only: a bare comma would leave fragments such as "When their home dries out.")
+  const SPLITS = { en: [[/;\s+/g, 5], [/:\s+/g, 4], [/\s+[—–]\s+/g, 4], [/,\s+and\s+/g, 3], [/,\s+but\s+/g, 3], [/,\s+so\s+/g, 2]],
+    other: [[/[;；]\s*/g, 5], [/[:：]\s*/g, 4]] };
+  const SUBORD = /^(?:when|whenever|because|if|unless|although|though|while|since|after|before|as|once|until|whereas)\b/i;
+  function splitParts(idea, lang) {
+    if (!idea || idea.kind === 'step' || idea.kind === 'exact') return null;
+    const text = String(idea.text || '').trim(), FF = F();
+    const wc = (x) => FF.wordCount(x, lang);
+    if (lang === 'en' && SUBORD.test(text)) return null; // a fronted clause belongs to what follows it
+    let best = null;
+    for (const [re, w] of SPLITS[lang === 'en' ? 'en' : 'other']) {
+      re.lastIndex = 0;
+      let m;
+      while ((m = re.exec(text))) {
+        const a = text.slice(0, m.index).trim(), b0 = text.slice(m.index + m[0].length).trim();
+        if (wc(a) < params.splitMinWords || wc(b0) < params.splitMinWords) continue;
+        // ", and" closing a list ("honey, eggs, and flowers") is not a clause boundary
+        if (/and/.test(m[0]) && /,\s*[^,]{1,30}$/.test(a) && wc(a.slice(a.lastIndexOf(',') + 1)) <= 3) continue;
+        const score = w - Math.abs(m.index / text.length - 0.5) * 4;
+        if (!best || score > best.score) best = { score, a, b: b0, sep: m[0] };
+      }
+    }
+    if (!best) return null;
+    const end = lang === 'ja' ? '。' : '.';
+    let a = best.a.replace(/[,;:、，\s]+$/, ''), b = best.b;
+    if (lang === 'en') { b = b.replace(/^(?:and|so)\s+/i, ''); b = b.charAt(0).toUpperCase() + b.slice(1); }
+    if (!/[.!?。！？]$/.test(a)) a += end;
+    if (!/[.!?。！？]$/.test(b)) b += end;
+    const ok = (x) => (FF.terms(x, lang) || []).length >= 1;
+    return ok(a) && ok(b) ? [a, b] : null;
+  }
+  // split(doc, ideaId) → { doc (a new document: the idea replaced by its two halves, the hold-out sample kept), from, to }
+  function split(doc, ideaId) {
+    const k = doc.ideas.findIndex((x) => x.id === ideaId), idea = doc.ideas[k];
+    const parts = idea && splitParts(idea, doc.lang);
+    if (!parts) return null;
+    const FF = F(), lang = doc.lang, df = {};
+    for (const it of doc.ideas) { const seen = new Set(); for (const w of FF.words(it.text, lang)) { const n = FF.norm(w.w); if (n && !seen.has(n)) { seen.add(n); df[n] = (df[n] || 0) + 1; } } }
+    const halves = parts.map((text, i) => {
+      const id = ideaId + 'ab'[i], d = FF.definition(text, lang);
+      return { id, section: idea.section, text, kind: d ? 'definition' : 'fact', of: ideaId, forms: { terms: FF.terms(text, lang, { df, nIdeas: doc.ideas.length + 1, def: d }), def: d || null, step: null, ak: [] } };
+    });
+    const s0 = sample(doc);
+    const out = Object.assign({}, doc, { ideas: doc.ideas.slice(0, k).concat(halves, doc.ideas.slice(k + 1)), sample: { held: s0.held.slice(), twins: s0.twins.slice() } });
+    return { doc: out, from: ideaId, to: halves.map((x) => x.id) };
+  }
+  // The records after a split: the old idea's record keeps its history (marked split); each half starts its own,
+  // met now and back tomorrow. Declining keeps the idea whole and asks again only after splitAgainDays.
+  function applySplit(state, docId, from, to, at) {
+    state.items = state.items || {};
+    const old = Object.keys(state.items).find((k) => k.indexOf(itemId(docId, from) + '#') === 0);
+    if (old) { const r = state.items[old]; r.split = { at, to: to.slice() }; delete r.sp; r.upd = at; }
+    const doc = cache.docs[docId];
+    for (const id of to) {
+      const it = doc && doc.ideas.find((x) => x.id === id), k = it ? key(docId, it) : itemId(docId, id) + '#cz';
+      if (!state.items[k]) state.items[k] = newRec(at, { fsrs: M.fsrs.review(null, 2, at), from });
+    }
+  }
+  function declineSplit(state, k, at) { const r = state.items && state.items[k]; if (!r) return false; delete r.sp; r.spNo = at; r.upd = at; return true; }
   // Days since the Shelf's last answer when the plan does not say (the newest idea record), null before any
   function awayOf(state, now) {
     let last = null;
@@ -525,6 +603,11 @@
       if ((rec.mf || '').split(' ').filter(Boolean).length >= 2 && !(rec.pl && rec.pl.act)) {
         const act = hit.idea.kind === 'step' ? 'steps' : 'reread';
         rec.pl = { at, act, why: PLATEAU[act], n: ((rec.pl && rec.pl.n) || 0) + 1 };
+      }
+      // missed in three sessions in more than one kind of question: offer it as two smaller ideas (its book page)
+      if (splitDue(rec, at) && splitParts(hit.idea, hit.doc.lang) && sample(hit.doc).held.concat(sample(hit.doc).twins).indexOf(hit.idea.id) < 0) {
+        rec.sp = { at, why: SPLIT_WHY };
+        s.tally.split = (s.tally.split || 0) + 1;
       }
     }
     if (!before && organic(rec).organic) gameEvent('idea-organic', itemId(hit.doc.id, hit.idea.id));
@@ -734,5 +817,5 @@
   M.shelf = Object.assign(M.shelf || {}, { params, HOME, PLATEAU, TRACK, homeFacet, itemId, key, parse, isMat, metaOf, sample, heldNow, reservedTerm, metAt, nextSection, meta,
     newRec, overt, selfGraded, organic, kept, env, ctxFor, accuracy, levelFor, reserveForm, pick, due, interleave, probesDue, visibleText, question, reviewTrials, probeTrial,
     firstTrials, createSegment, recordTrial, add, remove, setLearnAll, setRest, flag, flagged, book, holdout, eligible, cache, put, drop, docsFor, offerStarter, starter, focus, takeFocus,
-    on, emit, measureData });
+    on, emit, measureData, splitDue, splitParts, split, applySplit, declineSplit, SPLIT_WHY, WELCOME });
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

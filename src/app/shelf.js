@@ -9,7 +9,12 @@
   // this screen's own words for the second half (the shared Shelf copy lives with the question views)
   var W3 = {
     actionFail: 'That did not work this time. Try again in a moment.',
-    ideasHead: 'Ideas you have read'
+    ideasHead: 'Ideas you have read',
+    splitHead: 'An idea that keeps slipping',
+    splitInto: 'As two smaller ideas:',
+    splitYes: 'Split it in two',
+    splitKeep: 'Keep it as one',
+    splitDone: 'Split: the two smaller ideas come back on their own, starting tomorrow.'
   };
   var mem = {};
   var MEM = { memory: true,
@@ -150,6 +155,37 @@
     page.appendChild(sec);
   }
 
+  // ---- split the idea (the plateau action, PLAN-v2 §4): offered on the book page with its reason ----
+  function splitOffers(page, m, d) {
+    var st = state(), offers = d.ideas.filter(function (it) { var r = (st.items || {})[M.shelf.key(d.id, it)]; return r && r.sp && !r.split && M.shelf.splitParts(it, d.lang); });
+    if (!offers.length) return;
+    var sec = h('section.sh-split', { data: { sec: 'split' } }, h('h2.sh-h', W3.splitHead));
+    offers.forEach(function (it) {
+      var k = M.shelf.key(d.id, it), parts = M.shelf.splitParts(it, d.lang);
+      sec.appendChild(h('div.sh-split-one', { data: { idea: it.id } },
+        h('p.sh-why', (st.items[k].sp && st.items[k].sp.why) || M.shelf.SPLIT_WHY),
+        h('blockquote.sh-quote', it.text),
+        h('p.label', W3.splitInto), h('ol.sh-split-parts', parts.map(function (x) { return h('li', x); })),
+        h('div.sh-row',
+          M.ui.button(W3.splitKeep, function () { M.shelf.declineSplit(st, k, now()); M.store.save('shelf-split-no'); M.app.go('shelf', { view: 'book', id: m.id }, { keepFocus: true }); }, { cls: 'quiet', data: { act: 'split-no' } }),
+          M.ui.button(W3.splitYes, function () { doSplit(d, it.id); }, { cls: 'primary', data: { act: 'split-yes' } }))));
+    });
+    page.appendChild(sec);
+  }
+  function doSplit(d, ideaId) {
+    var r = M.shelf.split(d, ideaId);
+    if (!r) return null;
+    M.shelf.put(r.doc);
+    M.shelf.applySplit(state(), d.id, r.from, r.to, now());
+    var m = M.shelf.metaOf(state(), d.id);
+    if (m) m.upd = now();
+    M.store.save('shelf-split');
+    Promise.resolve().then(function () { return store().put(r.doc.id, r.doc); }).catch(function (e) { if (M.errors) M.errors.add('shelf.store', (e && e.message) || String(e)); });
+    if (M.shelf.emit) M.shelf.emit('split', { docId: d.id, from: r.from, to: r.to.slice() });
+    if (M.app.current() === 'shelf') M.app.go('shelf', { view: 'book', id: d.id, split: 1 }, { keepFocus: true });
+    return r;
+  }
+
   // ---- screen pieces ----
   var h = function () { return M.ui.h.apply(null, arguments); };
   function bookOf(m) { var d = M.shelf.cache.docs[m.id]; return d ? M.shelf.book(state(), d, now(), tz()) : null; }
@@ -259,6 +295,7 @@
     page.appendChild(head(m ? m.title : C().name, [function () { M.app.go('shelf'); }, C().backTo]));
     if (!m) { page.appendChild(note(C().noText, 'warn')); return; }
     if (p.already) page.appendChild(note(C().already));
+    if (p.split) page.appendChild(note(W3.splitDone));
     if (p.cut) page.appendChild(note(C().tooLong(p.cut, M.importer.params.maxWords), 'warn'));
     if (!d) {
       page.appendChild(note(missing[m.id] ? C().noText : '…', missing[m.id] ? 'warn' : null));
@@ -289,6 +326,7 @@
       hold.appendChild(h('label.switch', la, h('span', C().learnAll)));
       hold.appendChild(h('p.label', C().learnAllLine));
       page.appendChild(hold);
+      splitOffers(page, m, d);
       bookActions(page, m, d);
       page.appendChild(h('h2.sh-h', C().parts));
       var firstNext = true;
@@ -333,6 +371,6 @@
     if (M.docstore && M.docstore.on) M.docstore.on(function (ev) { if (ev && ev.id && (ev.type === 'del' || (ev.type === 'put' && ev.from === 'tab'))) M.shelf.drop(ev.id); });
   });
 
-  M.app.shelf = { load: load, addText: addText, addStarter: addStarter, remove: remove, practise: practise, addQuestion: addQuestion, addBridge: addBridge,
+  M.app.shelf = { load: load, addText: addText, addStarter: addStarter, remove: remove, practise: practise, addQuestion: addQuestion, addBridge: addBridge, split: doSplit,
     store: store, lasting: lasting, storeNotice: storeNotice, metas: metas, _mem: MEM };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));
