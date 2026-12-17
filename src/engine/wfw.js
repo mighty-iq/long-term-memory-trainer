@@ -23,13 +23,16 @@
     listeners: ['yuki', 'mika', 'ken', 'hana']
   };
   // Difficulty dimensions per language (min..max); stepped one at a time in this order.
+  // English passages gain the audio dimensions (listening without the text, another voice, faster audio) when the build
+  // carries English clips (src/audio/wfw-index.js); Japanese passages keep one clip each (no voice dimension).
   const DIMS = {
-    en: { len: [1, 3], exp: [0, 1], delay: [0, 2] },
+    en: { len: [1, 3], exp: [0, 1], delay: [0, 2], mod: [0, 1], voice: [0, 1], rate: [0, 2] },
     ja: { len: [1, 3], exp: [0, 1], delay: [0, 2], mod: [0, 1], rate: [0, 2] }
   };
-  const ORDER = ['len', 'exp', 'delay', 'mod', 'rate'];
-  const DIM_NAME = { len: 'longer lines', exp: 'one read instead of two', delay: 'a short pause before you answer', mod: 'listening without the text', rate: 'faster audio' };
-  const DIM_EASE = { len: 'shorter lines', exp: 'two reads again', delay: 'answering straight away', mod: 'the text with the audio again', rate: 'slower audio again' };
+  const ORDER = ['len', 'exp', 'delay', 'mod', 'voice', 'rate'];
+  const AUDIO_DIMS = { mod: 1, voice: 1, rate: 1 };
+  const DIM_NAME = { len: 'longer lines', exp: 'one read instead of two', delay: 'a short pause before you answer', mod: 'listening without the text', voice: 'a new voice', rate: 'faster audio' };
+  const DIM_EASE = { len: 'shorter lines', exp: 'two reads again', delay: 'answering straight away', mod: 'the text with the audio again', voice: 'the same voice again', rate: 'slower audio again' };
 
   // ---------- passages ----------
   // Markup → display text, display words, chunk ranges (over display words), units and swaps (over display words).
@@ -149,7 +152,14 @@
     w.plateau = w.plateau || { n: 0, act: 0 };
     return w;
   }
-  const dimsOf = (lang) => ORDER.filter((k) => DIMS[lang][k]);
+  // English audio (src/audio/wfw-index.js, M.content.wfwAudio): a line's clips, its home voice first; null without clips
+  const enAudioOn = () => !!(M.content && M.content.wfwAudio && M.content.wfwAudio.lines);
+  function enAudio(p) {
+    const vs = enAudioOn() && p && p.lang === 'en' ? M.content.wfwAudio.lines[p.local] : null;
+    if (!Array.isArray(vs) || !vs.length) return null;
+    return { home: 'en:' + p.local, others: vs.slice(1).map((v) => 'en:' + p.local + '@' + v), voices: vs.slice() };
+  }
+  const dimsOf = (lang) => ORDER.filter((k) => DIMS[lang][k] && (lang !== 'en' || !AUDIO_DIMS[k] || enAudioOn()));
   // A round closes when enough first tries are in: the share decides one step on the current dimension (toward 70–85 %),
   // then the rotation moves on. Returns the stated change or null.
   function closeRound(w, lang, now) {
@@ -439,5 +449,5 @@
 
   M.wfw = Object.assign(M.wfw || {}, { params, DIMS, ORDER, DIM_NAME, DIM_EASE, parseMarkup, enPassage, jaPassage, jaChunks, index, jaIndex, passage, keyOf,
     prof, closeRound, plateauCheck, rec, armOf, newRec, grade, recall, isDue, coldDue, heldDue, cueFree, apply, wouldKnow, listenerFor, softCapMs,
-    cueLine, chunkWordsOf, hintFor, applySwaps, lureSet, gistFor, isHeld, hash, dayOf, measureData });
+    cueLine, chunkWordsOf, hintFor, applySwaps, lureSet, gistFor, isHeld, hash, dayOf, measureData, enAudio, enAudioOn, dimsOf, AUDIO_DIMS });
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

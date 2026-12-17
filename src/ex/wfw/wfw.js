@@ -45,18 +45,24 @@
     M.exWfw._cur = { pid: p.id, text: p.text, words: p.words, lang: p.lang, practice: !!o.practice, gist: t.gist || null, step: t.step, cue: t.cue,
       chunks: M.wfw.chunkWordsOf(p).map(function (ws) { return ws.join(p.lang === 'ja' ? '' : ' '); }), kana: p.lang === 'ja' ? p.toks.map(function (x) { return x.kana; }).join('') : null };
     var started = Date.now(), cleanups = [];
+    // the clip of this attempt: English, the voice the segment picked (src/audio/wfw-*); Japanese, the line's own clip
+    var clip = (!o.practice && (t.audio || p.audioKey)) || null;
+    M.exWfw._cur.audio = clip;
     function screen() { cleanups.forEach(function (f) { try { f(); } catch (e) { /* gone */ } }); cleanups = []; M.ui.clear(el); var box = h('div.wf-screen'); el.appendChild(box); return box; }
-    function playAudio() { if (p.audioKey && host.audio && host.audio.has(p.audioKey)) { host.audio.play(p.audioKey, { rate: t.rate || 1 }); return true; } return false; }
+    function canPlay() { return !!clip && !!host.audio && host.audio.has(clip); }
+    function playAudio(rate) { if (canPlay()) { host.audio.play(clip, { rate: rate || t.rate || 1 }); return true; } return false; }
     // ---- read it ----
     function expose(k) {
       var box = screen();
+      if (t.welcome && k === 1) box.appendChild(P().note(T().welcome(t.welcome.days), 'wf-welcome'));
       if (t.twist && k === 1) box.appendChild(P().note(T().twist + ': ' + t.twist.label + '. ' + t.twist.reason, 'wf-twist'));
       var fl = k === 1 ? P().frameLine(t, o.practice ? T().practiceFrame : t.step === 'cup' ? T().cupFrame(t) : T().frame(t)) : null;
       if (fl) box.appendChild(fl);
-      var hidden = p.lang === 'ja' && t.mod === 1 && !!p.audioKey && host.audio && host.audio.has(p.audioKey);
-      if (!hidden) box.appendChild(P().lineCard(p, t));
+      var hidden = t.mod === 1 && canPlay();
+      if (hidden) box.appendChild(h('p.wf-ask', T().listenOnly));
+      else box.appendChild(P().lineCard(p, t));
       var heard = false;
-      if (p.lang === 'ja' && p.audioKey) {
+      if (canPlay()) {
         var hb = M.exu.playBtn(T().hearAgain, function () { playAudio(); }, { data: { act: 'hear' } });
         box.appendChild(h('div.wf-hear', hb));
         setTimeout(function () { if (el.isConnected && !host.isDone()) heard = playAudio() || heard; }, 150);
@@ -88,6 +94,7 @@
       var ask = reading ? null : T().prompt(t, days);
       if (ask) box.appendChild(P().frameLine(t, ask) || h('span'));
       if (!reading && t.frame && t.frame.prev) box.appendChild(h('p.wf-prev', h('span.label', T().prevLine + ' '), t.frame.prev));
+      if (!reading && t.welcome) box.appendChild(P().note(T().welcome(t.welcome.days), 'wf-welcome'));
       if (!reading && t.twist) box.appendChild(P().note(T().twist + ': ' + t.twist.label + '. ' + t.twist.reason, 'wf-twist'));
       var area = h('div.wf-answer');
       box.appendChild(area);
@@ -126,7 +133,9 @@
       }
     }
     function idk() { out.idk = true; var res = M.wfwScore.score(p, '', { lang: p.lang }); res.share = 0; second(res); }
+    var typed = null; // the player's own words stay on this screen (the AI helper's Explain may send them, on a tap)
     function scoreTyped(text) {
+      typed = String(text || '');
       var res = M.wfwScore.score(p, text, { lang: p.lang });
       out.answer = null; // the player's text stays on the device and out of the log
       if (res.exact === res.total && !res.extra) { final(res, null); return; }
@@ -154,6 +163,7 @@
       var wc = P().wordClasses(p, res, s);
       box.appendChild(h('figure.wf-card.is-done', { data: { wf: 'done' } }, head ? h('figcaption.wf-who', head) : null, P().finalLine(p, wc)));
       box.appendChild(h('p.wf-legend.label', T().legend));
+      if (canPlay()) box.appendChild(h('div.wf-hear', M.exu.playBtn(T().hear, function () { playAudio(1); }, { data: { act: 'hear-final' } })));
       if (mode === 'type' || mode === 'tiles') box.appendChild(P().scores(res));
       var meaningAll = res.meaning && res.meaning.of ? res.meaning.kept >= res.meaning.of : false;
       box.appendChild(P().react(T().react({ known: known, share: share, cold: t.step === 'cold', meaningAll: meaningAll })));
@@ -168,9 +178,42 @@
       }
       notes.forEach(function (n) { box.appendChild(h('p.wf-note' + (known ? '.is-known' : ''), { role: 'status' }, n)); });
       if (p.lang === 'ja' && p.en) box.appendChild(h('p.wf-en.label', p.en));
+      var ex = explainBox(res, share);
+      if (ex) box.appendChild(ex);
       var next = M.ui.button(o.practice ? T().next : T().next, function () { next.disabled = true; cleanups.forEach(function (f) { f(); }); onEnd(out, res); }, { cls: 'primary big wf-next', data: { act: 'next' } });
       box.appendChild(next);
       M.exu.focusSoon(next);
+    }
+    // Explain (CONTRACTS-5 §3): with the AI helper on, a typed attempt that was not exact can ask why; the text comes back
+    // labelled as AI-made and shown as plain text; nothing waits on it (Next works at once and cancels the request)
+    function explainBox(res, share) {
+      var on = false;
+      try { on = !!(M.ai && M.ai.status && M.ai.status().on && M.ai.run); } catch (e) { on = false; }
+      if (!on || o.practice || typed == null || out.idk || share >= 1 || t.step === 'cup') return null;
+      var diff = (res.ops || []).filter(function (x) { return x.k !== 'exact'; }).slice(0, 24).map(function (x) {
+        var tk = x.t >= 0 ? p.toks[x.t] : null;
+        return { kind: x.k, want: tk ? tk.surf || tk.n || null : null, got: x.a || null, why: x.why || null };
+      });
+      var bx = h('div.wf-explain', { data: { wf: 'explain' } });
+      var btn = M.ui.button(T().explain, function () {
+        btn.disabled = true;
+        bx.appendChild(h('p.wf-explain-t.label', { role: 'status' }, T().explainWait));
+        var ac = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        cleanups.push(function () { if (ac) ac.abort(); });
+        var show = function (r) {
+          if (!bx.isConnected) return;
+          M.ui.clear(bx);
+          if (r && r.ok && r.data && typeof r.data.text === 'string' && r.data.text.trim()) {
+            bx.appendChild(h('p.wf-explain-tag.label', T().explainTag));
+            bx.appendChild(h('p.wf-explain-t', r.data.text.trim().slice(0, 1200)));
+          } else bx.appendChild(h('p.wf-explain-t.label', T().explainFail));
+        };
+        var inp = { target: p.text, answer: typed.slice(0, 600), diff: diff, lang: p.lang };
+        if (p.lang === 'ja' && p.en) inp.source = p.en;
+        Promise.resolve().then(function () { return M.ai.run('explain', inp, { signal: ac ? ac.signal : undefined }); }).then(show, function () { show(null); });
+      }, { cls: 'quiet small', data: { act: 'explain' } });
+      bx.appendChild(btn);
+      return bx;
     }
     // start
     if (t.step === 'new' || t.step === 'held' || t.step === 'cup' || o.practice) expose(1); else answer();

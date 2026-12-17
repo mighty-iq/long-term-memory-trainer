@@ -14,6 +14,11 @@
     again: 'Read it once more',
     hear: '▶ Hear it',
     hearAgain: '▶ Hear it again',
+    listenOnly: 'Listen: this time the line is not shown.',
+    explain: 'Explain',
+    explainWait: 'Asking the AI helper…',
+    explainTag: 'AI-made',
+    explainFail: 'The AI helper could not explain this one. Your result is kept as it is.',
     check: 'Check',
     next: 'Next',
     done: 'Done',
@@ -62,6 +67,8 @@
     if (t.lang === 'ja') return who !== 'someone' && f.speaker ? who + ' said this. Tell ' + to + ' exactly what ' + heShe(f.speaker) + ' said.' : 'Tell ' + to + ' exactly what you heard.';
     return who + ' said this at ' + where + '. Tell ' + to + ' exactly what ' + heShe(f.speaker) + ' said.';
   };
+  // Welcome back after a break: the first trial says so (no counts, nothing to catch up on).
+  T.welcome = function (days) { return 'Welcome back' + (days >= 14 ? ' after a while' : '') + '! First, lines you most likely still know.'; };
   // The Weekly Cup's round: the same lines for everyone this week, first letters on every device.
   T.cupFrame = function (t) { var c = t.cup || { k: 1, of: 1 }; return 'Weekly Cup · line ' + c.k + ' of ' + c.of + '. Read it once, hide it, then tell it back with first letters.'; };
   // The prompt for an attempt without reading first (a retry, a review, a cold check).

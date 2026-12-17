@@ -8,7 +8,7 @@
   const DAY = 86400000;
   const params = { minMs: 120000, maxMs: 360000, grace: 60000, endSlackMs: 25000, newMax: 2, reviewMax: 6, coldMax: 2, laterGap: 2,
     est: { new: 55000, later: 30000, review: 35000, cold: 35000, spot: 15000, held: 40000, held7: 35000, recital: 90000 }, pieceAfter: 6, firstNew: 2, forcePart: null,
-    cupN: 5, cupMax: 12 };
+    cupN: 5, cupMax: 12, breakDays: 4, welcomePile: 8 };
   const W = () => M.wfw, Q = () => M.wfwQuick;
 
   function knownWords(state) {
@@ -16,10 +16,18 @@
     for (const k in state.items || {}) if (/^w:\d+#mean$/.test(k) && state.items[k] && state.items[k].fsrs) out.add(k.slice(0, -5));
     return out;
   }
+  // Word for word's own passages (English lines, Pieces, Japanese passages); the Shelf's word-for-word ideas (track mat)
+  // are dealt by the Shelf's segment
   function vbRecords(state) {
     const out = [];
-    for (const k in state.items || {}) if (k.slice(-3) === '#vb') out.push({ id: k.slice(0, -3), r: state.items[k] });
+    for (const k in state.items || {}) if (k.slice(-3) === '#vb' && k.indexOf('mat/') !== 0) out.push({ id: k.slice(0, -3), r: state.items[k] });
     return out;
+  }
+  // Days since the district's last attempt (when the plan does not say: the newest passage record), null before any
+  function awayOf(recs, now) {
+    let last = null;
+    for (const x of recs) if (x.r && typeof x.r.seen === 'number' && (last == null || x.r.seen > last)) last = x.r.seen;
+    return last == null ? null : Math.max(0, (now - last) / DAY);
   }
   // Japanese passages the player can meet now: at most 20 % unknown words, short enough for the length dimension,
   // lines of stories already read first.
@@ -144,10 +152,16 @@
     const trialBase = (p, step, extra) => {
       const r = (st.items || {})[p.id + '#vb'] || null, cold = step === 'cold' || step === 'held7';
       const lang = p.lang, dims = w.dims[lang] || {};
+      // English lines with clips: the voice dimension picks another voice than the speaker's own (rotating with each
+      // attempt), mod hides the text, rate speeds the clip; a held-out line always has the fixed protocol (text, the home
+      // voice, normal speed), so its check compares like with like
+      const ea = lang === 'en' ? W().enAudio(p) : null, held = step === 'held';
+      const voiceKey = ea ? (dims.voice && !held && ea.others.length ? ea.others[(r ? (r.h || []).length : 0) % ea.others.length] : ea.home) : null;
       const t = Object.assign({ ex: 'wfw', fmt: 'wfw', key: p.id + '#vb', pid: p.id, track: p.track, lang, step,
         cue: step === 'new' || step === 'held' ? 4 : cold ? 4 : r ? r.cue : W().params.cueStart,
         exp: step === 'held' ? 1 : step === 'new' ? (dims.exp ? 1 : 2) : 0, delayMs: step === 'new' ? W().params.delays[dims.delay || 0] : 0,
-        mod: lang === 'ja' ? dims.mod || 0 : 0, rate: lang === 'ja' ? W().params.rates[dims.rate || 0] : 1,
+        mod: lang === 'ja' ? dims.mod || 0 : ea && !held ? dims.mod || 0 : 0, rate: lang === 'ja' || (ea && !held) ? W().params.rates[dims.rate || 0] : 1,
+        audio: voiceKey, voice: voiceKey && voiceKey !== (ea && ea.home) ? voiceKey.split('@')[1] : null,
         force: cold || step === 'held' ? 'type' : null, arm: r ? r.arm : W().armOf(profileId, p.id, w, now, step === 'held').arm, softCapMs: W().softCapMs(p),
         frame: frameFor(p, r, rng.fork('f' + p.id + step), cold, ix), fresh: step === 'new' || step === 'held' }, extra || {});
       if (step === 'new' && t.delayMs === 0) t.span = true;
@@ -163,9 +177,18 @@
     const cold = recs.filter((x) => W().coldDue(x.r, now) && x.r.cue >= 3).map((x) => ({ p: W().passage(C, x.id), r: x.r })).filter((x) => x.p)
       .sort((a, b) => a.r.lastExp - b.r.lastExp || (a.p.id < b.p.id ? -1 : 1));
     const coldIds = new Set(cold.map((x) => x.p.id)), reviews = due.filter((x) => !coldIds.has(x.p.id));
+    // welcome back after the district's own break (R5 2.5, as Japanese does it): passages most likely kept first (the
+    // highest stability), no new line on top of a long wait, no Quick lines block; no counts anywhere
+    const away = typeof ctx.away === 'number' ? ctx.away : awayOf(recs, now), waiting = held7.length + cold.length + reviews.length;
+    const welcome = !firstRound && away != null && away >= params.breakDays && waiting > 0;
+    if (welcome) {
+      const S = (x) => (x.r && x.r.vb && x.r.vb.S) || 0;
+      const byKept = (a, b) => S(b) - S(a) || (a.p.id < b.p.id ? -1 : 1);
+      reviews.sort(byKept); cold.sort(byKept);
+    }
     // a Quick lines block every few days, on a day with little waiting (or when picked)
     const part = ctx.wfwPart || params.forcePart;
-    const quickMode = part === 'quick' || (part !== 'passages' && Q().due(w, now, metLines) && held7.length + cold.length + reviews.length <= 2);
+    const quickMode = part === 'quick' || (part !== 'passages' && !welcome && Q().due(w, now, metLines) && waiting <= 2);
     // ---------- a Quick lines block ----------
     if (quickMode) {
       const open = Q().recallOpen(w, now);
@@ -226,7 +249,7 @@
     // order: a warm review, the first new line, reviews and checks between, each new line's retry two or more trials later
     // the very first round is short (two band-1 lines, about a minute after the practice); a quiet day (nothing to review)
     // takes one more new line, so each retry still has two trials before it
-    const nNew = firstRound ? params.firstNew : budgetMs < 180000 ? 1 : params.newMax + (reviews.length || cold.length ? 0 : 1);
+    const nNew = firstRound ? params.firstNew : welcome ? (waiting > params.welcomePile ? 0 : 1) : budgetMs < 180000 ? 1 : params.newMax + (reviews.length || cold.length ? 0 : 1);
     const laters = [];
     const takeReview = () => { const x = reviews.shift(); if (x && !used.has(x.p.id) && room(est.review)) { add(trialBase(x.p, 'review'), est.review); return true; } return false; };
     const takeCold = () => { const x = cold.shift(); if (x && !used.has(x.p.id) && room(est.cold)) { add(trialBase(x.p, 'cold'), est.cold); return true; } return false; };
@@ -254,7 +277,8 @@
         if (queue.length - l.at >= params.laterGap) { queue.push(trialBase(l.p, 'later')); laters.splice(i, 1); i--; }
       }
     };
-    takeReview();
+    if (welcome) { takeReview() || takeCold(); takeCold() || takeReview(); } // a likely-kept start
+    else takeReview();
     let nn = 0;
     for (let guard = 0; guard < 40; guard++) {
       let did = false;
@@ -287,6 +311,16 @@
       }
     }
     if (twist && queue.length) { queue[0].twist = { label: twist.label, reason: twist.reason }; w.evSeen = twist.at; }
+    if (welcome && queue.length) queue[0].welcome = { days: Math.round(away) };
+    // every line of a Piece known cold: the game hears 'piece-known' once per Piece (CONTRACTS-5 §2)
+    function pieceKnown(id, at) {
+      const pc = ix.pieces.find((x) => x.id === id), pr = w.pieces[id];
+      if (!pc || !pr || pr.known) return;
+      if (!pc.lines.every((l) => { const x = (st.items || {})[l.id + '#vb']; return x && x.known; })) return;
+      pr.known = at; w.upd = at;
+      if (M.game && typeof M.game.event === 'function') { try { M.game.event({ type: 'piece-known', track: 'wfw', id }); } catch (e) { /* the game layer reports its own */ } }
+      events.push({ kind: 'piece', id, label: 'Known by heart', reason: '“' + pc.title + '”, every line known cold.' });
+    }
     let closed = false;
     function close(at) {
       if (closed) return; closed = true;
@@ -331,6 +365,8 @@
         if (a && a.known) {
           stats.known++;
           if (M.game && typeof M.game.event === 'function') { try { M.game.event({ type: 'vb-cold', track: t.track, id: t.pid }); } catch (e) { /* the game layer reports its own */ } }
+          const pp = W().passage(C, t.pid);
+          if (pp && pp.kind === 'piece') pieceKnown(pp.piece.id, at);
         }
         // a Piece is done when its whole-piece recital is known cold
         if (t.recital && a && a.known) { const p = W().passage(C, t.pid); if (p && p.piece) { const pr = w.pieces[p.piece.id]; if (pr && p.piece.to === p.piece.n && p.piece.from === 0) pr.done = at; } }
@@ -343,10 +379,11 @@
         if (stats.lines) lines.push(stats.lines + (stats.lines === 1 ? ' line' : ' lines') + ' told back · ' + stats.exact + ' of ' + stats.words + ' words exact on the first try');
         if (stats.spot) lines.push('Spot the original: ' + stats.spotOk + ' of ' + stats.spot);
         if (stats.known) lines.push('Known cold: ' + stats.known + (stats.known === 1 ? ' line' : ' lines') + ' you can now say exactly, a week or more later');
+        if (welcome) lines.unshift('Welcome back: this round started with the lines you most likely kept.');
         events.forEach((e) => lines.push((e.kind === 'plateau' ? 'Changed: ' : e.label + ': ') + e.reason));
         return { title: 'Word for word', lines, n: stats.lines + stats.spot, correct: stats.exact };
       },
-      _queue: queue, _w: w
+      _queue: queue, _w: w, welcome
     };
   }
   function eligible() { return 1; }
@@ -354,9 +391,13 @@
   function audio(ctx) {
     if (ctx && ctx.fixed) return [];
     const st = ctx.state, C = ctx.content, out = [];
-    for (const x of vbRecords(st)) { const p = W().passage(C, x.id); if (p && p.audioKey) out.push(p.audioKey); }
-    const w = W().prof(st);
+    const en = (p) => { const a = W().enAudio(p); if (a) { out.push(a.home); a.others.forEach((k) => out.push(k)); } };
+    for (const x of vbRecords(st)) { const p = W().passage(C, x.id); if (p && p.audioKey) out.push(p.audioKey); else if (p) en(p); }
+    const w = W().prof(st), ix = W().index(C);
     jaNext(st, C, w, knownWords(st), new Set()).slice(0, 4).forEach((p) => { if (p.audioKey) out.push(p.audioKey); });
+    // English: the next new lines of the current length band, and the next line of each Piece
+    enNext(st, ix, w, new Set()).slice(0, 4).forEach(en);
+    for (const pc of ix.pieces) { const k = pc.lines.findIndex((l) => !(st.items || {})[l.id + '#vb']); if (k >= 0) en(pc.lines[k]); }
     return out;
   }
   // a district segment (CONTRACTS-4 §2): never drawn as a Japanese module; one step of its own when the district is followed
