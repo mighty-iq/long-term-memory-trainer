@@ -778,6 +778,22 @@
   }
   const flagged = (state, k, wid) => !!(state.items && state.items[k] && (state.items[k].fl || []).indexOf(wid) >= 0);
 
+  // When the next trained idea comes back for review (its predicted recall falls to the target, or the day after its first
+  // day for an idea met once), of one source or of the whole shelf. → time (ms) or null when nothing is scheduled
+  function nextBack(state, now, tz, docId) {
+    let t = null;
+    for (const k of Object.keys((state && state.items) || {})) {
+      if (!isMat(k) || /#vb$/.test(k)) continue; // ideas only (a "learn word for word" passage keeps its own schedule)
+      const p = parse(k), r = state.items[k];
+      if (!p || (docId && p.docId !== docId) || !r || !r.fsrs || r.held) continue;
+      const m = metaOf(state, p.docId);
+      if (!m || m.gone || m.rest) continue;
+      const f = r.fsrs, at = f.reps === 1 ? (dayOf(f.last, tz) + 1) * DAY + (tz || 0) * 60000 : f.last + M.fsrs.interval(f.S, params.retention) * DAY;
+      if (t == null || at < t) t = at;
+    }
+    return t == null ? null : Math.max(t, now);
+  }
+
   // ---- readouts for the book and the hold-out line ----
   function book(state, doc, now, tz) {
     const m = metaOf(state, doc.id), s = sampleFor(state, doc), out = { parts: doc.sections.length, read: 0, ideas: 0, met: 0, kept: 0, organic: 0, due: 0,
@@ -970,7 +986,7 @@
     modes: { guided: 1, stories: 1, calm: 1, free: 1 }, minMs: params.minMs, maxMs: params.maxMs, grace: params.grace, eligible, create: createSegment
   });
 
-  M.shelf = Object.assign(M.shelf || {}, { params, HOME, PLATEAU, TRACK, homeFacet, itemId, key, parse, isMat, metaOf, sample, sampleFor, heldNow, reservedTerm, metAt, nextSection, meta,
+  M.shelf = Object.assign(M.shelf || {}, { params, HOME, PLATEAU, TRACK, homeFacet, itemId, key, parse, isMat, metaOf, sample, sampleFor, heldNow, nextBack, reservedTerm, metAt, nextSection, meta,
     newRec, overt, selfGraded, organic, kept, env, ctxFor, accuracy, levelFor, reserveForm, pick, due, interleave, probesDue, visibleText, question, reviewTrials, probeTrial,
     firstTrials, createSegment, recordTrial, add, remove, setLearnAll, setRest, flag, flagged, book, holdout, eligible, cache, put, drop, docsFor, offerStarter, starter, focus, takeFocus,
     on, emit, measureData, splitDue, splitParts, split, applySplit, declineSplit, SPLIT_WHY, WELCOME, setBy, byInfo, setVb, vbWaiting });

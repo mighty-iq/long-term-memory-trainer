@@ -64,3 +64,13 @@ test('first session: a single-part text with no other text left ends after its r
   assert.ok(o && o.options.some((x) => x.pick === 'other'), 'another text offered');
   assert.equal(ts2.filter((t) => t.step === 'read').length, 2, 'and read in the same round');
 });
+test('after a first session: the shelf knows when the next ideas come back (the next day for ideas met once)', () => {
+  const st = M.starterShelf.find((x) => x.id === 'st-roads'), doc = F.fromStarter(st);
+  const state = { items: {}, log: [], sessions: [], profile: {}, game: {}, mat: { docs: {} } }, map = { [doc.id]: doc };
+  S.add(state, doc, T0);
+  assert.equal(S.nextBack(state, T0, 0), null, 'nothing scheduled before reading');
+  run(state, map, T0, []);
+  const at = S.nextBack(state, T0 + 3600000, 0);
+  assert.ok(at != null && Math.floor(at / DAY) === Math.floor(T0 / DAY) + 1, 'tomorrow: ' + new Date(at).toISOString());
+  assert.equal(S.nextBack(state, T0 + 3600000, 0, 'other-doc'), null, 'one source at a time');
+});

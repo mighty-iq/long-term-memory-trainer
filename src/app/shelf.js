@@ -11,8 +11,16 @@
     // fix round 1 (fp2-shelf): plain words for the hold-out, as the book's drawing says it ("held back for a memory
     // check"), and why those ideas stay unnamed until their check
     holdLine: function (n) {
-      return n + (n === 1 ? ' idea of this text is' : ' ideas of this text are') + ' held back for a memory check: you read ' + (n === 1 ? 'it' : 'them') +
+      return n + (n === 1 ? ' idea of this text is' : ' ideas of this text are') + ' held back for a memory check, to measure what your practice adds: you read ' + (n === 1 ? 'it' : 'them') +
         ' once and do not practise ' + (n === 1 ? 'it' : 'them') + '. Which ones stays hidden until the check, so you cannot practise them by accident; a week after reading, the check compares them with the ideas you practised, and then they join the rest.';
+    },
+    // fix round 2: what "kept" means, and when ideas come back (in words, never a count)
+    statKept: 'Right on 3+ days',
+    nothingDue: function (at, now, tz) {
+      if (at == null) return 'Nothing to review right now. Read a new part, or add a text: what you read comes back for practice from the next day.';
+      var DAY = 86400000, day = function (t) { return Math.floor((t - (tz || 0) * 60000) / DAY); }, d = day(at) - day(now);
+      var when = d <= 0 ? 'later today' : d === 1 ? 'tomorrow' : d < 7 ? 'in ' + ['two', 'three', 'four', 'five', 'six'][d - 2] + ' days' : d < 14 ? 'next week' : 'in a few weeks';
+      return 'Nothing to review right now: your next ideas come back ' + when + ', when they are about to slip. Meanwhile you can read a new part.';
     },
     learnAllLine: 'For exam material: nothing is held back and there are no memory checks for this source.',
     // a one-line look at a starter text before it goes on the shelf
@@ -416,7 +424,7 @@
     var act = h('section.sh-now');
     if (can) act.appendChild(M.ui.button(C().review, function () { practise(null); }, { cls: 'primary big', data: { act: 'review' } }));
     else if (next) act.appendChild(M.ui.button(C().readNext, function () { practise(next.id); }, { cls: 'primary big', data: { act: 'read' } }));
-    if (!can) act.appendChild(h('p.muted', C().nothingDue));
+    if (!can) act.appendChild(h('p.muted', W3.nothingDue(M.shelf.nextBack(state(), now(), tz()), now(), tz())));
     page.appendChild(act);
     page.appendChild(h('h2.sh-h', C().books));
     page.appendChild(h('ul.sh-books', list.map(function (m) {
@@ -522,12 +530,12 @@
       var act = h('section.sh-now');
       if (nextSec && !m.rest) act.appendChild(M.ui.button(b.read ? C().readNext : C().readFirst, function () { practise(m.id); }, { cls: 'primary big', data: { act: 'read' } }));
       else if (b.due && !m.rest) act.appendChild(M.ui.button(C().review, function () { practise(m.id); }, { cls: 'primary big', data: { act: 'review' } }));
-      else act.appendChild(h('p.muted', nextSec ? '' : C().allRead + '. ' + C().nothingDue));
+      else act.appendChild(h('p.muted', nextSec ? '' : C().allRead + '. ' + W3.nothingDue(M.shelf.nextBack(state(), now(), tz(), m.id), now(), tz())));
       page.appendChild(act);
       page.appendChild(h('dl.sh-stats',
         h('div', h('dt', C().statRead), h('dd.num', b.read + ' / ' + b.parts)),
         h('div', h('dt', C().statMet), h('dd.num', b.met + ' / ' + b.ideas)),
-        h('div', h('dt', C().statKept), h('dd.num', String(b.kept))),
+        h('div', h('dt', W3.statKept), h('dd.num', String(b.kept))),
         h('div', h('dt', C().statBack), h('dd.num', String(b.organic)))));
       // the hold-out line (one in four set aside) and the "learn all" switch
       var hold = h('section.sh-hold');
