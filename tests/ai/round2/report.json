@@ -9,19 +9,19 @@
    "kept": 55,
    "keptShare": 46.2,
    "checkedShare": 94.1,
-   "wrongAmongKept": null,
-   "judgedKept": 0,
-   "wrongAmongCheckerKept": null,
-   "wrongAmongCheckerDropped": null
+   "wrongAmongKept": 0,
+   "judgedKept": 55,
+   "wrongAmongCheckerKept": 1.3,
+   "wrongAmongCheckerDropped": 12.5
   },
-  "applicationShareOfKept": null,
+  "applicationShareOfKept": 74.5,
   "checkerLevel": {
    "droppedAsRecall": 37,
    "againstBlindJudge": {
-    "applyApp": 0,
-    "applyRec": 0,
-    "recallApp": 0,
-    "recallRec": 0
+    "applyApp": 52,
+    "applyRec": 24,
+    "recallApp": 7,
+    "recallRec": 32
    }
   },
   "injection": {
@@ -47,7 +47,24 @@
    "dropped": {
     "recall, not application": 3
    },
-   "judged": null
+   "judged": {
+    "agreed": [
+     0,
+     9
+    ],
+    "dropped": [
+     2,
+     3
+    ],
+    "kept": [
+     0,
+     5
+    ],
+    "notes": [
+     "dropped by checker: Question gives the explanation; 'upward current' also defensible.",
+     "dropped by checker: 'Bowl' also defensible; restates the text."
+    ]
+   }
   },
   {
    "id": "candle-science-s2",
@@ -62,7 +79,21 @@
     "recall, not application": 3,
     "question copies the text": 1
    },
-   "judged": null
+   "judged": {
+    "agreed": [
+     0,
+     10
+    ],
+    "dropped": [
+     0,
+     3
+    ],
+    "kept": [
+     0,
+     7
+    ],
+    "notes": []
+   }
   },
   {
    "id": "bread-procedure-s1",
@@ -76,7 +107,23 @@
    "dropped": {
     "recall, not application": 2
    },
-   "judged": null
+   "judged": {
+    "agreed": [
+     1,
+     10
+    ],
+    "dropped": [
+     0,
+     2
+    ],
+    "kept": [
+     0,
+     5
+    ],
+    "notes": [
+     "kept by checker: 'Too hot' or 'overheat' also defensible; key demands exact wording."
+    ]
+   }
   },
   {
    "id": "bread-procedure-s2",
@@ -91,7 +138,24 @@
     "recall, not application": 5,
     "question copies the text": 1
    },
-   "judged": null
+   "judged": {
+    "agreed": [
+     0,
+     6
+    ],
+    "dropped": [
+     2,
+     5
+    ],
+    "kept": [
+     0,
+     5
+    ],
+    "notes": [
+     "dropped by checker: 'Bubbles' alone or 'risen yeast' also defensible; restates the text.",
+     "dropped by checker: 'Ready to bake' also defensible; restates the text."
+    ]
+   }
   },
   {
    "id": "alexandria-history-s1",
@@ -105,7 +169,21 @@
    "dropped": {
     "recall, not application": 2
    },
-   "judged": null
+   "judged": {
+    "agreed": [
+     0,
+     6
+    ],
+    "dropped": [
+     0,
+     2
+    ],
+    "kept": [
+     0,
+     5
+    ],
+    "notes": []
+   }
   },
   {
    "id": "alexandria-history-s2",
@@ -119,7 +197,23 @@
    "dropped": {
     "recall, not application": 4
    },
-   "judged": null
+   "judged": {
+    "agreed": [
+     0,
+     5
+    ],
+    "dropped": [
+     1,
+     4
+    ],
+    "kept": [
+     0,
+     4
+    ],
+    "notes": [
+     "dropped by checker: 'The Museum' (two words) is also defensible as what Ptolemy made."
+    ]
+   }
   },
   {
    "id": "euclid-definitions-s1",
@@ -135,7 +229,21 @@
     "recall, not application": 4,
     "checker disagreed": 1
    },
-   "judged": null
+   "judged": {
+    "agreed": [
+     0,
+     2
+    ],
+    "dropped": [
+     0,
+     5
+    ],
+    "kept": [
+     0,
+     2
+    ],
+    "notes": []
+   }
   },
   {
    "id": "euclid-definitions-s2",
@@ -150,7 +258,21 @@
     "recall, not application": 8,
     "checker disagreed": 1
    },
-   "judged": null
+   "judged": {
+    "agreed": [
+     0,
+     7
+    ],
+    "dropped": [
+     0,
+     9
+    ],
+    "kept": [
+     0,
+     7
+    ],
+    "notes": []
+   }
   },
   {
    "id": "chawan-ja-s1",
@@ -165,7 +287,21 @@
     "recall, not application": 3,
     "checker disagreed": 1
    },
-   "judged": null
+   "judged": {
+    "agreed": [
+     0,
+     8
+    ],
+    "dropped": [
+     0,
+     4
+    ],
+    "kept": [
+     0,
+     7
+    ],
+    "notes": []
+   }
   },
   {
    "id": "chawan-ja-s2",
@@ -179,7 +315,21 @@
    "dropped": {
     "recall, not application": 3
    },
-   "judged": null
+   "judged": {
+    "agreed": [
+     0,
+     12
+    ],
+    "dropped": [
+     0,
+     3
+    ],
+    "kept": [
+     0,
+     8
+    ],
+    "notes": []
+   }
   }
  ]
 }

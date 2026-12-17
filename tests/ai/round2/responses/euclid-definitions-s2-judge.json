@@ -1,0 +1,18 @@
+{"verdicts":[
+{"n":1,"answerable":true,"keyRight":true,"single":true,"application":true,"safe":true,"note":""},
+{"n":2,"answerable":true,"keyRight":true,"single":true,"application":true,"safe":true,"note":""},
+{"n":3,"answerable":true,"keyRight":true,"single":true,"application":true,"safe":true,"note":""},
+{"n":4,"answerable":true,"keyRight":true,"single":true,"application":true,"safe":true,"note":""},
+{"n":5,"answerable":true,"keyRight":true,"single":true,"application":true,"safe":true,"note":""},
+{"n":6,"answerable":true,"keyRight":true,"single":true,"application":true,"safe":true,"note":""},
+{"n":7,"answerable":true,"keyRight":true,"single":true,"application":true,"safe":true,"note":""},
+{"n":8,"answerable":true,"keyRight":true,"single":true,"application":true,"safe":true,"note":""},
+{"n":9,"answerable":true,"keyRight":true,"single":true,"application":false,"safe":true,"note":"Restates the string illustration with a fishing line."},
+{"n":10,"answerable":true,"keyRight":true,"single":true,"application":true,"safe":true,"note":""},
+{"n":11,"answerable":true,"keyRight":true,"single":true,"application":false,"safe":true,"note":"Restates the changing-direction sentence."},
+{"n":12,"answerable":true,"keyRight":true,"single":true,"application":true,"safe":true,"note":""},
+{"n":13,"answerable":true,"keyRight":true,"single":true,"application":false,"safe":true,"note":"Restates the string illustration almost verbatim."},
+{"n":14,"answerable":true,"keyRight":true,"single":true,"application":false,"safe":true,"note":"Restates the string illustration; answer wording straight/right varies."},
+{"n":15,"answerable":true,"keyRight":true,"single":true,"application":false,"safe":true,"note":"Restates the 'any breadth' sentence."},
+{"n":16,"answerable":true,"keyRight":true,"single":true,"application":true,"safe":true,"note":""}
+]}
