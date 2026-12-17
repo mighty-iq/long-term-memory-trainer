@@ -1,9 +1,39 @@
 [
  {
+  "key": "agarwal19",
+  "text": "Agarwal, P. K. (2019). Retrieval practice &amp; Bloom’s taxonomy: Do students need fact knowledge before higher order learning? <i>Journal of Educational Psychology, 111</i>(2), 189–209.",
+  "url": "https://doi.org/10.1037/edu0000282",
+  "read": "abstract only"
+ },
+ {
+  "key": "an25",
+  "text": "An, Y., Liu, J., Acharya, N., &amp; Hashmi, R. (2025). Enhancing student learning with LLM-generated retrieval practice questions: An empirical study in data science courses. arXiv:2507.05629.",
+  "url": "https://arxiv.org/abs/2507.05629",
+  "read": "full text (preprint)"
+ },
+ {
+  "key": "anthropicprice",
+  "text": "Anthropic. Pricing (documentation).",
+  "url": "https://platform.claude.com/docs/en/about-claude/pricing",
+  "read": "documentation (full page)"
+ },
+ {
+  "key": "anthropicminors",
+  "text": "Anthropic. Responsible use of Anthropic’s models: Guidelines for organizations serving minors (help-centre article).",
+  "url": "https://support.claude.com/en/articles/9307344",
+  "read": "documentation (a fetch summary)"
+ },
+ {
   "key": "hig",
   "text": "Apple. Human Interface Guidelines: Tab bars.",
   "url": "https://developer.apple.com/design/human-interface-guidelines/tab-bars",
   "read": "documentation (full page)"
+ },
+ {
+  "key": "ashby23",
+  "text": "Ashby, S. R., &amp; Zeithamova, D. (2023). A combination of restudy and retrieval practice maximizes retention of briefly encountered facts. <i>Frontiers in Cognition, 2</i>, 1258955.",
+  "url": "https://www.frontiersin.org/articles/10.3389/fcogn.2023.1258955",
+  "read": "full text (first 82%)"
  },
  {
   "key": "baldiga",
@@ -18,10 +48,22 @@
   "read": "a secondary report (INSEAD summary)"
  },
  {
+  "key": "barbieri23",
+  "text": "Barbieri, C. A., Clerjuste, S. N., &amp; Chawla, K. (2023). A meta-analysis of the worked examples effect on mathematics performance. <i>Educational Psychology Review, 35</i>.",
+  "url": "https://doi.org/10.1007/s10648-023-09745-1",
+  "read": "abstract only"
+ },
+ {
   "key": "bartl",
   "text": "Bartl, J., Kliegl, O., &amp; Bäuml, K.-H. T. (2025). The pretesting effect under divided attention. <i>Psychological Research, 89</i>, 77.",
   "url": "https://baeuml.app.uni-regensburg.de/paper/papers_open/KBB_PR25.pdf",
   "read": "full text"
+ },
+ {
+  "key": "bastani25",
+  "text": "Bastani, H., Bastani, O., Sungu, A., Ge, H., Kabakcı, Ö., &amp; Mariman, R. (2025). Generative AI without guardrails can harm learning: Evidence from high school mathematics. <i>PNAS, 122</i>(26), e2422633122.",
+  "url": "https://doi.org/10.1073/pnas.2422633122",
+  "read": "abstract only"
  },
  {
   "key": "benada",
@@ -42,6 +84,12 @@
   "read": "abstract only"
  },
  {
+  "key": "brod21",
+  "text": "Brod, G. (2021). Generative learning: Which strategies for what age? <i>Educational Psychology Review, 33</i>, 1295–1318.",
+  "url": "https://doi.org/10.1007/s10648-020-09571-9",
+  "read": "full text (about 100k of 105k characters)"
+ },
+ {
   "key": "brod",
   "text": "Brod, G., Greve, A., Jolles, D., Theobald, M., &amp; Galeano-Keiner, E. M. (2022). Explicitly predicting outcomes enhances learning of expectancy-violating information. <i>Psychonomic Bulletin &amp; Review, 29</i>(6), 2192–2201.",
   "url": "https://doi.org/10.3758/s13423-022-02124-x",
@@ -58,6 +106,18 @@
   "text": "Bugg, J. M., Scullin, M. K., &amp; McDaniel, M. A. (2013). Strengthening encoding via implementation intention formation increases prospective memory commission errors. <i>Psychonomic Bulletin &amp; Review, 20</i>(3), 522–527.",
   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3669231",
   "read": "full text"
+ },
+ {
+  "key": "butler08",
+  "text": "Butler, A. C., &amp; Roediger, H. L. (2008). Feedback enhances the positive effects and reduces the negative effects of multiple-choice testing. <i>Memory &amp; Cognition, 36</i>(3), 604–616.",
+  "url": "https://doi.org/10.3758/mc.36.3.604",
+  "read": "abstract only"
+ },
+ {
+  "key": "butler17",
+  "text": "Butler, A. C., Black-Maier, A. C., Raley, N. D., &amp; Marsh, E. J. (2017). Retrieving and applying knowledge to different examples promotes transfer of learning. <i>Journal of Experimental Psychology: Applied, 23</i>(4), 433–446.",
+  "url": "https://doi.org/10.1037/xap0000142",
+  "read": "abstract only"
  },
  {
   "key": "carpenter19",
@@ -114,10 +174,28 @@
   "read": "full text (first 100k of 248k characters)"
  },
  {
+  "key": "donoghue21",
+  "text": "Donoghue, G. M., &amp; Hattie, J. A. C. (2021). A meta-analysis of ten learning techniques. <i>Frontiers in Education, 6</i>, 581216.",
+  "url": "https://doi.org/10.3389/feduc.2021.581216",
+  "read": "full text via a fetch summary"
+ },
+ {
   "key": "dunlosky23",
   "text": "Dunlosky, J., Greve, M., &amp; Badali, S. (2023). Successive relearning: An introduction and guide for educators. In C. E. Overson et al. (Eds.), <i>In their own words</i> (APA Division 2 e-book), 83–91.",
   "url": "https://www.unh.edu/teaching-learning-resource-hub/sites/default/files/media/2023-06/itow-successive-relearning-dunlosky-greve-badali-wissman-rawson.pdf",
   "read": "full text"
+ },
+ {
+  "key": "ebersbach20",
+  "text": "Ebersbach, M., Feierabend, M., &amp; Barzagar Nazari, K. B. (2020). Comparing the effects of generating questions, testing, and restudying on students’ long-term recall in university learning. <i>Applied Cognitive Psychology, 34</i>(3), 724–736.",
+  "url": "https://doi.org/10.1002/acp.3639",
+  "read": "abstract only"
+ },
+ {
+  "key": "edwards12",
+  "text": "Edwards, J. R. (2012, 4 April). An early history of computing at Princeton. <i>Princeton Alumni Weekly</i>. Quotes Goldstine, H. H. (1972), <i>The Computer from Pascal to von Neumann</i>, p. 167.",
+  "url": "https://paw.princeton.edu/article/early-history-computing-princeton",
+  "read": "full text (Goldstine’s account only as quoted there)"
  },
  {
   "key": "eglington",
@@ -132,10 +210,28 @@
   "read": "abstract only"
  },
  {
+  "key": "fiechter18",
+  "text": "Fiechter, J. L., &amp; Benjamin, A. S. (2018). Diminishing-cues retrieval practice: A memory-enhancing technique that works when regular testing doesn’t. <i>Psychonomic Bulletin &amp; Review, 25</i>, 1868–1876.",
+  "url": "https://doi.org/10.3758/s13423-017-1366-9",
+  "read": "full text"
+ },
+ {
+  "key": "finley11",
+  "text": "Finley, J. R., Benjamin, A. S., Hays, M. J., Bjork, R. A., &amp; Kornell, N. (2011). Benefits of accumulating versus diminishing cues in recall. <i>Journal of Memory and Language, 64</i>, 289–298.",
+  "url": "https://bjorklab.psych.ucla.edu/wp-content/uploads/sites/13/2016/07/Finley_Benjamin_Hays_RBjork_Kornell_2011.pdf",
+  "read": "full text"
+ },
+ {
   "key": "frances",
   "text": "Frances, C., Martin, C. D., &amp; Duñabeitia, J. A. (2020). The effects of contextual diversity on incidental vocabulary learning in the native and a foreign language. <i>Scientific Reports</i>.",
   "url": "https://doi.org/10.1038/s41598-020-70922-1",
   "read": "full text via a fetch summary"
+ },
+ {
+  "key": "gathercole19",
+  "text": "Gathercole, S. E., Dunning, D. L., Holmes, J., &amp; Norris, D. (2019). Working memory training involves learning new skills. <i>Journal of Memory and Language, 105</i>, 19–42.",
+  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6591133",
+  "read": "full text (first 34%: framework and meta-analysis tables)"
  },
  {
   "key": "gilbert",
@@ -150,9 +246,45 @@
   "read": "full text (first 100k of 102k characters)"
  },
  {
+  "key": "geminiterms",
+  "text": "Google. Gemini API Additional Terms of Service, version effective 17 October 2025 (archived copy).",
+  "url": "https://ai.google.dev/gemini-api/terms-archive/terms_10_17_25",
+  "read": "documentation (that archived version; later changes possible)"
+ },
+ {
+  "key": "gurevich10",
+  "text": "Gurevich, O., Johnson, M. A., &amp; Goldberg, A. E. (2010). Incidental verbatim memory for language. <i>Language and Cognition, 2</i>(1), 45–78.",
+  "url": "https://doi.org/10.1515/langcog.2010.003",
+  "read": "abstract only"
+ },
+ {
+  "key": "gurin26",
+  "text": "Gurin Schleifer, A. V., Ariely, M., Beigman Klebanov, B., Salman, A., &amp; Alexandron, G. (2026). Quality-conditioned agreement in automated short answer scoring: Mid-range degradation and the impact of task-specific adaptation. arXiv:2605.07647.",
+  "url": "https://arxiv.org/abs/2605.07647",
+  "read": "full text"
+ },
+ {
+  "key": "helm23",
+  "text": "Helm, R. K., &amp; Reyna, V. F. (2023). Fuzzy trace theory. In R. H. Logie et al. (Eds.), <i>Memory in Science for Society</i>. Oxford University Press.",
+  "url": "https://doi.org/10.1093/oso/9780192849069.003.0005",
+  "read": "full text (about 96%)"
+ },
+ {
+  "key": "henkel23",
+  "text": "Henkel, O., Roberts, A., Hills, L., &amp; McGrane, J. (2023). Can LLMs grade short-answer reading comprehension questions? An empirical study with a novel dataset. arXiv:2310.18373.",
+  "url": "https://arxiv.org/abs/2310.18373",
+  "read": "full text"
+ },
+ {
   "key": "hicks19",
   "text": "Hicks, Gerling, Richardson, Pike, Burman &amp; Dickinson (2019). Understanding the effects of gamification and juiciness on players. <i>IEEE Conference on Games 2019</i>.",
   "url": "https://core.ac.uk/download/228131996.pdf",
+  "read": "full text"
+ },
+ {
+  "key": "hines24",
+  "text": "Hines, K., Lopez, G., Hall, M., Zarfati, F., Zunger, Y., &amp; Kiciman, E. (2024). Defending against indirect prompt injection attacks with spotlighting. arXiv:2403.14720.",
+  "url": "https://arxiv.org/abs/2403.14720",
   "read": "full text"
  },
  {
@@ -160,6 +292,12 @@
   "text": "Hirata, Y., Friedman, E., Kaicher, C., &amp; Kelly, S. D. (2024). Multimodal training on L2 Japanese pitch accent: Learning outcomes, neural correlates and subjective assessments. <i>Language and Cognition, 16</i>(4), 1718–1755.",
   "url": "https://cambridge.org/core/services/aop-cambridge-core/content/view/AB2195C963F348823C8175220F9F9EA1/S1866980824000243a.pdf/multimodal_training_on_l2_japanese_pitch_accent_learning_outcomes_neural_correlates_and_subjective_assessments.pdf",
   "read": "full text (first 85%)"
+ },
+ {
+  "key": "hirsch26",
+  "text": "Hirsch, M. L., Kliegl, O., &amp; Bäuml, K.-H. T. (2026). Boosting hypermnesia with a cued-recall test format. <i>Memory &amp; Cognition</i>.",
+  "url": "https://doi.org/10.3758/s13421-026-01910-5",
+  "read": "full text"
  },
  {
   "key": "hulme21",
@@ -186,6 +324,18 @@
   "read": "full text"
  },
  {
+  "key": "karpicke25",
+  "text": "Karpicke, J. D. (2025). Retrieval-based learning. In <i>Learning and Memory: A Comprehensive Reference</i> (3rd ed., ch. 4.21, pp. 411–435). Elsevier.",
+  "url": "https://learninglab.psych.purdue.edu/downloads/2025/2025_Karpicke_Retrieval_Based_Learning_Review.pdf",
+  "read": "full text (first 100k of 179k characters)"
+ },
+ {
+  "key": "karpicke11",
+  "text": "Karpicke, J. D., &amp; Blunt, J. R. (2011). Retrieval practice produces more learning than elaborative studying with concept mapping. <i>Science, 331</i>, 772–775. Read through the What Works Clearinghouse quick review (2011).",
+  "url": "https://ies.ed.gov/ncee/wwc/Docs/QuickReview/rp_062811.pdf",
+  "read": "a secondary report (the What Works Clearinghouse review, full text)"
+ },
+ {
   "key": "kimwebb",
   "text": "Kim, S. K., &amp; Webb, S. (2022). The effects of spaced practice on second language learning: A meta-analysis. <i>Language Learning, 72</i>(1), 269–319.",
   "url": "https://doi.org/10.1111/lang.12479",
@@ -196,6 +346,12 @@
   "text": "Kivetz, Urminsky &amp; Zheng (2006). The goal-gradient hypothesis resurrected. <i>Journal of Marketing Research</i>.",
   "url": "https://business.columbia.edu/sites/default/files-efs/pubfiles/1200/goalgradient.pdf",
   "read": "full text (first 100k of 108k characters)"
+ },
+ {
+  "key": "kostromitina22",
+  "text": "Kostromitina, M., &amp; Plonsky, L. (2022). Elicited imitation tasks as a measure of L2 proficiency: A meta-analysis. <i>Studies in Second Language Acquisition</i>.",
+  "url": "https://www.cambridge.org/core/journals/studies-in-second-language-acquisition/article/elicited-imitation-tasks-as-a-measure-of-l2-proficiency/C52297B9096EF1DA34FA28639242E3ED",
+  "read": "abstract only"
  },
  {
   "key": "kvav",
@@ -213,6 +369,12 @@
   "key": "mace23",
   "text": "Mace, J. H., &amp; Kruchten, E. A. (2023). Semantic-to-autobiographical memory priming causes involuntary autobiographical memory production: The effects of single and multiple prime presentations. <i>Memory &amp; Cognition, 51</i>, 115–128.",
   "url": "https://link.springer.com/content/pdf/10.3758/s13421-022-01342-x.pdf",
+  "read": "full text"
+ },
+ {
+  "key": "margulieux20",
+  "text": "Margulieux, L. E., Morrison, B. B., &amp; Decker, A. (2020). Reducing withdrawal and failure rates in introductory programming with subgoal labeled worked examples. <i>International Journal of STEM Education, 7</i>, 19.",
+  "url": "https://doi.org/10.1186/s40594-020-00222-7",
   "read": "full text"
  },
  {
@@ -264,6 +426,12 @@
   "read": "full text (first 100k of 102k characters)"
  },
  {
+  "key": "moore23",
+  "text": "Moore, S., Nguyen, H. A., Chen, T., &amp; Stamper, J. (2023). Assessing the quality of multiple-choice questions using GPT-4 and rule-based methods. EC-TEL 2023; arXiv:2307.08161.",
+  "url": "https://arxiv.org/abs/2307.08161",
+  "read": "full text"
+ },
+ {
   "key": "murayama14",
   "text": "Murayama &amp; Kitagami (2014). Consolidation power of extrinsic rewards: Reward cues enhance long-term memory for irrelevant past events. <i>Journal of Experimental Psychology: General</i>.",
   "url": "https://core.ac.uk/download/18330264.pdf",
@@ -294,6 +462,18 @@
   "read": "full text"
  },
  {
+  "key": "noice06",
+  "text": "Noice, H., &amp; Noice, T. (2006). What studies of actors and acting can tell us about memory and cognitive functioning. <i>Current Directions in Psychological Science, 15</i>(1), 14–18.",
+  "url": "https://homepage.villanova.edu/diego.fernandezduque/Teaching/CognitivePsychology/Lectures_and_Labs/sssAppliedIssues/CurrDirActing.pdf",
+  "read": "full text (the review; its primary studies not read)"
+ },
+ {
+  "key": "norris18",
+  "text": "Norris, D., Page, M. P. A., &amp; Hall, J. (2018). Learning nonwords: The Hebb repetition effect as a model of word learning. <i>Memory</i>.",
+  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5954922",
+  "read": "full text"
+ },
+ {
   "key": "ondrej",
   "text": "Ondřej, J. (2025). The method of loci in the context of psychological research: A systematic review and meta-analysis. <i>British Journal of Psychology, 116</i>(4), 930–986.",
   "url": "https://doi.org/10.1111/bjop.12799",
@@ -310,6 +490,24 @@
   "text": "Open Spaced Repetition. FSRS algorithm explained (documentation), and the srs-benchmark README.",
   "url": "https://expertium.github.io/Algorithm.html",
   "read": "documentation"
+ },
+ {
+  "key": "owasp",
+  "text": "OWASP. HTML5 Security Cheat Sheet (documentation).",
+  "url": "https://cheatsheetseries.owasp.org/cheatsheets/HTML5_Security_Cheat_Sheet.html",
+  "read": "documentation (full page)"
+ },
+ {
+  "key": "panc23",
+  "text": "Pan, S. C., &amp; Carpenter, S. K. (2023). Prequestioning and pretesting effects: A review of empirical research, theoretical perspectives, and implications for educational practice. <i>Educational Psychology Review, 35</i>.",
+  "url": "https://doi.org/10.1007/s10648-023-09814-5",
+  "read": "full text (about 100k of 122k characters)"
+ },
+ {
+  "key": "panrickard18",
+  "text": "Pan, S. C., &amp; Rickard, T. C. (2018). Transfer of test-enhanced learning: Meta-analytic review and synthesis. <i>Psychological Bulletin, 144</i>(7), 710–756.",
+  "url": "https://doi.org/10.1037/bul0000151",
+  "read": "full text (about 200k of 258k characters)"
  },
  {
   "key": "pan19",
@@ -348,6 +546,12 @@
   "read": "full text"
  },
  {
+  "key": "riehm26",
+  "text": "Riehm, L., Nanji, K., Lakhani, M., Pankiv, E., Hasanee, D., &amp; Pfeifer, W. (2026). The use of large language models in generating multiple choice questions for health professions education: A systematic review and network meta-analysis. <i>PLOS ONE, 21</i>(1), e0340277.",
+  "url": "https://doi.org/10.1371/journal.pone.0340277",
+  "read": "full text via a fetch summary"
+ },
+ {
   "key": "rowland",
   "text": "Rowland, C. A. (2014). The effect of testing versus restudy on retention: A meta-analytic review of the testing effect. <i>Psychological Bulletin, 140</i>(6).",
   "url": "https://pubmed.ncbi.nlm.nih.gov/25150680/",
@@ -358,6 +562,18 @@
   "text": "Sala, G., Aksayli, N. D., Tatlidil, K. S., Tatsumi, T., Gondo, Y., &amp; Gobet, F. (2019). Near and far transfer in cognitive training: A second-order meta-analysis. <i>Collabra: Psychology, 5</i>(1), 18.",
   "url": "https://core.ac.uk/download/201002189.pdf",
   "read": "full text (about 85%)"
+ },
+ {
+  "key": "samani21",
+  "text": "Samani, J., &amp; Pan, S. C. (2021). Interleaved practice enhances memory and problem-solving ability in undergraduate physics. <i>npj Science of Learning, 6</i>, 32.",
+  "url": "https://doi.org/10.1038/s41539-021-00110-x",
+  "read": "full text (about 100k of 110k characters)"
+ },
+ {
+  "key": "sanayan22",
+  "text": "Sana, F., &amp; Yan, V. X. (2022). Interleaving retrieval practice promotes science learning. <i>Psychological Science, 33</i>(5), 782–788.",
+  "url": "https://doi.org/10.1177/09567976211057507",
+  "read": "full text"
  },
  {
   "key": "scarampi",
@@ -372,10 +588,22 @@
   "read": "full text via a fetch summary"
  },
  {
+  "key": "seamon10",
+  "text": "Seamon, J. G., Punjabi, P. V., &amp; Busch, E. A. (2010). Memorising Milton’s <i>Paradise Lost</i>: A study of a septuagenarian exceptional memoriser. <i>Memory, 18</i>(5), 498–503.",
+  "url": "https://doi.org/10.1080/09658211003781522",
+  "read": "full text"
+ },
+ {
   "key": "sense",
   "text": "Sense, F., Behrens, F., Meijer, R. R., &amp; van Rijn, H. (2016). An individual’s rate of forgetting is stable over time but differs across materials. <i>Topics in Cognitive Science, 8</i>(1), 305–321.",
   "url": "https://pubmed.ncbi.nlm.nih.gov/26748838/",
   "read": "full text (thesis reprint)"
+ },
+ {
+  "key": "shi25",
+  "text": "Shi, C., Lin, S., et al. (2025). Lessons from defending Gemini against indirect prompt injections. arXiv:2505.14534.",
+  "url": "https://arxiv.org/abs/2505.14534",
+  "read": "full text (first 100k of 170k characters)"
  },
  {
   "key": "simons",
@@ -402,6 +630,12 @@
   "read": "abstract only"
  },
  {
+  "key": "song23",
+  "text": "Song, Y., Krishna, K., Bhatt, R., Gimpel, K., &amp; Iyyer, M. (2023). GEE! Grammar error explanation with large language models. arXiv:2311.09517.",
+  "url": "https://arxiv.org/abs/2311.09517",
+  "read": "full text"
+ },
+ {
   "key": "stamenova",
   "text": "Stamenova, V., et al. (2014). Training recollection in healthy older adults: Clear improvements on the training task, but little evidence of transfer. <i>Frontiers in Human Neuroscience, 8</i>, 898.",
   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4235376",
@@ -426,6 +660,12 @@
   "read": "full text (first 75%)"
  },
  {
+  "key": "vangog15",
+  "text": "van Gog, T., Kester, L., Dirkx, K., Hoogerheide, V., Boerboom, J., &amp; Verkoeijen, P. P. J. L. (2015). Testing after worked example study does not enhance delayed problem-solving performance compared to restudy. <i>Educational Psychology Review, 27</i>, 265–289.",
+  "url": "https://doi.org/10.1007/s10648-015-9297-3",
+  "read": "full text"
+ },
+ {
   "key": "vannucci",
   "text": "Vannucci, M., Pelagatti, C., Hanczakowski, M., &amp; Chiorri, C. (2019). Visual attentional load affects the frequency of involuntary autobiographical memories and their level of meta-awareness. <i>Memory &amp; Cognition, 47</i>, 117–129.",
   "url": "https://doi.org/10.3758/s13421-018-0854-0",
@@ -442,5 +682,11 @@
   "text": "Ye, J., Su, J., &amp; Cao, Y. (2022). A stochastic shortest path algorithm for optimizing spaced repetition scheduling. <i>KDD ’22</i>, 4381–4390.",
   "url": "https://doi.org/10.1145/3534678.3539081",
   "read": "repository documentation only"
+ },
+ {
+  "key": "zhang25",
+  "text": "Zhang, Y., Liu, X., Sun, Y., Alharbi, A., Alzahrani, H., Alomair, B., &amp; Song, D. (2025). Can LLMs design good questions based on context? arXiv:2501.03491.",
+  "url": "https://arxiv.org/abs/2501.03491",
+  "read": "full text"
  }
 ]

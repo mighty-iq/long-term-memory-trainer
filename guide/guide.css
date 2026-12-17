@@ -54,6 +54,8 @@ code, .mono { font-family: "DejaVu Sans Mono", monospace; font-size: 8.4pt; back
 .box { border: .6pt solid var(--rule); border-left: 2.4pt solid var(--tide); background: var(--wash); padding: 2.6mm 3.6mm; margin: 2.4mm 0 3.6mm; break-inside: avoid; }
 .box.red { border-left-color: var(--red); } .box.sep { border-left-color: var(--sepia); }
 .box.new11 { border-left-color: var(--glow); background: #FFF6E8; }
+.box.new2 { border-left-color: var(--glow); background: #FFF6E8; } .box.new2 .h { color: var(--amber); }
+a.xref { color: inherit; border-bottom: .4pt dotted var(--tide); }
 .box .h { font: 600 8.6pt Barlow; letter-spacing: .08em; text-transform: uppercase; color: var(--tide-d); margin-bottom: 1mm; }
 .box.red .h { color: var(--red); } .box.sep .h { color: var(--sepia); } .box.new11 .h { color: var(--amber); }
 .box p:last-child, .box ul:last-child { margin-bottom: 0; }
