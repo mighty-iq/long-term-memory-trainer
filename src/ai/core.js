@@ -121,7 +121,7 @@
     if (route === 'claude') return claudeState() === 'pending' ? 'Claude is still connecting in this page.' : 'Claude is not available in this view.';
     if (inClaude()) return 'Inside claude.ai only Claude through your plan can be reached.';
     if (route === 'openai' && R().isLocal(prefs().base)) return 'Type the name of the model on your computer (as your model program shows it) on the AI helper screen.';
-    return 'The helper needs your key for ' + label(route) + ' (keys stay in memory until you close Machi).';
+    return 'The helper needs your key for ' + label(route) + ' (Machi keeps keys only while the page is open).';
   }
 
   // run(task, input, { signal, background }) → Promise<result> (never rejects)
@@ -189,7 +189,8 @@
 
   // two tabs: preferences changed elsewhere arrive here
   try { if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('storage', function (ev) { if (ev && ev.key === params.prefsKey) { rt.prefs = readPrefs(); emit('tab'); } }); } catch (e) { /* ignore */ }
-  try { if (M.aiKeys && M.aiKeys.on) M.aiKeys.on(function () { emit('keys'); }); } catch (e) { /* ignore */ }
+  // a new or forgotten key: an earlier refusal or failed reach of that route no longer describes it
+  try { if (M.aiKeys && M.aiKeys.on) M.aiKeys.on(function (route) { rt.recent = route && route !== '*' ? rt.recent.filter(function (x) { return x.route !== route; }) : []; emit('keys'); }); } catch (e) { /* ignore */ }
 
   M.ai = Object.assign(M.ai || {}, { params: params, status: status, run: run, onChange: onChange, routes: routes, recommended: recommended, prefs: function () { return JSON.parse(JSON.stringify(prefs())); },
     setPrefs: setPrefs, turnOn: turnOn, turnOff: turnOff, modelFor: modelFor, modelOf: modelOf, usage: usage, allowMore: allowMore, test: test, inClaude: inClaude, routeReady: routeReady,

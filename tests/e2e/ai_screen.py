@@ -193,6 +193,8 @@ async def plain_flow(browser):
     await page.press('#ai-key', 'Enter')
     said = await page.locator('.ai-msg').inner_text()
     check("Key taken" in said and KEY[-4:] in said and KEY[:6] not in said, f"Enter takes the key and says so ({said[:60]})")
+    line = await page.locator('[data-k="key-state"]').inner_text()
+    check("memory" not in line and "only while this page is open" in line, f"the key line says in plain words how long the key stays ({line[:70]})")
     states = [await page.evaluate("() => document.querySelector('details.ai-more[data-k=models]').open")]
     for _ in range(3):
         await page.locator('details.ai-more summary', has_text="Models").click()
@@ -201,12 +203,17 @@ async def plain_flow(browser):
     await page.click('[data-act="ai-test"]')
     await page.wait_for_function("() => /Could not reach|Refused|unexpected|answered/i.test(document.querySelector('.ai-msg').textContent) && !/Asking/.test(document.querySelector('.ai-msg').textContent)", timeout=20000)
     use = await page.locator('[data-k="usage"]').inner_text()
-    check("1 request sent, 0 answered" in use, f"a failed call is counted as sent, not answered ({use})")
+    check("asked the AI service 1 time and got 0 replies" in use, f"a failed call is counted as asked, with no reply ({use})")
+    st = await page.locator('.ai-state').inner_text()
+    check("not reached yet" in st and "ready" not in st, f"after a failed test the status says the service was not reached ({st})")
     state["fail"] = False
     await page.click('[data-act="ai-test"]')
     await page.wait_for_function("() => /answered in/.test(document.querySelector('.ai-msg').textContent)", timeout=20000)
     use = await page.locator('[data-k="usage"]').inner_text()
-    check("2 requests sent, 1 answered" in use, f"the count follows every test ({use})")
+    check("2 times and got 1 reply" in use, f"the count follows every test ({use})")
+    st = await page.locator('.ai-state').inner_text()
+    check(st.strip().endswith("ready"), f"an answered test makes it ready again ({st})")
+    check(await page.locator('.ai-from [data-act="ai-back-book"]').count() == 1 and "ready" in await page.locator('.ai-from').inner_text(), "the way back to the book stays once the helper is on")
     # a model on this computer: no default name
     await page.click('[data-act="ai-change"]')
     await page.click('label.ai-route[data-route="openai"]')
