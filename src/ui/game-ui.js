@@ -351,6 +351,22 @@
     if (invite && M.app.chimera) box.appendChild(M.app.chimera.invite(invite));
     sheet.appendChild(box);
   }
+  // fix round 1 (the lead's decision): a district's round from a door (Today's first-run door, Play's or Districts' "Try"),
+  // once finished, makes that district followed and says so in one line. Only a district the player never added: one they
+  // rest stays resting. Runs before the districts' own results lines, so their "follow it?" offer does not appear twice.
+  var DOOR_SEG = { wfw: 'wfw', shelf: 'mat' };
+  function doorFollow(sheet, r) {
+    if (!r || r.early || !r.answers || r.mode !== 'free' || !M.track || !M.track.setFollow || !M.track.get) return;
+    var s = st(), h = M.ui.h, segs = r.segs || [];
+    if (!s) return;
+    Object.keys(DOOR_SEG).forEach(function (seg) {
+      var t = DOOR_SEG[seg], def = M.track.get(t);
+      if (!def || M.track.block(s, t) || !segs.some(function (x) { return x && x.id === seg && x.n > 0; })) return;
+      try { M.track.setFollow(s, t, true, Date.now()); M.store.save('district-follow'); } catch (e) { err('door.follow', e); return; }
+      sheet.appendChild(h('p.res-follow', { role: 'status', data: { follow: t } }, def.title + ' is now in your sessions; rest it any time under ', M.app.link('districts', 'Districts', 'tap-link'), '.'));
+    });
+  }
+  if (M.app && M.app.results && Array.isArray(M.app.results.extras)) M.app.results.extras.push(function (sheet, r) { try { doorFollow(sheet, r); } catch (e) { err('door.follow', e); } });
   // built a moment after the other extras ran (m2's results extras emit 'holdout-ready'), in the place this extra holds
   if (M.app && M.app.results && Array.isArray(M.app.results.extras)) M.app.results.extras.push(function (sheet, r) {
     var spot = M.ui.h('div.moments-spot'); sheet.appendChild(spot);
@@ -362,5 +378,5 @@
   M.ui.quests = { card: questCard, board: board };
   M.ui.cards = { grid: grid, el: cardEl2 };
   M.ui.books = { cover: cover, forDoc: forDoc, row: row, spine: spine, of: bookOf, line: bookLine };
-  M.gameUI = { ensure: ensure, markDirty: function () { dirty = true; }, running: running, wxPanel: wxPanel, moments: moments, longestLine: longestLine, holdoutOf: holdoutOf, dname: dname };
+  M.gameUI = { ensure: ensure, markDirty: function () { dirty = true; }, running: running, wxPanel: wxPanel, moments: moments, longestLine: longestLine, holdoutOf: holdoutOf, dname: dname, doorFollow: doorFollow };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

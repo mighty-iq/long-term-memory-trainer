@@ -120,11 +120,22 @@
     });
     return out;
   }
+  // fix round 1 (fp2-shelf): each row is a way in: the Shelf opens its own page, Word for word plays a round of it,
+  // Japanese opens Play (its exercises are there; Start already begins with it)
+  function rowGo(x) {
+    if (x.id === 'mat' && M.app.screens.shelf) return function () { M.app.go('shelf'); };
+    if (x.pick && M.plan && M.plan.canRun && M.plan.canRun(M.store.state, M.content, Date.now(), new Date().getTimezoneOffset(), x.pick, 'free')) return function () { M.app.runner.start({ mode: 'free', pick: x.pick }); };
+    return function () { M.app.go('free'); };
+  }
   function nextList(st, now, tz) {
     var h = M.ui.h, list = districtNext(st, now, tz);
     if (list.length < 2 && !(list.length === 1 && list[0].id !== 'ja')) return null; // Japanese alone: Today as in v1.1
     return h('section.today-next', { 'aria-label': 'Next in your sessions' }, h('h2.today-next-h', 'Next in your sessions'),
-      h('ul.today-next-list', list.map(function (x) { return h('li', { data: { district: x.id } }, h('b', x.title), h('span', x.next)); })));
+      h('ul.today-next-list', list.map(function (x) {
+        var b = M.ui.button(h('span.today-next-t', h('b', x.title), h('span', x.next)), rowGo(x), { cls: 'today-next-row', data: { act: 'next-' + x.id }, aria: x.title + ': ' + x.next });
+        b.appendChild(h('span.today-next-go', { 'aria-hidden': 'true' }, '\u203a'));
+        return h('li', { data: { district: x.id } }, b);
+      })));
   }
   M.app.home = Object.assign(M.app.home || {}, { panel: panel, panels: panels, start: startFromHome, renderPanels: renderPanels, ctx: ctxNow, districtNext: districtNext });
 
