@@ -9,6 +9,13 @@
 // Cards: one per word that came back by itself (v11.got), with its word, anchor scene, the day it was met and how many
 // scenes it has come back in. Its finish is stable per word (a hash); a recall across 60+ days gives a rare finish.
 // Finite, earned only by memory, no duplicates, nothing to buy, never lost.
+// v2.0 districts (CONTRACTS-5 §4 g2): quests come from every followed district with the same five kinds (the save's
+// merge keeps one quest per kind): Word for word ('lines': tell lines back after a gap, lines known cold, new lines)
+// and the Shelf ('ideas': recall ideas after a gap, ideas that come back by themselves, new ideas). A quest of a resting
+// district stays on the board (it never expires) and says so. Cards: a line card per passage known cold, a Piece card
+// per Piece known by heart (always the gold finish), an idea card per Shelf idea that came back by itself (its text only
+// on this device, through o.ideaText). The finale's reveal stays a word card (toReveal); the other cards are revealed
+// on the Town tab and in the results moments.
 (function (M) { 'use strict';
   const G = M.game, DAY = 86400000;
   const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -28,10 +35,42 @@
     return ix;
   }
   const finishOf = (id, rare) => (rare ? RARE[hash('rare|' + id) % RARE.length] : FINISH[hash('fin|' + id) % FINISH.length]);
-  // cards(state, content) → [{ id, jp, kana, gloss, place, who, met, got, scenes, finish, rare, revealed }], newest first
-  function cards(state, content) {
+  // v2: a passage's text (Word for word's own lookup, guarded) and a Piece's facts
+  function passageOf(content, id) { try { return M.wfw && typeof M.wfw.passage === 'function' ? M.wfw.passage(content, id) : null; } catch (e) { return null; } }
+  function pieceOf(content, id) { try { const ix = M.wfw && M.wfw.index ? M.wfw.index(content) : null; return ix && ix.pieces ? ix.pieces.find((p) => p.id === id) || null : null; } catch (e) { return null; } }
+  // cards(state, content, o) → [{ id, kind: 'word'|'line'|'piece'|'idea', track, jp, kana, gloss, place, who, met, got,
+  // scenes, finish, rare, revealed, … }], newest first. o.ideaText(docId, ideaId) → the idea's text on this device or null.
+  function cards(state, content, o) {
+    o = o || {};
     const v = G.view(state), ix = words(content), items = (state && state.items) || {}, out = [];
+    const docs = (state && state.mat && state.mat.docs) || {}, matRec = {};
+    for (const k in items) if (k.indexOf('mat/') === 0) { const i = k.lastIndexOf('#'); if (i > 0 && !matRec[k.slice(0, i)]) matRec[k.slice(0, i)] = items[k]; }
     for (const id in v.got) {
+      const base = { id, got: num(v.got[id], 0), revealed: v.cards.revealed[id] != null };
+      if (G.isVb(id)) {
+        // a passage known cold: its line, the listeners it was told to cold, the day it was met
+        const r = items[id] || {}, pid = id.slice(0, -3), p = passageOf(content, pid), lst = {};
+        (r.cold || []).forEach((c) => { if (Array.isArray(c) && c[1]) lst[String(c[1]).split(':')[0]] = 1; });
+        out.push(Object.assign(base, { kind: 'line', track: 'wfw', text: p ? p.text : '', lang: p ? p.lang : 'en', piece: p && p.piece ? p.piece.id : null,
+          met: typeof r.first === 'number' ? r.first : null, scenes: Object.keys(lst).length, finish: finishOf(id, false), rare: false }));
+        continue;
+      }
+      if (id.indexOf('wfw/piece:') === 0) {
+        const pc = pieceOf(content, id.slice(10)), pr = state && state.profile && state.profile.wfw && state.profile.wfw.pieces ? state.profile.wfw.pieces[id.slice(10)] : null;
+        out.push(Object.assign(base, { kind: 'piece', track: 'wfw', title: pc ? pc.title : '', by: pc ? pc.by || '' : '', lines: pc && pc.lines ? pc.lines.length : 0,
+          met: pr && typeof pr.at === 'number' ? pr.at : null, scenes: 0, finish: 'gold', rare: true }));
+        continue;
+      }
+      if (G.rowOf(id) === 'mat') {
+        const m = /^mat\/([^.#/]+)\.([^.#/]+)$/.exec(id);
+        if (!m) continue;
+        const r = matRec[id] || {}, d = docs[m[1]];
+        let text = null; try { text = o.ideaText ? o.ideaText(m[1], m[2]) : null; } catch (e) { text = null; }
+        const forms = {}; (r.succ || []).forEach((s) => { if (Array.isArray(s) && s[2]) forms[String(s[2]).replace('*', '')] = 1; });
+        out.push(Object.assign(base, { kind: 'idea', track: 'mat', doc: m[1], title: d ? d.title || '' : '', gone: !d, text: typeof text === 'string' ? text : null,
+          met: typeof r.first === 'number' ? r.first : null, scenes: Object.keys(forms).length, finish: finishOf(id, false), rare: false }));
+        continue;
+      }
       if (!G.isWord(id)) continue;
       const w = ix.w[id] || null, s = w && w.sents ? ix.s[w.sents[0]] : null;
       let met = null; const ctx = {};
@@ -43,16 +82,16 @@
         (r.succ || []).forEach((x) => { if (Array.isArray(x) && x[2]) ctx[x[2]] = 1; });
       }
       const rare = v.rare[id] != null;
-      out.push({ id, jp: w ? w.lemma || w.kana : id, kana: w ? w.kana : '', gloss: w && w.gloss ? [].concat(w.gloss).slice(0, 2).join('; ') : '',
-        place: s ? s.place || null : null, who: s ? s.who || null : null, met, got: num(v.got[id], 0), scenes: Object.keys(ctx).length,
-        finish: finishOf(id, rare), rare, revealed: v.cards.revealed[id] != null });
+      out.push(Object.assign(base, { kind: 'word', track: 'ja', jp: w ? w.lemma || w.kana : id, kana: w ? w.kana : '', gloss: w && w.gloss ? [].concat(w.gloss).slice(0, 2).join('; ') : '',
+        place: s ? s.place || null : null, who: s ? s.who || null : null, met, scenes: Object.keys(ctx).length, finish: finishOf(id, rare), rare }));
     }
     out.sort((a, b) => b.got - a.got || (a.id < b.id ? -1 : 1));
     return out;
   }
-  // Cards earned since `since` and not yet revealed, newest first (the finale reveals at most `max`).
+  // Word cards earned since `since` and not yet revealed, newest first (the finale reveals at most `max`; other kinds
+  // are revealed on the Town tab and in the results moments).
   function toReveal(state, content, since, max) {
-    return cards(state, content).filter((c) => !c.revealed && c.got >= since).slice(0, max == null ? 1 : max);
+    return cards(state, content).filter((c) => c.kind === 'word' && !c.revealed && c.got >= since).slice(0, max == null ? 1 : max);
   }
   function markRevealed(state, ids, now) {
     const v = G.block(state);
@@ -69,12 +108,25 @@
   // counts for a quest; district-aware quests come with M5. key: the record's key when the caller has it.
   const japanese = (k) => typeof k !== 'string' || (M.track && M.track.rowOf ? M.track.rowOf(k) === 'ja' : true);
   const scopeOf = (id, key) => (!japanese(id) || (key != null && !japanese(key)) ? null : G.isWord(id) ? 'words' : G.isKana(id) ? 'kana' : null);
-  const noun = (scope, n) => (scope === 'kana' ? 'kana' : n === 1 ? 'word' : 'words');
+  const noun = (scope, n) => (scope === 'kana' ? 'kana' : scope === 'lines' ? (n === 1 ? 'line' : 'lines') : scope === 'ideas' ? (n === 1 ? 'idea' : 'ideas') : n === 1 ? 'word' : 'words');
   const gapText = (g) => (g >= 21 ? 'three weeks' : g >= 7 ? 'a week' : g > 1 ? g + ' days' : 'a day');
+  // v2: the district a quest belongs to (by its scope)
+  const TRACK_OF = { words: 'ja', kana: 'ja', lines: 'wfw', ideas: 'mat' };
+  const trackOf = (q) => (q && q.scope && TRACK_OF[q.scope]) || 'ja';
   // A quest counts from the moment it appears, and its words say so ("5 more"): a quest offered at the end of a session
   // must not read as if that session's words should have counted (fresh-player run, fix round 3).
   function text(q) {
     const n = q.target;
+    if (q.scope === 'lines') {
+      if (q.kind === 'back') return 'Tell back ' + n + ' more ' + noun('lines', n) + ' exactly after at least ' + gapText(q.gap);
+      if (q.kind === 'organic') return n + ' more ' + noun('lines', n) + ' known cold';
+      if (q.kind === 'meet') return 'Learn ' + n + ' more new ' + noun('lines', n) + ' word for word';
+    }
+    if (q.scope === 'ideas') {
+      if (q.kind === 'back') return 'Recall ' + n + ' more ' + noun('ideas', n) + ' from your texts after at least ' + gapText(q.gap);
+      if (q.kind === 'organic') return n + ' more ' + noun('ideas', n) + (n === 1 ? ' comes back by itself' : ' come back by themselves');
+      if (q.kind === 'meet') return 'Meet ' + n + ' more new ' + noun('ideas', n) + ' on your shelf';
+    }
     if (q.kind === 'back') return 'Bring back ' + n + ' more ' + noun(q.scope, n) + ' after at least ' + gapText(q.gap);
     if (q.kind === 'organic') return n + ' more ' + noun(q.scope, n) + (n === 1 ? ' comes back by itself' : ' come back by themselves');
     if (q.kind === 'pair') return 'Tell apart ' + n + ' more similar ' + (n === 1 ? 'pair' : 'pairs') + ' you mixed up';
@@ -89,12 +141,60 @@
     story: 'Stories bring your words back in new places.',
     meet: 'New words and kana move into your town.'
   };
+  const WHY_D = {
+    lines: { back: 'Telling a line back after a gap is what keeps the exact words.', organic: 'Known cold: you can say it exactly a week later, without a cue.', meet: 'New lines move into your Recital Hall.' },
+    ideas: { back: 'Recalling an idea after a gap is what makes it last.', organic: 'An idea that comes back by itself is ready for new questions.', meet: 'New ideas move into your workshop.' }
+  };
+  const whyOf = (q) => (WHY_D[q.scope] && WHY_D[q.scope][q.kind]) || WHY[q.kind] || '';
+  // v2: a Word for word attempt that counts as telling a line back (h rows: [at, share %, mode, cue, ctx, flags, step])
+  const toldBack = (h) => Array.isArray(h) && h[1] === 100 && !(h[5] & 15) && !HELD_STEP[h[6]] && (h[2] === 'letters' || (h[2] === 'type' && num(h[3], 0) >= 3));
+  const HELD_STEP = { held: 1, held7: 1, held7spot: 1 };
+  const isLine = (k) => typeof k === 'string' && k.slice(-3) === '#vb';
+  const isIdea = (k) => typeof k === 'string' && k.indexOf('mat/') === 0;
+  // The districts' offers for one kind each (followed districts only), from their records.
+  function districtNeeds(state, now) {
+    const items = (state && state.items) || {}, v = G.view(state), out = { wfw: {}, mat: {} };
+    const fol = M.track && M.track.followed ? M.track.followed(state) : ['ja'];
+    if (fol.indexOf('wfw') >= 0) {
+      let back1 = 0, cold = 0, met = 0;
+      for (const k in items) {
+        const r = items[k];
+        if (!isLine(k) || !r || (r.ho && !r.ho.done)) continue;
+        met++;
+        if (typeof r.first === 'number' && now - r.first >= DAY) back1++;
+        if (!r.known && (Array.isArray(r.cold) && r.cold.length || (typeof r.lastExp === 'number' && now - r.lastExp >= 7 * DAY))) cold++;
+      }
+      if (back1 >= 2) out.wfw.back = { scope: 'lines', gap: 1, target: Math.min(3, back1) };
+      if (cold >= 1) out.wfw.organic = { scope: 'lines', target: 1 };
+      if (met < 40) out.wfw.meet = { scope: 'lines', target: 3 };
+    }
+    if (fol.indexOf('mat') >= 0) {
+      const back = {}, near = {}, met = {};
+      for (const k in items) {
+        const r = items[k];
+        if (!isIdea(k) || !r || r.held) continue;
+        const id = G.itemOf(k);
+        met[id] = 1;
+        if (typeof r.seen === 'number') for (const g of GAPS) if ((now - r.seen) / DAY >= g) (back[g] = back[g] || {})[id] = 1;
+        const succ = Array.isArray(r.succ) ? r.succ : [];
+        if (v.got[id] == null && succ.length >= 2 && !G.organicOf(r, k)) near[id] = 1;
+      }
+      const c = (o) => Object.keys(o || {}).length;
+      for (const g of GAPS) { const n = c(back[g]); if (n >= 3) { out.mat.back = { scope: 'ideas', gap: g, target: Math.min(5, n) }; break; } }
+      const nn = c(near); if (nn >= 2) out.mat.organic = { scope: 'ideas', target: nn >= 6 ? 3 : nn >= 4 ? 2 : 1 };
+      const docs = (state && state.mat && state.mat.docs) || {};
+      if (Object.keys(docs).some((id) => docs[id] && !docs[id].rest) && c(met) < 400) out.mat.meet = { scope: 'ideas', target: 4 };
+    }
+    return out;
+  }
   const dueish = (r, now, target) => {
     if (!r.fsrs || !(r.fsrs.S > 0) || !M.fsrs || typeof M.fsrs.R !== 'function') return true;
     return M.fsrs.R(Math.max(0, (now - r.fsrs.last) / DAY), r.fsrs.S) < target + 0.03;
   };
   // needs(state, content, now) → { kind: offer fields } for every kind the plan can serve now
-  function needs(state, content, now) {
+  // v2: slots (the board now) lets each kind go to the followed district with the fewest quests on the board; a save that
+  // follows Japanese alone gets exactly the v1.1 offers.
+  function needs(state, content, now, slots) {
     const items = (state && state.items) || {}, v = G.view(state), out = {};
     const target = num(state && state.profile && state.profile.settings && state.profile.settings.retention, 0.85);
     const back = { words: {}, kana: {} }, near = { words: {}, kana: {} }, met = { words: {}, kana: {} };
@@ -125,11 +225,29 @@
     if (stories.length && finished < stories.length && (finished > 0 || n(met.words) >= 40)) out.story = { target: 1 };
     const total = n(met.words) + n(met.kana);
     if (total < 40) out.meet = { scope: n(met.kana) < 46 && (!state.profile || !state.profile.stage) ? 'kana' : 'words', target: 5 };
+    return withDistricts(state, now, out, slots);
+  }
+  function withDistricts(state, now, ja, slots) {
+    const dn = districtNeeds(state, now);
+    if (!Object.keys(dn.wfw).length && !Object.keys(dn.mat).length && (!M.track || !M.track.followed || M.track.followed(state).indexOf('ja') >= 0)) return ja;
+    const fol = M.track && M.track.followed ? M.track.followed(state) : ['ja'], jaOn = fol.indexOf('ja') >= 0, out = {}, onBoard = {};
+    (slots || []).forEach((s) => { const t = trackOf(s); onBoard[t] = (onBoard[t] || 0) + 1; });
+    if (jaOn) { if (ja.pair) out.pair = ja.pair; if (ja.story) out.story = ja.story; }
+    for (const kind of ['back', 'organic', 'meet']) {
+      const cands = [];
+      if (jaOn && ja[kind]) cands.push(['ja', ja[kind]]);
+      for (const t of ['wfw', 'mat']) if (dn[t][kind]) cands.push([t, dn[t][kind]]);
+      if (!cands.length) continue;
+      cands.sort((a, b) => (onBoard[a[0]] || 0) - (onBoard[b[0]] || 0));
+      out[kind] = cands[0][1];
+      onBoard[cands[0][0]] = (onBoard[cands[0][0]] || 0) + 1;
+    }
     return out;
   }
   // progress(state, q) → how many of q.target are done since the quest appeared
   function progress(state, q) {
     const v = G.view(state), from = num(q.acceptedAt, num(q.from, 0)), items = (state && state.items) || {};
+    if (q.scope === 'lines' || q.scope === 'ideas') return districtProgress(state, q, v, from, items);
     if (q.kind === 'back') {
       const seen = {};
       for (const k in items) {
@@ -150,13 +268,38 @@
     }
     return 0;
   }
+  // v2: progress of a Word for word or Shelf quest, from durable records (h rows, success rows, got)
+  function districtProgress(state, q, v, from, items) {
+    const seen = {};
+    if (q.kind === 'organic') {
+      let c = 0;
+      for (const k in v.got) if (num(v.got[k], -1) >= from && (q.scope === 'lines' ? G.isVb(k) : G.rowOf(k) === 'mat' && k.indexOf('#') < 0)) c++;
+      return c;
+    }
+    for (const k in items) {
+      const r = items[k];
+      if (!r || (q.scope === 'lines' ? !isLine(k) : !isIdea(k))) continue;
+      const id = q.scope === 'lines' ? k : G.itemOf(k);
+      if (seen[id]) continue;
+      if (q.kind === 'meet') { if (num(r.first, -1) >= from) seen[id] = 1; continue; }
+      if (q.kind !== 'back') continue;
+      if (q.scope === 'ideas') { if ((r.succ || []).some((s) => Array.isArray(s) && s[0] >= from && num(s[1], 0) >= q.gap - 0.5 && !s[4])) seen[id] = 1; continue; }
+      const h = Array.isArray(r.h) ? r.h : [];
+      for (let i = 0; i < h.length; i++) {
+        if (!toldBack(h[i]) || h[i][0] < from) continue;
+        const prev = i > 0 ? h[i - 1][0] : num(r.first, null);
+        if (prev != null && (h[i][0] - prev) / DAY >= q.gap - 0.5) { seen[id] = 1; break; }
+      }
+    }
+    return Object.keys(seen).length;
+  }
   function offer(kind, need, now, i) {
     return Object.assign({ id: kind + '-' + now.toString(36) + (i ? '-' + i : ''), kind, from: now, acceptedAt: now }, need);
   }
   // fill(state, content, now) → the offers added (mutates state.game.v11.quests): empty slots take the kinds the plan
   // needs most that the board does not show yet.
   function fill(state, content, now, avoid) {
-    const v = G.block(state), q = v.quests, nd = needs(state, content, now), added = [];
+    const v = G.block(state), q = v.quests, nd = needs(state, content, now, q.slots), added = [];
     const have = {}; q.slots.forEach((s) => { have[s.kind] = 1; });
     for (const kind of KINDS) {
       if (q.slots.length >= G.params.slots) break;
@@ -195,10 +338,11 @@
   // list(state) → the slots with text and progress (read only)
   function list(state) {
     const v = G.view(state);
-    return v.quests.slots.map((s) => { const have = Math.min(s.target, progress(state, s)); return Object.assign({}, s, { text: text(s), why: WHY[s.kind] || '', have, pct: s.target ? have / s.target : 0 }); });
+    const fol = M.track && M.track.followed ? M.track.followed(state) : ['ja'];
+    return v.quests.slots.map((s) => { const have = Math.min(s.target, progress(state, s)), t = trackOf(s); return Object.assign({}, s, { text: text(s), why: whyOf(s), have, pct: s.target ? have / s.target : 0, track: t, resting: fol.indexOf(t) < 0 }); });
   }
   const doneCount = (state) => G.view(state).quests.done.length;
 
   G.cards = { FINISH, RARE, finishOf, list: cards, toReveal, markRevealed };
-  G.quests = { KINDS, GAPS, text, WHY, needs, progress, fill, swap, check, list, doneCount };
+  G.quests = { KINDS, GAPS, text, WHY, WHY_D, whyOf, trackOf, needs, districtNeeds, progress, fill, swap, check, list, doneCount };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

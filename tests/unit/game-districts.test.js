@@ -146,3 +146,82 @@ test('events notify listeners, never pay, and a listener error never reaches the
   for (let i = 0; i < 60; i++) G.event({ type: 'idea-organic', id: 'x' + i });
   assert.equal(G.recent().length, G.params.eventKeep);
 });
+
+// ---------- quests and cards across districts ----------
+if (!M.track.get('wfw')) M.track.register({ id: 'wfw', kind: 'practice', title: 'Word for word', content: () => ({}), index: () => ({ byId: {} }), teach: { nextBatch: () => [] },
+  facets: { of: () => ['vb'], canOpen: () => true }, build: () => null, check: () => ({ ok: true }) });
+const Q = G.quests;
+// a save with Japanese words met, Word for word lines and a Shelf source, following the given districts
+function multi(follow) {
+  const st = fresh(), now = T0 + 20 * DAY;
+  st.profile.tracks = {};
+  for (const id of follow) st.profile.tracks[id] = { id, added: T0 + follow.indexOf(id), active: true, upd: 0 };
+  for (let i = 0; i < 8; i++) st.items['w:00' + i + '#mean'] = { first: T0, seen: T0 + 2 * DAY, fsrs: { S: 2, D: 5, last: T0 + 2 * DAY, reps: 2 }, succ: [[T0 + DAY, 1, 'a'], [T0 + 2 * DAY, 1, 'b']], ctxOk: ['a', 'b'] };
+  for (let i = 0; i < 4; i++) st.items['wfw/l' + i + '#vb'] = { first: T0 + i * DAY, seen: T0 + 10 * DAY, cue: 3, h: [[T0 + i * DAY, 80, 'type', 3, 'yuki', 0, 'new']], cold: i === 0 ? [[T0 + 9 * DAY, 'ken']] : [], lastExp: T0 + 10 * DAY };
+  st.mat.docs.d1 = { id: 'd1', title: 'Cells', added: T0, upd: T0, sections: 2, held: [], learnAll: false, src: 'paste' };
+  for (let i = 0; i < 6; i++) st.items['mat/d1.i' + i + '#cz'] = Object.assign(S.newRec(T0), { seen: T0 + 3 * DAY, succ: [[T0 + DAY, 1, 'cz', 3000, 0], [T0 + 3 * DAY, 2, 'rv', 3000, 0]], ctxOk: ['cz', 'rv'], fsrs: { S: 3, D: 5, last: T0 + 3 * DAY, reps: 2 } });
+  return { st, now };
+}
+
+test('quests: a save that follows Japanese alone gets exactly the offers it got before districts', () => {
+  const { st, now } = multi(['ja']);
+  const withTracks = Q.needs(st, {}, now, []);
+  delete st.profile.tracks;
+  assert.deepEqual(Q.needs(st, {}, now, []), withTracks);
+  assert.ok(Object.keys(withTracks).every((k) => ['words', 'kana', undefined].indexOf(withTracks[k].scope) >= 0), 'Japanese scopes only');
+});
+
+test('quests: every followed district offers quests, the board spreads its kinds over districts, and a resting district\'s quest stays', () => {
+  const { st, now } = multi(['ja', 'wfw', 'mat']);
+  const dn = Q.districtNeeds(st, now);
+  assert.ok(dn.wfw.back && dn.wfw.organic && dn.wfw.meet, 'Word for word offers all three kinds');
+  assert.ok(dn.mat.back && dn.mat.organic && dn.mat.meet, 'the Shelf offers all three kinds');
+  const added = Q.fill(st, {}, now);
+  const tracks = new Set(added.map((q) => Q.trackOf(q)));
+  assert.equal(added.length, G.params.slots); assert.ok(tracks.size >= 2, 'the board holds quests from more than one district: ' + [...tracks]);
+  const kinds = added.map((q) => q.kind); assert.equal(new Set(kinds).size, kinds.length, 'one quest per kind (the save merge keeps one per kind)');
+  // rest Word for word: its quest stays on the board and says so; no new Word for word quest is offered
+  st.profile.tracks.wfw.active = false;
+  const l = Q.list(st);
+  assert.equal(l.length, G.params.slots, 'quests never expire');
+  l.forEach((q) => assert.equal(q.resting, q.track === 'wfw'));
+  assert.ok(!Object.keys(Q.districtNeeds(st, now).wfw).length);
+  l.forEach((q) => assert.ok(q.text && q.why, 'every quest has words and a reason'));
+});
+
+test('quests: district progress comes from durable records (lines told back, lines known cold, ideas recalled and organic, new lines and ideas)', () => {
+  const { st, now } = multi(['ja', 'wfw', 'mat']);
+  const at = now + DAY, from = now;
+  const q = (kind, scope, extra) => Object.assign({ id: kind + scope, kind, scope, target: 3, from, acceptedAt: from }, extra || {});
+  // a line told back exactly, typed with no cue, two days after its previous attempt; a tiles attempt does not count
+  st.items['wfw/l1#vb'].h.push([at, 100, 'type', 4, 'mika', 0, 'review']);
+  st.items['wfw/l2#vb'].h.push([at, 100, 'tiles', 1, 'mika', 0, 'review']);
+  assert.equal(Q.progress(st, q('back', 'lines', { gap: 1 })), 1);
+  st.items['wfw/l9#vb'] = { first: at, seen: at, cue: 3, h: [], cold: [] };
+  assert.equal(Q.progress(st, q('meet', 'lines')), 1);
+  G.block(st).got['wfw/l0#vb'] = at;
+  assert.equal(Q.progress(st, q('organic', 'lines')), 1);
+  // an idea recalled after 3+ days without a hint; one with a hint does not count
+  st.items['mat/d1.i0#cz'].succ.push([at, 4, 'nx', 3000, 0]);
+  st.items['mat/d1.i1#cz'].succ.push([at, 4, 'nx', 3000, 1]);
+  assert.equal(Q.progress(st, q('back', 'ideas', { gap: 3 })), 1);
+  G.block(st).got['mat/d1.i2'] = at;
+  assert.equal(Q.progress(st, q('organic', 'ideas')), 1);
+  st.items['mat/d1.i9#cz'] = S.newRec(at);
+  assert.equal(Q.progress(st, q('meet', 'ideas')), 1);
+});
+
+test('cards: a line card per passage known cold, a gold Piece card per Piece known by heart, an idea card per Shelf idea; the finale reveals words only', () => {
+  const { st } = multi(['ja', 'wfw', 'mat']);
+  const v = G.block(st);
+  v.got['w:000'] = T0 + 5 * DAY; v.got['wfw/l0#vb'] = T0 + 6 * DAY; v.got['wfw/piece:p1'] = T0 + 7 * DAY; v.got['mat/d1.i0'] = T0 + 8 * DAY; v.got['mat/gone.i0'] = T0 + 9 * DAY;
+  const list = G.cards.list(st, { words: [{ id: 'w:000', lemma: '本', kana: 'ほん', gloss: ['book'] }], sents: [] }, { ideaText: (d, i) => (d === 'd1' ? 'Cells divide.' : null) });
+  const by = {}; list.forEach((c) => { by[c.kind] = (by[c.kind] || []).concat([c]); });
+  assert.deepEqual(Object.keys(by).sort(), ['idea', 'line', 'piece', 'word']);
+  assert.equal(by.piece[0].finish, 'gold'); assert.equal(by.line[0].scenes, 1, 'told cold to one listener');
+  const idea = by.idea.find((c) => c.doc === 'd1'), gone = by.idea.find((c) => c.doc === 'gone');
+  assert.equal(idea.text, 'Cells divide.'); assert.equal(idea.title, 'Cells');
+  assert.ok(gone && gone.gone && gone.text === null, 'a card from a removed source stays (never lost), without its text');
+  const rv = G.cards.toReveal(st, { words: [], sents: [] }, 0, 5);
+  assert.ok(rv.length >= 1 && rv.every((c) => c.kind === 'word'));
+});
