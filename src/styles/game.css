@@ -308,3 +308,9 @@ svg.town-mini { max-width: 560px; margin: 0 auto; border-radius: var(--r); }
 .free-part-t b { font-size: 15px; }
 .free-part-t .muted { font-size: 14px; line-height: 1.3; }
 .res-follow { margin: 10px 0; padding: 10px 12px; border-radius: 10px; background: var(--paper-2); box-shadow: inset 0 0 0 1px var(--rule); }
+/* fix round 3: Today's link to You before the tabs appear (where the level chip will sit), and the line on shared minutes */
+.today-you { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--rule); border-radius: 999px; color: var(--ink); font-size: var(--s-label); font-weight: 600; text-decoration: none; }
+.today-you:hover, .today-you:focus-visible { border-color: var(--tide); }
+.today-share { margin: 8px 0 0; }
+.today-share p { margin: 0; color: var(--ink-2); }
+.today-share-links { display: flex; flex-wrap: wrap; column-gap: 18px; }

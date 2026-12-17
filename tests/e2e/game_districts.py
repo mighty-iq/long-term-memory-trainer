@@ -112,6 +112,9 @@ async def fresh_door(b, theme="night"):
     await pg.wait_for_selector('html[data-ready="1"]', timeout=120000)
     await pg.evaluate("t => M.store.setSettings({ theme: t })", theme)
     if await pg.locator('#welcome-go').count(): await pg.click('#welcome-go')
+    # fix round 3 (fp3-ai): before the tabs appear, Today has a link to You (settings, backup, the AI helper)
+    yl = await pg.evaluate("() => { const a = document.querySelector('.today-you'), r = a ? a.getBoundingClientRect() : null; return { tabs: !document.querySelector('.tabs, nav.tabs') || !!(document.querySelector('nav.tabs') || {}).hidden, you: !!a, go: a ? a.dataset.go : null, inView: !!r && r.top >= 0 && r.bottom <= innerHeight, h: r ? Math.round(r.height) : 0 }; }")
+    check(yl["you"] and yl["go"] == "you" and yl["inView"] and yl["h"] >= 44, f"{theme} fresh: Today links to You before the tabs appear, in view, a 44 px target ({yl})")
     await pg.click('[data-act="door-wfw"]')
     hu = WFW.Human()
     for _ in range(80):
@@ -124,15 +127,26 @@ async def fresh_door(b, theme="night"):
     res = await pg.evaluate("""() => ({ follow: (document.querySelector('.res-follow') || {}).textContent || '', offer: !!document.querySelector('[data-act=wfw-follow-offer]'),
       followed: M.track.follows(M.store.state, 'wfw'), cp: Array.from(document.querySelectorAll('.jz-fin .cp-say')).map(e => e.innerText).join(' | '),
       lv: (document.querySelector('.jz-fin .lv-bar') || {}).textContent || '', why: (document.querySelector('.jz-fin .jz-lv-why') || {}).textContent || '',
-      old: Array.from(document.querySelectorAll('.jz-fin .jz-next')).some(e => /pay for memories, not time|Depth points start when/.test(e.textContent)) })""")
+      old: Array.from(document.querySelectorAll('.jz-fin .jz-next')).some(e => /pay for memories, not time|Depth points start when/.test(e.textContent)),
+      stat: (document.querySelector('.jz-fin .jz-fin-stat') || {}).textContent || '', inv: document.querySelectorAll('.invite').length })""")
     await pg.screenshot(path=str(OUT / "districts" / ("fresh-results-%s.png" % theme)), full_page=True)
     # fix round 2 (fp3-wfw, fp3-shelf): the first finales say in one plain line what a level is and what pays points
     check("to go" in res["lv"] and "level rises with depth points" in res["why"] and "memories that last" in res["why"] and not res["old"], f"{theme} fresh: the finale explains the level and depth points in one line ({res['why'][:140]!r})")
+    # fix round 3 (fp3-ret): what was met is named by its district; one Chimera invitation on the results screen
+    check(re.search(r"\d+ new lines? met", res["stat"]) is not None, f"{theme} fresh: the finale names what the round met (lines) ({res['stat']!r})")
+    check(res["inv"] == 1, f"{theme} fresh: one Chimera invitation on the results screen ({res['inv']})")
+    oi = await pg.evaluate("""async () => { const sh = document.createElement('div'); document.body.appendChild(sh);
+      sh.appendChild(M.app.chimera.invite('first')); sh.appendChild(M.app.chimera.invite('second')); M.gameUI.oneInvite(sh);
+      const a = sh.querySelectorAll('.invite').length; const box = document.createElement('div'); box.appendChild(M.app.chimera.invite('later')); sh.appendChild(box);
+      await new Promise(r => setTimeout(r, 30)); const b = Array.from(sh.querySelectorAll('.invite')).map(e => e.textContent.split(':')[0]); sh.remove(); return { a, b }; }""")
+    check(oi["a"] == 1 and oi["b"] == ["first"], f"{theme}: at most one invitation per results screen, the first one, later ones taken out as they come ({oi})")
     check(res["followed"] and "is now in your sessions" in res["follow"] and not res["offer"], f"{theme} fresh: the door round follows Word for word in one line, no second offer ({res['follow'][:80]})")
     check(not re.search(r"[\u3040-\u30ff\u4e00-\u9fff]", res["cp"]), f"{theme} fresh: the finale greets a player who has not started Japanese in English ({res['cp']})")
     await pg.click(".res-back"); await pg.wait_for_function("M.app.current() === 'home'", timeout=5000)
     rows = await pg.evaluate("() => Array.from(document.querySelectorAll('.today-next-row')).map(e => e.dataset.act)")
     check("next-wfw" in rows, f"{theme} fresh: Today's district rows are buttons ({rows})")
+    ya = await pg.evaluate("() => ({ you: !!document.querySelector('.today-you'), tabs: M.app.tabs.visible() })")
+    check(ya["tabs"] and not ya["you"], f"{theme} fresh: once the tabs appear, Today's link to You gives way to them ({ya})")
     await screen(pg, "free")
     pl = await pg.evaluate("""() => { const c = document.querySelector('[data-card=wfw]'), s = document.querySelector('[data-card=shelf]');
       return { wfw: !!c, parts: c ? Array.from(c.querySelectorAll('.free-parts li')).map(e => e.dataset.part) : [], wfwBtn: c ? !c.querySelector('button[data-pick=wfw]').disabled : false,
@@ -178,6 +192,8 @@ async def main():
                 if first:
                     nx = await pg.evaluate("() => Array.from(document.querySelectorAll('.today-next li')).map(e => e.dataset.district)")
                     check(nx == ["ja", "wfw", "mat"], f"{theme}: Today shows each followed district's next step ({nx})")
+                    sh = await pg.evaluate("() => { const p = document.querySelector('.today-share'); return p ? { text: p.textContent, links: Array.from(p.querySelectorAll('a')).map(a => a.dataset.go) } : null; }")
+                    check(bool(sh) and "shared by your 3 districts" in sh["text"] and sh["links"] == ["settings", "districts"], f"{theme}: Today says the minutes are shared and how to change that ({sh})")
                     check(not DUE.search(txt), f"{theme}: no due count on Today ({(DUE.search(txt) or [''])[0]})")
                 txt = await screen(pg, "town")
                 await pg.screenshot(path=str(shots / ("town-%s.png" % name)), full_page=True)

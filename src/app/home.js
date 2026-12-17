@@ -132,15 +132,26 @@
   function nextList(st, now, tz) {
     var h = M.ui.h, list = districtNext(st, now, tz);
     if (list.length < 2 && !(list.length === 1 && list[0].id !== 'ja')) return null; // Japanese alone: Today as in v1.1
+    // fix round 3 (fp3-ret: a veteran read the split as Japanese being cut): with several districts, one plain line on
+    // how the minutes are shared and how to change that
+    var n = M.track && M.track.followed ? M.track.followed(st).length : list.length, mins = M.store.settings().minutes;
+    var share = n > 1 ? h('div.today-share', { data: { share: String(n) } },
+      h('p.label', 'Your ' + mins + '-minute sessions are shared by your ' + n + ' districts. For more time in each, make sessions longer or rest a district:'),
+      h('div.today-share-links', M.app.link('settings', 'Longer sessions: You \u203a Training', 'tap-link'), M.app.link('districts', 'Rest a district: Districts', 'tap-link'))) : null;
     return h('section.today-next', { 'aria-label': 'Next in your sessions' }, h('h2.today-next-h', 'Next in your sessions'),
       h('ul.today-next-list', list.map(function (x) {
         var b = M.ui.button(h('span.today-next-t', h('b', x.title), h('span', x.next)), rowGo(x), { cls: 'today-next-row', data: { act: 'next-' + x.id }, aria: x.title + ': ' + x.next });
         b.appendChild(h('span.today-next-go', { 'aria-hidden': 'true' }, '\u203a'));
         return h('li', { data: { district: x.id } }, b);
-      })));
+      })), share);
   }
   M.app.home = Object.assign(M.app.home || {}, { panel: panel, panels: panels, start: startFromHome, renderPanels: renderPanels, ctx: ctxNow, districtNext: districtNext });
 
+  function youLink() {
+    var a = M.app.link('you', 'You \u00b7 settings', 'today-you');
+    a.setAttribute('aria-label', 'You: settings, backup, your data and the AI helper');
+    return a;
+  }
   M.app.screens.home = {
     render: function (root) {
       var h = M.ui.h, set = M.store.settings(), now = Date.now(), tz = new Date().getTimezoneOffset(), st = M.store.state;
@@ -153,7 +164,9 @@
       page.appendChild(h('header.today-head',
         h('div.today-hi', h('p.brand-row', h('span.brand-name', 'Machi'), h('span.brand-ja', { lang: 'ja' }, '町')),
           h('h1.today-greet', greeting(new Date(now).getHours()) + '.'), h('p.today-line', line)),
-        tabs ? part(M.ui.level && M.ui.level.chip, 'today-chip') : null));
+        // fix round 3 (fp3-ai: no way to settings, backup or Delete everything before the tabs appear): until they do, a
+        // small link to You where the level chip will sit
+        tabs ? part(M.ui.level && M.ui.level.chip, 'today-chip') : youLink()));
 
       // the town: a glimpse of the neighbourhood; on day one a single card instead of an empty plan (R6 §2 #3)
       if (first) page.appendChild(h('section.today-town.town-first', h('p', h('b', 'Your town grows as you learn. '), 'Every word you meet becomes a window in it, and the windows light up when words start coming back by themselves.')));
