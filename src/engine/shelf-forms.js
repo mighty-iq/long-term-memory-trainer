@@ -218,12 +218,52 @@
   }
 
   const DET = new Set('the a an this that these those its their his her our your my some any each every no one two three several many few'.split(' '));
-  // Key terms of a sentence, best first: content words and numbers, capitalised names joined into one term, a defined
-  // term first; words found in most ideas of the document (its topic) rank low. → [{ t, i }] (text as written, offset)
+  // nouns a sentence frame predicts ("for about a week", "on its side", "at the bottom"): poor gaps whatever their rank
+  const FRAME = new Set(('week weeks day days month months year years hour hours minute minutes second seconds side sides top bottom end ' +
+    'edge half time times place way piece bit couple number amount lot sort kind sorts kinds front middle centre center rest').split(' '));
+  // Item validity (fix round 1, review2-items S1-S4, blind readers): gaps go where a reader cannot guess them, lures fit
+  // the gap. zipfMid/zipfWeight: a word's gap score rises as it gets rarer than zipfMid (Zipf scale, src/content/
+  // wfw-freq.js) and falls as it gets commoner; zipfCommon: at or above it a word is one the sentence frame predicts
+  // ("for about a week", "on its side") and loses one more point; numbersMany: a sentence with that many numbers lets one
+  // be worked out from the others, so its numbers keep only numDerived of the number bonus; defBonus: the defined term
+  // ranks high but no longer first by rule (a reader who knows the idea guesses it from the definition).
+  const itemParams = { zipfMid: 3.8, zipfWeight: 0.9, zipfCommon: 5.0, numbersMany: 3, numDerived: 0.5, defBonus: 3,
+    lureLenMin: 0.67, lureLenMax: 1.5, lureZipf: 0.8, lureCount: 1.2, lureForm: 3, longestKeep: 0.25 };
+  // English word frequency on the Zipf scale (wordfreq, src/content/wfw-freq.js); a phrase is as rare as its rarest
+  // content word; a word missing from the list is rarer than the list's floor. → number, or null when the list is not
+  // loaded or the language is not English.
+  let zipfMap = null;
+  function zipfOf(term, lang) {
+    if (lang && lang !== 'en') return null;
+    const src = M.content && M.content.wfwFreq;
+    if (!src || !Array.isArray(src.bins)) return null;
+    if (!zipfMap) {
+      zipfMap = new Map();
+      src.bins.forEach((s, k) => {
+        let prev = '';
+        for (const e of String(s || '').split(',')) { if (!e) continue; const n = parseInt(e[0], 36) || 0; const w = prev.slice(0, n) + e.slice(1); zipfMap.set(w, src.min + (k + 0.5) * src.step); prev = w; }
+      });
+    }
+    const ws = String(term || '').toLowerCase().match(/[a-z]+/g);
+    if (!ws) return null;
+    let z = Infinity;
+    for (const w of ws) {
+      if (ws.length > 1 && STOP.en.has(w)) continue;
+      const v = zipfMap.has(w) ? zipfMap.get(w) : src.min - src.step;
+      if (v < z) z = v;
+    }
+    return z === Infinity ? null : z;
+  }
+  // Key terms of a sentence, best first: numbers, names and words a reader cannot guess from the sentence (rare words
+  // outrank common ones; a word the frame predicts ranks low), capitalised names joined into one term, a defined term
+  // high; words found in most ideas of the document (its topic) rank low. → [{ t, i }] (text as written, offset)
   function terms(text, lang, ctx) {
     ctx = ctx || {};
-    const ws = words(text, lang), stop = STOP[lang] || STOP.en, cand = [];
+    const ws = words(text, lang), stop = STOP[lang] || STOP.en, cand = [], P = itemParams;
     const df = ctx.df || {}, nIdeas = Math.max(1, ctx.nIdeas || 1);
+    const nNums = ws.filter((x) => /^\d/.test(x.w)).length;
+    // rarer than zipfMid scores up, commoner scores down; a word the sentence frame predicts loses one more point
+    const rarity = (t) => { const z = zipfOf(t, lang); return z == null ? 0 : (P.zipfMid - z) * P.zipfWeight - (z >= P.zipfCommon ? 1 : 0); };
     for (let k = 0; k < ws.length; k++) {
       const x = ws[k], low = norm(x.w);
       if (!low) continue;
@@ -241,13 +281,14 @@
         if (ok && caps && !num) {
           let j = k, txt = x.w;
           while (j + 1 < ws.length && /^\p{Lu}/u.test(ws[j + 1].w) && ws[j + 1].i - (ws[j].i + ws[j].w.length) <= 1 && j - k < 3) { j++; txt = text.slice(x.i, ws[j].i + ws[j].w.length); }
-          if (j > k) { cand.push({ t: txt, i: x.i, s: 3 + j - k }); k = j; continue; }
+          if (j > k) { cand.push({ t: txt, i: x.i, s: 3 + j - k + Math.max(0, rarity(txt)) }); k = j; continue; }
         }
         score = Math.min(Array.from(low).length, 10) / 10 + (caps ? 1.5 : 0) + (acro ? 1 : 0);
         // English nouns tend to follow a determiner (the evaporator, its heat); adverbs and verb forms make poor gaps
         if (lang === 'en' && !caps) {
           const p1 = k > 0 ? norm(ws[k - 1].w) : '', p2 = k > 1 ? norm(ws[k - 2].w) : '';
-          if (DET.has(p1) || (DET.has(p2) && !STOP.en.has(p1))) score += 1.5;
+          if (DET.has(p1) || (DET.has(p2) && !STOP.en.has(p1))) score += FRAME.has(low) ? 0 : 1.5;
+          if (FRAME.has(low)) score -= 2; // "for about a week", "on its side": the frame predicts these
           if (/(?:ly|ing|ed)$/.test(low)) score -= 1.5;
           // "the refrigerant flows": a word in -s right after a noun (or "then") is likely its verb
           if (/[^s']s$/.test(low) && p1 && !DET.has(p1) && (!STOP.en.has(p1) || /^(?:then|also|often|still|never|always|now)$/.test(p1))) score -= 1.2;
@@ -256,7 +297,9 @@
         if (lang === 'ru') { if (/(?:ть|ться|ет|ит|ут|ют|ят|ат|ся|сь)$/.test(low)) score -= 1; else if (/(?:ый|ий|ой|ая|яя|ое|ее|ые|ие|ого|его|ому|ему|ым|им|ыми|ими|ую|юю)$/.test(low)) score -= 0.6; }
       }
       if (!ok) continue;
-      if (num) score += 2;
+      // a number is hard to guess, unless the sentence holds enough numbers to work it out from the others
+      if (num) score += nNums >= P.numbersMany ? 2 * P.numDerived : 2;
+      else if (lang === 'en' && !/^\p{Lu}{2,}$/u.test(x.w)) score += rarity(low);
       const f = df[low] || 0;
       if (f >= 2 && f / nIdeas <= params.commonShare) score += 1;
       if (f / nIdeas > params.commonShare && nIdeas >= 4) score -= 2.5;
@@ -264,7 +307,7 @@
     }
     if (ctx.def && ctx.def.term) {
       const at = String(text).indexOf(ctx.def.term);
-      if (at >= 0) cand.push({ t: ctx.def.term, i: at, s: 9 });
+      if (at >= 0) cand.push({ t: ctx.def.term, i: at, s: P.defBonus + Math.min(Array.from(ctx.def.term).length, 10) / 10 + (lang === 'en' ? rarity(ctx.def.term) : 0) });
     }
     cand.sort((a, b) => b.s - a.s || a.i - b.i);
     const out = [], used = [];
@@ -372,17 +415,68 @@
   function grams(s) { const a = norm(s), g = new Set(); for (let k = 0; k < a.length - 1; k++) g.add(a.slice(k, k + 2)); return g; }
   function dice(a, b) { const A = grams(a), B = grams(b); if (!A.size || !B.size) return 0; let n = 0; for (const x of A) if (B.has(x)) n++; return (2 * n) / (A.size + B.size); }
 
-  // Lures for a term: terms of the player's other ideas of the same kind (a number for a number, a name for a name),
-  // similar length, never in the stem, never a near twin of the answer; ideas from the same document first (things that
-  // can be confused, R10 A9-A10). Numbers with too few real lures get nearby numbers. → [text] (may be short)
+  // The English form of a term, so lures fit the gap: how many words, plural or not, an -ly/-ing/-ed ending, and
+  // whether it takes "an" rather than "a".
+  const tailOf = (t) => { const w = String(t).trim().toLowerCase().split(/\s+/); return w[w.length - 1] || ''; };
+  const nWords = (t) => String(t).trim().split(/\s+/).filter(Boolean).length;
+  const pluralEn = (t) => { const w = tailOf(t); return w.length > 3 && /^[a-z]+s$/.test(w) && !/(?:ss|us|is|ics|ness)$/.test(w); };
+  const suffixEn = (t) => { const w = tailOf(t); return /ly$/.test(w) && w.length > 4 ? 'ly' : /ing$/.test(w) && w.length > 5 ? 'ing' : /ed$/.test(w) && w.length > 4 ? 'ed' : ''; };
+  const anEn = (t) => {
+    const s = String(t).trim().toLowerCase();
+    if (/^\d/.test(s)) return /^(?:8|11|18)(?:[^\d]|$)|^8\d*(?:[^\d]|$)|^(?:11|18)\d{3}(?:[^\d]|$)/.test(s.replace(/,/g, ''));
+    return (/^[aeiou]/.test(s) && !/^(?:uni|use|usu|uti|ura|ure|uro|eu|one|once|ewe)/.test(s)) || /^(?:hour|honest|honou?r|heir)/.test(s);
+  };
+  // the article right before the gap ("a _____", "an _____"), or ''
+  const articleBefore = (stem) => ((/(?:^|[^\p{L}])(an?)\s+_____/iu.exec(String(stem || '')) || [])[1] || '').toLowerCase();
+  // How many ideas of a document, other than one, hold a term (whole words, English plurals too): a lure that appears
+  // all over the text beside an answer that appears nowhere else gives the answer away (review2-items S1).
+  function counter(doc, skipId, lang) {
+    if (!doc || !Array.isArray(doc.ideas)) return null;
+    const texts = doc.ideas.filter((x) => x.id !== skipId && x.kind !== 'exact').map((x) => ' ' + norm(x.text) + ' ');
+    const memo = new Map();
+    return (term) => {
+      const n = normTerm(term, lang);
+      if (!n) return 0;
+      if (memo.has(n)) return memo.get(n);
+      const forms = lang === 'en' ? [n, n + 's', n + 'es', n.replace(/(?:es|s)$/, '')] : [n];
+      const c = texts.filter((t) => forms.some((f) => f && (lang === 'ja' ? t.indexOf(f) >= 0 : t.indexOf(' ' + f + ' ') >= 0))).length;
+      memo.set(n, c);
+      return c;
+    };
+  }
+  // Lures for a term: terms of the player's ideas of the same kind (a number for a number, a name for a name), in the
+  // same form (as many words, plural for plural, the same -ly/-ing/-ed ending, the article before the gap still right),
+  // of similar length and frequency, never in the stem, never a near twin of the answer; ideas from the same document
+  // first (things that can be confused, R10 A9-A10), as often elsewhere in the text as the answer (o.count). Numbers
+  // also get nearby numbers. → [text] (may be short); out.cue is true when the answer still stands out as the option
+  // found least or most often in the rest of the text.
   function lureTerms(answer, pool, n, rng, o) {
     o = o || {};
-    const lang = o.lang || 'en', na = normTerm(answer, lang), stem = norm(o.stem || '');
+    const P = itemParams, lang = o.lang || 'en', na = normTerm(answer, lang), stem = norm(o.stem || '');
     // a word capitalised only because it starts the sentence is a word, not a name: its lures are words, capitalised
     const startWord = !!o.atStart && lang !== 'ja' && /^\p{Lu}\p{Ll}*$/u.test(String(answer).split(/\s+/)[0]) && !/\s\p{Lu}/u.test(answer);
     const type = startWord ? 'word' : typeOf(answer, lang);
     const shape = (t) => (/\p{L}/u.test(t) ? 'a' : '') + String(t).replace(/\D/g, '').length; // "312 BC" is no lure for "1,100"
     const len = Array.from(na).length, seen = new Set([na]), cands = [];
+    const cap = (t) => (startWord ? t.charAt(0).toUpperCase() + t.slice(1) : t);
+    const art = lang === 'en' ? articleBefore(o.stem) : '';
+    const za = zipfOf(answer, lang), count = typeof o.count === 'function' ? o.count : null, ca = count ? count(answer) : null;
+    // the same form as the answer: as many words, plural for plural, the same -ly/-ing/-ed ending
+    const formOk = (t) => nWords(t) === nWords(answer) && (lang !== 'en' || type === 'num' || (pluralEn(t) === pluralEn(answer) && suffixEn(t) === suffixEn(answer)));
+    // soft fit: form, length, frequency and how often the term appears elsewhere in the text
+    const fit = (t) => {
+      let w = 0;
+      if (lang === 'en' && type !== 'num') {
+        if (pluralEn(t) !== pluralEn(answer)) w -= P.lureForm;
+        if (suffixEn(t) !== suffixEn(answer)) w -= P.lureForm;
+      }
+      if (nWords(t) !== nWords(answer)) w -= P.lureForm;
+      const r = Array.from(normTerm(t, lang)).length / Math.max(1, len);
+      if (r < P.lureLenMin || r > P.lureLenMax) w -= 1;
+      if (za != null) { const zl = zipfOf(t, lang); if (zl != null) w -= Math.min(2, Math.abs(zl - za)) * P.lureZipf; }
+      if (ca != null) w -= Math.min(3, Math.abs(count(t) - ca)) * P.lureCount;
+      return w;
+    };
     for (const p of pool || []) {
       if (!p || !p.t || (p.lang && p.lang !== lang) || typeOf(p.t, lang) !== type) continue;
       if (type === 'num' && Math.abs(parseInt(shape(p.t).replace('a', ''), 10) - parseInt(shape(answer).replace('a', ''), 10)) > 1) continue;
@@ -392,27 +486,72 @@
       if (stem && (' ' + stem + ' ').indexOf(' ' + np + ' ') >= 0) continue;
       if (pl < len * 0.5 || pl > len * 2 + 2) continue;
       if (dice(np, na) > 0.75) continue;
+      if (art && (art === 'an') !== anEn(cap(p.t))) continue; // "an _____" never takes "condenser"
       seen.add(np);
-      cands.push({ t: p.t, w: (p.doc && p.doc === o.doc ? 2 : 0) + (p.section && p.section === o.section ? 0.5 : 0) + (p.best ? 0.6 : 0) + (p.def ? 0.4 : 0) + rng.next() });
+      cands.push({ t: cap(p.t), ok: formOk(p.t), w: (p.doc && p.doc === o.doc ? 2 : 0) + (p.section && p.section === o.section ? 0.5 : 0) + (p.best ? 0.6 : 0) + (p.def ? 0.4 : 0) + fit(p.t) + rng.next() });
     }
-    cands.sort((a, b) => b.w - a.w);
-    const cap = (t) => (startWord ? t.charAt(0).toUpperCase() + t.slice(1) : t);
-    const out = cands.slice(0, n).map((c) => cap(c.t));
-    if (type === 'num' && out.length < n) {
+    // nearby numbers: plausible values that appear nowhere in the text
+    if (type === 'num') {
       const v = parseFloat(String(answer).replace(/,/g, '')), suf = /%$/.test(answer) ? '%' : '';
       if (isFinite(v)) {
-        const dec = (String(answer).split('.')[1] || '').replace(/\D/g, '').length;
+        const dec = (String(answer).split('.')[1] || '').replace(/\D/g, '').length, comma = /\d,\d{3}/.test(answer);
         const steps = [0.5, 0.75, 1.25, 1.5, 2, 0.9, 1.1];
         for (const f of rng.shuffle(steps)) {
-          if (out.length >= n) break;
           let x = v * f;
           x = dec ? Number(x.toFixed(dec)) : Math.round(x);
-          if (Math.abs(v) >= 1000 && Math.abs(v) < 2100 && !dec && !suf) x = Math.round(v + (f - 1) * 40); // years move by decades
-          const s = (dec ? x.toFixed(dec) : String(x)) + suf;
-          if (!seen.has(normTerm(s, lang)) && x !== v && x > 0) { seen.add(normTerm(s, lang)); out.push(s); }
+          if (Math.abs(v) >= 1000 && Math.abs(v) < 2100 && !dec && !suf && !comma) x = Math.round(v + (f - 1) * 40); // years move by decades
+          let s = (dec ? x.toFixed(dec) : String(x));
+          if (comma && !dec) s = s.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+          s += suf;
+          const ns = normTerm(s, lang);
+          if (seen.has(ns) || x === v || x <= 0) continue;
+          if (art && (art === 'an') !== anEn(s)) continue;
+          seen.add(ns);
+          cands.push({ t: s, ok: true, w: 1.5 + fit(s) + rng.next() });
         }
       }
     }
+    cands.sort((a, b) => b.w - a.w);
+    let out = cands.slice(0, n).map((c) => c.t);
+    // length: lures matched around the answer leave it in the middle (review2-items: a "middle length" pick then beats
+    // chance), so a drawn number of the lures is shorter than the answer and the rest longer
+    if (cands.length > n) {
+      const L = (t) => Array.from(normTerm(t, lang)).length;
+      const good = cands.filter((c) => c.ok).length >= n ? cands.filter((c) => c.ok) : cands;
+      const want = rng.int(n + 1), shorter = good.filter((c) => L(c.t) < len), longer = good.filter((c) => L(c.t) > len);
+      // a side without enough lures gives its places to the other side before equal lengths fill in
+      let ns = Math.min(want, shorter.length), nl = Math.min(n - want, longer.length);
+      if (ns + nl < n) { const more = n - ns - nl; if (shorter.length > ns) ns = Math.min(shorter.length, ns + more); else nl = Math.min(longer.length, nl + more); }
+      // lures of one length leave a lone option in the middle (or at an end), so each takes a length of its own where it can
+      const used = new Set([len]);
+      const take = (list, k) => {
+        const got = [];
+        for (const c of list) { if (got.length >= k) break; if (!used.has(L(c.t))) { got.push(c); used.add(L(c.t)); } }
+        for (const c of list) { if (got.length >= k) break; if (got.indexOf(c) < 0) got.push(c); }
+        return got;
+      };
+      const pickS = take(shorter, ns), pickL = take(longer, nl);
+      const fill = good.filter((c) => pickS.indexOf(c) < 0 && pickL.indexOf(c) < 0).concat(cands.filter((c) => good.indexOf(c) < 0));
+      const chosen = pickS.concat(pickL).concat(fill).slice(0, n);
+      // keep the best-scored lures' order (the plan only decides which ones)
+      out = cands.filter((c) => chosen.indexOf(c) >= 0).map((c) => c.t);
+    }
+    // the answer must not stand out as the option found least (or most) often in the rest of the text
+    const odd = (ls) => {
+      if (!count || ls.length < 2) return false;
+      const cs = ls.map(count);
+      return ca < Math.min.apply(null, cs) || ca > Math.max.apply(null, cs);
+    };
+    if (odd(out)) {
+      const rest = cands.slice(n).map((c) => c.t);
+      for (let k = out.length - 1; k >= 0 && odd(out); k--) {
+        // prefer a swap on the same side of the answer's length, so the length plan holds
+        const side = (t) => Math.sign(Array.from(normTerm(t, lang)).length - len), ok = (t) => { const c = count(t); return (ca < Math.min.apply(null, out.map(count)) ? c <= ca : c >= ca); };
+        const swap = rest.find((t) => ok(t) && side(t) === side(out[k])) || rest.find(ok);
+        if (swap) { rest.splice(rest.indexOf(swap), 1); out = out.slice(0, k).concat([swap], out.slice(k + 1)); }
+      }
+    }
+    out.cue = odd(out);
     return out;
   }
   // The right option must not be the "centre" of the set (the option most like the others): if it is, the most similar
@@ -422,6 +561,31 @@
     if (all.length < 3) return false;
     const avg = all.map((x, k) => all.reduce((s, y, j) => s + (j === k ? 0 : dice(x, y)), 0) / (all.length - 1));
     return !(avg[0] > Math.max.apply(null, avg.slice(1)) + 1e-9);
+  }
+  // Does the answer stand out by how often it appears in the rest of the text (alone the rarest or the commonest)?
+  function standsOut(answer, lures, count) {
+    if (typeof count !== 'function' || !lures || lures.length < 2) return false;
+    const ca = count(answer), cs = lures.map(count);
+    return ca < Math.min.apply(null, cs) || ca > Math.max.apply(null, cs);
+  }
+  // Steps that fit the place of a missing step: the step itself with one of its terms changed to that term's lures
+  // (hand-checked lures first), every option changed at the same place, so no option is the centre of the set and only
+  // the detail tells them apart (review2-items S4; blind readers placed steps by their order alone). → [text] (0 or n)
+  function variants(idea, doc, ctx, rng, n) {
+    const f = idea.forms || {}, lang = doc.lang, out = [];
+    const ts = rng.shuffle((f.terms || []).slice(0, 2));
+    for (const t of ts) {
+      const stem = blankOut(idea.text, t.t, lang);
+      if ((stem.split(BLANK).length - 1) !== 1) continue; // one place only, so the variants differ in one detail
+      const hand = f.lures && f.lures[t.t];
+      const ls = hand ? rng.shuffle(hand.slice(0, 3)) : lureTerms(t.t, ctx.pool, n + 1, rng, { lang, stem, doc: doc.id, section: idea.section, atStart: stem.indexOf(BLANK) === 0, count: counter(doc, idea.id, lang) });
+      if (ls.length < n) continue;
+      const atStart = stem.indexOf(BLANK) === 0;
+      const vs = ls.slice(0, n).map((l) => stem.replace(BLANK, atStart ? String(l).charAt(0).toUpperCase() + String(l).slice(1) : l));
+      if (vs.some((v) => norm(v) === norm(idea.text))) continue;
+      return vs;
+    }
+    return out;
   }
 
   // The AI-made items of an idea: ctx.ai (a list, for tests and callers that have them) or the document's sidecar record
@@ -486,13 +650,15 @@
       const stem = blankOut(idea.text, t.t, lang);
       if (stem.indexOf(BLANK) < 0) return null;
       if (form === 'cz') return Object.assign(base, { fmt: 'type', stem, answer: t.t });
-      const lo = { lang, stem, doc: doc.id, section: idea.section, atStart: stem.indexOf(BLANK) === 0 };
+      const lo = { lang, stem, doc: doc.id, section: idea.section, atStart: stem.indexOf(BLANK) === 0, count: counter(doc, idea.id, lang) };
       const hand = !!(f.lures && f.lures[t.t]); // hand-checked lures stay as written
       let lures = hand ? f.lures[t.t].slice(0, 3) : lureTerms(t.t, ctx.pool, 3, rng, lo);
       if (!hand && lures.length >= 3 && !notCentral(t.t, lures)) {
         const alt = lureTerms(t.t, ctx.pool, 6, rng.fork('alt'), lo).filter((x) => lures.indexOf(x) < 0);
         for (let k = 0; k < alt.length && !notCentral(t.t, lures); k++) lures = lures.slice(0, 2).concat([alt[k]]);
       }
+      // a gap whose answer alone is found nowhere else in the text (or everywhere) is not asked this way (S1)
+      if (!hand && standsOut(t.t, lures, lo.count)) return null;
       return choice(t.t, lures, { stem });
     }
     if (form === 'rv') {
@@ -501,7 +667,10 @@
       if (arg === 't') return Object.assign(base, { fmt: 'type', cue: d.body, answer: d.term });
       if (f.lures && f.lures[d.term]) return choice(d.term, f.lures[d.term].slice(0, 3), { cue: d.body });
       const pool = (ctx.pool || []).filter((p) => p.def).concat(ctx.pool || []);
-      return choice(d.term, lureTerms(d.term, pool, 3, rng, { lang, stem: d.body, doc: doc.id, section: idea.section, atStart: true }), { cue: d.body });
+      const lo = { lang, stem: d.body, doc: doc.id, section: idea.section, atStart: true, count: counter(doc, idea.id, lang) };
+      const lures = lureTerms(d.term, pool, 3, rng, lo);
+      if (standsOut(d.term, lures, lo.count)) return null;
+      return choice(d.term, lures, { cue: d.body });
     }
     const sec = doc.ideas.filter((x) => x.section === idea.section && x.kind !== 'exact'), at = sec.indexOf(idea);
     const textLures = (exclude, n) => {
@@ -530,13 +699,18 @@
       if (arg === 'f') {
         const w = Math.min(params.fillWindow, steps.length), s0 = Math.max(0, Math.min(steps.length - w, k - 1)); // fits a small phone
         const win = steps.slice(s0, s0 + w).map((x) => (x === idea ? BLANK : x.text));
-        // lures: steps of the same procedure that are not on screen (they fit the topic, not the place), then steps of
-        // the player's other procedures, then other sentences
-        const outside = steps.filter((x, j) => j < s0 || j >= s0 + w).map((x) => x.text);
-        const other = (ctx.stepPool || []).filter((t) => t !== idea.text && steps.every((x) => x.text !== t));
-        let lures = rng.shuffle(outside).slice(0, 2);
-        if (lures.length < 2) lures = lures.concat(rng.shuffle(other).slice(0, 2 - lures.length));
-        if (lures.length < 2) lures = lures.concat(textLures(steps, 2 - lures.length));
+        // lures that fit the place: the step with one detail changed (variants); else steps of the same procedure
+        // that are not on screen (they fit the topic, not the place), then steps of the player's other procedures,
+        // then other sentences; never with the right step as the centre of the set (S4)
+        let lures = variants(idea, doc, ctx, rng.fork('v'), 2);
+        if (lures.length < 2) {
+          const outside = steps.filter((x, j) => j < s0 || j >= s0 + w).map((x) => x.text);
+          const other = (ctx.stepPool || []).filter((t) => t !== idea.text && steps.every((x) => x.text !== t));
+          const pool2 = rng.shuffle(outside).concat(rng.shuffle(other));
+          lures = pool2.slice(0, 2);
+          for (let g = 2; g < pool2.length && lures.length === 2 && !notCentral(idea.text, lures); g++) lures = [lures[0], pool2[g]];
+          if (lures.length < 2) lures = lures.concat(textLures(steps, 2 - lures.length));
+        }
         const c = choice(idea.text, lures, { steps: win });
         if (c) c.quote = steps.slice(s0, s0 + w).map((x) => x.text).join('\n');
         return c;
@@ -631,5 +805,5 @@
   }
 
   M.shelfForms = { params, FORMS, LEVEL, BLANK, nfkc, norm, normTerm, langOf, sentences, words, wordCount, blocks, sections, definition, terms, ideas,
-    build, fromStarter, docId, titleOf, blankOut, lureTerms, notCentral, dice, available, make, formOf, check, found, vocab, lev, typeOf, aiItems };
+    build, fromStarter, docId, titleOf, blankOut, lureTerms, notCentral, standsOut, variants, counter, zipfOf, itemParams, articleBefore, anEn, pluralEn, suffixEn, dice, available, make, formOf, check, found, vocab, lev, typeOf, aiItems };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

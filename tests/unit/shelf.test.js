@@ -186,15 +186,17 @@ test('a long run over the starter shelf: shapes, no repeats in the first five, n
     if (t.fmt === 'order') assert.equal(t.steps.length, t.shown.length);
     if (t.fmt === 'recall') assert.ok(t.ideas.length >= 2);
   }
-  // records: no wording repeats in the first five, when the idea has at least six
+  // records: no wording repeats in the first five, when the idea had at least six wordings during its first reviews
+  // (set-aside neighbours hidden, a twin's kept term reserved)
   let checked = 0;
   for (const k of Object.keys(state.items)) {
     const r = state.items[k], hit = S.env(state, map).byKey[k];
     if (!r.wd || r.wd.length < S.params.firstFive || !hit || (r.nw || 0) > r.wd.length) continue; // rec.wd keeps the last 12 only
     const first = r.wd.slice(0, S.params.firstFive).filter((w) => !/^rc/.test(w));
-    if (F.available(hit.idea, hit.doc, {}).length > S.params.firstFive) { assert.equal(new Set(first).size, first.length, k + ' ' + r.wd); checked++; }
+    const smp = S.sample(hit.doc), av = F.available(hit.idea, hit.doc, { visible: (x) => smp.held.indexOf(x.id) < 0, reserved: smp.twins.indexOf(hit.idea.id) >= 0 ? 0 : null });
+    if (av.length > S.params.firstFive) { assert.equal(new Set(first).size, first.length, k + ' ' + r.wd); checked++; }
   }
-  assert.ok(checked > 20);
+  assert.ok(checked >= 10, "checked " + checked);
   const later = reviews.filter((t) => t.stage === 'review');
   const nov = later.filter((t) => t.novel).length;
   assert.ok(nov > 0 && nov / later.length < 0.2, 'never-seen share ' + nov + '/' + later.length);
@@ -204,26 +206,41 @@ test('a long run over the starter shelf: shapes, no repeats in the first five, n
   assert.ok(met, 'every starter text was read');
 });
 
-test('starter shelf: every choice has one right answer; shortcuts (longest, shortest, overlap, centre) stay near chance', () => {
+test('starter shelf: every choice has one right answer; shortcuts (longest, shortest, middle length, overlap, centre, found least or most often elsewhere in the text) stay near chance; lures fit the gap', () => {
+  // fix round 1 (review2-items S1-S4, blind readers): hand lures for every gap word; a responder that knows only the
+  // options and the text's word counts must not beat chance by more than 0.1
   const { state, map } = fresh(docs());
   const e = S.env(state, map), rng = M.rng.make('starter');
-  const hits = { longest: 0, shortest: 0, overlap: 0, centre: 0 }, n = { all: 0, chance: 0 };
+  const hits = { longest: 0, shortest: 0, middle: 0, overlap: 0, centre: 0, fewest: 0, most: 0 }, n = { all: 0, chance: 0 };
+  const share = (vals, f, a) => { const best = f.apply(null, vals), idx = vals.map((v, j) => (v === best ? j : -1)).filter((j) => j >= 0); return idx.indexOf(a) >= 0 ? 1 / idx.length : 0; };
   for (const id of Object.keys(map)) for (const idea of map[id].ideas) {
-    const ctx = { visible: () => true, pool: e.pool, procs: e.procs, stepPool: e.stepPool };
+    const ctx = { visible: () => true, pool: e.pool, procs: e.procs, stepPool: e.stepPool }, count = F.counter(map[id], idea.id, 'en');
+    for (const t of idea.forms.terms) assert.ok(idea.forms.lures && (idea.forms.lures[t.t] || []).length >= 3, 'hand lures for ' + id + ' ' + t.t);
     for (const w of F.available(idea, map[id], ctx)) {
-      const q = F.make(idea, map[id], w, ctx, rng.fork(id + idea.id + w));
-      if (!q || q.fmt !== 'choice' || !/^(rg|rv)/.test(w)) continue;
-      n.all++; n.chance += 1 / q.options.length;
-      assert.equal(q.options.indexOf(q.answer), q.answerIdx);
-      assert.equal(new Set(q.options.map((o) => F.normTerm(o, 'en'))).size, q.options.length);
-      const len = q.options.map((o) => o.length), best = (arr, f) => arr.indexOf(f.apply(null, arr));
-      if (best(len, Math.max) === q.answerIdx) hits.longest++;
-      if (best(len, Math.min) === q.answerIdx) hits.shortest++;
-      const ov = q.options.map((o) => F.dice(o, q.stem || q.cue || '')); if (best(ov, Math.max) === q.answerIdx) hits.overlap++;
-      const cen = q.options.map((o, k) => q.options.reduce((s, x, j) => s + (j === k ? 0 : F.dice(o, x)), 0)); if (best(cen, Math.max) === q.answerIdx) hits.centre++;
+      if (!/^(rg|rv:c)/.test(w)) continue;
+      for (let s = 0; s < 3; s++) {
+        const q = F.make(idea, map[id], w, ctx, rng.fork(id + idea.id + w + s));
+        assert.ok(q && q.fmt === 'choice', 'made ' + id + ' ' + w);
+        n.all++; n.chance += 1 / q.options.length;
+        const a = q.answerIdx, o = q.options;
+        assert.equal(o.indexOf(q.answer), a);
+        assert.equal(new Set(o.map((x) => F.normTerm(x, 'en'))).size, o.length);
+        // lures fit the gap: as many words as the answer, the article before the gap still right, never in the stem
+        for (const x of o) assert.equal(x.trim().split(/\s+/).length, q.answer.trim().split(/\s+/).length, 'words ' + id + ' ' + q.answer + ' / ' + x);
+        const art = q.stem ? F.articleBefore(q.stem) : '';
+        if (art) for (const x of o) assert.equal(F.anEn(x), art === 'an', 'article ' + id + ' ' + art + ' ' + x);
+        if (q.stem) for (const x of o) if (x !== q.answer) assert.ok((' ' + F.norm(q.stem) + ' ').indexOf(' ' + F.normTerm(x, 'en') + ' ') < 0, 'lure in stem ' + x);
+        const len = o.map((x) => x.length);
+        hits.longest += share(len, Math.max, a); hits.shortest += share(len, Math.min, a);
+        const mx = Math.max.apply(null, len), mn = Math.min.apply(null, len), mid = len.map((v, j) => (v !== mx && v !== mn ? j : -1)).filter((j) => j >= 0);
+        hits.middle += mid.length ? (mid.indexOf(a) >= 0 ? 1 / mid.length : 0) : 1 / o.length;
+        hits.overlap += share(o.map((x) => F.dice(x, q.stem || q.cue || '')), Math.max, a);
+        hits.centre += share(o.map((x, k) => o.reduce((t, y, j) => t + (j === k ? 0 : F.dice(x, y)), 0)), Math.max, a);
+        const cs = o.map(count); hits.fewest += share(cs, Math.min, a); hits.most += share(cs, Math.max, a);
+      }
     }
   }
-  assert.ok(n.all > 150, 'choice items ' + n.all);
+  assert.ok(n.all > 300, 'choice items ' + n.all);
   const chance = n.chance / n.all;
-  for (const k of Object.keys(hits)) assert.ok(hits[k] / n.all < chance + 0.15, k + ' ' + (hits[k] / n.all).toFixed(2) + ' vs chance ' + chance.toFixed(2));
+  for (const k of Object.keys(hits)) assert.ok(hits[k] / n.all < chance + 0.1, k + ' ' + (hits[k] / n.all).toFixed(3) + ' vs chance ' + chance.toFixed(3));
 });

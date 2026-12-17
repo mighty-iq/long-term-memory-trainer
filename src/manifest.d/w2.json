@@ -1,6 +1,6 @@
 {
   "css": ["src/styles/wfw.css"],
   "engine": ["src/engine/wfw-score.js", "src/engine/wfw.js", "src/engine/wfw-quick.js", "src/engine/wfw-over.js", "src/engine/wfw-seg.js"],
-  "content": ["src/content/wfw-lex.js", "src/content/wfw-lines.js"],
+  "content": ["src/content/wfw-lex.js", "src/content/wfw-freq.js", "src/content/wfw-lines.js"],
   "ex": ["src/ex/wfw/copy.js", "src/ex/wfw/parts.js", "src/ex/wfw/inputs.js", "src/ex/wfw/wfw.js", "src/ex/wfw/spot.js", "src/ex/wfw/quick.js", "src/ex/wfw/over.js"]
 }
