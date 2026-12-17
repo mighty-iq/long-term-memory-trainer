@@ -491,6 +491,12 @@
       if (!missing[m.id]) load().then(function () { if (M.app.current() === 'shelf') M.app.go('shelf', p, { keepFocus: true }); });
     }
     var b = d ? M.shelf.book(state(), d, now(), tz()) : null;
+    // the book's binding (g2's game layer draws it from the source's ideas; nothing when it is not there)
+    if (d && M.ui.books && typeof M.ui.books.forDoc === 'function') {
+      var bind = h('div.sh-binding', { data: { sec: 'binding' } });
+      try { M.ui.books.forDoc(bind, m.id); } catch (e) { if (M.errors) M.errors.add('shelf.binding', e.message); }
+      if (bind.childNodes.length) page.appendChild(bind);
+    }
     if (d) {
       var nextSec = M.shelf.nextSection(state(), d);
       var act = h('section.sh-now');

@@ -78,7 +78,7 @@ test('welcome back: likely-kept order is by stability, highest first', () => {
   assert.ok(!seg2.welcome);
 });
 
-test('piece-known: once, when every line of a Piece is known cold', () => {
+test('piece-known: once, when every line of a Piece is known cold (or its whole recital), and the Piece is done', () => {
   const st = fresh(), events = [];
   M.game = { event: (e) => events.push(e) };
   const ix = W.index(C), pc = ix.pieces[0];
@@ -96,7 +96,7 @@ test('piece-known: once, when every line of a Piece is known cold', () => {
   seg.record({ id: t.id, at: T0 + 60000, correct: true });
   const pk = events.filter((e) => e.type === 'piece-known');
   assert.deepEqual(pk.map((e) => [e.track, e.id]), [['wfw', pc.id]]);
-  assert.ok(w.pieces[pc.id].known);
+  assert.ok(w.pieces[pc.id].known && w.pieces[pc.id].done, 'known by heart: done, which the game reads');
   delete M.game;
 });
 

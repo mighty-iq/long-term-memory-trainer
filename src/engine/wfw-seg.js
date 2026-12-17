@@ -312,14 +312,18 @@
     }
     if (twist && queue.length) { queue[0].twist = { label: twist.label, reason: twist.reason }; w.evSeen = twist.at; }
     if (welcome && queue.length) queue[0].welcome = { days: Math.round(away) };
-    // every line of a Piece known cold: the game hears 'piece-known' once per Piece (CONTRACTS-5 §2)
-    function pieceKnown(id, at) {
+    // a Piece known by heart: done (profile.wfw.pieces[id].done, which the game reads) and 'piece-known' once per Piece
+    // (CONTRACTS-5 §2), at the first of its whole recital known cold or every line known cold
+    function pieceDone(id, at) {
       const pc = ix.pieces.find((x) => x.id === id), pr = w.pieces[id];
       if (!pc || !pr || pr.known) return;
-      if (!pc.lines.every((l) => { const x = (st.items || {})[l.id + '#vb']; return x && x.known; })) return;
-      pr.known = at; w.upd = at;
+      pr.known = at; if (!pr.done) pr.done = at; w.upd = at;
       if (M.game && typeof M.game.event === 'function') { try { M.game.event({ type: 'piece-known', track: 'wfw', id }); } catch (e) { /* the game layer reports its own */ } }
-      events.push({ kind: 'piece', id, label: 'Known by heart', reason: '“' + pc.title + '”, every line known cold.' });
+      events.push({ kind: 'piece', id, label: 'Known by heart', reason: '“' + pc.title + '”, told back word for word a week after you last saw it.' });
+    }
+    function pieceKnown(id, at) {
+      const pc = ix.pieces.find((x) => x.id === id);
+      if (pc && pc.lines.every((l) => { const x = (st.items || {})[l.id + '#vb']; return x && x.known; })) pieceDone(id, at);
     }
     let closed = false;
     function close(at) {
@@ -368,8 +372,8 @@
           const pp = W().passage(C, t.pid);
           if (pp && pp.kind === 'piece') pieceKnown(pp.piece.id, at);
         }
-        // a Piece is done when its whole-piece recital is known cold
-        if (t.recital && a && a.known) { const p = W().passage(C, t.pid); if (p && p.piece) { const pr = w.pieces[p.piece.id]; if (pr && p.piece.to === p.piece.n && p.piece.from === 0) pr.done = at; } }
+        // a Piece is done (known by heart) when its whole-piece recital is known cold, or when every line of it is
+        if (t.recital && a && a.known) { const p = W().passage(C, t.pid); if (p && p.piece && p.piece.to === p.piece.n && p.piece.from === 0) pieceDone(p.piece.id, at); }
         w.upd = at;
         if (w.win[t.lang] && w.win[t.lang].length >= W().params.roundMax) { const ev = W().closeRound(w, t.lang, at); if (ev) { events.push(ev); return { event: ev }; } }
         return a && a.known ? { event: { kind: 'known', id: t.pid } } : null;
