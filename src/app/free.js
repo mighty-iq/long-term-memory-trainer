@@ -51,6 +51,8 @@
     out.push({ id: 'pieces', name: 'Pieces', line: pline });
     return out;
   }
+  // a district not in the player's sessions: a 2-minute round, as Districts' "Try a short round"
+  function tryGo(seg) { return function () { M.app.runner.start({ mode: 'free', pick: seg, minutes: 2 }); }; }
   function districtRows(rows, byId, now, set, go, P) {
     if (!M.track || !M.track.list || !M.plan || !M.plan.segments) return;
     var st = M.store.state, tz = new Date().getTimezoneOffset();
@@ -63,10 +65,10 @@
       var row = { id: seg, title: plain[0], tag: plain[0] !== t.title ? t.title : null, line: plain[1], role: 'district', len: d && d.maxMs && d.maxMs < T && span ? span : minLabel(Math.min(T, (d && d.maxMs) || T)) };
       if (!on) row.state = rest ? 'Resting. A round here does not change that.' : 'Not in your sessions yet.';
       if (t.id === 'mat') {
-        if (can) { row.onGo = go(seg); row.label = on ? 'Play' : 'Try a round'; }
+        if (can) { row.onGo = on ? go(seg) : tryGo(seg); row.label = on ? 'Play' : 'Try a round'; if (!on) row.len = '2 minutes'; }
         else { row.onGo = function () { M.app.go('shelf'); }; row.label = 'Open the Shelf'; row.len = shelfHasDocs(st) ? 'Nothing to review right now: read a new part or add a text on the Shelf.' : 'Add a text, or start with a short one from the starter shelf.'; }
       } else {
-        if (can) { row.onGo = go(seg); row.label = on ? 'Play' : 'Try a round'; }
+        if (can) { row.onGo = on ? go(seg) : tryGo(seg); row.label = on ? 'Play' : 'Try a round'; if (!on) row.len = '2 minutes'; }
         else { row.notYet = true; row.why = 'Nothing ready right now: your lines come back on a later day.'; }
         try { row.parts = wfwParts(st, now, go); } catch (e) { if (M.errors) M.errors.add('play.wfwParts', e.message); }
       }

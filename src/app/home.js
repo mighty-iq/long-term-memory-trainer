@@ -3,7 +3,8 @@
 // at most three cards: M.app.home.panel registrations and the quest card, ranked. Panels that report progress live
 // elsewhere: the meters and calibration on Town, experiments on You. The screen keeps its v1 name 'home' ('today' is
 // an alias). Start goes through M.app.onboard(start) when placement registers it. v2.0: on the first screen, quiet
-// doors to Word for word and the Shelf under Start (firstDoors). v2.0 second half (CONTRACTS-5 §4 g2): a player who
+// doors to Word for word and the Shelf under Start (firstDoors; the Word for word round lasts 2 minutes and the session bar
+// says so, as Districts' try rounds do: fix round 1, fp2-wfw). v2.0 second half (CONTRACTS-5 §4 g2): a player who
 // follows more than Japanese sees each followed district's next step under Start, in words, never as a count of what is
 // due (districtNext; Play uses it for its review rows).
 (function (M) { 'use strict';
@@ -59,7 +60,7 @@
   // a link to every district (c2: the Districts page is otherwise under You, which day one does not show)
   function firstDoors() {
     var h = M.ui.h, row = h('div.today-doors', { role: 'group', 'aria-label': 'Other ways to start' });
-    if (M.plan && M.plan.segments && M.plan.segments.wfw) row.appendChild(M.ui.button('Word for word (English, 1 minute)', function () { M.app.runner.start({ mode: 'free', pick: 'wfw' }); }, { cls: 'quiet', data: { act: 'door-wfw' } }));
+    if (M.plan && M.plan.segments && M.plan.segments.wfw) row.appendChild(M.ui.button('Word for word (English, 2 minutes)', function () { M.app.runner.start({ mode: 'free', pick: 'wfw', minutes: 2 }); }, { cls: 'quiet', data: { act: 'door-wfw' } }));
     if (M.app.screens.shelf) row.appendChild(M.ui.button('Learn your own text', function () { M.app.go('shelf'); }, { cls: 'quiet', data: { act: 'door-shelf' } }));
     // every district on one page (the tabs, and You with it, open only after the first session)
     if (row.childNodes.length && M.app.screens.districts) row.appendChild(M.app.link('districts', 'See all districts', 'btn quiet small today-all'));
