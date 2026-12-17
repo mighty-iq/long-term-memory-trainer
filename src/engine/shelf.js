@@ -15,7 +15,7 @@
   const params = { firstFive: 5, novelShare: 0.1, retention: 0.85, holdEvery: 4, probeDays: [7, 28], probesPerSession: 10, newPerDay: 2, checks: 2,
     relearnAfter: 3, relearnMax: 2, wdKeep: 12, ctxKeep: 12, ctxOkKeep: 8, succKeep: 6, accWindow: 30, accLow: 0.7, accHigh: 0.85,
     organicGap: 7, organicForms: 3, organicHintFree: 3, askAfterSucc: 2, askShare: 1 / 6, bridgeEvery: 3, feMinMs: 120000, backlogMax: 25,
-    minMs: 60000, maxMs: 900000, grace: 150000, reviewsKeep: 600 };
+    minMs: 60000, maxMs: 900000, grace: 150000, reviewsKeep: 600, breakDays: 4, welcomePile: 12, welcomeFirst: 2 };
   const HOME = { fact: 'cz', definition: 'rv', step: 'or', exact: 'vb' };
   const RESERVE = ['rv', 'nx', 'or', 'cz', 'rg'];
 
@@ -170,7 +170,8 @@
   }
   function ctxFor(state, e, doc, idea) {
     const rec = recOf(state, doc.id, idea);
-    return { visible: (x) => e.visible(doc, x), reserved: reservedTerm(state, doc, idea), flagged: new Set((rec && rec.fl) || []), procs: e.procs, pool: e.pool, stepPool: e.stepPool };
+    return { visible: (x) => e.visible(doc, x), reserved: reservedTerm(state, doc, idea), flagged: new Set((rec && rec.fl) || []), procs: e.procs, pool: e.pool, stepPool: e.stepPool,
+      wd: (rec && rec.wd) || [] }; // wordings met (a2 keeps the AI-made form to one review in three)
   }
   // The player's recent success on scored Shelf answers (the log), and the form level it asks for (0 recognition … 3 free).
   function accuracy(state) {
@@ -353,7 +354,13 @@
     const e = env(state, docs);
     const focus = ctx.shelfFocus || (M.shelf && M.shelf.takeFocus ? M.shelf.takeFocus() : null);
     const probes = rng.shuffle(probesDue(state, e, now)).slice(0, params.probesPerSession);
-    const reviews = interleave(due(state, e, now, tz, retention));
+    // welcome back after the Shelf's own break (R5 2.5, as Japanese does it): the ideas most likely kept first (the highest
+    // stability), memory checks after the first few, no new part on top of a long wait; no counts anywhere
+    const due0 = due(state, e, now, tz, retention);
+    const away = typeof ctx.away === 'number' ? ctx.away : awayOf(state, now);
+    const welcome = away != null && away >= params.breakDays && due0.length > 0;
+    if (welcome) due0.sort((a, b) => ((b.rec.fsrs && b.rec.fsrs.S) || 0) - ((a.rec.fsrs && a.rec.fsrs.S) || 0) || (a.key < b.key ? -1 : 1));
+    const reviews = interleave(due0);
     const today = dayOf(now, tz);
     const metToday = new Set();
     for (const k of Object.keys(state.items)) { if (!isMat(k)) continue; const r = state.items[k]; if (r && typeof r.first === 'number' && dayOf(r.first, tz) === today) { const p = parse(k); if (p) metToday.add(p.docId + '/' + (e.byKey[k] ? e.byKey[k].idea.section : '?')); } }
@@ -361,7 +368,7 @@
     let fe = null;
     const order = Object.keys(e.docs).map((id) => ({ id, m: metaOf(state, id) })).filter((x) => x.m && !x.m.rest && !x.m.gone).sort((a, b) => (a.id === focus ? -1 : b.id === focus ? 1 : (a.m.added || 0) - (b.m.added || 0)));
     for (const x of order) { const sec = nextSection(state, e.docs[x.id]); if (sec) { fe = { doc: e.docs[x.id], sec }; break; } }
-    const feAllowed = !!fe && (metToday.size < params.newPerDay || (focus && fe.doc.id === focus)) && reviews.length <= params.backlogMax;
+    const feAllowed = !!fe && (metToday.size < params.newPerDay || (focus && fe.doc.id === focus)) && reviews.length <= params.backlogMax && !(welcome && reviews.length > params.welcomePile);
     const queue = [], issued = [], relearn = [], tally = { n: 0, ok: 0, probes: 0, probesOk: 0, fresh: null, self: 0 };
     let feState = feAllowed ? 'ready' : 'none', ri = 0, n = 0, bridged = false;
     const sessionsN = (state.sessions || []).length;
@@ -411,12 +418,12 @@
     function next(nowMs, segMs) {
       const over = segMs != null && segMs >= budgetMs;
       for (let guard = 0; guard < 40; guard++) {
-        if (queue.length) { const t = queue.shift(); issued.push(t); n++; return t; }
+        if (queue.length) { const t = queue.shift(); if (welcome && !n) t.note = WELCOME; issued.push(t); n++; return t; }
         if (feState === 'on') { feState = 'done'; checksAfterFirst(); if (queue.length) continue; }
         if (over) return null;
         const due0 = relearn.findIndex((r) => r.at <= n);
         if (due0 >= 0) { const r = relearn.splice(due0, 1)[0]; const ts = reviewTrials(state, e, r.d, rng.fork('rl' + r.d.key + n), 'relearn'); ts.forEach((t) => queue.push(t)); if (queue.length) continue; }
-        if (probes.length) { const p = probes.shift(); const t = probeTrial(state, e, p, rng.fork('pr' + p.idea.id)); if (t) queue.push(t); continue; }
+        if (probes.length && (!welcome || n >= params.welcomeFirst || ri >= reviews.length)) { const p = probes.shift(); const t = probeTrial(state, e, p, rng.fork('pr' + p.idea.id)); if (t) queue.push(t); continue; }
         if (feState === 'ready' && (ri >= reviews.length || segMs >= budgetMs / 2) && budgetMs - (segMs || 0) >= params.feMinMs) { startFirst(); continue; }
         if (nextReview()) continue;
         if (feState === 'ready' && budgetMs - (segMs || 0) >= params.feMinMs * 0.6) { startFirst(); continue; }
@@ -439,13 +446,21 @@
       if (tally.n) lines.push(tally.n + (tally.n === 1 ? ' answer, ' : ' answers, ') + tally.ok + ' right');
       if (tally.fresh) lines.push('New: part ' + tally.fresh.part + ' of ' + tally.fresh.of + ' of “' + tally.fresh.title + '”');
       if (tally.probes) lines.push('Memory check: ' + tally.probesOk + ' of ' + tally.probes + ' right');
+      if (welcome) lines.unshift('Welcome back: this round started with the ideas you most likely kept.');
       return { title: 'The Shelf', lines, n: tally.n, correct: tally.ok };
     }
     if (!probes.length && !reviews.length && feState !== 'ready') return null;
-    return { next, record, summary, _debug: { probes, reviews, fe, queue } };
+    return { next, record, summary, welcome, _debug: { probes, reviews, fe, queue } };
   }
 
   // ---- recording ----
+  const WELCOME = 'Welcome back! First, ideas you most likely still know.';
+  // Days since the Shelf's last answer when the plan does not say (the newest idea record), null before any
+  function awayOf(state, now) {
+    let last = null;
+    for (const k of Object.keys((state && state.items) || {})) { if (!isMat(k)) continue; const r = state.items[k]; if (r && typeof r.seen === 'number' && (last == null || r.seen > last)) last = r.seen; }
+    return last == null ? null : Math.max(0, (now - last) / DAY);
+  }
   const PLATEAU = {
     reread: 'You missed this idea in two kinds of question, so its part of the text comes first. Read it, then answer.',
     steps: 'You missed this step in two kinds of question, so here are the steps in order first. Read them, then answer.'
