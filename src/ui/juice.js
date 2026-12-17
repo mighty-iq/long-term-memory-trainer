@@ -249,9 +249,12 @@
       any[id] = 1;
       if ((now + DAY - r.seen) / DAY >= 7) week[id] = 1;
     }
+    // No due counts anywhere (PLAN-v2 §2): the line says what comes back, never how many.
     var w = Object.keys(week).length, a = Object.keys(any).length;
-    if (w) return 'Next time: ' + plural(w, 'word is', 'words are') + ' ready to come back after a week or more.';
-    if (a) return 'Next time: ' + plural(a, 'word is', 'words are') + ' ready to come back.';
+    var fol = M.track && M.track.followed ? M.track.followed(state) : ['ja'], onlyJa = fol.length === 1 && fol[0] === 'ja';
+    if (!onlyJa) return w ? 'Next time: what you met a week or more ago comes back.' : a ? 'Next time: what you met comes back as it gets ready.' : 'Next time: what you met today comes back to you.';
+    if (w) return 'Next time: words you met a week or more ago come back.';
+    if (a) return 'Next time: the words you met come back as they get ready.';
     return 'Next time: the words you met today come back to you.';
   }
   function cardEl(c, reveal) {

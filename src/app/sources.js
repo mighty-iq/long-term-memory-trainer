@@ -35,6 +35,7 @@
       // v2: the word list behind Word for word's typo rule and the libraries behind the Shelf's file import (DATA-LICENSES.md)
       [['https://github.com/en-wl/wordlist', 'English Speller Database (formerly SCOWL)', 'Permissive licence', 'Copyright 2000-2026 by Kevin Atkinson. A list of common English words checks that a typo in Word for word never spells another real word.'],
         ['https://github.com/mozilla/pdf.js', 'pdf.js', 'Apache License 2.0', 'Copyright Mozilla and pdf.js contributors. Reads PDF files on the Shelf.'],
+        ['https://github.com/adobe-type-tools/cmap-resources', 'Adobe CMap resources (with pdf.js)', 'BSD-style licence (Adobe)', 'Copyright 1990-2009 Adobe Systems Incorporated. Character maps that let the Shelf read Japanese and other CJK PDF files.'],
         ['https://github.com/mwilliamson/mammoth.js', 'mammoth', 'BSD 2-Clause', 'Copyright 2013 Michael Williamson. Reads Word files on the Shelf.'],
         ['https://github.com/mozilla/readability', 'Readability', 'Apache License 2.0', 'Copyright 2010 Arc90 Inc. Keeps the article of a pasted web page.'],
         ['https://github.com/cure53/DOMPurify', 'DOMPurify', 'Apache License 2.0', 'Copyright Cure53 and contributors. Cleans pasted web pages before Machi reads them.']
