@@ -19,7 +19,7 @@
 (function (M) { 'use strict';
   const DAY = 86400000, HOUR = 3600000;
   const S = () => M.metersStats;
-  const params = { kinds: ['first', 'week', 'day', 'rev', 'over'], minGapH: 12, jaKeptDays: [6, 14], z: 2.33, keptZ: 2.326, keptSmc: 0.15, tenPts: 0.10, sdTarget: 0.4 };
+  const params = { armN: 20, kinds: ['first', 'week', 'day', 'rev', 'over'], minGapH: 12, jaKeptDays: [6, 14], z: 2.33, keptZ: 2.326, keptSmc: 0.15, tenPts: 0.10, sdTarget: 0.4 };
   const TITLE = { ja: 'Japanese', wfw: 'Word for word', mat: 'The Shelf', '*': 'All districts' };
   const rowOf = (k) => (M.track && M.track.rowOf ? M.track.rowOf(k) : 'ja');
   const sg = (x) => 1 / (1 + Math.exp(-x));
@@ -96,7 +96,9 @@
       .map((x) => ({ id: x.id, at: x.at, ok: x.ok, gap: x.gap, S: x.S, form: x.form || '-' }));
     // Overheard lines (Word for word, stretch): heard once in passing, asked once 2–21 days later (share of words kept)
     const over = (d.over || []).filter((x) => x && typeof x.ok === 'number' && x.asked != null && x.asked <= now && x.gap > 0).map((x) => ({ id: x.id, at: x.asked, ok: x.ok, gap: x.gap }));
-    return { track, firsts, kept, held, weeks, reviews, items, extra, over };
+    // every scored first attempt on a later day, cue or not (the meaning-first experiment compares arms under one protocol)
+    const firstsAll = (d.firsts || []).filter((x) => x && typeof x.ok === 'number' && x.at <= now).map((x) => ({ id: x.id, at: x.at, ok: x.ok, free: x.cueFree !== false }));
+    return { track, firsts, kept, held, weeks, reviews, items, extra, over, firstsAll };
   }
   function dataOf(state, track, now, tz) { return track === 'ja' ? jaData(state, now, tz) : extData(state, track, now, tz); }
   function followed(state) { return M.track && M.track.followed ? M.track.followed(state) : ['ja']; }
@@ -210,7 +212,9 @@
     const tz = (opts && opts.tz) || 0, have = (opts && opts.data) || {};
     if (track === '*') return { track, title: TITLE['*'], kept: null, keeping: keepingOf(state, '*', now, tz, have) };
     const d = have[track] || (have[track] = dataOf(state, track, now, tz));
-    return { track, title: TITLE[track] || track, kept: keptOf(state, track, now, tz, d), keeping: keepingOf(state, track, now, tz, have) };
+    const out = { track, title: TITLE[track] || track, kept: keptOf(state, track, now, tz, d), keeping: keepingOf(state, track, now, tz, have) };
+    if (track === 'wfw') out.experiment = experiment(state, now, tz, d);
+    return out;
   }
   // One Shelf source's 7- and 28-day result: trained twins against set-aside ideas. → { doc, d7, d28, next, ready7, ready28 }
   function holdout(state, docId, now, opts) {
@@ -288,6 +292,41 @@
     return { done: runs >= need, runs, need, probes };
   }
   const BASE = { ja: ['n2'], wfw: ['wr', 'sp'], mat: ['wr'] };
+  // Word for word's personal experiment (PLAN-v2 §3, review S5): meaning first or plain, randomised per passage (w3's
+  // arm on the passage record; held-out lines and passages forced into meaning first during a plateau week are left
+  // out). Outcome: every word right on the passage's first scored attempt on a later day. A result once each arm has
+  // params.armN outcomes; a winner only by the rule the other experiments use (one-sided exact test, p < .05).
+  // → { n: { mf, pl }, ok: { mf, pl }, ready, winner: 'mf'|'pl'|null, p, text, rows: [{ arm, forced, held, lang, first, free }] }
+  function experiment(state, now, tz, d) {
+    d = d || extData(state, 'wfw', now, tz);
+    const recs = state.items || {}, firstOf = {}, rows = [], n = { mf: 0, pl: 0 }, ok = { mf: 0, pl: 0 };
+    for (const f of d.firstsAll || []) if (!firstOf[f.id] || f.at < firstOf[f.id].at) firstOf[f.id] = f;
+    for (const k of Object.keys(recs).sort()) {
+      const r = recs[k];
+      if (k.slice(-3) !== '#vb' || !r || (r.arm !== 'mf' && r.arm !== 'pl')) continue;
+      const id = k.slice(0, -3), f = firstOf[id] || null, held = !!r.ho, forced = !!r.armForced;
+      rows.push({ arm: r.arm, forced: forced ? 1 : 0, held: held ? 1 : 0, lang: id.indexOf('wfw/') === 0 ? 'en' : 'other', first: f ? Math.round(f.ok * 1000) / 1000 : null, free: f && f.free ? 1 : 0 });
+      if (!f || held || forced) continue;
+      n[r.arm]++; if (f.ok >= 1) ok[r.arm]++;
+    }
+    const ready = n.mf >= params.armN && n.pl >= params.armN;
+    let winner = null, p = null;
+    if (ready) {
+      const pMf = fisher(ok.pl, n.pl, ok.mf, n.mf), pPl = fisher(ok.mf, n.mf, ok.pl, n.pl);
+      if (pMf < 0.05) { winner = 'mf'; p = pMf; } else if (pPl < 0.05) { winner = 'pl'; p = pPl; } else p = Math.min(pMf, pPl);
+    }
+    const out = { n, ok, ready, winner, p, rows };
+    out.text = COPY.armText(out);
+    return out;
+  }
+  // one-sided exact test (Fisher): the chance, if both arms were equal, that arm B does at least this much better
+  function fisher(okA, nA, okB, nB) {
+    const lf = (k) => { let x = 0; for (let i = 2; i <= k; i++) x += Math.log(i); return x; };
+    const lc = (a, b) => lf(a) - lf(b) - lf(a - b), K = okA + okB, N = nA + nB, base = lc(N, K);
+    let pr = 0;
+    for (let x = okB; x <= Math.min(K, nB); x++) if (K - x <= nA) pr += Math.exp(lc(nB, x) + lc(nA, K - x) - base);
+    return Math.min(1, pr);
+  }
   // The Line span (working memory, never long-term memory): baseline runs and the latest burst, as a growth line over
   // days (meters-stats trend, the probes' rule). → { runs, base, latest, span, read, text } or null without runs
   function span(state, now, tz) {
@@ -332,6 +371,14 @@
       const b = o.sessionsTo10 != null ? 'It can tell a change of 10 points in about ' + o.eta + ' more days. ' : '';
       return a + b + 'Smaller gains, the size research expects, show in many players\u2019 pooled exports.';
     },
+    armText: (o) => {
+      const head = 'Your experiment, meaning first or plain: ';
+      if (!o.ready) return head + 'not enough yet (' + o.n.mf + ' and ' + o.n.pl + ' lines; it reads once each way has ' + params.armN + ').';
+      const both = o.ok.mf + ' of ' + o.n.mf + ' meaning-first lines and ' + o.ok.pl + ' of ' + o.n.pl + ' plain ones had every word right on the first try a day or more later';
+      if (o.winner === 'mf') return head + 'meaning first works better for you so far: ' + both + ' (a gap this big comes by chance less than 1 time in 20).';
+      if (o.winner === 'pl') return head + 'plain works better for you so far: ' + both + ' (a gap this big comes by chance less than 1 time in 20).';
+      return head + 'no clear winner yet: ' + both + '.';
+    },
     spanText: (o, r) => 'Working memory, not long-term memory: the longest line told back word for word last time had ' + (o.span || 0) + ' words, and ' + pct(o.latest) + '% of all words came back.' +
       (r.read === 'up' ? ' Up against your first runs.' : r.read === 'down' ? ' Down against your first runs.' : o.runs < 4 ? ' A reading comes after the first round of checks.' : ''),
     headBack: (ok, n) => 'From earlier days: ' + ok + ' of ' + n + ' came back today',
@@ -344,5 +391,5 @@
       return bits.join(', ') || 'practised';
     }
   };
-  M.measure = { params, TITLE, COPY, BASE, jaData, extData, dataOf, keptOf, keepingOf, obsOf, sessionsOf, district, holdout, events, headline, baseline, span, pts };
+  M.measure = { params, TITLE, COPY, BASE, jaData, extData, dataOf, keptOf, keepingOf, obsOf, sessionsOf, district, holdout, events, headline, baseline, span, experiment, fisher, pts };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

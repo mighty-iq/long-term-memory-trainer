@@ -194,3 +194,21 @@ test('S1/S2: an "I don\u2019t know" check counts as a miss; Word for word\u2019s
   M.wfw = { measureData: () => ({ track: 'wfw', firsts: [], reviews: [], items: [held(0, 0.2), held(1, 0.3), held(2, 0.1), cold(5), cold(6), cold(7)] }) };
   assert.equal(MS.district(st, 'wfw', now).kept.status, 'waiting');
 });
+
+test('S5: the meaning-first experiment reads once each arm has 20 outcomes, by the exact test; forced and held passages stay out', () => {
+  const st = stubbed(), now = T0 + 40 * DAY, firsts = [];
+  st.items = {};
+  const add = (i, arm, ok, o) => { const id = 'wfw/x' + i; st.items[id + '#vb'] = Object.assign({ first: T0 + i * 3600000, arm }, o || {}); firsts.push({ id, track: 'wfw', firstMet: T0, at: T0 + DAY + i * 60000, ok, form: 'type', cueFree: true }); };
+  for (let i = 0; i < 12; i++) add(i, i % 2 ? 'mf' : 'pl', 1);
+  M.wfw = { measureData: () => ({ track: 'wfw', items: [], firsts: firsts.slice(), reviews: [] }) };
+  let x = MS.experiment(st, now, 0);
+  assert.equal(x.ready, false); assert.ok(/not enough yet \(6 and 6 lines/.test(x.text), x.text);
+  for (let i = 12; i < 52; i++) add(i, i % 2 ? 'mf' : 'pl', i % 2 ? 1 : (i % 4 === 0 ? 1 : 0));
+  add(60, 'mf', 1, { armForced: 1 }); add(61, 'pl', 0, { ho: { met: T0 } });
+  x = MS.experiment(st, now, 0);
+  assert.equal(x.ready, true); assert.equal(x.n.mf, 26); assert.equal(x.n.pl, 26);
+  assert.equal(x.winner, 'mf', x.text); assert.ok(x.p < 0.05); assert.ok(/meaning first works better for you so far/.test(x.text));
+  assert.equal(x.rows.length, 54); assert.ok(x.rows.every((r) => !('id' in r)));
+  assert.ok(Math.abs(MS.fisher(5, 20, 15, 20) - 0.0018) < 0.002);
+  assert.ok(MS.district(st, 'wfw', now).experiment);
+});

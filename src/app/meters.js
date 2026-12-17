@@ -45,6 +45,8 @@
     var h = M.ui.h, rows = [];
     if (d.kept) rows.push(h('div.mt-ro', { data: { ro: 'kept' } }, h('div.mt-ro-head', h('h3', 'Kept because you trained'), roChip(d.kept, keptBound(d.kept))), h('p.mt-sen', d.kept.text)));
     rows.push(h('div.mt-ro', { data: { ro: 'keeping' } }, h('div.mt-ro-head', h('h3', 'Getting better at keeping new things'), roChip(d.keeping, d.keeping && d.keeping.bound)), h('p.mt-sen', d.keeping.text)));
+    // Word for word's personal experiment: one plain line (PLAN-v2 §3; the result reads at 20 lines each way)
+    if (d.experiment) rows.push(h('p.mt-sen.mt-xp', { data: { xp: 'arm' } }, d.experiment.text));
     // the district's own checks before its training counts (PLAN-v2 §8: two baseline runs)
     var b = d.track !== '*' && M.measure.baseline ? M.measure.baseline(M.store.state, d.track) : null;
     if (b && !b.done && b.probes.length) rows.push(h('p.label.mt-base', { data: { base: d.track } }, 'Start line for this district\u2019s checks (' + b.probes.map(function (p) { return M.probes.INFO[p].title; }).join(', ') + '): ' + b.runs + ' of ' + b.need + ' runs in. ' + (M.probes.cfg(M.store.state).off ? 'Memory checks are switched off in Settings.' : 'They open your next sessions.')));

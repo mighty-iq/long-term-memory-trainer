@@ -92,8 +92,12 @@ test('v2: rows carry their district and a release label, new exercises their bet
   st.log.push({ id: 'a-2', key: 'mat/doc-secret-title.i1#cz', ex: 'shelf', fac: 'or', fmt: 'or', correct: true, at: T0 + DAY + 2000 });
   st.log.push({ id: 'a-3', key: 's:00010#vb', ex: 'wfw-spot', fmt: 'choice4', correct: false, at: T0 + DAY + 3000 });
   M.shelf = { measureData: () => ({ track: 'mat', items: [{ id: 'mat/doc-secret-title.i1', doc: 'doc-secret-title', held: true, firstMet: T0, checks: [{ at: T0 + 7 * DAY, day: 7, ok: 0, form: 'cz', cueFree: true }] }, { id: 'mat/doc-secret-title.i2', doc: 'doc-secret-title', held: false, firstMet: T0, checks: [{ at: T0 + 7 * DAY, day: 7, ok: 1, form: 'cz', cueFree: true }] }], firsts: [], reviews: [] }) };
-  M.wfw = { measureData: () => ({ track: 'wfw', items: [], firsts: [], reviews: [] }) };
+  st.items['wfw/l03#vb'] = { first: T0 + DAY, arm: 'mf' }; st.items['wfw/l04#vb'] = { first: T0 + DAY, arm: 'pl', armForced: 1 };
+  M.wfw = { measureData: () => ({ track: 'wfw', items: [], firsts: [{ id: 'wfw/l03', track: 'wfw', firstMet: T0 + DAY, at: T0 + 2 * DAY, ok: 1, form: 'type', cueFree: true }], reviews: [] }) };
   const rec = M.pool.record(st, { now: T0 + 9 * DAY, appVersion: '2.0.0' }), txt = JSON.stringify(rec);
+  assert.deepEqual(rec.wfwArms.map((r) => [r.arm, r.forced, r.first]), [['mf', 0, 1], ['pl', 1, null]]);
+  assert.ok(txt.indexOf('wfw/l03') < 0, 'no passage ids');
+  const g2 = M.pool.merge([rec]); assert.deepEqual([g2.arms.mf.n, g2.arms.mf.ok, g2.arms.pl.n], [1, 1, 0]);
   assert.equal(rec.release, '2.0.0');
   assert.deepEqual(rec.sessions[1].trk, ['mat', 'wfw']); assert.equal(rec.sessions[1].rel, '2.0.0'); assert.equal(rec.sessions[0].rel, null);
   const ex = Object.values(rec.exercises);

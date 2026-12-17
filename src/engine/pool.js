@@ -8,8 +8,9 @@
 // v2 (PLAN-v2 §7–§8; CONTRACTS-5 §4): every row carries its district (trk) and a release label (rel: the release that
 // wrote it when the row knows it; the export's own release at the top), exercises are counted per district with their
 // transfer bets (Word for word, Quick lines, Spot the original, the Shelf by form), both readouts per district come as
-// numbers, the Shelf's hold-out as counts per source under a one-way id; never any text, title or typed answer. Exports of
-// version 1 still import and pool.
+// numbers, the Shelf's hold-out as counts per source under a one-way id; Word for word's meaning-first arm per passage
+// row (arm, first later-day outcome; no ids); never any text, title or typed answer. Exports of version 1 still import
+// and pool.
 (function (M) { 'use strict';
   const SCHEMA = 'machi-pool', V = 2, DAY = 86400000;
   // the transfer bet each exercise is tagged with (PLAN §3)
@@ -112,6 +113,8 @@
       for (const t of fol.concat(fol.length > 1 ? ['*'] : [])) {
         try { const d = M.measure.district(copy, t, now, { tz: opts.tz || 0, data }); out.districts[t] = { kept: num(d.kept), keeping: num(d.keeping) }; } catch (e) { out.districts[t] = null; }
       }
+      // Word for word's meaning-first experiment: one row per passage with its arm and first later-day outcome (no ids)
+      try { const x = M.measure.experiment ? M.measure.experiment(copy, now, opts.tz || 0, data.wfw) : null; if (x && x.rows.length) out.wfwArms = x.rows; } catch (e) { /* rows or nothing */ }
       out.holdout = [];
       const ids = Object.keys((state.mat && state.mat.docs) || {}).sort();
       let mat = null; try { mat = ids.length ? M.measure.extData(copy, 'mat', now, opts.tz || 0) : null; } catch (e) { mat = null; }
@@ -186,7 +189,14 @@
       for (const k of ['kept', 'keeping']) { const x = d[k]; if (!x || x.status !== 'ready') continue; if (g[k][x.read] != null) g[k][x.read]++; const v = k === 'kept' ? (x.diff == null ? null : x.diff * 100) : x.pts; if (v != null) g[k].diffs.push(v); }
     }
     for (const t in dist) for (const k of ['kept', 'keeping']) { const a = dist[t][k].diffs; dist[t][k].mean = r3(mean(a)); dist[t][k].sd = r3(sd(a)); dist[t][k].n = a.length; delete dist[t][k].diffs; }
-    return { n: players.length, ids: players.map((p) => p.id), days: { median: players.length ? M.util.median(players.map((p) => p.days || 0)) : null }, parts, reads, districts: dist, versions: players.reduce((o, p) => { o[p.v] = (o[p.v] || 0) + 1; return o; }, {}) };
+    // the meaning-first experiment across players: passages with a first later-day outcome, held-out and forced left out
+    const arms = { mf: { n: 0, ok: 0, players: 0 }, pl: { n: 0, ok: 0, players: 0 } };
+    for (const pr of players) {
+      const seen = {};
+      for (const r of pr.wfwArms || []) { if (!r || r.held || r.forced || r.first == null || !arms[r.arm]) continue; arms[r.arm].n++; if (r.first >= 1) arms[r.arm].ok++; seen[r.arm] = 1; }
+      for (const a in seen) arms[a].players++;
+    }
+    return { n: players.length, ids: players.map((p) => p.id), days: { median: players.length ? M.util.median(players.map((p) => p.days || 0)) : null }, parts, reads, districts: dist, arms, versions: players.reduce((o, p) => { o[p.v] = (o[p.v] || 0) + 1; return o; }, {}) };
   }
   // Norms a player can adopt for their own meters (pooling screen): prior SD, practice effect, smallest meaningful change
   function norms(pooled, minN) {
