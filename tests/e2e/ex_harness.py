@@ -31,7 +31,7 @@ async def open_harness(browser, vp="phone", scheme="light", opt=None, test=False
     page.on("pageerror", lambda e: errors.append("pageerror: " + str(e)))
     page.on("console", lambda m: errors.append("console: " + m.text) if m.type == "error" else None)
     await page.goto(app_url(test=test))
-    await page.wait_for_function("document.documentElement.getAttribute('data-ready') === '1'")
+    await page.wait_for_function("() => (document.documentElement.getAttribute('data-ready') === '1')")
     if await page.locator('#welcome-go').count():
         await page.click('#welcome-go')
     await page.evaluate(SETUP, opt or {})

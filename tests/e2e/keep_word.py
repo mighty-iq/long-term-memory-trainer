@@ -79,7 +79,7 @@ async def run(b, c, vp, theme):
     await page.wait_for_function("() => M.app.current() === 'results'", timeout=20000)
     # saved: still kept after a reload
     await page.reload()
-    await page.wait_for_function("document.documentElement.getAttribute('data-ready') === '1'")
+    await page.wait_for_function("() => (document.documentElement.getAttribute('data-ready') === '1')")
     c.ok(await page.evaluate("w => !!(M.keep && M.keep.isKept(M.store.state, w))", wid), f"{tag}: still kept after a reload")
     c.ok(not errors, f"{tag}: no console errors {errors[:3]}")
     await ctx.close()

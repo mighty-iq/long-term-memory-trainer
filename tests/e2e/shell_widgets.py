@@ -38,7 +38,7 @@ async def main():
         b = await p.chromium.launch()
         for vp in ("narrow", "sideways", "desktop"):
             ctx, page, errors = await open_page(b, vp=vp)
-            await page.wait_for_function("document.documentElement.getAttribute('data-ready') === '1'")
+            await page.wait_for_function("() => (document.documentElement.getAttribute('data-ready') === '1')")
             await page.click('#welcome-go')
             await install(page, use_fixture_always=True)
             # choice 2/4/6 with fixed slots and number keys

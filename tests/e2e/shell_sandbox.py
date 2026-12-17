@@ -89,7 +89,7 @@ async def main():
         # 2. storage blocked on file://
         for vp in ("phone", "sideways"):
             ctx, page, errors = await open_page(b, vp=vp, block_storage=True)
-            await page.wait_for_function("document.documentElement.getAttribute('data-ready') === '1'")
+            await page.wait_for_function("() => (document.documentElement.getAttribute('data-ready') === '1')")
             c.ok(await page.evaluate("M.store.mode + '/' + M.store.reason") == "memory/blocked", f"blocked-{vp}: memory mode")
             c.ok(await page.locator('.banner[data-reason="blocked"]').count() == 1, f"blocked-{vp}: banner")
             c.ok(await no_hscroll(page), f"blocked-{vp}: no horizontal scroll")

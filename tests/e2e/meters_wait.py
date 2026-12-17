@@ -47,7 +47,7 @@ async def veteran(page):
     info = await page.evaluate("(o) => M.fpVeteran.seed(o)", {"words": 200})
     await page.evaluate("() => { M.store.setSettings({ minutes: 10 }); M.store.save && M.store.save('e2e'); }")
     await page.reload()
-    await page.wait_for_function("document.documentElement.getAttribute('data-ready') === '1'")
+    await page.wait_for_function("() => (document.documentElement.getAttribute('data-ready') === '1')")
     return info
 
 async def run(browser, vp, scheme):

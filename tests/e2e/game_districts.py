@@ -122,7 +122,7 @@ async def fresh_door(b, theme="night"):
         if sc["scr"] != "session": break
         k = await WFW.act(pg, sc, hu, True)
         if k is None: await pg.wait_for_timeout(150)
-    await pg.wait_for_function("M.app.current() === 'results'", timeout=20000)
+    await pg.wait_for_function("() => (M.app.current() === 'results')", timeout=20000)
     await pg.wait_for_timeout(300)
     res = await pg.evaluate("""() => ({ follow: (document.querySelector('.res-follow') || {}).textContent || '', offer: !!document.querySelector('[data-act=wfw-follow-offer]'),
       followed: M.track.follows(M.store.state, 'wfw'), cp: Array.from(document.querySelectorAll('.jz-fin .cp-say')).map(e => e.innerText).join(' | '),
@@ -142,7 +142,7 @@ async def fresh_door(b, theme="night"):
     check(oi["a"] == 1 and oi["b"] == ["first"], f"{theme}: at most one invitation per results screen, the first one, later ones taken out as they come ({oi})")
     check(res["followed"] and "is now in your sessions" in res["follow"] and not res["offer"], f"{theme} fresh: the door round follows Word for word in one line, no second offer ({res['follow'][:80]})")
     check(not re.search(r"[\u3040-\u30ff\u4e00-\u9fff]", res["cp"]), f"{theme} fresh: the finale greets a player who has not started Japanese in English ({res['cp']})")
-    await pg.click(".res-back"); await pg.wait_for_function("M.app.current() === 'home'", timeout=5000)
+    await pg.click(".res-back"); await pg.wait_for_function("() => (M.app.current() === 'home')", timeout=5000)
     rows = await pg.evaluate("() => Array.from(document.querySelectorAll('.today-next-row')).map(e => e.dataset.act)")
     check("next-wfw" in rows, f"{theme} fresh: Today's district rows are buttons ({rows})")
     ya = await pg.evaluate("() => ({ you: !!document.querySelector('.today-you'), tabs: M.app.tabs.visible() })")

@@ -42,7 +42,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
         ctx, page, errors = await open_page(b, vp="desktop")
-        await page.wait_for_function("document.documentElement.getAttribute('data-ready') === '1'")
+        await page.wait_for_function("() => (document.documentElement.getAttribute('data-ready') === '1')")
         kana = await page.evaluate("M.content.kana.map(k => [k.id, k.ch, k.script, k.audio, k.romaji, k.twins || []])")
         words = await page.evaluate("M.content.words.map(w => [w.id, w.gloss, (w.syn || [])])")
         by_sc = {(k[2], k[1]): k for k in kana}

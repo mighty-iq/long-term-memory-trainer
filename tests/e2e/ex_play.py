@@ -17,7 +17,7 @@ SMALL = ("narrow", "sideways")
 STEP_MS = 1500
 
 async def boot(page, kb=False):
-    await page.wait_for_function("document.documentElement.getAttribute('data-ready') === '1'")
+    await page.wait_for_function("() => (document.documentElement.getAttribute('data-ready') === '1')")
     if await page.locator('#welcome-go').count():
         if kb:
             await kb_focus(page, '#welcome-go')
@@ -64,7 +64,7 @@ async def onboard(page, c, tag, path, kb):
         else:
             await page.click(f'.plc .opt[data-i="{i}"]')
     if path == "reader":
-        await page.wait_for_function("M.exPlacement._step === 'gate-intro'")
+        await page.wait_for_function("() => (M.exPlacement._step === 'gate-intro')")
         await page.screenshot(path=str(OUT / f"ex-{tag}-gate-intro.png"))
         if kb:
             await page.keyboard.press("Enter")
@@ -85,7 +85,7 @@ async def onboard(page, c, tag, path, kb):
                 await page.click(f'.gate .opt[data-i="{g["answerIdx"]}"]')
             n += 1
             await page.wait_for_function("i => { const g = M.exGate.current(); return !g || g.i !== i; }", arg=g["i"])
-        await page.wait_for_function("M.exPlacement._step === 'result'")
+        await page.wait_for_function("() => (M.exPlacement._step === 'result')")
         await page.screenshot(path=str(OUT / f"ex-{tag}-gate-result.png"))
         pl = await page.evaluate("({ stage: M.store.state.profile.stage, pl: M.store.state.profile.placement })")
         c.ok(pl["stage"] == 1 and pl["pl"]["gate"]["h"]["ok"] == 12, f"{tag}: a perfect gate sets stage 1 ({pl})")

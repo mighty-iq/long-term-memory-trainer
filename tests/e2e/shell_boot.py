@@ -11,7 +11,7 @@ from shell_common import no_hscroll, shot, Checks
 DISCORD = "https://discord.gg/chmr"
 
 async def ready(page):
-    await page.wait_for_function("document.documentElement.getAttribute('data-ready') === '1'", timeout=8000)
+    await page.wait_for_function("() => (document.documentElement.getAttribute('data-ready') === '1')", timeout=8000)
 
 async def main():
     c = Checks("shell_boot")

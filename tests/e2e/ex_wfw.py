@@ -21,7 +21,7 @@ async def open_app(b, vp, scheme="dark", touch=None):
     page.on("pageerror", lambda e: errors.append("pageerror: " + str(e)))
     page.on("console", lambda m: errors.append("console: " + m.text) if m.type == "error" else None)
     await page.goto(app_url(test=True))
-    await page.wait_for_function("document.documentElement.getAttribute('data-ready') === '1'")
+    await page.wait_for_function("() => (document.documentElement.getAttribute('data-ready') === '1')")
     return ctx, page, errors
 
 SCREEN = """() => {

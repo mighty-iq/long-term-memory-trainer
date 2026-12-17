@@ -22,7 +22,7 @@ PLANT = """(o) => {
 }"""
 
 async def ready(page):
-    await page.wait_for_function("document.documentElement.getAttribute('data-ready') === '1'")
+    await page.wait_for_function("() => (document.documentElement.getAttribute('data-ready') === '1')")
     if await page.locator('#welcome-go').count():
         await page.click('#welcome-go')
     if await page.locator('.light-x').count():

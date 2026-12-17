@@ -38,7 +38,7 @@ async def open_app(browser, vp="phone", scheme="dark", block_net=False):
     page.on("pageerror", lambda e: errors.append("pageerror: " + str(e)))
     page.on("console", lambda m: errors.append("console: " + m.text) if m.type == "error" else None)
     await page.goto(INDEX)
-    await page.wait_for_function("document.documentElement.getAttribute('data-ready') === '1'")
+    await page.wait_for_function("() => (document.documentElement.getAttribute('data-ready') === '1')")
     await page.evaluate("() => { if (M.app.chimera && M.app.chimera.closeLight) M.app.chimera.closeLight(); M.ui.dialog.closeAll(); }")
     return ctx, page, errors
 
@@ -206,7 +206,7 @@ async def scenario_starter(browser):
     await page.wait_for_selector("[data-act=read]")
     await shot(page, "starter-book-phone-night")
     await click(page, "[data-act=read]")
-    await page.wait_for_function("M.app.current() === 'session'")
+    await page.wait_for_function("() => (M.app.current() === 'session')")
     seen = {}
     shots = set()
     for k in range(40):
@@ -280,7 +280,7 @@ async def scenario_cjk(browser):
             page.on("pageerror", lambda e: errors.append("pageerror: " + str(e)))
             await ctx.route("http://**/*", lambda r: r.abort()); await ctx.route("https://**/*", lambda r: r.abort())
             await page.goto((ROOT / "dist/machi.html").as_uri())
-            await page.wait_for_function("document.documentElement.getAttribute('data-ready') === '1'", timeout=60000)
+            await page.wait_for_function("() => (document.documentElement.getAttribute('data-ready') === '1')", timeout=60000)
             await page.evaluate("() => { if (M.app.chimera && M.app.chimera.closeLight) M.app.chimera.closeLight(); M.ui.dialog.closeAll(); }")
             if not await page.evaluate("() => !!document.querySelector('script[type=\"text/plain\"][data-vendor=\"cmaps\"]')"): fail("cjk single: the character maps are not inline")
         await go_shelf(page, {"view": "add", "mode": "file"})
@@ -312,7 +312,7 @@ async def scenario_pdf(browser):
     if info["ideas"] < 6: fail("pdf: too few ideas " + str(info))
     await shot(page, "pdf-book-phone")
     await click(page, "[data-act=read]")
-    await page.wait_for_function("M.app.current() === 'session'")
+    await page.wait_for_function("() => (M.app.current() === 'session')")
     steps, s = await until_scored(page)
     secs = time.perf_counter() - t0
     print(f"pdf: first scored answer {secs:.1f} s after opening the Shelf ({steps} steps)")
@@ -357,7 +357,7 @@ async def scenario_play(browser):
     for day in range(0, 40, 3):
         await page.evaluate("ms => window.__machiShift(ms)", 3 * 86400000)
         await page.evaluate("() => M.app.shelf.practise(null)")
-        try: await page.wait_for_function("M.app.current() === 'session' || M.app.current() === 'results'", timeout=5000)
+        try: await page.wait_for_function("() => (M.app.current() === 'session' || M.app.current() === 'results')", timeout=5000)
         except Exception: continue
         for k in range(160):
             s = await page.evaluate(STATE)
@@ -390,7 +390,7 @@ async def scenario_first(browser):
     await page.wait_for_selector("[data-act=read]")
     await page.evaluate("() => { M.app.shelf.addStarter('st-sky'); M.store.save('t'); }")
     await click(page, "[data-act=read]")
-    await page.wait_for_function("M.app.current() === 'session'")
+    await page.wait_for_function("() => (M.app.current() === 'session')")
     t0 = time.perf_counter()
     offers, reads, held_asked, after_done = [], 0, 0, None
     for k in range(240):
@@ -454,14 +454,14 @@ async def scenario_texts(browser):
         await page.wait_for_selector(".page.shelf[data-view=book]", timeout=30000)
         info = await page.evaluate("() => { const ms = M.app.shelf.metas(), m = ms[ms.length - 1], d = M.shelf.cache.docs[m.id]; return { id: m.id, title: d.title, lang: d.lang, parts: d.sections.length, ideas: d.ideas.length }; }")
         await page.evaluate("id => M.app.shelf.practise(id)", info["id"])
-        await page.wait_for_function("M.app.current() === 'session'", timeout=10000)
+        await page.wait_for_function("() => (M.app.current() === 'session')", timeout=10000)
         steps, st = await until_scored(page, 80)
         info["scored"] = bool(st); info["src"] = t["id"]
         rows.append(info)
         if not st: fail(f"texts {t['id']}: no scored answer")
         if info["lang"] != t["lang"]: fail(f"texts {t['id']}: language {info['lang']}")
         await page.evaluate("() => M.app.runner.finish(true)")
-        await page.wait_for_function("M.app.current() === 'results'", timeout=10000)
+        await page.wait_for_function("() => (M.app.current() === 'results')", timeout=10000)
     for r in rows: print("  ", r)
     if errors: fail(f"texts: {errors[:3]}")
     await ctx.close()
@@ -476,7 +476,7 @@ async def scenario_single(browser):
     page.on("pageerror", lambda e: errors.append("pageerror: " + str(e)))
     await ctx.route("http://**/*", lambda r: r.abort()); await ctx.route("https://**/*", lambda r: r.abort())
     await page.goto(single)
-    await page.wait_for_function("document.documentElement.getAttribute('data-ready') === '1'", timeout=60000)
+    await page.wait_for_function("() => (document.documentElement.getAttribute('data-ready') === '1')", timeout=60000)
     await page.evaluate("() => { if (M.app.chimera && M.app.chimera.closeLight) M.app.chimera.closeLight(); M.ui.dialog.closeAll(); }")
     inline = await page.evaluate("() => document.querySelectorAll('script[type=\"text/plain\"][data-vendor]').length")
     if inline < 5: fail(f"single: {inline} inline libraries")
@@ -487,7 +487,7 @@ async def scenario_single(browser):
         await page.wait_for_selector(".page.shelf[data-view=book]", timeout=60000)
         print(f"single: {f.name} → book {time.perf_counter() - t0:.1f} s")
     await page.evaluate("() => M.app.shelf.practise(M.app.shelf.metas()[0].id)")
-    await page.wait_for_function("M.app.current() === 'session'")
+    await page.wait_for_function("() => (M.app.current() === 'session')")
     steps, st = await until_scored(page)
     if not st: fail("single: no scored answer after the PDF")
     if errors: fail(f"single: {errors[:3]}")
@@ -523,7 +523,7 @@ async def scenario_fit(browser):
         for day in range(0, 30, 2):
             await page.evaluate("ms => window.__machiShift(ms)", 2 * 86400000)
             await page.evaluate("() => M.app.shelf.practise(null)")
-            try: await page.wait_for_function("M.app.current() === 'session' || M.app.current() === 'results'", timeout=5000)
+            try: await page.wait_for_function("() => (M.app.current() === 'session' || M.app.current() === 'results')", timeout=5000)
             except Exception: continue
             for k in range(120):
                 s = await page.evaluate(STATE)
@@ -553,7 +553,7 @@ async def scenario_desktop(browser):
         await page.evaluate("() => M.app.go('shelf', { view: 'book', id: 'st-repot' })"); await page.wait_for_selector(".page.shelf[data-view=book]")
         await shot(page, f"desktop-book-{th}")
         await page.evaluate("() => M.app.shelf.practise('st-repot')")
-        await page.wait_for_function("M.app.current() === 'session'")
+        await page.wait_for_function("() => (M.app.current() === 'session')")
         for k in range(30):
             s = await page.evaluate(STATE)
             if s.get("phase") == "trial" and s.get("step") in ("read",) : await shot(page, f"desktop-read-{th}")

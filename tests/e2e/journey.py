@@ -140,7 +140,7 @@ async def district_step(page, what, tag, d):
         await page.click("[data-way=starter] .btn"); await asyncio.sleep(0.2)
         await page.locator("[data-starter]").first.click()
         await page.wait_for_selector("[data-act=read]", timeout=5000); await page.click("[data-act=read]")
-        await page.wait_for_function("M.app.current() === 'session'", timeout=10000)
+        await page.wait_for_function("() => (M.app.current() === 'session')", timeout=10000)
         check(await page.evaluate("() => M.track.follows(M.store.state, 'mat')"), f"{tag} day {d}: a starter text adds the Shelf to the sessions")
         return True
     return False
@@ -223,7 +223,7 @@ async def play_days(browser, url, vp, days, seed, rec, full, minutes=10, main=Fa
             if m: rec.duecounts.append({"tag": tag, "day": d, "where": "results", "text": m.group(0)})
             log["days"][-1]["welcome"] = "Welcome back" in (rl or "")
             await page.click(".res-back")
-        await page.wait_for_function("M.app.current() === 'home'", timeout=5000)
+        await page.wait_for_function("() => (M.app.current() === 'home')", timeout=5000)
         prev = await home_readouts(page)
         log["days"][-1]["ro"] = prev
         log["days"][-1]["kb"] = await storage_kb(page)
@@ -259,7 +259,7 @@ async def veteran_sweep(browser, url, vp, rec, seed, only=None):
             await page.evaluate("() => { try { M.app.runner.finish(true); } catch (e) {} }"); await asyncio.sleep(0.3)
         if await page.evaluate("M.app.current()") == "results":
             await page.click(".res-back")
-        await page.wait_for_function("M.app.current() === 'home'", timeout=5000)
+        await page.wait_for_function("() => (M.app.current() === 'home')", timeout=5000)
     await ctx.close()
     return out
 
@@ -368,7 +368,7 @@ async def after_checks(b, ctx, page, rec, log, url, vp, quick=False):
     await ctx2.add_init_script(SHIM)
     p2 = await ctx2.new_page()
     p2.on("pageerror", lambda e: rec.errors.append(f"{tag} import pageerror: {e}"))
-    await p2.goto(url); await p2.wait_for_function("document.documentElement.getAttribute('data-ready') === '1'", timeout=60000)
+    await p2.goto(url); await p2.wait_for_function("() => (document.documentElement.getAttribute('data-ready') === '1')", timeout=60000)
     await p2.evaluate("ms => window.__machiDay(ms)", off["dayOff"])
     r = await p2.evaluate("t => { const r = M.store.importText(t); return typeof r === 'object' ? JSON.stringify(r).slice(0, 200) : String(r); }", text)
     await p2.evaluate("() => M.app.go('home', null, { replace: true })"); await asyncio.sleep(0.4)
@@ -384,7 +384,7 @@ async def two_tab(b, ctx, A, rec, url, vp, off):
     B = await ctx.new_page()
     B.on("pageerror", lambda e: rec.errors.append(f"{tag} B pageerror: {e}"))
     B.on("console", lambda m: rec.errors.append(f"{tag} B console: {m.text}") if m.type == "error" else None)
-    await B.goto(url); await B.wait_for_function("document.documentElement.getAttribute('data-ready') === '1'", timeout=60000)
+    await B.goto(url); await B.wait_for_function("() => (document.documentElement.getAttribute('data-ready') === '1')", timeout=60000)
     await B.evaluate("ms => window.__machiDay(ms)", off["dayOff"] + DAY)
     await A.evaluate("ms => window.__machiDay(ms)", DAY)
     rng = random.Random("twotab")
@@ -404,7 +404,7 @@ async def two_tab(b, ctx, A, rec, url, vp, off):
     check(len(ka - kb) + len(kb - ka) <= 40, f"{tag}: the tabs converge ({len(ka ^ kb)} keys differ in memory right now)")
     for pg in (A, B):
         await pg.bring_to_front(); await pg.evaluate("() => { try { M.app.runner.finish(true); } catch (e) {} }"); await asyncio.sleep(0.4)
-    await A.reload(); await A.wait_for_function("document.documentElement.getAttribute('data-ready') === '1'", timeout=60000)
+    await A.reload(); await A.wait_for_function("() => (document.documentElement.getAttribute('data-ready') === '1')", timeout=60000)
     ka2 = set(await A.evaluate("Object.keys(M.store.state.items)"))
     check(ka2 >= (ka | kb), f"{tag}: after both finish and a reload, every item of both tabs is there ({len(ka2)} items)")
     await B.close()

@@ -14,7 +14,7 @@ window.claude = { use: function (n) { return Promise.resolve(n === 'db' ? { doc:
 """
 
 async def ready(page):
-    await page.wait_for_function("document.documentElement.getAttribute('data-ready') === '1'", timeout=8000)
+    await page.wait_for_function("() => (document.documentElement.getAttribute('data-ready') === '1')", timeout=8000)
 
 async def main():
     c = Checks("shell_playtest")

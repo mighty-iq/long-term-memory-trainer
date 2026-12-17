@@ -22,7 +22,7 @@ async def cup(b, c):
         ctx, page, errors = await open_app(b, vp, th)
         await skip_intro(page)
         await page.evaluate("""() => M.app.runner.start({ mode: 'cup', cup: { week: '2027-W01', tier: 1, seed: 'cup/test', parts: [{ id: 'wfw', ms: 180000, fixed: { seed: 'cup/test', n: 3 } }] } })""")
-        await page.wait_for_function("M.app.current() === 'session'")
+        await page.wait_for_function("() => (M.app.current() === 'session')")
         hu, shots, texts = Human(), set(), []
         for _ in range(40):
             s = await page.evaluate(SCREEN)
@@ -51,7 +51,7 @@ async def explain(b, c):
     await page.evaluate("""() => { window.__ai = []; M.ai = { status: () => ({ on: true, route: 'test', ready: true, label: 'test' }),
       run: (task, input, o) => { window.__ai.push({ task, input }); return new Promise((res) => setTimeout(() => res({ ok: true, data: { text: 'You wrote a different word for the second part of the line.' }, route: 'test', ms: 1500 }), 1500)); } }; }""")
     await page.evaluate("() => { M.exWfw.setPref('en', 'type'); M.exWfw.start(); }")
-    await page.wait_for_function("M.app.current() === 'session'")
+    await page.wait_for_function("() => (M.app.current() === 'session')")
     hu, got, clicked = Human(), None, False
     for _ in range(40):
         s = await page.evaluate(SCREEN)
@@ -82,7 +82,7 @@ async def welcome(b, c):
       ix.lines.slice(0, 3).forEach((p, i) => { const r = M.wfw.newRec(st, p.id, now - 30 * 86400000, { arm: 'pl' }, M.wfw.prof(st), false);
         r.vb = M.fsrs.review(null, 3, now - 30 * 86400000); r.vb = M.fsrs.review(r.vb, 3, now - (28 - i) * 86400000); r.cue = 3; r.lastExp = now - 20 * 86400000; r.seen = now - 20 * 86400000; });
       M.store.save('t'); M.exWfw.start(); }""")
-    await page.wait_for_function("M.app.current() === 'session'")
+    await page.wait_for_function("() => (M.app.current() === 'session')")
     await page.wait_for_selector('.wf-welcome', timeout=8000)
     txt = await page.inner_text('.wf-welcome')
     c.ok("Welcome back" in txt, f"welcome: the first trial says so ({txt[:60]})")
@@ -102,7 +102,7 @@ async def mat(b, c):
     await page.wait_for_selector('[data-sec="vb"]')
     await page.screenshot(path=str(OUT / "wfw2-mat-book-phone.png"))
     await page.evaluate("() => M.app.shelf.practise(window.__vb.doc)")
-    await page.wait_for_function("M.app.current() === 'session'")
+    await page.wait_for_function("() => (M.app.current() === 'session')")
     hu, seen = Human(), None
     for i in range(160):
         s = await page.evaluate(SCREEN)
@@ -135,7 +135,7 @@ async def audio(b, c):
         print("audio: this build has no English clips yet; skipped"); await ctx.close(); return
     await skip_intro(page)
     await page.evaluate("() => { window.__played = []; const pl = M.audio.play; M.audio.play = function (k, o) { window.__played.push([k, o && o.rate]); return pl.apply(this, arguments); }; M.exWfw.setPref('en', 'type'); M.exWfw.start(); }")
-    await page.wait_for_function("M.app.current() === 'session'")
+    await page.wait_for_function("() => (M.app.current() === 'session')")
     await page.wait_for_selector('[data-act="hide"]', timeout=8000)
     await page.wait_for_timeout(600)
     played = await page.evaluate("() => window.__played")
@@ -148,7 +148,7 @@ async def audio(b, c):
     ctx, page, errors2 = await open_app(b, "desktop", "light")
     await skip_intro(page)
     await page.evaluate("() => { const w = M.wfw.prof(M.store.state); w.dims.en.mod = 1; w.dims.en.voice = 1; M.store.save('t'); M.exWfw.setPref('en', 'type'); M.exWfw.start(); }")
-    await page.wait_for_function("M.app.current() === 'session'")
+    await page.wait_for_function("() => (M.app.current() === 'session')")
     await page.wait_for_selector('[data-act="hide"]', timeout=8000)
     card = await page.locator('[data-wf="line"]').count()
     cur = await page.evaluate("() => M.exWfw._cur")
@@ -167,7 +167,7 @@ async def over(b, c):
     await page.evaluate("""() => { const st = M.store.state, now = Date.now(), ix = M.wfw.index(M.content);
       ix.lines.slice(0, 5).forEach((p) => { const r = M.wfw.newRec(st, p.id, now - 3 * 86400000, { arm: 'pl' }, M.wfw.prof(st), false); r.vb = M.fsrs.review(null, 3, now - 3 * 86400000); r.cue = 3; r.lastExp = now - 3 * 86400000; });
       M.store.save('t'); M.exWfw.setPref('en', 'type'); M.exWfw.start(); }""")
-    await page.wait_for_function("M.app.current() === 'session'")
+    await page.wait_for_function("() => (M.app.current() === 'session')")
     hu, heard = Human(), None
     for _ in range(80):
         s = await page.evaluate(SCREEN)
@@ -192,7 +192,7 @@ async def over(b, c):
     await page.wait_for_timeout(500)
     await page.evaluate("() => window.__machiShift(3 * 86400000)")
     await page.evaluate("() => { M.ui.dialog.closeAll(); M.app.go('home'); M.exWfw.start(); }")
-    await page.wait_for_function("M.app.current() === 'session'")
+    await page.wait_for_function("() => (M.app.current() === 'session')")
     asked = None
     for _ in range(80):
         s = await page.evaluate(SCREEN)

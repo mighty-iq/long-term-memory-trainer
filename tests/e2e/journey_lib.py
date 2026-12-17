@@ -65,7 +65,7 @@ async def open_player(browser, vp, url, rec, tag):
     page.on("pageerror", lambda e: rec.errors.append(f"{tag} pageerror: {e}"))
     page.on("console", lambda m: rec.errors.append(f"{tag} console: {m.text}") if m.type == "error" else None)
     await page.goto(url)
-    await page.wait_for_function("document.documentElement.getAttribute('data-ready') === '1'", timeout=60000)
+    await page.wait_for_function("() => (document.documentElement.getAttribute('data-ready') === '1')", timeout=60000)
     return ctx, page
 
 async def shift(page, ms):
