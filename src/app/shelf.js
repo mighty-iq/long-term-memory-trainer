@@ -8,6 +8,10 @@
   var C = function () { return M.shelfCopy || {}; };
   // this screen's own words for the second half (the shared Shelf copy lives with the question views)
   var W3 = {
+    // fix round 1 (S9): the 28-day check comes after the idea's 7-day check, and says so
+    holdResult: function (d, t, h) {
+      return (d === 28 ? 'After 28 days (their second check; the first came at 7 days)' : 'After 7 days') + ': ideas you practised ' + t[0] + ' of ' + t[1] + ', ideas set aside ' + h[0] + ' of ' + h[1] + '.';
+    },
     actionFail: 'That did not work this time. Try again in a moment.',
     ideasHead: 'Ideas you have read',
     splitHead: 'An idea that keeps slipping',
@@ -520,7 +524,7 @@
       var hold = h('section.sh-hold');
       if (b.held && !m.learnAll) {
         hold.appendChild(h('p', C().holdLine(b.held)));
-        [7, 28].forEach(function (dd) { var c = b.checks[dd]; if (c.h[1] || c.t[1]) hold.appendChild(h('p.sh-result', C().holdResult(dd, c.t, c.h))); });
+        [7, 28].forEach(function (dd) { var c = b.checks[dd]; if (c.h[1] || c.t[1]) hold.appendChild(h('p.sh-result', W3.holdResult(dd, c.t, c.h))); });
         if (b.nextCheck) hold.appendChild(h('p.label', C().holdNext(fmtDay(b.nextCheck))));
       }
       byControl(hold, m, b);

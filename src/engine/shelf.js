@@ -34,8 +34,9 @@
   const dayOf = (t, tz) => Math.floor((t - (tz || 0) * 60000) / DAY);
   const recOf = (state, docId, idea) => ((state && state.items) || {})[key(docId, idea)] || null;
 
-  // The memory-check sample of a document, fixed by its id: held = one in four fact/definition ideas with a key term;
-  // twins = as many trained ideas with two or more key terms (their best term is kept for the checks).
+  // The memory-check sample of a document, fixed by its id: held = one in four fact/definition ideas with two or more key
+  // terms; twins = as many trained ideas drawn by the same rule (their best term is kept for the checks). Fix round 1
+  // (review2-science S8): both arms come from the same ideas (two key terms or more), so neither is easier by design.
   function sample(doc) {
     if (doc._sample) return doc._sample;
     // a document whose ideas were split keeps the sample it had (the hold-out never moves; split halves never join it)
@@ -44,13 +45,20 @@
       return doc._sample;
     }
     const rng = M.rng.make('shelf-hold/' + doc.id);
-    const cand = doc.ideas.filter((x) => (x.kind === 'fact' || x.kind === 'definition') && x.forms && (x.forms.terms || []).length >= 1);
+    const cand = doc.ideas.filter((x) => (x.kind === 'fact' || x.kind === 'definition') && x.forms && (x.forms.terms || []).length >= 2);
     const n = cand.length >= params.holdEvery ? Math.round(cand.length / params.holdEvery) : 0;
     const held = rng.shuffle(cand).slice(0, n).map((x) => x.id);
-    const twinsC = cand.filter((x) => held.indexOf(x.id) < 0 && (x.forms.terms || []).length >= 2);
+    const twinsC = cand.filter((x) => held.indexOf(x.id) < 0);
     const twins = rng.fork('twins').shuffle(twinsC).slice(0, held.length).map((x) => x.id);
     Object.defineProperty(doc, '_sample', { value: { held, twins }, enumerable: false, configurable: true });
     return doc._sample;
+  }
+  // The sample as this save holds it: the held list stored when the document was added (meta.held) wins, and a twin is
+  // never one of those ideas (documents added before the S8 rule keep their set-aside ideas).
+  function sampleFor(state, doc) {
+    const s = sample(doc), meta = metaOf(state, doc.id);
+    if (!meta || !Array.isArray(meta.held)) return s;
+    return { held: meta.held, twins: s.twins.filter((id) => meta.held.indexOf(id) < 0) };
   }
   // Is this idea set aside right now? (held, "learn all" off, never trained)
   function heldNow(state, doc, idea) {
@@ -64,7 +72,7 @@
   // The term kept for the memory checks: a twin's best term, until its 28-day check (or "learn all").
   function reservedTerm(state, doc, idea) {
     const meta = metaOf(state, doc.id);
-    if (!meta || meta.learnAll || sample(doc).twins.indexOf(idea.id) < 0) return null;
+    if (!meta || meta.learnAll || sampleFor(state, doc).twins.indexOf(idea.id) < 0) return null;
     const r = recOf(state, doc.id, idea);
     return r && r.ho && r.ho.p28 ? null : 0;
   }
@@ -269,7 +277,7 @@
     for (const id of Object.keys(e.docs).sort()) {
       const doc = e.docs[id], m = metaOf(state, id);
       if (!doc || !m || m.learnAll || m.gone) continue;
-      const s = sample(doc), ids = s.held.concat(s.twins);
+      const s = sampleFor(state, doc), ids = s.held.concat(s.twins);
       for (const it of doc.ideas) {
         if (ids.indexOf(it.id) < 0) continue;
         const r = recOf(state, id, it), t0 = metAt(state, doc, it.section);
@@ -733,7 +741,7 @@
 
   // ---- readouts for the book and the hold-out line ----
   function book(state, doc, now, tz) {
-    const m = metaOf(state, doc.id), s = sample(doc), out = { parts: doc.sections.length, read: 0, ideas: 0, met: 0, kept: 0, organic: 0, due: 0,
+    const m = metaOf(state, doc.id), s = sampleFor(state, doc), out = { parts: doc.sections.length, read: 0, ideas: 0, met: 0, kept: 0, organic: 0, due: 0,
       held: m && !m.learnAll ? s.held.length : 0, checks: { 7: { t: [0, 0], h: [0, 0] }, 28: { t: [0, 0], h: [0, 0] } }, nextCheck: null, by: byInfo(m, doc, state, now, tz) };
     for (const sec of doc.sections) if (metAt(state, doc, sec.id) != null) out.read++;
     for (const it of doc.ideas) {
@@ -807,7 +815,7 @@
     for (const id of Object.keys(docs || {}).sort()) {
       const doc = docs[id], m = metaOf(state, id);
       if (!doc || !m || m.gone) continue;
-      const s = sample(doc);
+      const s = sampleFor(state, doc);
       s.held.forEach((x) => { heldIds[itemId(id, x)] = 1; });
       for (const it of doc.ideas) {
         const held = s.held.indexOf(it.id) >= 0;
@@ -815,7 +823,15 @@
         const r = recOf(state, id, it), t0 = metAt(state, doc, it.section);
         if (!r || t0 == null || t0 > now) continue;
         const checks = [];
-        for (const d of params.probeDays) { const x = r.ho && r.ho['p' + d]; if (x && x[0] <= now) checks.push({ at: x[0], day: d, ok: x[1] ? 1 : 0, form: 'cz', cueFree: true }); }
+        // day: the nominal check (7 or 28); age: days since the part was first read, as it really was (S9); after: the
+        // 28-day check followed this idea's 7-day check (a retrieval with feedback), so it is no clean 28-day forgetting
+        for (const d of params.probeDays) {
+          const x = r.ho && r.ho['p' + d];
+          if (!x || x[0] > now) continue;
+          const p7 = r.ho.p7;
+          checks.push(Object.assign({ at: x[0], day: d, age: Math.round(((x[0] - t0) / DAY) * 10) / 10, ok: x[1] ? 1 : 0, form: 'cz', cueFree: true },
+            d === 28 ? { after: p7 && p7[0] < x[0] ? Math.round(((p7[0] - t0) / DAY) * 10) / 10 : null } : {}));
+        }
         items.push({ id: itemId(id, it.id), track: 'mat', doc: id, held, firstMet: t0, learnAll: !!m.learnAll, checks });
       }
     }
@@ -915,7 +931,7 @@
     modes: { guided: 1, stories: 1, calm: 1, free: 1 }, minMs: params.minMs, maxMs: params.maxMs, grace: params.grace, eligible, create: createSegment
   });
 
-  M.shelf = Object.assign(M.shelf || {}, { params, HOME, PLATEAU, TRACK, homeFacet, itemId, key, parse, isMat, metaOf, sample, heldNow, reservedTerm, metAt, nextSection, meta,
+  M.shelf = Object.assign(M.shelf || {}, { params, HOME, PLATEAU, TRACK, homeFacet, itemId, key, parse, isMat, metaOf, sample, sampleFor, heldNow, reservedTerm, metAt, nextSection, meta,
     newRec, overt, selfGraded, organic, kept, env, ctxFor, accuracy, levelFor, reserveForm, pick, due, interleave, probesDue, visibleText, question, reviewTrials, probeTrial,
     firstTrials, createSegment, recordTrial, add, remove, setLearnAll, setRest, flag, flagged, book, holdout, eligible, cache, put, drop, docsFor, offerStarter, starter, focus, takeFocus,
     on, emit, measureData, splitDue, splitParts, split, applySplit, declineSplit, SPLIT_WHY, WELCOME, setBy, byInfo, setVb, vbWaiting });

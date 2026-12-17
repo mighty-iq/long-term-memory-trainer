@@ -36,12 +36,13 @@ function play(state, map, now, rng, p, log) {
   return out;
 }
 
-test('hold-out: one in four fact or definition ideas with a gap word, fixed by the document; twins have two gap words', () => {
+test('hold-out: one in four fact or definition ideas with two gap words, fixed by the document; twins by the same rule (S8)', () => {
   for (const d of docs()) {
-    const s = S.sample(d), cand = d.ideas.filter((x) => (x.kind === 'fact' || x.kind === 'definition') && x.forms.terms.length >= 1);
+    const s = S.sample(d), cand = d.ideas.filter((x) => (x.kind === 'fact' || x.kind === 'definition') && x.forms.terms.length >= 2);
     assert.equal(s.held.length, cand.length >= S.params.holdEvery ? Math.round(cand.length / S.params.holdEvery) : 0, d.id);
     assert.ok(s.held.every((id) => d.ideas.find((x) => x.id === id).kind !== 'step'), 'never a step');
-    assert.equal(s.twins.length, Math.min(s.held.length, cand.filter((x) => s.held.indexOf(x.id) < 0 && x.forms.terms.length >= 2).length));
+    assert.ok(s.held.every((id) => d.ideas.find((x) => x.id === id).forms.terms.length >= 2), 'held: two gap words, as twins');
+    assert.equal(s.twins.length, Math.min(s.held.length, cand.filter((x) => s.held.indexOf(x.id) < 0).length));
     assert.ok(s.twins.every((id) => s.held.indexOf(id) < 0 && d.ideas.find((x) => x.id === id).forms.terms.length >= 2));
     assert.deepEqual(S.sample(F.fromStarter(M.starterShelf.find((x) => x.id === d.id))), s, 'the same sample every time');
   }

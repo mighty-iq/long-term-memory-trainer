@@ -150,7 +150,7 @@
     let twist = null;
     if (w.ev.length && (!w.evSeen || w.ev[w.ev.length - 1].at > w.evSeen)) twist = w.ev[w.ev.length - 1];
     const trialBase = (p, step, extra) => {
-      const r = (st.items || {})[p.id + '#vb'] || null, cold = step === 'cold' || step === 'held7';
+      const r = (st.items || {})[p.id + '#vb'] || null, cold = step === 'cold' || step === 'held7' || step === 'twin7';
       const lang = p.lang, dims = w.dims[lang] || {};
       // English lines with clips: the voice dimension picks another voice than the speaker's own (rotating with each
       // attempt), mod hides the text, rate speeds the clip; a held-out line always has the fixed protocol (text, the home
@@ -171,15 +171,19 @@
     // for lines practised down to few cues), reviews the schedule asks for
     const recs = vbRecords(st), firstRound = !recs.length;
     const held7 = recs.filter((x) => W().heldDue(x.r, now)).map((x) => ({ p: W().passage(C, x.id), r: x.r })).filter((x) => x.p);
-    const due = recs.filter((x) => !(x.r.ho && !x.r.ho.done) && W().isDue(x.r, now, tz))
+    // twins' week checks (S2): the trained arm of "kept"; the check stands in for that day's review or cold check
+    const twinSet = W().twins(st, tz);
+    const twin7 = recs.filter((x) => twinSet.has(x.id) && W().twinDue(x.r, now)).map((x) => ({ p: W().passage(C, x.id), r: x.r })).filter((x) => x.p);
+    const twinIds = new Set(twin7.map((x) => x.p.id));
+    const due = recs.filter((x) => !(x.r.ho && !x.r.ho.done) && !twinIds.has(x.id) && W().isDue(x.r, now, tz))
       .map((x) => ({ p: W().passage(C, x.id), r: x.r, R: W().recall(x.r, now) })).filter((x) => x.p)
       .sort((a, b) => (a.R == null ? -1 : a.R) - (b.R == null ? -1 : b.R) || (a.p.id < b.p.id ? -1 : 1));
-    const cold = recs.filter((x) => W().coldDue(x.r, now) && x.r.cue >= 3).map((x) => ({ p: W().passage(C, x.id), r: x.r })).filter((x) => x.p)
+    const cold = recs.filter((x) => W().coldDue(x.r, now) && x.r.cue >= 3 && !twinIds.has(x.id)).map((x) => ({ p: W().passage(C, x.id), r: x.r })).filter((x) => x.p)
       .sort((a, b) => a.r.lastExp - b.r.lastExp || (a.p.id < b.p.id ? -1 : 1));
     const coldIds = new Set(cold.map((x) => x.p.id)), reviews = due.filter((x) => !coldIds.has(x.p.id));
     // welcome back after the district's own break (R5 2.5, as Japanese does it): passages most likely kept first (the
     // highest stability), no new line on top of a long wait, no Quick lines block; no counts anywhere
-    const away = typeof ctx.away === 'number' ? ctx.away : awayOf(recs, now), waiting = held7.length + cold.length + reviews.length;
+    const away = typeof ctx.away === 'number' ? ctx.away : awayOf(recs, now), waiting = held7.length + twin7.length + cold.length + reviews.length;
     const welcome = !firstRound && away != null && away >= params.breakDays && waiting > 0;
     if (welcome) {
       const S = (x) => (x.r && x.r.vb && x.r.vb.S) || 0;
@@ -260,6 +264,7 @@
       add(trialBase(x.p, 'held7'), est.held7);
       return true;
     };
+    const takeTwin7 = () => { const x = twin7.shift(); if (!x || used.has(x.p.id) || !room(est.held7)) return false; add(trialBase(x.p, 'twin7'), est.held7); return true; };
     const takeNew = () => {
       const x = news.shift(); if (!x || used.has(x.p.id)) return false;
       const ms = x.step === 'recital' ? est.recital : x.step === 'held' ? est.held : est.new + est.later;
@@ -285,6 +290,7 @@
       if (nn < nNew && takeNew()) { nn++; did = true; }
       flushLater();
       if (takeHeld7()) did = true;
+      if (takeTwin7()) did = true;
       if (takeCold()) did = true;
       if (takeReview()) did = true;
       flushLater();
@@ -381,7 +387,7 @@
           exact: first.exact, total: first.total, extra: first.extra, hints: o.hints || 0, sugg: !!o.sugg, idk: !!o.idk, exposed: !!o.exposed, ctx: o.ctx || (t.frame && t.frame.listener) || '' });
         stats.n++; stats.lines++; stats.words += first.total || 0; stats.exact += o.idk ? 0 : first.exact || 0;
         // the difficulty window: first tries with the words to produce (not tiles, not a recital)
-        if (!t.recital && (o.mode || 'type') !== 'tiles' && t.step !== 'held7') { w.win[t.lang] = w.win[t.lang] || []; w.win[t.lang].push(o.idk ? 0 : first.share || 0); }
+        if (!t.recital && (o.mode || 'type') !== 'tiles' && t.step !== 'held7' && t.step !== 'twin7') { w.win[t.lang] = w.win[t.lang] || []; w.win[t.lang].push(o.idk ? 0 : first.share || 0); }
         // the verbatim span: immediate recall of a new line (working memory, never long-term memory)
         if (t.span && !o.idk && o.mode === 'type') {
           const sp = w.span[t.lang] = w.span[t.lang] || { best: 0, n: 0 };

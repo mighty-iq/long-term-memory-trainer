@@ -100,7 +100,7 @@
       box.appendChild(area);
       var cue = mode === 'type' && t.cue < 4 && t.cue >= 2 ? P().cueLine(p, t.cue) : null;
       if (mode === 'type') {
-        if (t.step === 'cold' || t.step === 'held7') area.appendChild(h('p.wf-ask', T().typeCold));
+        if (t.step === 'cold' || t.step === 'held7' || t.step === 'twin7') area.appendChild(h('p.wf-ask', T().typeCold));
         else if (!ask) area.appendChild(h('p.wf-ask', T().typeAsk));
         var tb = I().typeBox({ lang: p.lang, cue: cue, onSubmit: function (text, info) { out.sugg = !!info.sugg; scoreTyped(text); }, onIdk: idk });
         area.appendChild(tb.el); setTimeout(function () { if (tb.input.isConnected) tb.focus(); }, 0);
@@ -173,7 +173,7 @@
       if (known) notes.push(T().knownCold);
       else if (coldOk) notes.push(T().coldOne);
       if (t.step === 'held') notes.push(T().heldNote);
-      if (out.sugg && (t.step === 'cold' || t.step === 'held7' || t.span)) notes.push(T().sugg);
+      if (out.sugg && (t.step === 'cold' || t.step === 'held7' || t.step === 'twin7' || t.span)) notes.push(T().sugg);
       if (!o.practice && t.cue === (o.recCue != null ? o.recCue : t.cue) && t.step !== 'new' && t.step !== 'held' && t.step !== 'cup' && !out.idk) {
         if (share >= M.wfw.params.cueUp && t.cue < M.wfw.params.cueMax) notes.push(T().cueUp);
         else if (share < M.wfw.params.cueDown && t.cue > M.wfw.params.cueMin) notes.push(T().cueDown);

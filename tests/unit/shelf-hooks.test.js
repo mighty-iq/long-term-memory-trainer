@@ -46,6 +46,8 @@ test('measureData: the sample’s rows with their checks, firsts and reviews, no
   assert.equal(h.held, true); assert.equal(t.held, false); assert.equal(h.doc, doc.id); assert.equal(h.firstMet, T0);
   assert.deepEqual(h.checks.map((c) => [c.day, c.ok, c.form, c.cueFree]), [[7, 0, 'cz', true]]);
   assert.deepEqual(t.checks.map((c) => [c.day, c.ok]), [[7, 1], [28, 1]]);
+  // S9: each check's real age since the part was read, and the 28-day check says it followed the 7-day one
+  assert.deepEqual(t.checks.map((c) => [c.age, c.after]), [[7, undefined], [28, 7]]);
   // firsts: the first answer on a later day than the first reading, with the form's strength
   assert.deepEqual(md.firsts.map((f) => [f.id, f.at, f.ok, f.form, f.d]), [[S.itemId(doc.id, tIdea.id), T0 + 2 * DAY, 1, 'cz', F.LEVEL.cz]]);
   // reviews: app-scored, later day than the previous exposure (the self-graded one counts as an exposure), no checks
@@ -68,4 +70,16 @@ test('recordTrial logs the schedule’s stability before an overt answer (res.x.
   assert.ok(seen, 'an overt answer came');
   assert.ok('S' in seen.x);
   assert.ok(seen.x.S === null || seen.x.S > 0);
+});
+
+test('a stored held list wins and is never a twin (documents added before the S8 rule keep their set-aside ideas)', () => {
+  const doc = F.fromStarter(M.starterShelf[1]), state = { items: {}, log: [], sessions: [], profile: {}, game: {}, mat: { docs: {} } };
+  S.add(state, doc, T0);
+  const s = S.sample(doc), old = s.twins.slice(0, 1).concat(doc.ideas.filter((x) => s.held.indexOf(x.id) < 0 && s.twins.indexOf(x.id) < 0 && x.kind === 'fact').slice(0, 1).map((x) => x.id));
+  state.mat.docs[doc.id].held = old; // as an older rule stored it
+  const sf = S.sampleFor(state, doc);
+  assert.deepEqual(sf.held, old);
+  assert.ok(sf.twins.every((id) => old.indexOf(id) < 0), 'no stored held idea is a twin');
+  const hIdea = doc.ideas.find((x) => x.id === old[0]);
+  assert.equal(S.reservedTerm(state, doc, hIdea), null, 'its term is not reserved as a twin');
 });

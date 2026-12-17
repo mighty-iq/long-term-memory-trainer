@@ -15,7 +15,7 @@
   const SC = () => M.wfwScore;
   const params = {
     retention: 0.85, target: [0.7, 0.85], cueStart: 3, cueUp: 0.9, cueDown: 0.5, cueMin: 1, cueMax: 4,
-    coldDays: 7, coldNeed: 2, coldCtx: 2, histKeep: 8, coldKeep: 6, roundMin: 4, roundMax: 8,
+    coldDays: 7, coldNeed: 2, coldCtx: 2, coldWindow: 60, twinMaxDays: 21, histKeep: 8, coldKeep: 6, roundMin: 4, roundMax: 8,
     plateauN: 3, gainEps: 0.05, roundsKeep: 12, evKeep: 10, mfWeek: 7, reviewsKeep: 600,
     holdEvery: 6, jaWordsMin: 80, jaUnknownMax: 0.2, jaKana: [0, 12, 20, 99],
     softCap: { base: 4000, perWord: 650, min: 6000, max: 30000 },
@@ -273,6 +273,22 @@
   // A cold check is due when the last exposure is a week old and the passage is not known cold yet.
   const coldDue = (r, now) => !!r && !r.known && r.lastExp != null && now - r.lastExp >= params.coldDays * DAY && !(r.ho && !r.ho.done);
   const heldDue = (r, now) => !!r && !!r.ho && !r.ho.done && now - r.ho.met >= params.coldDays * DAY;
+  // Twins (review2-science S2, the rule agreed with m2): trained passages first met on the same local day as a held-out
+  // passage of their district. They are the trained arm of "kept", an unselected sample whatever their cue level; each
+  // gets one unannounced cue-free typed check a week after its first meeting (step twin7, standing in for that day's
+  // review), dealt up to twinMaxDays after the meeting. → Set of passage ids
+  function twins(state, tz) {
+    const items = (state && state.items) || {}, days = {}, out = new Set();
+    const trk = (k) => (M.track && M.track.rowOf ? M.track.rowOf(k) : 'wfw');
+    for (const k in items) { const r = items[k]; if (k.slice(-3) === '#vb' && k.indexOf('mat/') !== 0 && r && r.ho && typeof r.ho.met === 'number') (days[trk(k)] = days[trk(k)] || new Set()).add(dayOf(r.ho.met, tz)); }
+    for (const k in items) {
+      const r = items[k];
+      if (k.slice(-3) !== '#vb' || k.indexOf('mat/') === 0 || !r || r.ho || typeof r.first !== 'number') continue;
+      if (days[trk(k)] && days[trk(k)].has(dayOf(r.first, tz))) out.add(k.slice(0, -3));
+    }
+    return out;
+  }
+  const twinDue = (r, now) => !!r && !r.ho && !(r.tw && r.tw.done) && typeof r.first === 'number' && now - r.first >= params.coldDays * DAY && now - r.first <= params.twinMaxDays * DAY;
   // Counts for measurement and known cold: full typing, cue level 4, no hint, no keyboard suggestion, no exposure first.
   function cueFree(o) { return o.mode === 'type' && o.cue >= params.cueMax && !o.hints && !o.sugg && !o.exposed && !o.idk; }
   // Record one attempt. o: { at, tz, step, mode, cue, share, exact, total, extra, hints, sugg, idk, exposed, ctx, second }
@@ -296,16 +312,24 @@
     // known cold
     const coldTry = o.step === 'cold' && r.lastExp != null && now - r.lastExp >= params.coldDays * DAY;
     if (coldTry && cueFree(o) && o.exact === o.total && !o.extra) {
+      // only successes within the window count together (review2-science S11)
+      r.cold = r.cold.filter((c) => now - c[0] <= params.coldWindow * DAY);
       r.cold.push([now, o.ctx || '']);
       if (r.cold.length > params.coldKeep) r.cold.splice(0, r.cold.length - params.coldKeep);
       out.cold = true;
       const days = new Set(r.cold.map((c) => dayOf(c[0], o.tz))), ctxs = new Set(r.cold.map((c) => c[1]));
       if (!r.known && days.size >= params.coldNeed && ctxs.size >= params.coldCtx) { r.known = now; out.known = true; }
+    } else if (coldTry && !r.known && r.cold && r.cold.length) {
+      // a miss (or help, or "I don't know") on a cold check between two successes starts the count again (S11)
+      r.cold = [];
+      out.coldReset = true;
     }
     // held-out: the one meeting, then the unannounced check a week later (afterwards it joins training)
     if (r.ho && o.step === 'held') { r.ho.share = Math.round(o.share * 100); }
+    // a twin's week check (S2): the trained arm's own measurement row; it also counts as that day's review
+    if (!r.ho && o.step === 'twin7') { r.tw = Object.assign({ at: now, share: o.idk ? 0 : Math.round(o.share * 100), free: cueFree(o) || (o.idk && o.mode === 'type' && o.cue >= params.cueMax && !o.hints && !o.sugg) ? 1 : 0 }, o.idk ? { idk: 1 } : {}); r.tw.done = now; }
     // the week check completes the hold-out (no Spot follows it any more); "I don't know" is a miss, kept as one (S1)
-    if (r.ho && o.step === 'held7') { r.ho.d7 = Object.assign({ at: now, share: o.idk ? 0 : Math.round(o.share * 100), free: cueFree(o) ? 1 : 0 }, o.idk ? { idk: 1 } : {}); r.ho.done = now; }
+    if (r.ho && o.step === 'held7') { r.ho.d7 = Object.assign({ at: now, share: o.idk ? 0 : Math.round(o.share * 100), free: cueFree(o) || (o.idk && o.mode === 'type' && o.cue >= params.cueMax && !o.hints && !o.sugg) ? 1 : 0 }, o.idk ? { idk: 1 } : {}); r.ho.done = now; }
     if (r.ho && o.step === 'held7spot') { r.ho.d7 = Object.assign(r.ho.d7 || { at: now }, { spot: o.share === 1 ? 1 : 0 }); r.ho.done = now; }
     // every attempt ends with the whole line on screen: that is an exposure
     r.lastExp = now;
@@ -316,7 +340,7 @@
     const r = rec(state, id);
     if (!r || r.known || o.step !== 'cold' || r.lastExp == null || o.at - r.lastExp < params.coldDays * DAY) return false;
     if (!(cueFree(o) && o.exact === o.total && !o.extra)) return false;
-    const cold = r.cold.concat([[o.at, o.ctx || '']]);
+    const cold = r.cold.filter((c) => o.at - c[0] <= params.coldWindow * DAY).concat([[o.at, o.ctx || '']]);
     return new Set(cold.map((c) => dayOf(c[0], o.tz))).size >= params.coldNeed && new Set(cold.map((c) => c[1])).size >= params.coldCtx;
   }
   // The listener for a trial: a cold check picks one the passage has not been told to in a cold success yet.
@@ -483,10 +507,18 @@
       const id = k.slice(0, -3), checks = [], d7 = r.ho.d7, nf = info(id);
       if (d7 && typeof d7.at === 'number' && d7.at <= now) {
         const gap = Math.round(((d7.at - r.ho.met) / DAY) * 10) / 10;
-        if (d7.share != null) checks.push({ at: d7.at, day: params.coldDays, gap, ok: d7.share / 100, form: 'type', cueFree: !!d7.free });
+        if (d7.share != null) checks.push(Object.assign({ at: d7.at, day: params.coldDays, gap, ok: d7.idk ? 0 : d7.share / 100, form: 'type', cueFree: !!d7.free }, d7.idk ? { idk: true } : {}));
         if (d7.spot != null) checks.push({ at: d7.at, day: params.coldDays, gap, ok: d7.spot ? 1 : 0, form: 'spot', cueFree: true });
       }
       items.push({ id, track: rowTrack(k), held: true, firstMet: r.ho.met, checks, lang: nf.lang, kind: nf.kind });
+    }
+    // twins (S2): the trained arm, listed from their first meeting (checks empty until their week check)
+    const tw = twins(state, tz);
+    for (const id of Array.from(tw).sort()) {
+      const r = recs[id + '#vb'], t = r && r.tw, checks = [];
+      if (!r || r.first > now) continue;
+      if (t && typeof t.at === 'number' && t.at <= now) checks.push(Object.assign({ at: t.at, day: params.coldDays, gap: Math.round(((t.at - r.first) / DAY) * 10) / 10, ok: t.idk ? 0 : t.share / 100, form: 'type', cueFree: !!t.free }, t.idk ? { idk: true } : {}));
+      items.push({ id, track: rowTrack(id + '#vb'), held: false, kind: 'twin', firstMet: r.first, checks, lang: info(id).lang, passage: info(id).kind });
     }
     // the previous exposure: any row of the passage, or its first meeting when the log still holds every row of the
     // district or reaches back that far (otherwise it is unknown)
@@ -504,20 +536,22 @@
       const x = e.x;
       if (e.ex !== 'wfw' || !x || typeof x.sh !== 'number') continue;
       const held = !!(r && r.ho) || x.st === 'held' || x.st === 'held7';
-      const share = e.idk ? 0 : x.sh / 100, free = x.md === 'type' && x.cu >= params.cueMax && !x.hn && !x.sg && !e.idk;
+      // "I don't know" is a miss (share 0, idk) and never drops the check; cueFree says only whether help was used (S1)
+      const share = e.idk ? 0 : x.sh / 100, free = x.md === 'type' && x.cu >= params.cueMax && !x.hn && !x.sg, idk = e.idk ? { idk: true } : {};
       const scored = x.md !== 'tiles' && x.md !== 'say', form = x.md || null;
       const gap = prev == null ? null : r4((e.at - prev) / DAY);
       if (!held && known(r) && !firstDone[id] && dayOf(e.at, tz) > dayOf(r.first, tz)) {
         firstDone[id] = true;
-        if (scored) firsts.push({ id, track: rowTrack(e.key), firstMet: r.first, at: e.at, ok: share, form, cueFree: free, d: info(id).band, lang: x.lg || info(id).lang });
+        if (scored) firsts.push(Object.assign({ id, track: rowTrack(e.key), firstMet: r.first, at: e.at, ok: share, form, cueFree: free, d: info(id).band, lang: x.lg || info(id).lang }, idk));
       }
       if (scored && x.st !== 'held' && x.st !== 'held7' && prev != null && dayOf(e.at, tz) > dayOf(prev, tz)) {
-        reviews.push({ id, track: rowTrack(e.key), at: e.at, gap, S: typeof x.S === 'number' ? x.S : null, ok: share, form, cueFree: free, lang: x.lg || info(id).lang });
+        reviews.push(Object.assign({ id, track: rowTrack(e.key), at: e.at, gap, S: typeof x.S === 'number' ? x.S : null, ok: share, form, cueFree: free, lang: x.lg || info(id).lang }, idk));
       }
-      // a trained passage's own check: a cold check a week or more after its last exposure
-      if (x.st === 'cold' && !held && gap != null && gap >= params.coldDays) {
-        const nf = info(id), row = trained[id] || (trained[id] = { id, track: rowTrack(e.key), held: false, firstMet: r && typeof r.first === 'number' ? r.first : null, checks: [], lang: nf.lang, kind: nf.kind });
-        row.checks.push({ at: e.at, day: params.coldDays, gap: Math.round(gap * 10) / 10, ok: share, form, cueFree: free });
+      // a trained passage's own cold check (a week or more after its last exposure): kind 'cold', a sample selected by cue
+      // level, so it stays out of the held/trained contrast (m2 reads the twins for that); twins keep only their twin check
+      if (x.st === 'cold' && !held && !tw.has(id) && gap != null && gap >= params.coldDays) {
+        const nf = info(id), row = trained[id] || (trained[id] = { id, track: rowTrack(e.key), held: false, kind: 'cold', firstMet: r && typeof r.first === 'number' ? r.first : null, checks: [], lang: nf.lang, passage: nf.kind });
+        row.checks.push(Object.assign({ at: e.at, day: params.coldDays, gap: Math.round(gap * 10) / 10, ok: share, form, cueFree: free }, idk));
       }
     }
     Object.keys(trained).sort().forEach((id) => items.push(trained[id]));
@@ -533,5 +567,5 @@
 
   M.wfw = Object.assign(M.wfw || {}, { params, DIMS, ORDER, DIM_NAME, DIM_EASE, parseMarkup, enPassage, jaPassage, jaChunks, index, jaIndex, passage, keyOf,
     prof, closeRound, plateauCheck, rec, armOf, newRec, grade, recall, isDue, coldDue, heldDue, cueFree, apply, wouldKnow, listenerFor, softCapMs,
-    cueLine, chunkWordsOf, hintFor, applySwaps, lureSet, spotSets, gistFor, isHeld, hash, dayOf, measureData, enAudio, enAudioOn, dimsOf, AUDIO_DIMS, matPassage });
+    cueLine, chunkWordsOf, hintFor, applySwaps, lureSet, spotSets, twins, twinDue, gistFor, isHeld, hash, dayOf, measureData, enAudio, enAudioOn, dimsOf, AUDIO_DIMS, matPassage });
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));
