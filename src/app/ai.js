@@ -17,7 +17,7 @@
       claude: 'No key needed: it uses your claude.ai plan. claude.ai asks you once before the first answer.',
       anthropic: 'Your own Anthropic API key. Pay as you go: about $1–3 a month for daily use. Buy a small credit and leave auto-reload off; that caps what the key can spend.',
       openrouter: 'One key for many models. When you make the key, give it a spending limit and an expiry.',
-      gemini: 'Adults only, by Google\'s terms. Google\'s free tier may use what you send to improve its products, and people there may read it; a paid key keeps it out of that.',
+      gemini: 'Adults only, by Google\'s terms. On Google\'s free plan, what you send may be used to improve its products and read by people there; a paid key keeps it out of that.',
       openai: 'OpenAI with your key, or a model running on this computer (Ollama or LM Studio).'
     },
     claudeLooking: 'Looking for Claude in this page…', claudeRefused: 'claude.ai did not allow Claude for this page. You can still use your own key in the web version.',
