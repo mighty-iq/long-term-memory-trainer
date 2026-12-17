@@ -10,6 +10,9 @@ const test = args.has('--test');
 // --vendor-files (with --test): the single test file lists the vendored libraries by path instead of inlining them, so a private
 // test page can carry them as separate files and stay under the artifact limit of 32 MiB a file
 const vendorFiles = args.has('--vendor-files');
+// --audio-files (with --test): the single test file loads its compact audio packs as separate script files (in the same
+// order, at boot), so a private test page holding every district's audio stays under the artifact limit of 32 MiB a file
+const audioFiles = args.has('--audio-files');
 const man = JSON.parse(fs.readFileSync(path.join(root, 'src/manifest.json'), 'utf8'));
 // owners' fragments (src/manifest.d/<owner>.json): each group's files are appended after the base list, fragments in name order
 const fragDir = path.join(root, 'src/manifest.d');
@@ -36,6 +39,7 @@ const jsLinked = groups.flatMap((g) => man[g] || []);
 const idxSwap = (f) => (man.audioIndexCompact && f === 'src/content/audio-index.js' ? man.audioIndexCompact : f);
 const jsSingle = groups.flatMap((g) => (g === 'audio' ? (compact.length ? compact : (man.audio || []).concat(lazy)) : (man[g] || []).map(idxSwap)));
 const css = man.css || [];
+const audioSet = new Set(compact.length ? compact : (man.audio || []).concat(lazy));
 const lazyMap = Object.fromEntries(lazy.map((f) => [path.basename(f, '.js'), f]));
 // A test build runs as a claude.ai page inside the platform's own sandbox, where a page-level CSP could block the runtime's
 // capabilities (db, downloads, sample): --test leaves the CSP meta out; index.html and the offline file keep it.
@@ -49,7 +53,7 @@ const linked = fill(css.map((f) => `<link rel="stylesheet" href="${f}">`).join('
   jsLinked.map((f) => `<script src="${f}"></script>`).join('\n'), false);
 const safe = (s, f) => { if (/<\/script/i.test(s)) { console.error('contains </script: ' + f); process.exit(1); } return s; };
 const inlined = fill(css.map((f) => `<style>\n${fs.readFileSync(path.join(root, f), 'utf8')}\n</style>`).join('\n'),
-  jsSingle.map((f) => `<script>\n${safe(fs.readFileSync(path.join(root, f), 'utf8'), f)}\n</script>`).concat(
+  jsSingle.map((f) => (audioFiles && test && audioSet.has(f) ? `<script src="${f}"></script>` : `<script>\n${safe(fs.readFileSync(path.join(root, f), 'utf8'), f)}\n</script>`)).concat(
     (vendorFiles ? [] : vendorLazy).map((f) => `<script type="text/plain" data-vendor="${path.basename(f, '.js')}">\n${safe(fs.readFileSync(path.join(root, f), 'utf8'), f)}\n</script>`)).join('\n'), true);
 const outs = test ? [["dist/machi-test.html", inlined]] : [["index.html", linked], ["dist/machi.html", inlined]];
 let stale = false;
