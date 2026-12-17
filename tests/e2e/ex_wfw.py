@@ -37,6 +37,8 @@ SCREEN = """() => {
     : q('[data-wf="done"]') ? 'final' : q('textarea.wf-in') ? 'type' : q('.wf-tilebox') ? 'tiles' : q('input.wf-letter') ? 'letters' : q('.wf-sayb') ? 'say'
     : q('.wf-spot-opts') ? (q('.wf-spot-end') ? 'spotend' : 'spot') : q('.wf-reveal') ? 'reveal' : q('.wf-card.wf-quick') ? 'qread' : 'other';
   o.hideOn = !!(q('[data-act="hide"]') && !q('[data-act="hide"]').disabled);
+  o.nextLine = !!q('.wf-nextsteps');
+  o.secondHead = q('.wf-second .wf-ask') ? q('.wf-second .wf-ask').innerText : null;
   o.text = (q('.trial') || {}).innerText || '';
   return o;
 }"""
@@ -56,9 +58,16 @@ def wrongish(text):
     w = words_of(text)
     return " ".join(w[: max(1, len(w) // 2)])
 
+# fix round 3 (fp3-ret): the last look before a meaning step says what follows it; every second try says why it came
+SEEN = {"read_next": None, "gist_told": [], "second_heads": []}
+SECOND_WHY = ("You chose I don’t know", "Nothing in your first try matched", "Your first try had ")
+
 async def act(page, s, hu, right=True, mode_pick=None, shots=None, tag=""):
     """One action on the current screen; returns the screen kind it acted on."""
     k = s["kind"]
+    if k == "read": SEEN["read_next"] = s.get("nextLine")
+    elif k == "gist": SEEN["gist_told"].append(bool(SEEN["read_next"]))
+    elif k == "second" and s.get("secondHead"): SEEN["second_heads"].append(s["secondHead"])
     if shots is not None and k not in shots:
         shots.add(k); await page.screenshot(path=str(OUT / f"wfw-{tag}-{k}.png"))
     if k == "rate":
@@ -356,7 +365,7 @@ async def cold(b, c, vp="phone", scheme="dark"):
         if s["kind"] == "type" and s["step"] == "cold" and s["cur"]["pid"] == "wfw/e102":
             await page.click('.wf-type [data-act="idk"]')
             await page.wait_for_selector('.wf-second', timeout=5000)
-            idk_second = await page.locator('input.wf-gap').count() >= 4
+            idk_second = await page.locator('input.wf-gap').count() >= 4 and "You chose I don’t know" in await page.inner_text('.wf-second .wf-ask')
             await page.screenshot(path=str(OUT / f"wfw-cold-{vp}-{scheme}-idk.png"))
             continue
         if s["kind"] == "final" and s["cur"] and s["cur"]["pid"] == "wfw/e101":
@@ -366,7 +375,7 @@ async def cold(b, c, vp="phone", scheme="dark"):
         if k is None: c.ok(False, f"cold: stuck on {s['kind']}"); break
     c.ok(known_note, f"cold {vp}: the second cold success says Known cold on the spot")
     c.ok(await page.evaluate("() => !!M.store.state.items['wfw/e101#vb'].known"), f"cold {vp}: the record is known cold")
-    c.ok(idk_second, f"cold {vp}: I don't know opens the second try with every gap")
+    c.ok(idk_second, f"cold {vp}: I don't know opens the second try with every gap, and says so")
     c.ok(not errors, f"cold: errors {errors[:3]}")
     await ctx.close()
 
@@ -395,6 +404,14 @@ async def main():
             await japanese(b, c, "phone", "dark")
             await japanese(b, c, "narrow", "light")
         await b.close()
+    heads = SEEN["second_heads"]
+    if heads:
+        c.ok(all(any(w in x for w in SECOND_WHY) for x in heads), f"every second try says why it came ({len(heads)}; {[x for x in heads if not any(w in x for w in SECOND_WHY)][:2]})")
+    if want & {"modes"}:
+        c.ok(any("Your first try had " in x for x in heads), f"a wrong typed answer's second try says how many words the first try had ({heads[:2]})")
+    if SEEN["gist_told"]:
+        c.ok(all(SEEN["gist_told"]), f"the last look before each meaning step says what follows it ({SEEN['gist_told']})")
+    print("meaning steps seen:", len(SEEN["gist_told"]), "second tries seen:", len(heads))
     return c.done()
 
 if __name__ == "__main__":

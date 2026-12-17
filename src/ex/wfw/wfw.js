@@ -73,6 +73,8 @@
       go.disabled = true;
       box.appendChild(go);
       if (canPlay() && !hidden && k < t.exp) box.appendChild(h('p.wf-sub.label', T().readHearWhy));
+      // the meaning step comes before the answer modes: say so on the last look, before it (fix round 3)
+      if (k >= t.exp && t.gist && !o.practice) box.appendChild(h('p.wf-sub.wf-nextsteps.label', T().nextSteps(!t.force && t.cue > 1)));
       var en = setTimeout(function () { go.disabled = false; go.textContent = label; M.exu.focusSoon(go); }, 900);
       // the soft cap: no countdown on screen, and it waits while the session is paused
       var cap = P().timer(t.softCapMs || 15000, hide);
@@ -151,7 +153,7 @@
       // nothing missed (only near misses or extra words): no "one more try" with nothing to fill (fix round 1, item 5)
       if (!Object.keys(I().missTokens(p, res)).length) { final(res, null); return; }
       var box = screen();
-      var st2 = I().secondTry({ p: p, res: res, tiles: mode === 'tiles', onDone: function (s) { out.hints = s.hints || 0; final(res, s); } });
+      var st2 = I().secondTry({ p: p, res: res, tiles: mode === 'tiles', idk: !!out.idk, onDone: function (s) { out.hints = s.hints || 0; final(res, s); } });
       box.appendChild(st2.el);
     }
     // ---- the complete line ----
@@ -173,7 +175,7 @@
       var cap = head ? h('figcaption.wf-who', head) : null;
       box.appendChild(h('figure.wf-card.is-done', { data: { wf: 'done' } }, hearIn ? h('div.wf-card-head', cap || h('span'), hearIn) : cap, P().finalLine(p, wc)));
       box.appendChild(h('p.wf-legend.label', T().legend));
-      if (mode === 'type' || mode === 'tiles') box.appendChild(P().scores(res));
+      if (mode === 'type' || mode === 'tiles') box.appendChild(P().scores(res, t.gist && !o.practice));
       var meaningAll = res.meaning && res.meaning.of ? res.meaning.kept >= res.meaning.of : false;
       box.appendChild(P().react(T().react({ known: known, share: share, cold: t.step === 'cold', meaningAll: meaningAll })));
       var notes = [];

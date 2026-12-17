@@ -111,11 +111,11 @@
     });
     return line;
   }
-  function scores(res) {
+  function scores(res, gist) {
     var row = h('div.wf-scores', { data: { wf: 'scores' } });
     if (res.meaning && res.meaning.of) row.appendChild(h('div.wf-score', h('b.num', res.meaning.kept + '/' + res.meaning.of), h('span', T().meaning)));
     row.appendChild(h('div.wf-score', h('b.num', res.exact + '/' + res.total), h('span', T().exact + (res.extra ? ' · ' + T().extra(res.extra) : ''))));
-    if (res.meaning && res.meaning.of) return h('div.wf-scorebox', row, h('p.wf-scorewhy.label', T().scoresWhy));
+    if (res.meaning && res.meaning.of) return h('div.wf-scorebox', row, h('p.wf-scorewhy.label', T().scoresWhy(!!gist)));
     return row;
   }
   // The listener reacts (the companion, Yuki, as the listener; her face only, a line in English).

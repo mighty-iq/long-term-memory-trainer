@@ -33,6 +33,13 @@
     fillerAsk: 'Quick: tap the bigger number.',
     secondTitle: 'One more try',
     secondSub: 'Fill in only the gaps. Hint shows a little more each time.',
+    // fix round 3 (fp3-ret): the second try says why it came and what the first try kept
+    secondWhy: function (r) {
+      var hint = ' Hint shows a little more each time.';
+      if (r.idk) return 'You chose I don’t know, so every word is a gap: fill in what you can.' + hint;
+      if (!r.kept) return 'Nothing in your first try matched a word of the line, so every word is a gap: fill in what you can.' + hint;
+      return 'Your first try had ' + r.kept + ' of ' + r.total + ' words; fill in only the gaps.' + hint;
+    },
     tilesAsk: 'Tap the pieces in order. A few extra pieces are almost right: watch the endings.',
     lettersAsk: 'Type the first letter of each word. The word appears when it is right.',
     sayAsk: 'Say it out loud now, as if telling it to the listener. Then tap I said it.',
@@ -47,7 +54,12 @@
     meaning: 'meaning kept',
     exact: 'words exact on the first try',
     // fix round 2: the two numbers, the meaning question and the two read-view buttons, each in one plain line
-    scoresWhy: 'The first number counts the line’s key ideas you kept, in any words; the second counts every word you wrote exactly, first try.',
+    scoresWhy: function (gist) {
+      return 'Meaning kept counts the line’s key ideas your first try kept, in any words' + (gist ? ' (your pick of what it was about is not part of it)' : '') +
+        '; words exact counts every word you wrote exactly, first try.';
+    },
+    // fix round 3 (fp3-ret): before the meaning step, say what follows it (the answer modes come only after it)
+    nextSteps: function (modes) { return 'First a quick question on what it was about, then you tell it back' + (modes ? ': by typing, first letters, tiles or saying it (you pick on that screen).' : '.'); },
     gistWhy: 'Meaning first: knowing what it was about helps you rebuild the exact words.',
     readHearWhy: 'Hear it again plays the voice once more; Read it once more gives you a second look before you tell it back.',
     extra: function (n) { return n + (n === 1 ? ' extra word' : ' extra words'); },

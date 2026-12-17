@@ -175,7 +175,7 @@
   }
 
   // ---------- second try: fill only the gaps ----------
-  // secondTry({ p, res, onDone({ byTok, hints, given }) }). English and typed Japanese: one field per missed word (token),
+  // secondTry({ p, res, idk, onDone({ byTok, hints, given }) }). English and typed Japanese: one field per missed word (token),
   // a Hint button that climbs the ladder for the chunk of the field in focus. Japanese tiles: one choice per missed chunk.
   // The tokens a first try missed (a miss, or no answer at all for the token): the gaps of the second try. A near miss
   // ("trains" for "train") is no gap: it shows as close on the complete line. → { tokIndex: 1 }
@@ -190,7 +190,10 @@
     var nearTok = {};
     (res.ops || []).forEach(function (op) { if (op.t >= 0 && op.k === 'near') nearTok[op.t] = op.a || true; });
     var chunkOf = function (ti) { for (var c = 0; c < p.chunks.length; c++) if (ti >= p.chunks[c][0] && ti < p.chunks[c][1]) return c; return 0; };
-    el.appendChild(h('p.wf-ask', h('b', T().secondTitle), ' ', T().secondSub));
+    // what the first try kept, in display words (English) or pieces (Japanese): why every gap is open, or how many are
+    var all = ja ? p.toks.map(function (_, i) { return [i]; }) : p.words.map(function (_, d) { return p.toks.map(function (t, i) { return t.d === d ? i : -1; }).filter(function (i) { return i >= 0; }); });
+    var kept = all.filter(function (ts) { return !ts.some(function (i) { return missTok[i]; }); }).length;
+    el.appendChild(h('p.wf-ask', h('b', T().secondTitle), ' ', T().secondWhy({ idk: !!o.idk, kept: o.idk ? 0 : kept, total: all.length })));
     if (ja && o.tiles) return jaChoices();
     var line = h('p.wf-gapline' + (ja ? '.ja' : ''), { lang: ja ? 'ja' : null }), fields = [], hintLv = {}, hints = 0, focusC = null;
     var units = ja ? p.toks.map(function (t, i) { return { text: t.surf, toks: [i] }; }) : p.words.map(function (w, d) { return { text: w, toks: p.toks.map(function (t, i) { return t.d === d ? i : -1; }).filter(function (i) { return i >= 0; }) }; });
