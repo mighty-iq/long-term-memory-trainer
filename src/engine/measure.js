@@ -116,6 +116,21 @@
     }
     return t == null ? null : Math.max(0, Math.ceil((t - now) / DAY));
   }
+  // Japanese: days until the Word keeper's next week check (a run waiting for it, else the next round of checks)
+  function nextKeeperCheck(state, now, tz) {
+    if (!M.probes) return null;
+    let t = null;
+    for (const r of M.probes.recs(state, 'n2')) {
+      if (r.void || r.ph === 'try' || !(r.parts && r.parts.main && r.parts.main.done)) continue;
+      const x = r.parts.t7;
+      if (x && (x.done || x.missed)) continue;
+      const at = r.parts.main.done + M.probes.params.win.t7[0] * HOUR;
+      if (t == null || at < t) t = at;
+    }
+    if (t != null) return Math.max(0, Math.ceil((t - now) / DAY));
+    const st = M.probes.status(state, now, tz);
+    return st && st.daysToBurst != null ? st.daysToBurst + 6 : null;
+  }
   function keptOf(state, track, now, tz, d) {
     d = d || dataOf(state, track, now, tz);
     const r = keptReading(d, now, tz), out = { status: 'none', read: r.read, lean: r.lean || null, trained: r.trained, held: r.held, diff: r.diff, lo: r.lo, hi: r.hi, n: { trained: r.nT, held: r.nH }, eta: null, text: '' };
@@ -123,7 +138,7 @@
     if (!anyHeld && !d.kept.length) { out.text = COPY.keptNone[track] || COPY.keptNone.ja; return out; }
     if (r.diff == null) {
       out.status = 'waiting';
-      const nxt = nextHeldCheck(d, now);
+      const nxt = track === 'ja' ? nextKeeperCheck(state, now, tz) : nextHeldCheck(d, now);
       out.eta = nxt;
       out.text = COPY.keptWait(r, nxt);
       return out;

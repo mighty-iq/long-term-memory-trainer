@@ -155,3 +155,11 @@ test('baseline: a district is pending until its own checks have two baseline run
   for (const p of ['wr', 'sp']) for (let n = 1; n <= 2; n++) st.probes[p + ':' + n] = { p, n, ph: 'base', parts: { main: { done: T0 + n * DAY } } };
   assert.equal(MS.baseline(st, 'wfw').done, true); assert.equal(MS.baseline(st, 'mat').done, true);
 });
+
+test('Japanese kept waits for the Word keeper: the next week check is the projected time', () => {
+  const st = { profile: { id: 'pk' }, items: {}, log: [], probes: {}, sessions: [{ start: T0 - DAY }] };
+  M.track = { followed: () => ['ja'], rowOf: () => 'ja' };
+  st.probes['n2:1'] = { p: 'n2', n: 1, ph: 'runin', parts: { main: { done: T0 }, t1: { done: T0 + DAY, trR: [[0, 1, -1, 900]] } } };
+  const k = MS.district(st, 'ja', T0 + 2 * DAY).kept;
+  assert.equal(k.status, 'waiting'); assert.equal(k.eta, 4); assert.ok(/in about 4 days/.test(k.text), k.text);
+});
