@@ -354,7 +354,9 @@ async def scenario_docx(browser):
 
 async def scenario_play(browser):
     ctx, page, errors = await open_app(browser, "phone")
-    await page.evaluate("() => { for (const st of M.starterShelf) M.app.shelf.addStarter(st.id); M.store.save('t'); }")
+    # "make your own question" comes once a session at the first chance (one in six by default), so the player's own
+    # question surely comes back as a review within the run (a run without it failed once by chance)
+    await page.evaluate("() => { M.shelf.params.askShare = 1; for (const st of M.starterShelf) M.app.shelf.addStarter(st.id); M.store.save('t'); }")
     seen, layouts = {}, set()
     for day in range(0, 40, 3):
         await page.evaluate("ms => window.__machiShift(ms)", 3 * 86400000)
