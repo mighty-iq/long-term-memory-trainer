@@ -1,0 +1,132 @@
+{
+ "items": [
+  {
+   "ideaId": "i6",
+   "kind": "mc",
+   "q": "A shop sells fancy candles with an irregular outline. How will they burn, by the text?",
+   "options": [
+    "Badly, since the edge of the cup cannot form well",
+    "Better than plain candles",
+    "Evenly, with no guttering",
+    "Slowly, with no cup at all"
+   ],
+   "key": "Badly, since the edge of the cup cannot form well",
+   "quote": "You see now why you would have had such a bad result if you were to burn these beautiful candles that I have shewn you, which are irregular, intermittent in their shape, and cannot therefore have that nicely-formed edge to the cup which is the great beauty in a candle."
+  },
+  {
+   "ideaId": "i7",
+   "kind": "short",
+   "q": "The text says the perfection of a process is the better point of beauty about it. What is that perfection called?",
+   "options": [],
+   "key": "utility",
+   "quote": "I hope you will now see that the perfection of a process — that is, its utility — is the better point of beauty about it."
+  },
+  {
+   "ideaId": "i8",
+   "kind": "mc",
+   "q": "You must pick between a pretty candle and a plain one that burns well. What does the text say is most advantageous to us?",
+   "options": [
+    "The most expensive thing",
+    "The newest thing",
+    "The best acting thing",
+    "The best looking thing"
+   ],
+   "key": "The best acting thing",
+   "quote": "It is not the best looking thing, but the best acting thing, which is the most advantageous to us."
+  },
+  {
+   "ideaId": "i9",
+   "kind": "mc",
+   "q": "A friend gives you a decorated candle and says it will burn well because it looks good. What does the text suggest?",
+   "options": [
+    "Decorated candles never gutter",
+    "A good-looking candle may burn badly",
+    "Looks always show how well it burns",
+    "Plain candles always burn badly"
+   ],
+   "key": "A good-looking candle may burn badly",
+   "quote": "This good-looking candle is a bad burning one."
+  },
+  {
+   "ideaId": "i10",
+   "kind": "mc",
+   "q": "A candle burns with wax dripping down its sides. What causes the guttering, by the text?",
+   "options": [
+    "An irregular air stream and a bad cup",
+    "Too much wick",
+    "Too little gravity",
+    "A very tall flame"
+   ],
+   "key": "An irregular air stream and a bad cup",
+   "quote": "There will be a guttering round about it because of the irregularity of the stream of air and the badness of the cup which is formed thereby."
+  },
+  {
+   "ideaId": "i11",
+   "kind": "mc",
+   "q": "A thin run of wax has gone down one side of a candle, making it thicker there. What happens as the candle keeps burning?",
+   "options": [
+    "It melts away at once",
+    "It puts the candle out",
+    "It slides to the top",
+    "It stays and forms a little pillar by the side"
+   ],
+   "key": "It stays and forms a little pillar by the side",
+   "quote": "As the candle goes on burning, that keeps its place and forms a little pillar sticking up by the side"
+  },
+  {
+   "ideaId": "i12",
+   "kind": "mc",
+   "q": "Why can a standing pillar of wax resist the heat better than the wax around it?",
+   "options": [
+    "It is made of harder wax",
+    "The wick sits nearer to it",
+    "The air gets better round it and cools it more",
+    "The flame never reaches it"
+   ],
+   "key": "The air gets better round it and cools it more",
+   "quote": "the air gets better round it, and it is more cooled and better able to resist the action of the heat at a little distance"
+  },
+  {
+   "ideaId": "i12",
+   "kind": "short",
+   "q": "A ridge of wax rises above the rest of the wax and keeps its place. It is better able to do what to the action of the heat?",
+   "options": [],
+   "key": "resist",
+   "quote": "the air gets better round it, and it is more cooled and better able to resist the action of the heat at a little distance"
+  },
+  {
+   "ideaId": "i6",
+   "kind": "mc",
+   "q": "Which feature is the great beauty in a candle, by the text?",
+   "options": [
+    "A nicely-formed edge to the cup",
+    "A bright and steady flame",
+    "A smooth and shiny surface",
+    "A decorated outline"
+   ],
+   "key": "A nicely-formed edge to the cup",
+   "quote": "that nicely-formed edge to the cup which is the great beauty in a candle"
+  },
+  {
+   "ideaId": "i9",
+   "kind": "short",
+   "q": "A good-looking candle is what kind of burner, in the text's words?",
+   "options": [],
+   "key": "a bad burning one",
+   "quote": "This good-looking candle is a bad burning one."
+  },
+  {
+   "ideaId": "i8",
+   "kind": "mc",
+   "q": "You are choosing tools for a camping trip. Which rule matches the text's idea about looks and function?",
+   "options": [
+    "Choose whatever costs the most",
+    "Choose the oldest tool you have",
+    "Choose what acts best, not what looks best",
+    "Choose what looks best, not what acts best"
+   ],
+   "key": "Choose what acts best, not what looks best",
+   "quote": "It is not the best looking thing, but the best acting thing, which is the most advantageous to us."
+  }
+ ]
+}

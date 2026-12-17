@@ -1,0 +1,98 @@
+{
+ "items": [
+  {
+   "ideaId": "i6",
+   "kind": "mc",
+   "q": "The sponge has been laid for nearly an hour and bubbles have appeared where the yeast broke through the flour. What comes next?",
+   "options": [
+    "It must be baked at once",
+    "It is ready to be made up into dough",
+    "It must be thrown away",
+    "It must rest another day"
+   ],
+   "key": "It is ready to be made up into dough",
+   "quote": "Look at it from time to time: when it has been laid for nearly an hour, and when the yeast has risen and broken through the flour, so that bubbles appear in it, you will know that it is ready to be made up into dough."
+  },
+  {
+   "ideaId": "i7",
+   "kind": "mc",
+   "q": "If you pour the remainder of the warm milk-and-water into the sponge, what should you do next?",
+   "options": [
+    "Stir in as much flour as you can with the spoon",
+    "Cover the pan and bake it",
+    "Add more yeast",
+    "Knead it with the knuckles"
+   ],
+   "key": "Stir in as much flour as you can with the spoon",
+   "quote": "pour into the sponge the remainder of the warm milk-and-water; stir into it as much of the flour as you can with the spoon;"
+  },
+  {
+   "ideaId": "i8",
+   "kind": "mc",
+   "q": "The baker has thrown the remaining flour on top of the leaven. What is the next act?",
+   "options": [
+    "Set it on the kitchen fender",
+    "Wipe the pan with a cloth",
+    "Pour in more milk",
+    "Begin to knead it well with the knuckles of both hands"
+   ],
+   "key": "Begin to knead it well with the knuckles of both hands",
+   "quote": "Next take plenty of the remaining flour, throw it on the top of the leaven, and begin, with the knuckles of both hands, to knead it well."
+  },
+  {
+   "ideaId": "i9",
+   "kind": "mc",
+   "q": "If the dough still sticks to your hands when touched, what does that predict?",
+   "options": [
+    "It has risen twice",
+    "It has too little yeast",
+    "It is not yet done",
+    "It is ready to bake"
+   ],
+   "key": "It is not yet done",
+   "quote": "when it is free from flour and lumps and crumbs, and does not stick to the hands when touched, it will be done"
+  },
+  {
+   "ideaId": "i9",
+   "kind": "short",
+   "q": "Once the dough is done, what is it covered with before it rises a second time?",
+   "options": [],
+   "key": "the cloth",
+   "quote": "it will be done, and may again be covered with the cloth, and left to rise a second time"
+  },
+  {
+   "ideaId": "i10",
+   "kind": "mc",
+   "q": "If after 3/4 hour the dough has swollen very much and begun to crack, what is the result?",
+   "options": [
+    "It is light enough to bake",
+    "It must be kneaded again",
+    "It has gone flat",
+    "It must rise a third time"
+   ],
+   "key": "It is light enough to bake",
+   "quote": "In 3/4 hour look at it, and should it have swollen very much, and begin to crack, it will be light enough to bake."
+  },
+  {
+   "ideaId": "i10",
+   "kind": "short",
+   "q": "The dough is left to rise a second time. How long until the baker looks at it?",
+   "options": [],
+   "key": "3/4 hour",
+   "quote": "In 3/4 hour look at it, and should it have swollen very much, and begin to crack, it will be light enough to bake."
+  },
+  {
+   "ideaId": "i9",
+   "kind": "mc",
+   "q": "If the baker did not draw the edges of the dough towards the middle, what would be missing?",
+   "options": [
+    "The cloth over the dough",
+    "The warm milk-and-water",
+    "A thorough mixing of the whole",
+    "A second rise of the dough"
+   ],
+   "key": "A thorough mixing of the whole",
+   "quote": "begin to draw the edges of the dough towards the middle, in order to mix the whole thoroughly"
+  }
+ ]
+}

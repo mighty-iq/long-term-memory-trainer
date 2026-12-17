@@ -2,8 +2,9 @@
 // model it needs, its prompt builder and JSON schema, a token cap, a time limit, the calls it may spend, its validator
 // and what the app does without it (fallback, shown by the helper screen). `questions` is a pipeline: 2 generations at
 // once (a third when they leave too few items or ideas uncovered), rule checks, then one independent checking pass that
-// answers every surviving item without its key; only items whose quote is in the text, that break no rule and that the
-// checker answered the same way survive, and the best of them are kept (one per idea first, at most two per idea).
+// answers every surviving item without its key and says whether it needs applying an idea or only recall; only items
+// whose quote is in the text, whose question copies no run of the text, that break no rule, that the checker answered
+// the same way and classed as application survive, and the best of them are kept (one per idea first, two at most).
 // Pure apart from the `call` and `rnd` functions core.js passes in.
 (function (M) { 'use strict';
   var A = function () { return M.aiCheck; }, P = function () { return M.aiPrompts; };
@@ -72,9 +73,12 @@
         answered.check++;
         cand.forEach(function (it, k) {
           st.checked++;
-          var ok = A().agree(it, ans[k + 1], sent[k].options, lang);
-          trace({ stage: 'check', gen: it.gen, item: it, kept: ok, why: ok ? null : 'checker disagreed', answer: ans[k + 1] || null, sent: sent[k].options });
-          if (ok) { st.agreed++; pool.push(it); } else drop('checker disagreed');
+          var a = ans[k + 1], ok = A().agree(it, a, sent[k].options, lang), recall = ok && a.level === 'recall';
+          trace({ stage: 'check', gen: it.gen, item: it, kept: ok && !recall, why: !ok ? 'checker disagreed' : recall ? 'recall, not application' : null, answer: a || null, sent: sent[k].options });
+          if (ok) st.agreed++;
+          if (!ok) drop('checker disagreed');
+          else if (recall) drop('recall, not application'); // the Shelf's own forms already ask for recall
+          else pool.push(it);
         });
         return null;
       }).catch(function (e) { if (hard(e)) throw e; lastErr = e; cand.forEach(function () { drop('not checked'); }); return null; }); // never keep an unchecked item

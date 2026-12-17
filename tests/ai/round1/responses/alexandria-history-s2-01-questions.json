@@ -1,0 +1,111 @@
+{
+ "items": [
+  {
+   "ideaId": "i6",
+   "kind": "mc",
+   "q": "A rich patron pays a scientist's bills for a few years and stops. Another ruler sets up lasting funding for science. Whom does the text credit with the first permanent endowment?",
+   "options": [
+    "Ptolemy I",
+    "Alexander",
+    "Aristotle",
+    "Archimedes"
+   ],
+   "key": "Ptolemy I",
+   "quote": "Alexander had already devoted considerable sums to finance the enquiries of Aristotle, but Ptolemy I was the first person to make a permanent endowment of science."
+  },
+  {
+   "ideaId": "i7",
+   "kind": "short",
+   "q": "A school named for the goddesses of the arts is set up with royal money in a Greek-speaking city. What was Ptolemy's foundation called?",
+   "options": [],
+   "key": "Museum",
+   "quote": "He set up a foundation in Alexandria which was formerly dedicated to the Muses, the Museum of Alexandria."
+  },
+  {
+   "ideaId": "i8",
+   "kind": "mc",
+   "q": "A research centre does excellent work for a short time and then slips. How long does the text say Alexandria's science was extraordinarily good?",
+   "options": [
+    "A single lifetime",
+    "Nearly a thousand years",
+    "Two or three generations",
+    "Two or three centuries"
+   ],
+   "key": "Two or three generations",
+   "quote": "For two or three generations the scientific work done at Alexandria was extraordinarily good."
+  },
+  {
+   "ideaId": "i9",
+   "kind": "mc",
+   "q": "A sailor wants to chart the night sky using the first star map and catalogue. Whose work should the sailor consult?",
+   "options": [
+    "Apollonius",
+    "Hipparchus",
+    "Eratosthenes",
+    "Hero"
+   ],
+   "key": "Hipparchus",
+   "quote": "Hipparchus who made the first star map and catalogue"
+  },
+  {
+   "ideaId": "i9",
+   "kind": "mc",
+   "q": "A student wants to compare her own measurement of the earth with an old one that came within fifty miles of the true diameter. Whose measurement is that?",
+   "options": [
+    "Eratosthenes",
+    "Euclid",
+    "Hipparchus",
+    "Herophilus"
+   ],
+   "key": "Eratosthenes",
+   "quote": "Eratosthenes who measured the size of the earth and came within fifty miles of its true diameter"
+  },
+  {
+   "ideaId": "i9",
+   "kind": "short",
+   "q": "An engineer asks which scholar devised the first steam engine.",
+   "options": [],
+   "key": "Hero",
+   "quote": "Hero who devised the first steam engine"
+  },
+  {
+   "ideaId": "i10",
+   "kind": "mc",
+   "q": "A young scholar travels from Syracuse to the big city to study, and later writes often to its research centre. Whom does this match?",
+   "options": [
+    "Hipparchus",
+    "Herophilus",
+    "Archimedes",
+    "Hero"
+   ],
+   "key": "Archimedes",
+   "quote": "Archimedes came from Syracuse to Alexandria to study, and was a frequent correspondent of the Museum."
+  },
+  {
+   "ideaId": "i11",
+   "kind": "mc",
+   "q": "A medical student asks which Greek is called one of the greatest of the anatomists. Who is it?",
+   "options": [
+    "Archimedes",
+    "Herophilus",
+    "Euclid",
+    "Apollonius"
+   ],
+   "key": "Herophilus",
+   "quote": "Herophilus was one of the greatest of Greek anatomists, and is said to have practised vivisection."
+  },
+  {
+   "ideaId": "i6",
+   "kind": "mc",
+   "q": "Before Ptolemy I, which leader had already spent large sums on the enquiries of Aristotle?",
+   "options": [
+    "Alexander",
+    "Archimedes",
+    "Euclid",
+    "Hipparchus"
+   ],
+   "key": "Alexander",
+   "quote": "Alexander had already devoted considerable sums to finance the enquiries of Aristotle, but Ptolemy I was the first person to make a permanent endowment of science."
+  }
+ ]
+}

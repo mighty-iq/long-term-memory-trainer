@@ -1,0 +1,98 @@
+{
+ "items": [
+  {
+   "ideaId": "i2",
+   "kind": "mc",
+   "q": "A candle burns in still air. What keeps the outer edge of its wax from melting?",
+   "options": [
+    "The rising current of air cools it",
+    "The wick's heat stays inside",
+    "The flame touches the edge only briefly",
+    "Gravity holds the wax in place"
+   ],
+   "key": "The rising current of air cools it",
+   "quote": "As the air comes to the candle it moves upwards by the force of the current which the heat of the candle produces, and it so cools all the sides of the wax, tallow, or fuel, as to keep the edge much cooler than the part within;"
+  },
+  {
+   "ideaId": "i3",
+   "kind": "mc",
+   "q": "Someone blows a steady draught across a burning candle from one side. What would the cup look like, by the text?",
+   "options": [
+    "Deeper, holding more fluid",
+    "Perfectly round and level",
+    "Flat, with no fluid",
+    "Lop-sided, with fluid running over"
+   ],
+   "key": "Lop-sided, with fluid running over",
+   "quote": "If I made a current in one direction, my cup would be lop-sided, and the fluid would consequently run over,"
+  },
+  {
+   "ideaId": "i3",
+   "kind": "mc",
+   "q": "Melted wax in a tilted candle spills over the edge. Which force keeps fluid level in a cup?",
+   "options": [
+    "Wind",
+    "Magnetism",
+    "Gravity",
+    "Heat"
+   ],
+   "key": "Gravity",
+   "quote": "for the same force of gravity which holds worlds together holds this fluid in a horizontal position, and if the cup be not horizontal, of course the fluid will run away in guttering."
+  },
+  {
+   "ideaId": "i4",
+   "kind": "mc",
+   "q": "A student asks what kind of air movement gives a candle a good cup. Which does the text name?",
+   "options": [
+    "A swirl of air above the flame",
+    "A regular ascending current on all sides",
+    "A strong draught from one side",
+    "A downward current on the wick"
+   ],
+   "key": "A regular ascending current on all sides",
+   "quote": "You see, therefore, that the cup is formed by this beautifully regular ascending current of air playing upon all sides, which keeps the exterior of the candle cool."
+  },
+  {
+   "ideaId": "i5",
+   "kind": "short",
+   "q": "A camper finds a fuel that works without making a cup, because the material is like a sponge and holds its own fuel. Which fuel is it?",
+   "options": [],
+   "key": "Irish bogwood",
+   "quote": "No fuel would serve for a candle which has not the property of giving this cup, except such fuel as the Irish bogwood, where the material itself is like a sponge, and holds its own fuel."
+  },
+  {
+   "ideaId": "i2",
+   "kind": "mc",
+   "q": "On a burning candle, which part of the wax melts, by the text?",
+   "options": [
+    "The outside edge",
+    "The whole top evenly",
+    "Only the wick",
+    "The part within, near the wick"
+   ],
+   "key": "The part within, near the wick",
+   "quote": "the part within melts by the flame that runs down the wick as far as it can go before it is extinguished, but the part on the outside does not melt."
+  },
+  {
+   "ideaId": "i1",
+   "kind": "short",
+   "q": "A candle burns properly in still air, and a hollow forms at its top. Which word does the text use for that hollow?",
+   "options": [],
+   "key": "cup",
+   "quote": "You see, then, in the first instance, that a beautiful cup is formed."
+  },
+  {
+   "ideaId": "i4",
+   "kind": "mc",
+   "q": "Two candles burn side by side: one in still air with an even rising current, one in a draught. Which forms a good cup?",
+   "options": [
+    "Neither of them",
+    "The one with the regular rising current",
+    "The one in the draught",
+    "Both equally"
+   ],
+   "key": "The one with the regular rising current",
+   "quote": "You see, therefore, that the cup is formed by this beautifully regular ascending current of air playing upon all sides, which keeps the exterior of the candle cool."
+  }
+ ]
+}

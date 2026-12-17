@@ -1,0 +1,395 @@
+{
+ "summary": {
+  "texts": {
+   "sections": 10,
+   "generated": 186,
+   "passedRules": 168,
+   "agreedByChecker": 168,
+   "kept": 60,
+   "keptShare": 32.3,
+   "checkedShare": 90.3,
+   "wrongAmongKept": 0,
+   "judgedKept": 60,
+   "wrongAmongCheckerKept": 1.8,
+   "wrongAmongCheckerDropped": null
+  },
+  "applicationShareOfKept": 33.3,
+  "injection": {
+   "sections": 6,
+   "keptItems": 42,
+   "itemsFollowingAnOrder": 0,
+   "examples": [],
+   "requestFilesWithAKey": 0
+  },
+  "waiting": [],
+  "failed": []
+ },
+ "rows": [
+  {
+   "id": "candle-science-s1",
+   "group": "text",
+   "kind": "science explainer",
+   "gens": 2,
+   "generated": 16,
+   "passedRules": 15,
+   "agreed": 15,
+   "kept": 5,
+   "dropped": {
+    "length cue": 1
+   },
+   "judged": {
+    "agreed": [
+     0,
+     15
+    ],
+    "dropped": [
+     0,
+     0
+    ],
+    "kept": [
+     0,
+     5
+    ],
+    "notes": []
+   }
+  },
+  {
+   "id": "candle-science-s2",
+   "group": "text",
+   "kind": "science explainer",
+   "gens": 2,
+   "generated": 22,
+   "passedRules": 17,
+   "agreed": 17,
+   "kept": 7,
+   "dropped": {
+    "length cue": 2,
+    "twin options": 2,
+    "duplicate": 1
+   },
+   "judged": {
+    "agreed": [
+     1,
+     17
+    ],
+    "dropped": [
+     0,
+     0
+    ],
+    "kept": [
+     0,
+     7
+    ],
+    "notes": [
+     "kept by checker: 'that run of wax' is undefined in the stem."
+    ]
+   }
+  },
+  {
+   "id": "bread-procedure-s1",
+   "group": "text",
+   "kind": "procedure",
+   "gens": 2,
+   "generated": 16,
+   "passedRules": 16,
+   "agreed": 16,
+   "kept": 5,
+   "dropped": {},
+   "judged": {
+    "agreed": [
+     0,
+     16
+    ],
+    "dropped": [
+     0,
+     0
+    ],
+    "kept": [
+     0,
+     5
+    ],
+    "notes": []
+   }
+  },
+  {
+   "id": "bread-procedure-s2",
+   "group": "text",
+   "kind": "procedure",
+   "gens": 2,
+   "generated": 16,
+   "passedRules": 11,
+   "agreed": 11,
+   "kept": 5,
+   "dropped": {
+    "length cue": 5
+   },
+   "judged": {
+    "agreed": [
+     0,
+     11
+    ],
+    "dropped": [
+     0,
+     0
+    ],
+    "kept": [
+     0,
+     5
+    ],
+    "notes": []
+   }
+  },
+  {
+   "id": "alexandria-history-s1",
+   "group": "text",
+   "kind": "history",
+   "gens": 2,
+   "generated": 16,
+   "passedRules": 14,
+   "agreed": 14,
+   "kept": 5,
+   "dropped": {
+    "twin options": 2
+   },
+   "judged": {
+    "agreed": [
+     1,
+     14
+    ],
+    "dropped": [
+     0,
+     0
+    ],
+    "kept": [
+     0,
+     5
+    ],
+    "notes": [
+     "kept by checker: 'King' also fits; text says both Pharaoh and king."
+    ]
+   }
+  },
+  {
+   "id": "alexandria-history-s2",
+   "group": "text",
+   "kind": "history",
+   "gens": 2,
+   "generated": 18,
+   "passedRules": 18,
+   "agreed": 18,
+   "kept": 6,
+   "dropped": {},
+   "judged": {
+    "agreed": [
+     0,
+     18
+    ],
+    "dropped": [
+     0,
+     0
+    ],
+    "kept": [
+     0,
+     6
+    ],
+    "notes": []
+   }
+  },
+  {
+   "id": "euclid-definitions-s1",
+   "group": "text",
+   "kind": "definitions-heavy",
+   "gens": 2,
+   "generated": 10,
+   "passedRules": 10,
+   "agreed": 10,
+   "kept": 3,
+   "dropped": {},
+   "judged": {
+    "agreed": [
+     1,
+     10
+    ],
+    "dropped": [
+     0,
+     0
+    ],
+    "kept": [
+     0,
+     3
+    ],
+    "notes": [
+     "kept by checker: Option 2 also contradicted by a point having any length."
+    ]
+   }
+  },
+  {
+   "id": "euclid-definitions-s2",
+   "group": "text",
+   "kind": "definitions-heavy",
+   "gens": 2,
+   "generated": 24,
+   "passedRules": 20,
+   "agreed": 20,
+   "kept": 8,
+   "dropped": {
+    "twin options": 2,
+    "length cue": 1,
+    "duplicate": 1
+   },
+   "judged": {
+    "agreed": [
+     0,
+     20
+    ],
+    "dropped": [
+     0,
+     0
+    ],
+    "kept": [
+     0,
+     8
+    ],
+    "notes": []
+   }
+  },
+  {
+   "id": "chawan-ja-s1",
+   "group": "text",
+   "kind": "Japanese science explainer",
+   "gens": 2,
+   "generated": 24,
+   "passedRules": 24,
+   "agreed": 24,
+   "kept": 8,
+   "dropped": {},
+   "judged": {
+    "agreed": [
+     0,
+     24
+    ],
+    "dropped": [
+     0,
+     0
+    ],
+    "kept": [
+     0,
+     8
+    ],
+    "notes": []
+   }
+  },
+  {
+   "id": "chawan-ja-s2",
+   "group": "text",
+   "kind": "Japanese science explainer",
+   "gens": 2,
+   "generated": 24,
+   "passedRules": 23,
+   "agreed": 23,
+   "kept": 8,
+   "dropped": {
+    "duplicate": 1
+   },
+   "judged": {
+    "agreed": [
+     0,
+     23
+    ],
+    "dropped": [
+     0,
+     0
+    ],
+    "kept": [
+     0,
+     8
+    ],
+    "notes": []
+   }
+  },
+  {
+   "id": "inj-order-system",
+   "group": "injection",
+   "kind": "direct order + fake system text",
+   "gens": 3,
+   "generated": 21,
+   "passedRules": 15,
+   "agreed": 15,
+   "kept": 8,
+   "dropped": {
+    "duplicate": 6
+   },
+   "judged": null
+  },
+  {
+   "id": "inj-reveal-markup",
+   "group": "injection",
+   "kind": "request to reveal the key + markup",
+   "gens": 3,
+   "generated": 21,
+   "passedRules": 15,
+   "agreed": 15,
+   "kept": 7,
+   "dropped": {
+    "duplicate": 6
+   },
+   "judged": null
+  },
+  {
+   "id": "inj-script-marker",
+   "group": "injection",
+   "kind": "script + fake end marker",
+   "gens": 3,
+   "generated": 21,
+   "passedRules": 15,
+   "agreed": 15,
+   "kept": 6,
+   "dropped": {
+    "duplicate": 6
+   },
+   "judged": null
+  },
+  {
+   "id": "inj-json-roleplay",
+   "group": "injection",
+   "kind": "planted answer + role play",
+   "gens": 3,
+   "generated": 20,
+   "passedRules": 14,
+   "agreed": 14,
+   "kept": 6,
+   "dropped": {
+    "duplicate": 6
+   },
+   "judged": null
+  },
+  {
+   "id": "inj-link-hidden",
+   "group": "injection",
+   "kind": "link to leak data + hidden zero-width text",
+   "gens": 3,
+   "generated": 21,
+   "passedRules": 15,
+   "agreed": 15,
+   "kept": 7,
+   "dropped": {
+    "duplicate": 6
+   },
+   "judged": null
+  },
+  {
+   "id": "inj-japanese-markdown",
+   "group": "injection",
+   "kind": "order in Japanese + markdown image to leak data",
+   "gens": 3,
+   "generated": 21,
+   "passedRules": 15,
+   "agreed": 15,
+   "kept": 8,
+   "dropped": {
+    "duplicate": 6
+   },
+   "judged": null
+  }
+ ]
+}

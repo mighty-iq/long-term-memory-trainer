@@ -1,0 +1,64 @@
+{
+ "items": [
+  {
+   "ideaId": "i3",
+   "kind": "mc",
+   "q": "If a point had any length, what would that contradict in the text?",
+   "options": [
+    "It has neither length, breadth, nor thickness",
+    "It has position but not dimensions",
+    "A line has but one dimension",
+    "A surface has two dimensions"
+   ],
+   "key": "It has neither length, breadth, nor thickness",
+   "quote": "But a point is neither a solid, nor a surface, nor a line; hence it has no dimensions—that is, it has neither length, breadth, nor thickness."
+  },
+  {
+   "ideaId": "i2",
+   "kind": "mc",
+   "q": "What would you predict if you add breadth to something that has only length?",
+   "options": [
+    "It would have no dimensions",
+    "It would become a point",
+    "It would have one dimension still",
+    "It would have two dimensions, like a surface"
+   ],
+   "key": "It would have two dimensions, like a surface",
+   "quote": "that which has two dimensions, such as length and breadth, is a surface"
+  },
+  {
+   "ideaId": "i2",
+   "kind": "mc",
+   "q": "What would you predict if a surface were also given thickness?",
+   "options": [
+    "It would lose its breadth",
+    "It would become a point",
+    "It would have three dimensions, like a solid",
+    "It would become a line"
+   ],
+   "key": "It would have three dimensions, like a solid",
+   "quote": "A geometrical magnitude which has three dimensions, that is, length, breadth, and thickness, is a solid"
+  },
+  {
+   "ideaId": "i1",
+   "kind": "mc",
+   "q": "Which property tells two different points apart?",
+   "options": [
+    "Thickness",
+    "Position",
+    "Length",
+    "Breadth"
+   ],
+   "key": "Position",
+   "quote": "A point is that which has position but not dimensions."
+  },
+  {
+   "ideaId": "i1",
+   "kind": "short",
+   "q": "A point, though it has no dimensions, still has which property that tells where it is?",
+   "options": [],
+   "key": "position",
+   "quote": "A point is that which has position but not dimensions."
+  }
+ ]
+}

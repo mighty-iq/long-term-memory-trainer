@@ -12,7 +12,7 @@
   var obj = function (props) { return { type: 'object', additionalProperties: false, required: Object.keys(props), properties: props }; };
   var SCHEMAS = {
     questions: obj({ items: { type: 'array', items: obj({ ideaId: { type: 'string' }, kind: S(['mc', 'short']), q: { type: 'string' }, options: { type: 'array', items: { type: 'string' } }, key: { type: 'string' }, quote: { type: 'string' } }) } }),
-    check: obj({ answers: { type: 'array', items: obj({ n: { type: 'integer' }, pick: { type: 'integer' }, answer: { type: 'string' }, single: { type: 'boolean' } }) } }),
+    check: obj({ answers: { type: 'array', items: obj({ n: { type: 'integer' }, pick: { type: 'integer' }, answer: { type: 'string' }, single: { type: 'boolean' }, level: S(['apply', 'recall']) }) } }),
     grade: obj({ verdict: S(['right', 'partly', 'wrong']), missing: { type: 'string' }, quote: { type: 'string' }, ideas: { type: 'array', items: obj({ id: { type: 'string' }, verdict: S(['right', 'partly', 'wrong']) }) } }),
     explain: obj({ text: { type: 'string' } }),
     test: obj({ ok: { type: 'boolean' } })
@@ -39,28 +39,35 @@
   var LANG = function (lang) { return lang === 'ja' ? 'Japanese' : lang === 'ru' ? 'Russian' : 'English'; };
 
   // ---- questions: application questions from one section of the player's text ----
+  // Round 1 of the measurement (tests/ai) showed that "a scenario" alone gives recall in a costume (who made the first
+  // star map, asked of a sailor): the prompt now defines application, forbids keys that the text simply states, and
+  // each generation leans on one transfer pattern; the checking pass classifies every item (apply or recall).
   var ANGLES = [
-    'Prefer new everyday cases the material does not describe, where the learner must see which idea applies.',
-    'Prefer predictions ("what would happen if…") and "which idea explains this case" questions.',
-    'Prefer choices between two short cases, and questions that use an idea in a different field than the material does.'
+    'This time lean on predictions: put the idea into a different object, place, time or field, and ask what will happen or what to expect.',
+    'This time lean on "which idea explains this": describe a case the material never mentions and ask which idea of the material explains it; write the options as ideas in your own words.',
+    'This time lean on using a step or rule on a different object, and on spotting a misapplication: ask what someone should do next, or which of several people uses the idea correctly.'
   ];
   // input: { title, section: { id, text }, ideas: [{ id, text }], n, lang }; o: { rnd, gen (0-based), ask }
   function questions(input, o) {
     o = o || {};
     var tok = token(o.rnd), lang = input.lang || 'en', ask = o.ask || Math.max(2, Math.min(14, Math.ceil((input.n || 4) * 1.5)));
     var system = [
-      'You write practice questions for a memory-training app. A learner added their own text; your questions help them use its ideas in new situations.',
+      'You write application questions for a memory-training app. A learner added their own text. Other parts of the app already ask the learner to recall its sentences, names and terms; your questions make the learner use an idea of the text in a situation the text does not describe.',
       dataRule(tok),
+      'What counts as an application question:',
+      '- It describes a new, concrete situation: another object, person, place, time or field than the material uses. A retelling of the material with a person added is not new.',
+      '- To answer it the learner must apply a principle, cause, rule, method or definition of the material to that situation: predict what happens, decide which idea explains the case, choose what to do, or tell a correct use of the idea from a wrong one.',
+      '- The answer is never just a name, date, number, place or term that the material states (who did it, when, where, what it is called). Skip ideas that are only such facts.',
+      '- Do not copy a run of five or more words of the material into the question.',
       'Rules for every question:',
-      '- Use only the material. The answer must follow from the material alone, without outside knowledge.',
-      '- Application, not recall: put one idea of the material into a new, concrete situation (a case, an example, a prediction, a choice) and ask what applies, what happens, or which idea explains it. Do not copy a sentence of the material as the question.',
+      '- Use only the material: the answer must follow from it without outside knowledge, so a learner who understood the idea can answer.',
       '- One idea per question. ideaId is the id of that idea from the list of ideas.',
-      '- kind "mc": exactly 4 options, one clearly right by the material and three plausible but wrong by it; options alike in length and form; no "all of the above", "none of the above", "both", true/false or yes/no options; the right option must not appear in the question.',
-      '- kind "short": the answer is 1 to 4 words copied from the material (a term, name or number); the question must not contain them. options is then an empty list.',
+      '- kind "mc": exactly 4 options, one right by the material and three plausible but wrong by it (each a real misunderstanding of the idea); options alike in length and form; no "all of the above", "none of the above", "both", true/false or yes/no options; the right option must not appear in the question.',
+      '- kind "short": the answer is 1 to 4 words of the material that name the principle, process or effect at work in the new situation; the question must not contain them. options is then an empty list.',
       '- key: the right option exactly as written in options (mc), or the short answer.',
-      '- quote: copy character for character the one or two sentences of the material that support the key (at most 300 characters).',
-      '- At most 45 words per question, plain words, written in ' + LANG(lang) + ' like the material.',
-      '- About three mc questions for each short one. Cover different ideas before writing a second question on one idea.',
+      '- quote: copy character for character the one or two sentences of the material that hold the idea the learner applies (at most 300 characters).',
+      '- At most 50 words per question, plain words, written in ' + LANG(lang) + ' like the material.',
+      '- About three mc questions for each short one. Cover different ideas before writing a second question on one idea. Fewer good questions beat many weak ones: write fewer when the material offers fewer ideas to apply.',
       ANGLES[(o.gen || 0) % ANGLES.length],
       SAFE,
       'Reply with JSON only: {"items":[{"ideaId","kind","q","options","key","quote"}]}.'
@@ -68,7 +75,7 @@
     var ideas = (input.ideas || []).map(function (x) { return '[' + x.id + '] ' + tidy(x.text, 600); }).join('\n');
     var user = [
       'Title of the learner\'s text (data): ' + tidy(input.title || '', 120),
-      'Write ' + ask + ' questions.',
+      'Write up to ' + ask + ' questions.',
       'The ideas (data; use their ids):',
       wrap('IDEAS', ideas, tok, params.materialMax),
       'The material (data):',
@@ -89,9 +96,10 @@
       '- kind "mc": pick is the number of the one option the material supports (1 to the number of options); pick 0 if no option fits or if more than one fits equally well.',
       '- kind "short": answer is the answer in 1 to 4 words taken from the material, or "" if the material does not answer it; pick is 0.',
       '- single is false if the question has more than one defensible answer, is ambiguous, or needs knowledge the material does not give; otherwise true.',
+      '- level is "apply" if answering needs using an idea of the material in a situation the material does not describe (a prediction, an explanation of a new case, a choice of what to do, telling a right use from a wrong one); "recall" if the answer is a name, date, number, place, term or statement that the material gives, so that remembering the text is enough, even when the question wraps it in a story.',
       'Do not guess an intended answer: judge only by the material.',
       SAFE,
-      'Reply with JSON only: {"answers":[{"n","pick","answer","single"}]} with one entry per question.'
+      'Reply with JSON only: {"answers":[{"n","pick","answer","single","level"}]} with one entry per question.'
     ].join('\n');
     var qs = (input.items || []).map(function (it) {
       return it.n + '. (' + it.kind + ') ' + tidy(it.q, params.questionMax) + (it.kind === 'mc' ? '\n' + it.options.map(function (x, k) { return '   ' + (k + 1) + ') ' + tidy(x, 200); }).join('\n') : '');

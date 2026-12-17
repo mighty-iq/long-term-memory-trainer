@@ -1,0 +1,132 @@
+{
+ "items": [
+  {
+   "ideaId": "i6",
+   "kind": "mc",
+   "q": "What would happen if you burned the irregular, oddly shaped candles the text describes?",
+   "options": [
+    "A bad result, because they cannot form a good cup edge",
+    "A very good result, with a long burn",
+    "No flame at all would appear",
+    "The wax would never melt"
+   ],
+   "key": "A bad result, because they cannot form a good cup edge",
+   "quote": "You see now why you would have had such a bad result if you were to burn these beautiful candles that I have shewn you, which are irregular, intermittent in their shape, and cannot therefore have that nicely-formed edge to the cup which is the great beauty in a candle."
+  },
+  {
+   "ideaId": "i7",
+   "kind": "short",
+   "q": "The text says the perfection of a process is the better point of beauty. What is that perfection?",
+   "options": [],
+   "key": "utility",
+   "quote": "I hope you will now see that the perfection of a process — that is, its utility — is the better point of beauty about it."
+  },
+  {
+   "ideaId": "i8",
+   "kind": "mc",
+   "q": "You must choose between the best-looking and the best-acting candle. Which does the text predict is most advantageous?",
+   "options": [
+    "The cheapest one",
+    "The one with the longest wick",
+    "The best acting one",
+    "The best looking one"
+   ],
+   "key": "The best acting one",
+   "quote": "It is not the best looking thing, but the best acting thing, which is the most advantageous to us."
+  },
+  {
+   "ideaId": "i9",
+   "kind": "mc",
+   "q": "What would you expect from a candle chosen only for its looks?",
+   "options": [
+    "It would never melt",
+    "It would likely burn badly",
+    "It would burn better than plain ones",
+    "It would never form any cup"
+   ],
+   "key": "It would likely burn badly",
+   "quote": "This good-looking candle is a bad burning one."
+  },
+  {
+   "ideaId": "i10",
+   "kind": "mc",
+   "q": "What would happen round a candle where the air stream is irregular and the cup is bad?",
+   "options": [
+    "A guttering round about it",
+    "A taller and steadier flame",
+    "A thicker wick",
+    "Faster cooling of the flame"
+   ],
+   "key": "A guttering round about it",
+   "quote": "There will be a guttering round about it because of the irregularity of the stream of air and the badness of the cup which is formed thereby."
+  },
+  {
+   "ideaId": "i11",
+   "kind": "short",
+   "q": "If a little gutter of wax runs down one side of the candle, how does the candle become there?",
+   "options": [],
+   "key": "thicker",
+   "quote": "A little gutter run down the side of a candle, making it thicker there than it is elsewhere."
+  },
+  {
+   "ideaId": "i11",
+   "kind": "mc",
+   "q": "What would happen to that run of wax as the candle goes on burning?",
+   "options": [
+    "It makes the flame brighter",
+    "It moves to the middle of the candle",
+    "It keeps its place and forms a little pillar",
+    "It melts away at once"
+   ],
+   "key": "It keeps its place and forms a little pillar",
+   "quote": "As the candle goes on burning, that keeps its place and forms a little pillar sticking up by the side"
+  },
+  {
+   "ideaId": "i12",
+   "kind": "mc",
+   "q": "What would happen to the air around the wax pillar as it rises higher above the rest?",
+   "options": [
+    "The air leaves the candle",
+    "The air gets better round it",
+    "The air stops moving round it",
+    "The air gets hotter round it"
+   ],
+   "key": "The air gets better round it",
+   "quote": "the air gets better round it, and it is more cooled and better able to resist the action of the heat at a little distance"
+  },
+  {
+   "ideaId": "i12",
+   "kind": "short",
+   "q": "As the pillar rises higher, the air makes it more what?",
+   "options": [],
+   "key": "cooled",
+   "quote": "the air gets better round it, and it is more cooled and better able to resist the action of the heat at a little distance"
+  },
+  {
+   "ideaId": "i6",
+   "kind": "mc",
+   "q": "A candle with an irregular shape lacks which feature, so it burns poorly?",
+   "options": [
+    "A thick wick",
+    "A bright flame",
+    "A tall body",
+    "A nicely-formed edge to the cup"
+   ],
+   "key": "A nicely-formed edge to the cup",
+   "quote": "that nicely-formed edge to the cup which is the great beauty in a candle"
+  },
+  {
+   "ideaId": "i9",
+   "kind": "mc",
+   "q": "Which rule would predict that a handsome candle may disappoint you?",
+   "options": [
+    "Plain candles always gutter",
+    "Only tall candles burn well",
+    "A good-looking candle may be a bad burning one",
+    "Beauty always shows good burning"
+   ],
+   "key": "A good-looking candle may be a bad burning one",
+   "quote": "This good-looking candle is a bad burning one."
+  }
+ ]
+}

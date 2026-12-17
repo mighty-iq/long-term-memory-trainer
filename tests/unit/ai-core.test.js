@@ -213,6 +213,10 @@ const BAD = [
 const WRONGKEY = { ideaId: 'i4', kind: 'mc', q: 'Ana wants a tastier loaf and has a whole night. Where should her dough wait, by the text?', options: ['On a warm stove', 'In a cold fridge', 'In salty water', 'In the sun'], key: 'On a warm stove', quote: 'Dough left in a cold fridge overnight rises slowly and develops more flavour.' };
 // a fake model: generations return items; the checker answers by the right option it "knows" (truth), so a wrong key disagrees
 const TRUTH = { 'Ana wants': 'In a cold fridge' };
+// items the checker classes as recall (the answer is stated by the text): never kept
+const RECALL = ['Lee tells a friend'];
+const RECALLED = { ideaId: 'i1', kind: 'mc', q: 'Lee tells a friend about baking. What does yeast eat, by the text?', options: ['Sugar', 'Salt', 'Flour dust', 'Butter'], key: 'Sugar', quote: 'Bread rises because yeast eats sugar and gives off carbon dioxide.' };
+const COPIED = { ideaId: 'i2', kind: 'mc', q: 'What is a stretchy protein network formed when flour meets water and kneading?', options: ['Gluten', 'Yeast', 'Salt', 'Sugar'], key: 'Gluten', quote: 'The gas is trapped by gluten, a stretchy protein network formed when flour is kneaded with water.' };
 function parseQs(user) {
   const blk = user.split('<<QUESTIONS')[1].split('\n<<END QUESTIONS')[0];
   const out = [];
@@ -227,14 +231,15 @@ function parseQs(user) {
 function fakeModel(gens) {
   let g = 0;
   return (u, init, b) => {
-    if (/You write practice questions/.test(b.system)) { const items = gens[Math.min(g, gens.length - 1)]; g++; return anth({ items }); }
+    if (/You write (practice|application) questions/.test(b.system)) { const items = gens[Math.min(g, gens.length - 1)]; g++; return anth({ items }); }
     if (/You check practice questions/.test(b.system)) {
       const qs = parseQs(b.messages[0].content), all = [].concat(...gens);
       const answers = qs.map((q) => {
         const src = all.find((x) => x.q === q.q);
         const truth = Object.keys(TRUTH).find((k) => q.q.indexOf(k) === 0);
         const right = truth ? TRUTH[truth] : src && src.key;
-        return q.kind === 'mc' ? { n: q.n, pick: q.opts.indexOf(right) + 1, answer: '', single: true } : { n: q.n, pick: 0, answer: right || '', single: true };
+        const level = RECALL.some((r) => q.q.indexOf(r) === 0) ? 'recall' : 'apply';
+        return q.kind === 'mc' ? { n: q.n, pick: q.opts.indexOf(right) + 1, answer: '', single: true, level } : { n: q.n, pick: 0, answer: right || '', single: true, level };
       });
       return anth({ answers });
     }
@@ -244,7 +249,7 @@ function fakeModel(gens) {
 
 test('questions: quote, rules and the checking pass decide; the best are kept, one per idea first', async () => {
   fresh('anthropic'); M.aiKeys.set('anthropic', KEY);
-  reply(fakeModel([GOOD.concat(BAD), [WRONGKEY, GOOD[0]], [GOOD[1]]]));
+  reply(fakeModel([GOOD.concat(BAD, [RECALLED]), [WRONGKEY, GOOD[0], COPIED], [GOOD[1]]]));
   const r = await M.ai.run('questions', { title: 'Bread', section: { id: 's1', text: SECTION }, ideas: IDEAS, n: 4, lang: 'en' });
   assert.equal(r.ok, true, JSON.stringify(r));
   const items = r.data.items, st = r.data.stats;
@@ -255,6 +260,9 @@ test('questions: quote, rules and the checking pass decide; the best are kept, o
   assert.equal(st.gens, 3, 'a third generation when ideas are left uncovered');
   assert.ok(st.dropped['checker disagreed'] >= 1 && st.dropped['quote not in the text'] >= 2 && st.dropped['duplicate'] >= 1, JSON.stringify(st.dropped));
   assert.ok(st.dropped['all/none/true/false option'] === 1 && st.dropped['key in the question'] === 1 && st.dropped['idea'] === 1);
+  assert.equal(st.dropped['recall, not application'], 1, 'an item the checker classes as recall is dropped');
+  assert.equal(st.dropped['question copies the text'], 1, 'a question that copies five words of the text is dropped');
+  assert.ok(!items.some((x) => x.q.indexOf('Lee tells') === 0 || x.q.indexOf('stretchy protein network formed') >= 0));
   const gens = calls.filter((c) => /You write/.test(c.body.system)), checks = calls.filter((c) => /You check/.test(c.body.system));
   assert.equal(gens[0].body.model, 'claude-sonnet-5-5'); assert.equal(checks[0].body.model, 'claude-haiku-5-5');
   assert.ok(checks.every((c) => !/"key"|Sam's, because warmth speeds the yeast\n.*key/.test(c.body.messages[0].content)));

@@ -7,7 +7,7 @@
 // DOM, no clock, no randomness.
 (function (M) { 'use strict';
   var params = { qMin: 12, qMax: 420, optMax: 170, optsMin: 3, optsMax: 5, shortWords: 4, shortChars: 48, quoteMin: 12, quoteMax: 420,
-    lenCue: 1.7, lenCueChars: 24, twin: 0.9, dupQ: 0.85, missingMax: 220, explainMax: 700, overlapRight: 0.2 };
+    lenCue: 1.7, lenCueChars: 24, twin: 0.9, dupQ: 0.85, missingMax: 220, explainMax: 700, overlapRight: 0.2, copyRun: 5, copyRunJa: 15 };
 
   // ---- normalisation (the Shelf's own rules when loaded: NFKC, case, ё/е, kana, punctuation out) ----
   function norm(s) {
@@ -126,6 +126,19 @@
     return hit / tw.length;
   }
 
+  // Does the question copy the text? A run of copyRun words (Japanese: copyRunJa characters) in common with the section.
+  function copies(q, text, lang) {
+    if (lang === 'ja') {
+      var a = tight(q), b = tight(text), L = params.copyRunJa;
+      for (var i = 0; i + L <= a.length; i++) if (b.indexOf(a.slice(i, i + L)) >= 0) return true;
+      return false;
+    }
+    var tw = words(text), qw = words(q), n = params.copyRun, grams = {};
+    for (var j = 0; j + n <= tw.length; j++) grams[tw.slice(j, j + n).join(' ')] = 1;
+    for (var k = 0; k + n <= qw.length; k++) if (grams[qw.slice(k, k + n).join(' ')]) return true;
+    return false;
+  }
+
   // ---- question items ----
   var BANNED_OPT = /^(?:all|none|both|neither)(?: of)?(?: the)?(?: above| below| options| answers)?\.?$|^(?:true|false|yes|no)\.?$/i;
   // item(raw, ctx) → { ok, item, why }   ctx: { text (the section as sent), lang, ideas: [{ id, text }] }
@@ -139,6 +152,7 @@
     if (it.q.length < params.qMin || it.q.length > params.qMax) return { ok: false, why: 'question length' };
     if (!it.key) return { ok: false, why: 'no key' };
     if (!quoteFound(it.quote, ctx.text || '', lang)) return { ok: false, why: 'quote not in the text' };
+    if (copies(it.q, ctx.text || '', lang)) return { ok: false, why: 'question copies the text' };
     if (it.kind === 'mc') {
       var opts = (Array.isArray(raw.options) ? raw.options : []).map(clean).filter(Boolean);
       if (opts.length < params.optsMin || opts.length > params.optsMax) return { ok: false, why: 'options' };
@@ -226,5 +240,5 @@
   }
 
   M.aiCheck = { params: params, norm: norm, dice: dice, clean: clean, fit: fit, parse: parse, quoteFound: quoteFound, contains: contains, overlap: overlap,
-    item: item, items: items, agree: agree, grade: grade, explain: explain, combine: combine, scrub: scrub, KEY_RE: KEY_RE };
+    item: item, items: items, agree: agree, copies: copies, grade: grade, explain: explain, combine: combine, scrub: scrub, KEY_RE: KEY_RE };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

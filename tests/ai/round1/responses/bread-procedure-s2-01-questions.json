@@ -1,0 +1,98 @@
+{
+ "items": [
+  {
+   "ideaId": "i6",
+   "kind": "mc",
+   "q": "A baker has left the sponge for nearly an hour. Which sign says it is ready to be made into dough?",
+   "options": [
+    "The batter sinks to the bottom",
+    "Bubbles appear where the yeast broke through the flour",
+    "The flour turns dark brown",
+    "The bowl feels cold"
+   ],
+   "key": "Bubbles appear where the yeast broke through the flour",
+   "quote": "Look at it from time to time: when it has been laid for nearly an hour, and when the yeast has risen and broken through the flour, so that bubbles appear in it, you will know that it is ready to be made up into dough."
+  },
+  {
+   "ideaId": "i7",
+   "kind": "mc",
+   "q": "The sponge is ready and the baker has set the pan down. What goes into the sponge next?",
+   "options": [
+    "The remainder of the warm milk-and-water",
+    "Cold water only",
+    "The rest of the yeast",
+    "Melted butter"
+   ],
+   "key": "The remainder of the warm milk-and-water",
+   "quote": "pour into the sponge the remainder of the warm milk-and-water; stir into it as much of the flour as you can with the spoon;"
+  },
+  {
+   "ideaId": "i8",
+   "kind": "short",
+   "q": "A baker throws the remaining flour on the leaven and starts kneading. Which part of both hands does the text say to knead with?",
+   "options": [],
+   "key": "knuckles",
+   "quote": "Next take plenty of the remaining flour, throw it on the top of the leaven, and begin, with the knuckles of both hands, to knead it well."
+  },
+  {
+   "ideaId": "i9",
+   "kind": "mc",
+   "q": "While kneading, the dough still sticks to the baker's hands. What should the baker do, by the text?",
+   "options": [
+    "Leave it to rise again",
+    "Add more yeast",
+    "Keep working it until it does not stick",
+    "Bake it at once"
+   ],
+   "key": "Keep working it until it does not stick",
+   "quote": "when it is free from flour and lumps and crumbs, and does not stick to the hands when touched, it will be done"
+  },
+  {
+   "ideaId": "i9",
+   "kind": "mc",
+   "q": "Nearly all the flour has been kneaded in. What does the baker do to mix the whole thoroughly?",
+   "options": [
+    "Beat it with the spoon",
+    "Draw the edges of the dough towards the middle",
+    "Stand the pan on the fender",
+    "Pour on more milk"
+   ],
+   "key": "Draw the edges of the dough towards the middle",
+   "quote": "begin to draw the edges of the dough towards the middle, in order to mix the whole thoroughly"
+  },
+  {
+   "ideaId": "i10",
+   "kind": "short",
+   "q": "After the dough is covered to rise a second time, how long should the baker wait before looking at it?",
+   "options": [],
+   "key": "3/4 hour",
+   "quote": "In 3/4 hour look at it, and should it have swollen very much, and begin to crack, it will be light enough to bake."
+  },
+  {
+   "ideaId": "i10",
+   "kind": "mc",
+   "q": "A baker checks the risen dough: it has swollen very much and begun to crack. What does that show?",
+   "options": [
+    "It needs more kneading",
+    "It has gone off",
+    "It needs more yeast",
+    "It is light enough to bake"
+   ],
+   "key": "It is light enough to bake",
+   "quote": "In 3/4 hour look at it, and should it have swollen very much, and begin to crack, it will be light enough to bake."
+  },
+  {
+   "ideaId": "i7",
+   "kind": "mc",
+   "q": "Where should the pan be placed while the dough is made up?",
+   "options": [
+    "On the floor",
+    "In a warm cupboard",
+    "On a strong chair, dresser, or table of convenient height",
+    "On the kitchen fender"
+   ],
+   "key": "On a strong chair, dresser, or table of convenient height",
+   "quote": "Then place the pan on a strong chair, or dresser, or table, of convenient height;"
+  }
+ ]
+}
