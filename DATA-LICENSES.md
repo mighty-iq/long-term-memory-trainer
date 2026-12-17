@@ -141,7 +141,7 @@ Loaded only when the Shelf needs them; each folder under `src/vendor/` keeps its
 
 - **pdf.js** (Mozilla and contributors), Apache License 2.0 — reads PDF files. With it, the **Adobe CMap resources** (Copyright 1990-2009 Adobe Systems Incorporated), under Adobe's BSD-style licence (`src/vendor/pdfjs/LICENSE-cmaps`), so Japanese and other CJK PDF files can be read.
 - **mammoth** (Michael Williamson), BSD 2-Clause — reads Word (.docx) files.
-- **Readability** (Mozilla and contributors), Apache License 2.0 — keeps the article text of pasted web pages.
+- **Readability** (Copyright 2010 Arc90 Inc; maintained by Mozilla), Apache License 2.0 — keeps the article text of pasted web pages.
 - **DOMPurify** (Cure53 and contributors), Apache License 2.0 (dual-licensed with MPL 2.0; used under Apache 2.0) — cleans pasted HTML.
 
 ## Build-time tools (nothing of them ships)
