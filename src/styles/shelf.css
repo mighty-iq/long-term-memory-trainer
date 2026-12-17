@@ -124,6 +124,9 @@
   .session:has(> .stage > .trial.sh-ex) > .fbzone .sh-flag { grid-column: 3; grid-row: 3; justify-self: stretch; }
   .sh-stem { font-size: 17px; }
   .sh-text p, .sh-cue { font-size: 15px; }
+  /* a long question (an AI-made case runs to 340 characters) keeps to the screen's height: its page was 363 px on a
+     360 px screen (release candidate, ai_shelf), so the screen's bottom margin is 4 px smaller under a Shelf question */
+  .screen:has(> .session > .stage > .trial.sh-ex) { padding-bottom: 6px; }
   /* the question side spaces itself: the grid's six rows (the left column spans them) left four empty rows whose gaps
      added 32 px under the options, enough to push three long what-comes-next options past a 360 px screen */
   .trial.sh-ex { gap: 0 14px; }
