@@ -32,7 +32,7 @@
       var t = pair(d.trained), h = pair(d.held), day = int(d.day) || 7;
       if (!t[1] || !h[1]) return null;
       return ['Machi · my memory check after ' + day + ' days' + (nick() ? ' · ' + nick() : ''),
-        'Ideas I trained: ' + t[0] + ' of ' + t[1] + ' (' + pct(t) + ') · ideas set aside: ' + h[0] + ' of ' + h[1] + ' (' + pct(h) + ')',
+        'Ideas I trained: ' + t[0] + ' of ' + t[1] + ' (' + pct(t) + ') · ideas held back: ' + h[0] + ' of ' + h[1] + ' (' + pct(h) + ')',
         'Test your own memory with the Chimera community: ' + LINK];
     },
     'longest-line': function (d) {

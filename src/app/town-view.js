@@ -33,9 +33,9 @@
           b.appendChild(h('p', 'Each window is a line. It lights when the line is known cold: told back exactly, without a cue, a week after the last look, on two days.'));
           if (q.pieces.length) b.appendChild(h('ul.ds-list', q.pieces.map(function (p) { return h('li', h('b', '\u201c' + p.title + '\u201d'), h('span.muted', (p.by ? ' by ' + p.by : '') + ' · ' + (p.done ? 'known by heart' : 'in progress'))); })));
         } else {
-          b.appendChild(h('p.muted', q.books.length ? q.books.length + (q.books.length === 1 ? ' book' : ' books') + ' · ' + q.lit + (q.lit === 1 ? ' idea comes back by itself' : ' ideas come back by themselves') + (q.bound ? ' · ' + q.bound + ' bound' : '') + '.' : 'No books yet: add a text on the Shelf.'));
+          b.appendChild(h('p.muted', q.books.length ? q.books.length + (q.books.length === 1 ? ' book' : ' books') + ' · ' + q.lit + (q.lit === 1 ? ' idea comes back by itself' : ' ideas come back by themselves') + (q.bound ? ' · ' + q.bound + ' complete' : '') + '.' : 'No books yet: add a text on the Shelf.'));
           if (q.books.length && M.ui.books) { var r = h('div.qs-books'); M.ui.books.row(r, q.books); b.appendChild(r); }
-          b.appendChild(h('p', 'One book for each text. Its spine fills with brass as its ideas come back by themselves; at 80 % of the ideas it trains, with every part read, the book is bound.'));
+          b.appendChild(h('p', 'One book for each text. Its spine fills with gold as its ideas come back by themselves; once 80 % of the ideas it trains do, with every part read, the book is complete.'));
         }
       },
       actions: acts });

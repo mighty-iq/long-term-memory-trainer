@@ -240,9 +240,11 @@
     if (b.bound) { root.appendChild(sv('rect', { x: 0, y: H * 0.42, width: Wd, height: 7, rx: 1.5, class: 'bk-clasp' })); }
     return root;
   }
+  // plain words (fix round 1, fp2-shelf; agreed with w3 in REQUESTS.md): the spine fills with gold, a book is complete,
+  // ideas held back for a memory check show as a dashed line
   function bookLine(b) {
     var t = b.ideas ? b.organic + ' of ' + b.ideas + (b.ideas === 1 ? ' idea comes' : ' ideas come') + ' back by themselves' : 'Nothing read yet';
-    return b.bound ? 'Bound. ' + t + '.' : t + (b.partial ? ' (the text itself is not on this device).' : '. The binding fills as more come back.');
+    return b.bound ? 'Complete. ' + t + '.' : t + (b.partial ? ' (the text itself is not on this device).' : '. The spine fills with gold as more come back.');
   }
   function cover(el, b, o) {
     o = o || {};
@@ -251,7 +253,7 @@
     var box = h('div.book' + (b.bound ? '.is-bound' : ''), { data: { book: b.id }, role: 'group', 'aria-label': 'Book: ' + (b.title || 'a text') + '. ' + bookLine(b) },
       spine(b, o.height || 112),
       h('div.book-t', o.title === false ? null : h('b.book-title', b.title || 'Your text'), h('span.book-line', bookLine(b)),
-        b.held && !b.learnAll && !b.bound ? h('span.book-held.muted', plural(b.held, 'idea is', 'ideas are') + ' set aside for your memory check (the stitched seam). They join the binding after it.') : null));
+        b.held && !b.learnAll && !b.bound ? h('span.book-held.muted', plural(b.held, 'idea is', 'ideas are') + ' held back for a memory check (the dashed line on the spine). After the check ' + (b.held === 1 ? 'it joins' : 'they join') + ' the others.') : null));
     return put(el, box);
   }
   function forDoc(el, docId, o) { return cover(el, bookOf(docId), o); }
@@ -319,8 +321,8 @@
       M.books.newlyBound(s, docs).forEach(function (id) {
         M.store.flag(M.books.flagKey(id), true);
         var b = bookOf(id);
-        out.push(moment('Bound: \u201c' + ((b && b.title) || 'your text') + '\u201d', 'Its ideas come back by themselves. The book stays bound on your shelf.', b ? cover(null, b, { title: false, height: 84 }) : null));
-        if (first) invite = invite || 'Your first book is bound: tell the Chimera community on Discord';
+        out.push(moment('Complete: \u201c' + ((b && b.title) || 'your text') + '\u201d', 'Its ideas come back by themselves. The book stays complete on your shelf.', b ? cover(null, b, { title: false, height: 84 }) : null));
+        if (first) invite = invite || 'Your first book is complete: tell the Chimera community on Discord';
       });
       if (M.store.mode === 'local') M.store.save('books');
     }
@@ -333,13 +335,13 @@
         var k = null; try { k = M.measure && M.measure.district ? M.measure.district(s, e.track, now, { tz: new Date().getTimezoneOffset() }).kept : null; } catch (er) { k = null; }
         if (!k) return;
         var nT = k.n && k.n.trained | 0, nH = k.n && k.n.held | 0, card = nT && nH && typeof k.trained === 'number' && typeof k.held === 'number' ? { day: e.d || 7, trained: [Math.round(k.trained * nT), nT], held: [Math.round(k.held * nH), nH] } : null;
-        out.push(moment('Kept because you trained: ' + dname(e.track), k.text || 'Your trained items now beat the ones set aside.', card && M.share ? M.share.button('holdout', card, { label: 'Copy the memory-check card' }) : null));
+        out.push(moment('Kept because you trained: ' + dname(e.track), k.text || 'What you trained now comes back better than what was held back.', card && M.share ? M.share.button('holdout', card, { label: 'Copy the memory-check card' }) : null));
         invite = invite || 'Compare memory checks with the Chimera community on Discord';
         return;
       }
       var ho = holdoutOf(e.docId || e.id, e.d);
       if (!ho) return;
-      out.push(moment('Your memory check after ' + ho.day + ' days', 'Ideas you trained: ' + ho.trained[0] + ' of ' + ho.trained[1] + '. Ideas set aside: ' + ho.held[0] + ' of ' + ho.held[1] + '. The set-aside ideas show what you would have kept without training.',
+      out.push(moment('Your memory check after ' + ho.day + ' days', 'Ideas you trained: ' + ho.trained[0] + ' of ' + ho.trained[1] + '. Ideas held back: ' + ho.held[0] + ' of ' + ho.held[1] + '. The ideas held back show what you would have kept without training.',
         M.share ? M.share.button('holdout', ho, { label: 'Copy the memory-check card' }) : null));
       invite = invite || 'Compare memory checks with the Chimera community on Discord';
     });
