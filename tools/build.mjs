@@ -37,7 +37,10 @@ const idxSwap = (f) => (man.audioIndexCompact && f === 'src/content/audio-index.
 const jsSingle = groups.flatMap((g) => (g === 'audio' ? (compact.length ? compact : (man.audio || []).concat(lazy)) : (man[g] || []).map(idxSwap)));
 const css = man.css || [];
 const lazyMap = Object.fromEntries(lazy.map((f) => [path.basename(f, '.js'), f]));
-const tpl = fs.readFileSync(path.join(root, 'src/app.html'), 'utf8');
+// A test build runs as a claude.ai page inside the platform's own sandbox, where a page-level CSP could block the runtime's
+// capabilities (db, downloads, sample): --test leaves the CSP meta out; index.html and the offline file keep it.
+const tplRaw = fs.readFileSync(path.join(root, 'src/app.html'), 'utf8');
+const tpl = test ? tplRaw.replace(/^[ \t]*<meta http-equiv="Content-Security-Policy"[^>]*>\r?\n?/im, '') : tplRaw;
 const vendorMap = Object.fromEntries(vendorLazy.map((f) => [path.basename(f, '.js'), f]));
 const buildOf = (single) => JSON.stringify({ name: man.name, version: man.version, test, single, audioLazy: single ? {} : lazyMap, vendor: single && !vendorFiles ? {} : vendorMap });
 const fill = (styles, scripts, single) => tpl.replace('{{TITLE}}', man.name + (test ? ' (test build)' : ''))
