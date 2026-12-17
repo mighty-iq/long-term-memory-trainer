@@ -128,3 +128,11 @@ test('japanese: hedging (a doubled line, extra particles) does not pay', () => {
   const g = S.score(p, 'ゆきはがあさかふぇにでいきました');
   assert.equal(g.exact, 6); assert.equal(g.extra, 2); assert.equal(g.adj, 4);
 });
+
+test('fix round 1, item 10: a real word outside the speller list is no slip of another word ("cafe" for "came", "lite" for "late")', () => {
+  const lex = M.wfwScore.lexOf({});
+  assert.ok(lex.has('cafe') && lex.has('lite'), 'common words from the frequency list');
+  assert.ok(!lex.has('dont') && !lex.has('didnt'), 'contractions without their apostrophe stay slips');
+  const r = S.score('The boat came back late.', 'The boat cafe back lite.');
+  assert.deepEqual(pick(r), { exact: 3, near: 0, miss: 2, extra: 0, adj: 3 }, 'neither counts as close');
+});
