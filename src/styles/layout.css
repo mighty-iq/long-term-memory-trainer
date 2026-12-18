@@ -347,3 +347,10 @@ html.has-tabs { scroll-padding-bottom: 84px; } /* a focused control never ends u
 /* a study card's one action (Said it, Got it) sits in the lower-centre band of a phone, not under empty space; answer
    trials stay top-aligned so the feedback never moves them (R6 §2 #9) */
 @media (orientation: portrait) { .stage > .trial[data-fmt="study"] { margin-block: auto; } }
+
+/* v2.0.1: You → Machi as an app (src/app/pwa.js) */
+.app-page .app-sec { margin-top: 14px; border: 1.5px solid var(--rule); border-radius: var(--r); padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.app-page .app-sec h2 { margin: 0; font-size: 1.05rem; }
+.app-page .app-sec p { margin: 0; }
+.app-page .steps { margin: 0; padding-left: 1.3em; display: flex; flex-direction: column; gap: 4px; }
+.app-page .app-sec .row { margin: 0; }

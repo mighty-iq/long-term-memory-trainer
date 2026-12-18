@@ -14,7 +14,7 @@
   var HASH = { home: 'today', free: 'play', settings: 'training', you: 'you', town: 'town', sources: 'sources', session: 'session', results: 'results' };
   var NO_TABS = { session: 1, placement: 1, results: 1 };
   // the tab each screen belongs to; a screen reached from several tabs (cues, moments) keeps the tab it was opened from
-  var TAB_OF = { ai: 'you', home: 'today', town: 'town', meters: 'town', free: 'play', you: 'you', settings: 'you', look: 'you', backup: 'you', experiments: 'you', pool: 'you', sources: 'you' };
+  var TAB_OF = { ai: 'you', app: 'you', home: 'today', town: 'town', meters: 'town', free: 'play', you: 'you', settings: 'you', look: 'you', backup: 'you', experiments: 'you', pool: 'you', sources: 'you' };
   // Districts opens from Today, Town and You: like cues and moments it belongs to the tab it was opened from (fp2-ret)
   var ICON = {
     today: ['M3 19h18', 'M7.5 19a4.5 4.5 0 0 1 9 0', 'M12 5v2.5', 'M5.2 9.2l1.7 1.7', 'M18.8 9.2l-1.7 1.7'],
@@ -164,8 +164,9 @@
     if (inSession) return;
     Object.keys(notices).forEach(function (id) {
       var n = notices[id];
-      var close = M.ui.button('OK', function () { notice(id, null); if (n.onClose) n.onClose(); }, { cls: 'small', aria: 'Dismiss notice' });
-      f.banners.appendChild(h('div.banner.' + (n.cls || 'info'), { role: 'status', data: { notice: id } }, h('span.banner-text', n.text), close));
+      var close = M.ui.button(n.closeLabel || 'OK', function () { notice(id, null); if (n.onClose) n.onClose(); }, { cls: 'small', aria: 'Dismiss notice' });
+      // a notice may carry one action of its own (v2.0.1: Install, Update now) before its dismiss button
+      f.banners.appendChild(h('div.banner.' + (n.cls || 'info'), { role: 'status', data: { notice: id } }, h('span.banner-text', n.text), n.act ? n.act() : null, close));
     });
   }
 

@@ -5,6 +5,7 @@
 ## Play
 
 - **In the browser:** https://mighty-iq.github.io/long-term-memory-trainer/ (phones and desktops).
+- **As an app (v2.0.1):** open the web address on your phone and install it. Android, in Chrome or Edge: the menu's Install app, or the Install button Machi offers after your second session. iPhone or iPad: Safari's Share button, then Add to Home Screen. The app opens full screen and works without internet; You → Machi as an app saves every sound for offline use. On iPhone and iPad the installed app keeps its own progress, separate from the browser: export a backup there first (You → Backup and import) and import it in the app.
 - **Offline, one file:** download [`dist/machi.html`](dist/machi.html) and open it from disk. Every district is inside, with sound for everything except the short Japanese echo stories, which you read without audio there.
 - **Guide (PDF):** [`guide/machi-guide.pdf`](guide/machi-guide.pdf). It covers what Machi trains, how to train with it, and the research behind each choice, with references.
 
@@ -29,11 +30,11 @@ A newcomer is playing within two minutes: Today offers Japanese, a short Word fo
 
 ## Your data
 
-Progress is saved in the browser on your device only; texts you add to the Shelf stay in the browser's own database. Backups and the pooled research export are files you make yourself from You and the Meters screen. AI keys never enter backups, exports or reports; a pooled export never carries any text. A pooled export carries a random install ID and no name (unless you type a nickname), no dates, time zone or locale unless you switch them on, and never your Moments notes.
+Progress is saved in the browser on your device only (the installed app keeps its files in the same browser storage); texts you add to the Shelf stay in the browser's own database. Backups and the pooled research export are files you make yourself from You and the Meters screen. AI keys never enter backups, exports or reports; a pooled export never carries any text. A pooled export carries a random install ID and no name (unless you type a nickname), no dates, time zone or locale unless you switch them on, and never your Moments notes.
 
 ## Develop
 
-- `node tools/build.mjs` builds `index.html` (links `src/`) and `dist/machi.html` (one self-contained file); `--check` fails when `index.html` is stale.
+- `node tools/build.mjs` builds `index.html` (links `src/`), `sw.js` (the service worker, from `src/pwa/worker.js` with every file's hash) and `dist/machi.html` (one self-contained file); `--check` fails when `index.html` or `sw.js` is stale. `python3 tools/pwa_icons.py` draws the app icons in `src/pwa/`.
 - `node tests/unit/run.mjs` runs the engine, content and storage tests; `node tests/sim/run.mjs` and `node tests/sim/modes.mjs` run simulated learners; browser tests are Python Playwright scripts in `tests/e2e/` (see `CLAUDE.md`).
 - Plain JavaScript classic scripts on one global namespace (no modules, no build step needed to run). Code map: `CLAUDE.md`. Plan and decisions: `docs/dev/`. Research notes: `docs/research/`. Content pipeline: `tools/content/` and `docs/dev/CONTENT.md`.
 

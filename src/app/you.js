@@ -46,6 +46,7 @@
         row('settings', 'Training', mode.name + ' · ' + s.minutes + ' min · keep ' + Math.round(s.retention * 100) + '%'),
         row('look', 'Look and sound', theme + ' · effects ' + (s.sfx === 0 ? 'off' : Math.round((s.sfx == null ? 0.6 : s.sfx) * 100) + '%')),
         row('backup', 'Backup and import', 'Your progress lives only on this device'),
+        M.app.screens.app && M.pwa ? row('app', 'Machi as an app', M.pwa.summary()) : null,
         row('experiments', 'Your experiments', xpSummary()),
         M.app.screens.moments ? row('moments', 'Moments', 'Your one-line notes and their replays') : null,
         M.app.screens.cues ? row('cues', 'Cues and pop-ups', 'Everyday cues and the words that came to mind') : null,
