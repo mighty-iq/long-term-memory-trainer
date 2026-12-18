@@ -1,9 +1,9 @@
 # STATE (rewritten at every milestone; under 100 lines; times UTC)
 
-Updated: 2026-12-17 23:02 UTC
+Updated: 2026-12-18 07:56 UTC
 
 ## Phase
-v2.0 **released** 2026-12-17 22:24 UTC (2f9d733 on `main`, Pages deployed 22:25 UTC). **v2.0.1 (Machi as an app)** built on `build` on the owner's go of 22:32 UTC (961873d: web app manifest, icons, generated service worker, install offer, You → Machi as an app; plan `docs/dev/PLAN-v2.0.1.md`), verified on clean worktrees; waiting for the owner's yes to merge into `main`. The single offline file stays v2.0.
+**v2.0.1 released** 2026-12-18 07:54 UTC on the owner's go (07:53 UTC): `build` merged into `main` (d9d23a1, "Release Machi v2.0.1"), `build` fast-forwarded, both pushed; GitHub Pages deployed d9d23a1 at 07:55 UTC. Machi installs as an app from its web address (plan `docs/dev/PLAN-v2.0.1.md`); the single offline file stays v2.0. v2.0 was released 2026-12-17 22:24 UTC (2f9d733). Idle until the owner's next word (PLAN-v2.1: the opt-in online layer, Russian).
 
 ## Done in v2.0
 - First half (2026-12-16): districts core (track registry, scoped ids, save schema 3, IndexedDB document store, district segments in one minutes budget, identity fixture for Japanese-only saves); Word for word; the Shelf without AI; first playable test build.
