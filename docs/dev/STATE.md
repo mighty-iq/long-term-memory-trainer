@@ -1,24 +1,24 @@
 # STATE (rewritten at every milestone; under 100 lines; times UTC)
 
-Updated: 2026-12-30 23:42 UTC
+Updated: 2026-12-30 23:55 UTC
 
 ## Phase
 **v2.1 is being built on `build`** (Word for word becomes a rehearsal: `docs/dev/PLAN-v2.1.md`, interfaces `docs/dev/CONTRACTS-6.md`). Live is v2.0.1 (`main` = d9d23a1, released 2026-12-18). The build stops at the release gate: merging into `main` needs the owner's yes.
 
 ## Done
-- Research R14 to R17 (timing, first contact and hearing then writing, transfer and material, a second reading of six key papers); two idea lists; plan draft 1, plan check, draft 2; decisions of 2026-12-30.
-- Lines: twelve English fields (30 lines each, ten entry lines being added), six new Pieces, checker `tools/content/packs_check.mjs`; converter for Japanese lines `tools/content/ja_packs.py`.
+- Research R14 to R17, two idea lists, plan draft 2 after the plan check, contracts settled after their check (`CONTRACTS-6.md`); decisions of 2026-12-30.
+- Lines written: twelve English fields of 40, six new Pieces, five Japanese learner packs and one of classics (96 lines); tools `packs_check.mjs`, `ja_packs.py`, `wfw_hard.mjs` (blind readers). In the build through `src/manifest.d/packs21.json`.
 - Back goes one step per press (`src/app/back.js`, `tests/e2e/back.py`), found broken in v2.0.1.
 
 ## In progress
-- Backup import that keeps the longer history, small points of the installed app (b-shell).
-- Entry lines (two authors), Japanese packs (one author).
-- Check of the contracts; then the engine and the screens start in parallel.
+- b-shell: backup import that keeps the longer history; small points of the installed app.
+- e21: engine (`src/engine/wfw*.js`, `plan.js`); skeleton first. v21: screens (`src/ex/wfw/*`).
+- First review of the lines, packs law to hist, on ab99e4a.
 
 ## Next three steps
-1. Settle the contract findings; start e21 (engine) and v21 (screens).
-2. Blind readers for the hard words (`src/content/packs/hard.js`), first item review.
-3. First playable test build to the owner, then shell and game, measurement, audio.
+1. Second half of the first line review (wild to odd, Pieces), then the Japanese packs; fixes by the authors; check of the fixes by another model.
+2. First playable test build to the owner as soon as engine and screens meet.
+3. Blind readers for the hard words, knocks, then shell and game (s21), measurement (m21), audio (a21).
 
 ## Open questions
 - None that block. A paper that would help: see docs/research/ACCESS.md.
@@ -27,9 +27,9 @@ Updated: 2026-12-30 23:42 UTC
 - 07bb95b and earlier: unit 730/0 (b-shell's run), back 53/0, shell_boot 194/0, shell_tabs 244/0, shell_sandbox 28/0, shell_twotab 15/0, shell_session 437/0, districts_flow 47/0. Pack checker without errors on 12 packs of 30.
 
 ## Running subagents (files they write)
-- b-shell: `src/app/back.js`, `router.js`, `runner.js` (Back), `src/core/store*.js`, `pwa*`; notes `tmp/notes/b-shell.md`.
-- c-en-a, c-en-b: `src/content/packs/*.js`; c-ja: `tools/content/data/ja_packs.txt`, `src/content/packs/ja.js`; notes `tmp/notes/c-*.md`.
-- contracts check: `tmp/notes/contracts-check-v21.md`.
+- b-shell: `router.js`, `back.js`, `runner.js` (Back), `src/core/store*.js`, `settings.js` (import), `pwa*`; notes `tmp/notes/b-shell.md`.
+- e21, v21: files in CONTRACTS-6 §7; notes `tmp/notes/e21.md`, `v21.md`.
+- r-en-a: `tmp/notes/review-items21-a.md`.
 
 ## Dead ends
 - WebFetch returns a model summary capped near 100k characters (R0); ask it for verbatim quotes when wording matters. It drops script tags, so check a deploy by fetching a file that only the new version has.
