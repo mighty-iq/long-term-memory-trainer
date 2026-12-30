@@ -19,7 +19,7 @@
       old10: 'Jerome K. Jerome, Three Men in a Boat (1889)',
       old11: 'John Keats, Ode on a Grecian Urn (1820)',
       old12: 'Henry David Thoreau, Walden (1854)',
-      old13: 'Walt Whitman, Song of Myself, in Leaves of Grass (1855; text of 1891-92)',
+      old13: 'Walt Whitman, Song of Myself, in Leaves of Grass (1855; later text)',
       old14: 'William Shakespeare, Hamlet (about 1600)',
       old15: 'Ralph Waldo Emerson, Self-Reliance, in Essays: First Series (1841)',
       old16: 'Charles Darwin, On the Origin of Species (1859, first edition)',
