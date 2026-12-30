@@ -11,3 +11,5 @@ second reviewer of the same version did not have.
 | Research R14, timing within a session and over days | Opus | high | 215,962 | 28 sources | 12 design points, one correction to R9 | - | - |
 | Research R15, first contact, misses, hearing then writing | Opus | high | 183,248 | about 25 sources | 12 design points | - | - |
 | Research R16, transfer, readout, material, apps | Opus | high | 197,230 | about 22 sources | 12 design points, one correction to R9 | - | - |
+| Ideas I2, the memory coach's angle | Fable | high | 103,713 | Word for word | 10 ideas; both idea agents independently put the first recall after other lines and want a pause map | - | - |
+| Second reader of six key papers, without seeing the first notes (R17) | Fable | high | 132,160 | 6 papers in full | all key numbers agree with R14 and R15; new cautions on order, floor and unreported minutes | - | - |
