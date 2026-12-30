@@ -1,0 +1,13 @@
+# Agents used for v2.1: job, model, effort, tokens, what they found
+
+One row per finished subagent (standing rule of 2026-12-22). "Serious" is what would reach a player as a wrong answer key,
+a second right answer, a shortcut, a dead end or lost progress. "Missed by the other" counts serious problems that the
+second reviewer of the same version did not have.
+
+| Job | Model | Effort | Tokens | Covered | Findings | Serious | Missed by the other |
+|---|---|---|---|---|---|---|---|
+| Copy the changed standing rules into the ignored file | Sonnet | medium | 65,996 | one file | failed: it had no access to the source document; done by hand | - | - |
+| Ideas I1, the game designer's angle | Fable | high | 107,298 | Word for word | 10 ideas | - | - |
+| Research R14, timing within a session and over days | Opus | high | 215,962 | 28 sources | 12 design points, one correction to R9 | - | - |
+| Research R15, first contact, misses, hearing then writing | Opus | high | 183,248 | about 25 sources | 12 design points | - | - |
+| Research R16, transfer, readout, material, apps | Opus | high | 197,230 | about 22 sources | 12 design points, one correction to R9 | - | - |
