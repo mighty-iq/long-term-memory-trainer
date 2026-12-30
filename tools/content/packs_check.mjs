@@ -2,8 +2,9 @@
 // Checks the Word for word packs (src/content/packs/*.js; format in docs/dev/PLAN-v2.1.md section 5 and CONTRACTS-6).
 // Usage: node tools/content/packs_check.mjs [pack id ...] [--table] ; exit 1 on an error.
 // A pack: M.content.wfwPacks.push({ id, lang, name, blurb, lines: [row, ...] }); an English row is
-// 'id|cue|gist|say|markup' (say: the spoken form when it differs from the text, else empty; old books: by|title|year in
-// pack.src[id]); a Japanese row is 'id|cue|gist|level|parts' with parts '漢字[かんじ] / …' (see jaRow below).
+// 'id|cue|gist|say|markup' (say: the spoken form when it differs from the text, else empty; old books: 'Author, Title (year)'
+// in pack.src[id]); the Japanese packs
+// are generated and checked by tools/content/ja_packs.py.
 import fs from 'node:fs'; import path from 'node:path'; import vm from 'node:vm'; import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 globalThis.window = globalThis; globalThis.M = globalThis.M || {};
@@ -23,7 +24,7 @@ const old = (M.content.wfw.lines || []).map((r) => M.wfw.parseMarkup ? M.wfw.enP
 const all = [], allCues = {};
 for (const pk of packs) {
   if (!pk.id || !pk.name || !pk.blurb || !Array.isArray(pk.lines)) { err(pk.id || '?', 'pack needs id, name, blurb, lines'); continue; }
-  if (pk.lang === 'ja') { jaPack(pk); continue; }
+  if (pk.lang === 'ja') { console.log(pk.id + ' (' + pk.name + '): ' + pk.lines.length + ' lines (Japanese, checked by ja_packs.py)'); continue; }
   const rows = [], opens = {};
   pk.lines.forEach((row, i) => {
     const f = row.split('|'), id = f[0], cue = f[1], gist = f[2], say = f[3], mk = f.slice(4).join('|');
@@ -57,24 +58,5 @@ for (const pk of packs) {
   if (table) rows.forEach((r) => console.log('  ' + r.id + '  ' + String(r.n).padStart(2) + ' words ' + String(r.s).padStart(2) + ' syll  ' + r.p.text));
 }
 for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) if (all[i].pk !== all[j].pk && jac(all[i].C, all[j].C) > 0.34) warn(all[i].id, 'shares content words with ' + all[j].id);
-// Japanese rows: 'id|cue|gist|level|text' with readings in brackets after each kanji group and ' / ' between phrase
-// groups: '駅[えき]の / 三番線[さんばんせん]に / 急行[きゅうこう]が / 参[まい]ります。'
-function jaPack(pk) {
-  const seen = {};
-  pk.lines.forEach((row, i) => {
-    const f = row.split('|'), id = f[0], tx = f.slice(4).join('|');
-    if (id !== pk.id + String(i + 1).padStart(2, '0')) err(id, 'expected id ' + pk.id + String(i + 1).padStart(2, '0'));
-    if (!f[1] || !f[2] || !f[3] || !tx) return err(id, 'empty field');
-    const plain = tx.replace(/\[[^\]]*\]/g, '').replace(/ \/ /g, ''), kana = tx.replace(/[\u4e00-\u9fff\u3005\u30f6\u3007]+\[([^\]]*)\]/g, '$1').replace(/ \/ /g, '').replace(/[、。「」・！？\s]/g, '');
-    if (/[\u4e00-\u9fff]/.test(kana)) err(id, 'kanji without a reading: ' + kana);
-    if (/[0-9A-Za-z]/.test(plain)) err(id, 'digits or Latin letters: write them in Japanese with a reading');
-    const m = Array.from(kana).filter((c) => !/[ゃゅょぁぃぅぇぉャュョァィゥェォ]/.test(c)).length;
-    if (m < 14 || m > 48) err(id, m + ' morae (14 to 48)');
-    if (tx.split(' / ').length < 3) err(id, 'needs at least 3 phrase groups');
-    if (seen[kana.slice(0, 4)]) err(id, 'opens like ' + seen[kana.slice(0, 4)]); seen[kana.slice(0, 4)] = id;
-    if (table) console.log('  ' + id + '  ' + m + ' morae  ' + plain);
-  });
-  console.log(pk.id + ' (' + pk.name + '): ' + pk.lines.length + ' lines (Japanese)');
-}
 console.log(packs.length + ' packs, ' + bad + ' errors');
 process.exit(bad ? 1 : 0);
