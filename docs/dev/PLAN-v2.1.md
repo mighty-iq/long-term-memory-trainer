@@ -23,7 +23,7 @@ Japanese. The score is two things a player can say aloud: words and distance ("f
 | Recalling an older line is the best filler | next text .62 against .31, tested minutes later (R14 10; R16 3) | older lines fill the middle of a round |
 | A second task while taking a line in does large damage | abstract only (R14 11) | distraction is what happens between look and recall, never during a look |
 | Hints and second tries cost time and add nothing days later; wrong wording sticks | vocabulary; one abstract (R15 7 to 9) | no hint ladder: a word on demand, then the answer, then the broken phrase once more from memory |
-| Typed recall beats silent recall; nothing is known about first letters | R15 6 | full typing is the proof; first letters are practice, with the hard words typed whole |
+| Typed recall keeps more per try than silent recall with a check (.50 against .41 of definitions after two days), but silent gives more than twice as much per minute; nothing is known about first letters | R15 6, read again on 2026-12-30 | proof first (typed, or first letters with the hard words whole), quick checks in between |
 | Heard once is at least as good as read once, right away | order confounded (R15 3; R17 6) | hearing is offered as an equal way in and compared over days |
 | Coming back after 1, then 3, 7, 7 days | wording: one study of a song, days beat minutes; facts and pairs (R14 12, R17 3) | the stations; the week check is typed |
 | Drill alone moves new texts little; habits on changing material are the better bet | old studies, disputed (R16 1, 2) | twelve fields, four habits, no promise |
@@ -46,14 +46,14 @@ the line has come back from. No words of the lines, no countdown, nothing moves 
 open it is one row of dots.
 
 **3.4 Telling it back.** The prompt names field and topic; one free tap shows the meaning sentence (the wording is asked, not which line it was). The player
-answers in full, by first letters, or aloud. **Line!** gives the next word when he is stuck, as a prompter does. Then the full line with the exact words lit, his own
+answers in full or by first letters; in between there are quick checks (table). **Line!** gives the next word when he is stuck, as a prompter does. Then the full line with the exact words lit, his own
 wrong words beside the right ones, and the distance ("12 words · 5 minutes").
 
 | Answer | What it is | Counts for |
 |---|---|---|
 | typed in full, no prompt | the proof | everything: his line, stations, known cold, records, points, comparisons |
 | first letters, hard words and figures typed whole (default on phones) | practice with proof on the words that cannot be guessed | stations, points, his line (own series), records marked "first letters"; never known cold |
-| said aloud, marked by himself | practice | stations only |
+| **quick check:** said aloud or in the head, then the line is shown and he marks it ("Every word" or taps what he missed) | the fast recall in between, 10 s instead of 30 to 50 | stations only; one in four is asked in full instead, as a check on the marking |
 | tiles (Japanese beginners) | practice | stations only |
 
 **A line is right** when every hard word and figure is exact and at least nine words in ten are, without a prompt. Spelling is shown but does not count against the
@@ -72,13 +72,13 @@ the last call*, or *the last call only* (the comparison of section 6). Older lin
 rounds of older lines wait. At most two knocks a round (a ten-second question from somebody in town, when nothing else can fill the first minute); when nothing useful is left the round ends
 and says so. Times are planned with the player's own pace.
 
-**3.8 Last call.** Every line of today that is on its first or second course, longest gap first. In a round under seven minutes a line that was right at a minute is left for tomorrow.
+**3.8 Last call.** Every line of today, longest gap first: a line that was right at a minute gets a quick check, a line that was missed or is asked for the first time gives a full answer. In a round under five minutes a line that was right at a minute is left for tomorrow.
 
 **3.9 One for next time.** One of two lines of today goes in the pocket ("run it in your head once before you come back"), with one tap for how it will go. Next time, on any later day, it is
 the first thing asked, typed in full (**Cold open**). It never spoils; leaving without one is fine. Pocket lines are left out of the comparisons.
 
 **3.10 Stations.** A minute · five minutes (4 min or more) · overnight · three days · a week · known cold · a month, then twice as long each time. A right line moves on; a miss comes back the next day, one
-station lower. The week check and the next one a week later are typed, unaided: both right, on two days, in two contexts, is **known cold** as before (from day 18). Leaving mid-round costs nothing: lines
+station lower. Overnight is always a full answer; three days is a quick check when overnight was right. The week check and the next one a week later are typed, unaided: both right, on two days, in two contexts, is **known cold** as before (from day 18). Leaving mid-round costs nothing: lines
 that were only looked at get a fresh look another day.
 
 **3.11 Length.** On Play: Rehearsal (about 8 min), Long rehearsal (about 14), **Hear it, then write it** (the same round, every line heard once, answered in full). As the only district of a session it fills
