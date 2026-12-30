@@ -169,9 +169,10 @@ async def veteran(browser, vp, scheme):
     await ctx.close()
 
 async def back_steps(browser):
-    """Back (review C6): while a screen other than Today shows, history holds one entry above Today's. Back goes one
-    step up (a page to its parent, a tab to Today), a running session pauses and stays, and Back on Today leaves the
-    app in one tap, also after Today → Town → Today by tabs (no dead tap)."""
+    """Back (review C6; v2.1): history holds one entry for every step above Today. Back goes one step up (a page to its
+    parent, a tab to Today), pauses a running session, ends a paused one with its results, and on Today leaves the app in
+    one tap, also after Today → Town → Today by tabs (no dead tap). The browser's own Back, which steps over entries added
+    without a tap, is tests/e2e/back.py's."""
     tag = "back"
     ctx = await browser.new_context(viewport=VIEWPORTS["phone"], color_scheme="dark", has_touch=True)
     await ctx.add_init_script(SHIFT)
@@ -202,7 +203,7 @@ async def back_steps(browser):
     l0 = await page.evaluate("history.length")
     # a page to its parent, then the tab to Today
     await tab("town"); await page.click('.townv a[data-go="meters"]'); await at("meters")
-    check(await page.evaluate("history.length") == l0 + 1, f"{tag}: one entry above Today on a page")
+    check(await page.evaluate("history.length") == l0 + 2, f"{tag}: one entry per step above Today on a page (Town, Meters)")
     await back(); check(await at("town"), f"{tag}: Back on Meters goes to Town")
     await back(); check(await at("home"), f"{tag}: Back on Town goes to Today")
     await tab("you"); await page.click('.you a[data-go="settings"]'); await at("settings")
@@ -211,17 +212,19 @@ async def back_steps(browser):
     # tabs among themselves: one Back to Today
     await tab("town"); await tab("free"); await tab("you")
     await back(); check(await at("home"), f"{tag}: Back after Town, Play, You goes to Today")
-    # a running session: Back pauses and stays; the next step after it still works
-    await page.evaluate("() => M.app.runner.start()"); await at("session")
+    # a running session: Back pauses it, a second Back ends it with its results, a third goes to Today
+    await page.click('#start'); await at("session")
     await back()
     check(await page.evaluate("() => M.app.current() === 'session' && !!M.app.runner._R() && M.app.runner._R().paused"), f"{tag}: Back in a session pauses it and stays")
     await back()
-    check(await page.evaluate("() => M.app.current() === 'session'"), f"{tag}: a second Back in a session stays too")
-    await page.evaluate("() => M.app.runner.finish(true)"); await at("results")
+    check(await at("results"), f"{tag}: a second Back ends the session and shows its results")
+    await back(); check(await at("home"), f"{tag}: Back on the results goes to Today")
+    await page.click('#start'); await at("session"); await page.click('.pause-btn'); await page.click('#pause-end'); await at("results")
     await page.click('.res-back'); check(await at("home"), f"{tag}: results' next step goes to Today")
     # the review's case: Today → Town → Today by tabs, then Town again; Back → Today, and Back on Today leaves
     await tab("town"); await tab("home"); check(await at("home"), f"{tag}: Today tab from Town")
-    check(await page.evaluate("history.length") <= l0 + 1, f"{tag}: no entry piles up")
+    await page.wait_for_function("() => history.state && history.state.d === 0", timeout=8000)
+    check(await page.evaluate("history.length") <= l0 + 3, f"{tag}: no entry piles up")
     await tab("town"); await back(); check(await at("home"), f"{tag}: Back on Town goes to Today after a round trip")
     await page.go_back()
     await page.wait_for_timeout(400)

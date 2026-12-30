@@ -400,10 +400,13 @@
       actions: [{ label: 'End session', kind: 'quiet', id: 'pause-end', value: 'end' }, { label: 'Resume', kind: 'primary', id: 'pause-resume', value: 'resume' }],
       onClose: function (v) { R && (R.pauseDlg = null); if (v === 'end') finish(true); else resume(); }
     });
+    if (M.app.back) M.app.back.changed(); // a paused session is one step of Back less than a running one
   }
   function resume() {
     if (!R || R.ended || !R.paused) return;
+    if (R.pauseDlg) { R.pauseDlg.close('resume'); return; } // asked from outside the sheet: closing it goes on
     R.paused = false;
+    if (M.app.back) M.app.back.changed();
     R.clock.resume('user');
     if (R.ui) R.ui.stage.parentNode.classList.remove('paused');
     if (R.phase === 'feedback' && R.fb) R.fb.focusNext();
@@ -513,8 +516,11 @@
       };
     },
     canLeave: function (to) { if (R && !R.ended && to !== 'results') { pause('leave'); return false; } return true; },
-    // Back in a running session pauses it; the router gives the session its history entry back
-    onBack: function () { if (R && !R.ended) pause('back'); else M.app.go('home', null, { fromPop: true }); }
+    // Back pauses a running session and ends a paused one: its results show and its answers are kept. trail: the steps
+    // from Today to here that the router counts (results, the pause, the running session). Forward from the pause goes on.
+    onBack: function () { if (!R || R.ended) M.app.go('home'); else if (R.pauseDlg) R.pauseDlg.close('end'); else pause('back'); },
+    onForward: function () { resume(); },
+    trail: function () { return !R || R.ended ? ['session'] : R.paused ? ['results', 'session'] : ['results', 'session', 'session']; }
   };
 
   M.app.runner = {

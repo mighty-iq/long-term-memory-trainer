@@ -1,15 +1,16 @@
 // App frame and router. Routing lives in memory; the hash is only a guarded mirror (#today, #training, …), because in a
 // sandboxed preview history calls throw and an <a href="#…"> would navigate the frame away. One click listener
-// handles every in-app link (a[data-go]). History holds Today's entry and, while any other screen shows, exactly one
-// entry above it: Back from a tab or a page goes one step up (a page to its parent, a tab to Today), and going to Today
-// by a tab or a link pops that entry, so Back on Today always leaves in one tap (review C6).
+// handles every in-app link (a[data-go]). Back (v2.1): history holds Today's entry and one entry for every step from it to
+// where the player is, so a press of Back is one step: a sheet closes, a page goes to its parent, a tab to Today, a
+// running session pauses, a paused one ends with its results; Back on Today leaves. src/app/back.js adds and leaves the
+// entries (only after a tap, which browsers ask for); trail() below says which steps there are.
 // v1.1 (CONTRACTS-3 §5; R6 §3.1): four tabs, Today, Town, Play and You, in a bar at the bottom of phones and a rail on
 // the left from 900 px; hidden inside a session, placement and results, and until the first session is finished (day
 // one has no navigation to learn). Screen names stay v1's (home = Today, free = Play, settings = You > Training) so
 // links and tests keep working; today, play and training are aliases, and current() returns the screen's own name.
 (function (M) { 'use strict';
-  var screens = {}, cur = null, curName = null, cleanup = null, listeners = [], pushed = false, frame = null, lastTab = 'today';
-  var popping = false, popTimer = null; // our own history.back() is on its way (its popstate is not a Back)
+  var screens = {}, cur = null, curName = null, curParams = null, cleanup = null, listeners = [], frame = null, lastTab = 'today';
+  var hist = null; // the history keeper (src/app/back.js)
   var ALIAS = { today: 'home', play: 'free', training: 'settings', prefs: 'settings' };
   var HASH = { home: 'today', free: 'play', settings: 'training', you: 'you', town: 'town', sources: 'sources', session: 'session', results: 'results' };
   var NO_TABS = { session: 1, placement: 1, results: 1 };
@@ -24,27 +25,6 @@
   };
   var TABS = [{ id: 'today', go: 'home', label: 'Today' }, { id: 'town', go: 'town', label: 'Town' }, { id: 'play', go: 'free', label: 'Play' }, { id: 'you', go: 'you', label: 'You' }];
   function resolve(name) { return ALIAS[name] || name; }
-
-  function mirror(name, push) {
-    try {
-      var url = '#' + (HASH[name] || name);
-      if (push) { history.pushState({ machi: name }, '', url); pushed = true; }
-      else history.replaceState({ machi: name }, '', url);
-    } catch (e) { /* sandboxed preview: memory only */ }
-  }
-  // the history step for a screen change made in the app: Today pops the entry above it (or renames its own); any other
-  // screen pushes the one entry above Today, or renames it when it is already there
-  function step(name) {
-    if (name !== 'home') { mirror(name, !pushed); return; }
-    if (!pushed) { mirror('home', false); return; }
-    pushed = false;
-    try {
-      popping = true; clearTimeout(popTimer);
-      // a popstate that never comes (the frame's host moved the history) must not swallow a later Back
-      popTimer = setTimeout(function () { popping = false; }, 1000);
-      history.back();
-    } catch (e) { popping = false; mirror('home', false); }
-  }
 
   function ensureFrame() {
     if (frame) return frame;
@@ -87,23 +67,25 @@
     }
   }
 
-  // go(name, params, { replace, fromPop })
+  // go(name, params, { force, keepFocus }); history follows by itself, whoever asked for the screen
   function go(name, params, o) {
     o = o || {};
     name = resolve(name);
     var s = screens[name];
     if (!s) { M.errors && M.errors.add('router', 'unknown screen ' + name); name = 'home'; s = screens.home; }
     if (cur && cur.canLeave && !o.force && cur.canLeave(name) === false) return false;
+    // a sheet belongs to the screen it was opened on (a link inside one left it lying over the next screen)
+    if (cur && name !== curName && curName !== 'session' && M.ui.dialog.count()) M.ui.dialog.closeAll();
     var f = ensureFrame();
     if (cleanup) { try { cleanup(); } catch (e) { M.errors && M.errors.add('screen-cleanup', e.message); } }
     cleanup = null;
     var from = curName;
-    cur = s; curName = name;
+    cur = s; curName = name; curParams = params || null;
     M.ui.clear(f.main);
     f.main.setAttribute('data-screen', name);
     f.app.setAttribute('data-screen', name);
     document.documentElement.setAttribute('data-screen', name);
-    if (!o.fromPop) step(name);
+    if (hist) hist.changed();
     try { cleanup = s.render(f.main, params || {}) || null; }
     catch (e) {
       M.errors && M.errors.add('screen-render', name + ': ' + e.message);
@@ -118,21 +100,61 @@
     return true;
   }
 
+  // ---- Back ----
   // Back's step up for a screen without its own: a page under a tab goes to the tab's root (Training and Sources to You,
   // as their on-screen back links say), a tab's root to Today, a session's results and placement to Today, and a page
-  // opened from several tabs (cues, moments) to the tab it was opened from
+  // opened from several tabs (cues, moments, the Shelf) to the tab it was opened from. The screens that name their own
+  // parent (onBack) say the same as here: trail() counts the steps with it.
   var BACK_HOME = { results: 1, session: 1, placement: 1 };
   function parent(name) {
+    if (name === 'pool') return 'meters';
+    if ((name === 'ai' || name === 'districts') && !tabsUnlocked()) return 'home'; // day one has no tabs to go back to
     var t = TAB_OF[name] || (BACK_HOME[name] ? 'today' : lastTab), r = (ROOT[t] || ROOT.today)[0];
     return r === name ? 'home' : r;
   }
-  function onPop() {
-    pushed = false; // the entry above Today is gone
-    if (popping) { popping = false; clearTimeout(popTimer); if (curName !== 'home') mirror(curName, true); return; } // our own step to Today; a screen opened meanwhile gets its entry back
-    if (curName === 'home') return;
-    if (cur && cur.onBack) cur.onBack(); else go(parent(curName), null, { fromPop: true });
-    // one step up: a page's parent, or a screen that stays (a paused session) sits on the entry above Today again
-    if (curName !== 'home') mirror(curName, true); else mirror('home', false);
+  // sheets Back can close, outside a session (a session's own sheet is one of its steps)
+  function sheets() { var D = M.ui.dialog, top = D && D.top ? D.top() : null; return top && top.dismiss ? D.count() : 0; }
+  // The steps from Today to where the player is: [{ n: screen, p: its parameters }]. A session says its own (running:
+  // results, paused, running); a view inside a screen (a book on the Shelf) is one step above the screen.
+  function trail() {
+    var up = [], n = curName, p = curParams, i, k;
+    if (cur && cur.trail) up = cur.trail().map(function (x) { return { n: x }; });
+    else {
+      for (i = 0; n && n !== 'home' && i < 8; i++) { up.unshift({ n: n, p: p }); if (!(p && p.view)) n = parent(n); p = null; }
+      for (k = sheets(); k > 0; k--) up.push({ n: curName, sheet: true });
+    }
+    return [{ n: 'home' }].concat(up);
+  }
+  // The player went back; `to` is the depth of the entry they landed on (one lower, or several after a long press).
+  function onBack(to) {
+    if (curName === 'session') { cur.onBack(); return; } // always one step: a long press or a browser that steps over entries must not end a running session
+    var t = trail(), n = t.length - 1, keep = t.filter(function (x) { return !x.sheet; }).length - 1;
+    if (!n) return;
+    to = Math.min(to, n - 1);
+    if (to >= keep) { for (; n > to; n--) { var d = M.ui.dialog.top(); if (d) d.close(null); } return; }
+    if (M.ui.dialog.count()) M.ui.dialog.closeAll();
+    if (to === keep - 1 && cur.onBack && t[to].n !== curName) cur.onBack(); else go(t[to].n, t[to].p);
+  }
+  // The player went forward again: a page opens again, a paused session goes on; what cannot come back (results, an ended
+  // session) changes nothing, and the entry is left again.
+  function onForward(name) {
+    if (curName === 'session') { if (cur.onForward) cur.onForward(); return; }
+    if (name !== curName && screens[name] && !BACK_HOME[name] && !M.ui.dialog.count()) go(name);
+  }
+  function startBack() {
+    if (!M.back) return;
+    var ua = navigator.userActivation, seen = function (ev) { if (M.back.counts(ev, ua ? ua.isActive : undefined)) hist.acted(ev.type === 'click'); };
+    hist = M.back.create({ history: window.history, trail: function () { return trail().map(function (x) { return x.n; }); }, back: onBack, forward: onForward,
+      hash: function (n) { return HASH[n] || n; }, now: function () { return Date.now(); }, hidden: function () { return document.visibilityState === 'hidden'; },
+      soon: function (fn) { Promise.resolve().then(fn).catch(function (e) { if (M.errors) M.errors.add('back', e.message); }); },
+      later: function (fn, ms) { return setTimeout(fn, ms); }, cancel: function (id) { clearTimeout(id); }, onePerTap: /Gecko\/\d/.test(navigator.userAgent || '') });
+    hist.start();
+    try { history.scrollRestoration = 'manual'; } catch (e) { /* every screen starts at its top anyway */ }
+    window.addEventListener('popstate', function (ev) { hist.popped(ev.state); });
+    window.addEventListener('pageshow', function (ev) { if (ev.persisted) { hist.start(); hist.changed(); } });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) hist.changed(); });
+    ['pointerdown', 'pointerup', 'mousedown', 'touchend', 'keydown', 'click'].forEach(function (t) { window.addEventListener(t, seen, { capture: true, passive: true }); });
+    M.ui.dialog.onChange(function () { hist.changed(); });
   }
 
   // ---- lasting notices (storage modes, one-time notices) ----
@@ -178,7 +200,7 @@
       ev.preventDefault();
       go(a.getAttribute('data-go'));
     });
-    try { window.addEventListener('popstate', onPop); } catch (e) { /* ignore */ }
+    try { startBack(); } catch (e) { if (M.errors) M.errors.add('back', e.message); }
     // a storage notice that arrives while a trial is on screen waits for the feedback or a pause (no change mid-stimulus)
     if (M.store && M.store.on) M.store.on('mode', function () { if (M.app.runner && M.app.runner.inTrial && M.app.runner.inTrial()) bannersLater = true; else renderBanners(); });
   }
@@ -193,6 +215,8 @@
   M.app.flushBanners = function () { if (bannersLater) { bannersLater = false; renderBanners(); } };
   M.app.frame = ensureFrame;
   M.app.startRouter = start;
+  // Back's state: changed() after a change of steps the router cannot see (a session pauses or goes on)
+  M.app.back = { changed: function () { if (hist) hist.changed(); }, trail: trail, keeper: function () { return hist; } };
   M.app.tabs = { unlocked: tabsUnlocked, refresh: renderTabs, visible: function () { return !!frame && !frame.tabs.hidden; }, of: function (n) { return TAB_OF[resolve(n)] || null; } };
   M.app.resolve = resolve;
   // A back link for a screen reached from several tabs (cues, moments): to the root of the tab it was opened from.
