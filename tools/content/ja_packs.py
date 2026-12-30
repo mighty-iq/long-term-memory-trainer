@@ -138,11 +138,13 @@ def build_line(row, tok, mode, warns, words_app=None):
     toks = by_hand(plain, groups, cuts, marks) if marks else tokens(plain, groups, cuts, tok, mode)
     parts, words, n = [], [], 0
     prev = None  # the content word an ending belongs to
+    joins = False  # the last part was a prefix
     for s, e, pos, rd in toks:
         surf = plain[s:e]
         if all(c in PUNCT for c in surf) or pos[0] in ("補助記号", "空白"):
             parts.append({"t": surf})
             prev = None
+            joins = False
             continue
         own = reading_of(s, e, groups, plain)
         if hira(own) != rd and not re.fullmatch("[ぁ-んァ-ヶー]+", surf):
@@ -158,10 +160,13 @@ def build_line(row, tok, mode, warns, words_app=None):
         elif pos[0] == "助詞":
             p["g"] = "p"
             prev = None
+        elif joins and s not in cuts:  # お風呂, お湯: the prefix and its word are one word
+            p["w"] = prev
         else:
             n += 1
             prev = "%s.%d" % (lid, n)
             p["w"] = prev
+        joins = pos[0] == "接頭辞" and p.get("w") == prev and "g" not in p
         p["_s"] = s
         parts.append(p)
     # scoring words as src/engine/wfw-score.js groups them, and the phrase groups over them
@@ -191,13 +196,16 @@ def build_line(row, tok, mode, warns, words_app=None):
     out = {"id": lid, "cue": cue, "en": en, "level": level, "parts": parts, "chunks": chunks}
     if words_app is not None and level != "read":
         have, new = [], []
+        was_number = False
         for m in tok.tokenize(plain, mode):
+            after_number, was_number = was_number, m.part_of_speech()[1] == "数詞"
             if m.part_of_speech()[0] in FUNCTION or not m.surface().strip():
                 continue
             base, sub = m.dictionary_form(), []
-            if base in PATTERN or m.part_of_speech()[1] == "数詞":
+            if base in PATTERN or was_number or (after_number and base == "十分"):  # 三十分: ten minutes, not 'enough'
                 continue
-            wid = words_app.get(base) or words_app.get(hira(base)) or words_app.get(hira(m.normalized_form()))
+            wid = words_app.get(base) or words_app.get(hira(base)) or words_app.get(hira(m.normalized_form())) \
+                or (plain[m.begin() - 1:m.begin()] == "お" and words_app.get("お" + base))  # お風呂, お湯 are listed with お
             if not wid:  # a compound: its parts may all be known
                 sub = [x for x in m.split(type(mode).A)] if len(m.surface()) > 2 else []
                 ids = [words_app.get(x.dictionary_form()) or words_app.get(hira(x.dictionary_form())) for x in sub]
