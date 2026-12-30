@@ -157,3 +157,17 @@ Not searched (budget of ~20 searches spent): Grinschgl et al. 2021; Sparrow et a
 ## v2 research (2026-12-16)
 
 Each v2 note keeps its own list of sources that could not be opened, with what was needed from each: R9 §4 (verbatim memory), R10 §4 (learning pasted material), R11 "Not opened" (LLM integration; mostly current provider terms), R12 §7 (Russian). The ones the v2 design leans on most are ranked in `docs/dev/PLAN-v2.md` §11 and on the v2 decision board.
+
+## v2.1 research (2026-12-30)
+
+Each note keeps its own list (R14 §5, R15 §5, R16 §5). Ranked by how much the design leans on them:
+
+| Source | Where | What is needed |
+|---|---|---|
+| Pyc & Rawson 2009, J Mem Lang 60, 437-447, Figure 1 | https://core.ac.uk/download/357306317.pdf (text read twice; the figure needs a person) | final recall after one week for the 1-minute and the 6-minute gap, by number of correct recalls |
+| Fritz et al. 2000 | https://eprints.lancs.ac.uk/id/eprint/18854 (abstract only) | number of people, passage length, share of first errors that came back, time between sessions |
+| Woodrow 1927, J Educ Psychol 18, 159-172 | no open copy found | group sizes, minutes, what was taught, gain per test for control, practice and training groups |
+| Rawson & Dunlosky 2011, "How much is enough?" | only cited in Rawson & Dunlosky 2022 | trials and minutes per criterion for definitions |
+| "The anatomy of repertory memory", JEP:LMC 13, 490 | https://doi.org/10.1037/0278-7393.13.3.490 (refused) | whether practised memorisers learn new text faster |
+| Nakata & Webb 2016 (set size) | server error | set size with the gap held equal |
+| Shao, doctoral thesis on Japanese dictation | summaries only | scores for writing during, right after, and 3 s after the sentence |
