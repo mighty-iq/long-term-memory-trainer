@@ -6,12 +6,12 @@
     id: 'law', lang: 'en', name: 'Law and rules', blurb: 'Clauses where one word decides who pays.',
     lines: [
       // ---------- medium ----------
-      'law01|fingers on the board|Handle one of your men and you have to play it, if it can go anywhere.||A piece / once {touched|handled} / {must|has to^} be {moved|played^}, / {unless|except when^} no legal move / is {open to it|possible^}.',
+      'law01|game: a handled piece|Handle one of your men and you have to play it, if it can go anywhere.||A piece / once {touched|handled} / {must|has to^} be {moved|played^}, / {unless|except when^} no legal move / is {open to it|possible^}.',
       'law02|the club’s quorum|The club cannot vote on anything with fewer than nine people there.||{A meeting|The meeting^} / may {decide|settle^} nothing / {unless|until^} at least nine members / are {in the room|present^}.',
       'law03|burden of proof|The side that says something happened has to bring the evidence, not the other side.||{Whoever|Anyone who^} {asserts|claims^} a fact / must {prove|establish^|show} it; / the one who {denies|disputes^} it / need not.',
       'law04|lease: coming in|The owner must announce a visit beforehand, except when a pipe has burst.||The {landlord|owner^} may {enter|come in^} / on two days’ {notice|warning}, / or {at once|immediately^} / if water is {leaking|escaping}.',
       'law05|club: an equal vote|Whoever presides casts a ballot only when sides are level, and keeps things as they were.||The {chair|chairman} votes / {only|solely} to {break|settle^} a tie, / and then {always|invariably} / against the {change|proposal^}.',
-      'law06|a wild throw|If one die drops to the floor, the player repeats the whole throw.||Dice that {leave|fall off^} the table / are {rolled|thrown^} again, / {all|every one^} of them, / not {just|only^} the stray.',
+      'law06|game: dice astray|If one die drops to the floor, the player repeats the whole throw.||Dice that {leave|fall off^} the table / are {rolled|thrown^} again, / {all|every one^} of them, / not {just|only^} the stray.',
       'law07|an unclear contract|Doubtful wording in an agreement counts to the disadvantage of the side that drafted it.||A {clause|term^} that can be / {read|understood^} two ways / is read {against|to the cost of} / {whoever|the party who^} wrote it.',
       // ---------- heavy ----------
       'law08|lease: money held back|The owner has a month after move-out to hand back the security money, minus documented harm.||The deposit {shall|must^} be {repaid|paid back^} / {within|inside} thirty days / of the keys’ return, / {less|minus^} any damage / {shown|proved^} by photograph.',
@@ -38,5 +38,16 @@
       'law28|game: equal scores|A tie is broken by counting fouls; a double tie means joint rank and divided winnings.||When two players / {finish|end^} level, / the one with / fewer {penalties|penalty points^} wins; / if those are {level|equal^} too, / they {share|split^} the place / and the prize.',
       'law29|game: a wrong step|A forbidden play can be undone for free only if caught at once; otherwise it counts.||An {illegal|unlawful} move / {noticed|spotted^} before the next turn / is {taken back|withdrawn^} / without penalty; / noticed {later|afterwards^}, / it stands, / and the game {goes on|continues^}.',
       'law30|rules and time|New law does not reach back: conduct lawful on its day stays unpunishable.||A rule {binds|governs^} only acts / done after it was {announced|published^}; / what was {allowed|permitted^} / when it was done / cannot be {punished|penalised^} {afterwards|later^}.',
+      // ---------- entry lines (8 to 11 words, ids 31 to 40) ----------
+      'law31|silence in a contract|Saying nothing counts as yes only if both sides arranged that beforehand.||Silence is not {consent|agreement^} / {unless|except where^} the parties / {agreed|had agreed^|settled} it would be.',
+      'law32|hearing both parties|Nobody is judged without a chance to answer, however weak the answer may be.||Both sides {must|have to^} be heard, / {even when|even if^} one / is {plainly|clearly^|obviously^} wrong.',
+      'law33|lease: noise|No loud music or drilling in the building between 22:00 and 07:00.||{Quiet hours|The quiet hours^} {last|run^} / from ten in the evening / {to|until^|till^} seven.',
+      'law34|lease: winter duty|The lowest flat’s occupant must have the pavement free early each morning.||{Whoever|The tenant who^} lives / on the ground floor / {clears|shovels^|removes} the snow / {by|before^} eight.',
+      'law35|game: order of play|Age decides the first turn, and turns go clockwise from there.||The youngest player {starts|begins^|opens^}; / play then {passes|moves^|goes^} / {to the left|round to the left^}.',
+      'law36|game: proposing a tie|You cannot take back a proposal to share the point before the reply.||A draw, once offered, {stands|holds^|remains open^} / until the {opponent|other player^} / has {moved|played^}.',
+      'law37|club: the written record|What was decided is written down and checked by the members a session later.||Minutes of {each|every^} meeting / are read and {approved|confirmed^|signed off} / at the {next|next one^|following one^}.',
+      'law38|lease: visitors|Short visits need no permission; longer ones depend on the owner.||A guest may {stay|remain^} / two weeks; / {after that|beyond that^|then^}, / the landlord {decides|has the say^}.',
+      'law39|forced promises|An undertaking obtained by intimidation has no force.||A promise {made|given^|extracted} / under {threat|duress^|threat of harm^} / {binds|obliges^} no one.',
+      'law40|lease: overdue payment|Each month of delay adds a hundredth to what the tenant owes.||Rent paid late / {bears|carries^|attracts^} interest / {of|at^} one per cent / {a month|per month^|monthly^}.',
     ] });
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));
