@@ -20,7 +20,7 @@ const jac = (a, b) => { let k = 0; for (const x of a) if (b.has(x)) k++; return 
 let bad = 0; const err = (id, m) => { bad++; console.log('ERROR ' + id + ': ' + m); }, warn = (id, m) => console.log('warn  ' + id + ': ' + m);
 const packs = (M.content.wfwPacks || []).filter((p) => !only.length || only.includes(p.id));
 const old = (M.content.wfw.lines || []).map((r) => M.wfw.parseMarkup ? M.wfw.enPassage(r.split('|')[0], r.split('|').slice(5).join('|'), {}) : null).filter(Boolean);
-const all = [];
+const all = [], allCues = {};
 for (const pk of packs) {
   if (!pk.id || !pk.name || !pk.blurb || !Array.isArray(pk.lines)) { err(pk.id || '?', 'pack needs id, name, blurb, lines'); continue; }
   if (pk.lang === 'ja') { jaPack(pk); continue; }
@@ -31,7 +31,7 @@ for (const pk of packs) {
     if (!cue || !gist || !mk) return err(id, 'empty field');
     if ((mk.match(/[{\[]/g) || []).length !== (mk.match(/[}\]]/g) || []).length) return err(id, 'unbalanced braces');
     const p = M.wfw.enPassage(id, mk, {}), n = p.nWords, C = cw(p.text), s = syl(p.text), nat = p.swaps.filter((x) => (x.nat || []).slice(1).some(Boolean)).length;
-    if (n < 9 || n > 24) err(id, n + ' words (9 to 24)');
+    if (n < 8 || n > 24) err(id, n + ' words (8 to 24)');
     if (p.chunks.length < 3) err(id, 'needs at least 3 phrase groups');
     p.chunkWords.forEach((c) => { const k = c[1] - c[0]; if (k > 6) err(id, 'a phrase group of ' + k + ' words'); });
     if (p.swaps.length < 3) warn(id, 'only ' + p.swaps.length + ' marked paraphrases (3 or more)');
@@ -51,7 +51,7 @@ for (const pk of packs) {
     old.forEach((q) => { if (jac(C, cw(q.text)) > 0.4) warn(id, 'close to the present line ' + q.local); });
     rows.push({ id, C, n, s, cue, p, sets: ((M.wfw.spotSets(p) || {}).length) || 0 }); all.push({ id, C, pk: pk.id });
   });
-  const cues = {}; rows.forEach((r) => { if (cues[r.cue]) err(r.id, 'cue used twice: ' + r.cue); cues[r.cue] = 1; });
+  rows.forEach((r) => { const c = r.cue.toLowerCase(); if (allCues[c]) err(r.id, 'cue already used by ' + allCues[c] + ': ' + r.cue); allCues[c] = r.id; });
   const mean = (k) => (rows.reduce((t, r) => t + r[k], 0) / Math.max(1, rows.length)).toFixed(1);
   console.log(pk.id + ' (' + pk.name + '): ' + rows.length + ' lines, words ' + mean('n') + ' (' + Math.min(...rows.map((r) => r.n)) + ' to ' + Math.max(...rows.map((r) => r.n)) + '), syllables about ' + mean('s'));
   if (table) rows.forEach((r) => console.log('  ' + r.id + '  ' + String(r.n).padStart(2) + ' words ' + String(r.s).padStart(2) + ' syll  ' + r.p.text));

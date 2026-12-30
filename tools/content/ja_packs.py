@@ -13,6 +13,9 @@ neither. chunks are [start, end) over the scoring words (src/engine/wfw-score.js
 
 Usage: tmp/venv-content/bin/python tools/content/ja_packs.py [--check] [--table] ; --check fails when the output is stale.
 Every reading is compared with the analyser's (SudachiPy, core dictionary); differences are listed as warnings for a person to settle.
+Content words are linked to the app's own word list (src/content/words.js, 1,500 words): `known` on a line lists those ids, `new`
+the dictionary forms that are not in it. A learner pack may have at most two new words a line, and each needs a gloss: a seventh
+field 'word: meaning; word: meaning' after the line. Lines of level 'read' are free of both.
 """
 import json
 import os
@@ -110,11 +113,27 @@ def by_hand(plain, groups, cuts, marks):
     return out
 
 
-def build_line(row, tok, mode, warns):
+def word_list():
+    """dictionary form and kana -> word id of the app's list"""
+    js = open(os.path.join(ROOT, "src", "content", "words.js"), encoding="utf-8").read()
+    out = {}
+    for m in re.finditer(r'"id":"(w:\d+)","kana":"([^"]+)"(?:,"kanji":\[[^\]]*\])?,"lemma":"([^"]+)"', js):
+        out.setdefault(m.group(3), m.group(1))
+        out.setdefault(hira(m.group(2)), m.group(1))
+    return out
+
+
+# grammar the app teaches as patterns, not as words
+PATTERN = {"くださる", "下さる", "する", "いる", "居る", "ある", "有る", "なる", "成る", "できる", "出来る", "しまう", "おく", "置く", "みる", "ない", "無い", "よう", "こと", "もの", "ため", "とき", "ところ", "まま", "つもり", "はず", "ほう", "これ", "それ", "あれ", "この", "その", "あの"}
+FUNCTION = {"助詞", "助動詞", "補助記号", "空白", "接頭辞", "接尾辞", "記号"}
+
+
+def build_line(row, tok, mode, warns, words_app=None):
     f = [x.strip() for x in row.split(" | ")]
-    if len(f) != 5:
-        raise ValueError("needs 5 fields: " + row)
-    lid, cue, en, level, text = f
+    if len(f) not in (5, 6):
+        raise ValueError("needs 5 fields (and a gloss field when a word is new): " + row)
+    lid, cue, en, level, text = f[:5]
+    gloss = f[5] if len(f) > 5 else ""
     plain, groups, cuts, marks = parse(text)
     toks = by_hand(plain, groups, cuts, marks) if marks else tokens(plain, groups, cuts, tok, mode)
     parts, words, n = [], [], 0
@@ -169,7 +188,31 @@ def build_line(row, tok, mode, warns):
         p.pop("_s", None)
     kana = hira("".join(p.get("r", p["t"]) for p in parts if p.get("w") or p.get("g")))
     morae = sum(1 for c in kana if c not in SMALL)
-    return {"id": lid, "cue": cue, "en": en, "level": level, "parts": parts, "chunks": chunks}, morae, len(sc), plain
+    out = {"id": lid, "cue": cue, "en": en, "level": level, "parts": parts, "chunks": chunks}
+    if words_app is not None and level != "read":
+        have, new = [], []
+        for m in tok.tokenize(plain, mode):
+            if m.part_of_speech()[0] in FUNCTION or not m.surface().strip():
+                continue
+            base, sub = m.dictionary_form(), []
+            if base in PATTERN or m.part_of_speech()[1] == "数詞":
+                continue
+            wid = words_app.get(base) or words_app.get(hira(base)) or words_app.get(hira(m.normalized_form()))
+            if not wid:  # a compound: its parts may all be known
+                sub = [x for x in m.split(type(mode).A)] if len(m.surface()) > 2 else []
+                ids = [words_app.get(x.dictionary_form()) or words_app.get(hira(x.dictionary_form())) for x in sub]
+                if len(sub) > 1 and all(ids):
+                    have += ids
+                    continue
+                new.append(base)
+            else:
+                have.append(wid)
+        out["known"] = sorted(set(have))
+        if new:
+            out["new"] = sorted(set(new))
+    if gloss:
+        out["gloss"] = [[a.strip() for a in g.split(":", 1)] for g in gloss.split(";") if ":" in g]
+    return out, morae, len(sc), plain
 
 
 def main():
@@ -177,6 +220,7 @@ def main():
     tok = dictionary.Dictionary(dict="core").tokenizer()
     mode = tokenizer.Tokenizer.SplitMode.C
     packs, warns, bad = [], [], []
+    words_app = word_list()
     seen, opens = {}, {}
     for row in open(SRC, encoding="utf-8"):
         row = row.rstrip("\n")
@@ -187,7 +231,7 @@ def main():
             packs.append({"id": pid, "lang": "ja", "name": name, "blurb": blurb, "lines": []})
             continue
         try:
-            line, morae, n, plain = build_line(row, tok, mode, warns)
+            line, morae, n, plain = build_line(row, tok, mode, warns, words_app)
         except ValueError as e:
             bad.append(str(e))
             continue
@@ -206,11 +250,15 @@ def main():
             bad.append("%s: needs at least 3 phrase groups" % line["id"])
         if not 14 <= morae <= 60:
             bad.append("%s: %d morae (14 to 60)" % (line["id"], morae))
+        if len(line.get("new", [])) > 2:
+            bad.append("%s: %d words the app does not teach: %s" % (line["id"], len(line["new"]), " ".join(line["new"])))
+        elif line.get("new") and not line.get("gloss"):
+            bad.append("%s: new words need a gloss: %s" % (line["id"], " ".join(line["new"])))
         if re.search("[0-9A-Za-z]", plain):
             bad.append("%s: digits or Latin letters" % line["id"])
         pk["lines"].append(line)
         if "--table" in sys.argv:
-            print("  %s  %-5s %2d morae %2d words  %s" % (line["id"], line["level"], morae, n, plain))
+            print("  %s  %-5s %2d morae %2d words  %s%s" % (line["id"], line["level"], morae, n, plain, "   new: " + " ".join(line["new"]) if line.get("new") else ""))
     for w in warns:
         print("reading: " + w)
     for b in bad:

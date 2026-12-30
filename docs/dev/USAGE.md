@@ -13,3 +13,4 @@ second reviewer of the same version did not have.
 | Research R16, transfer, readout, material, apps | Opus | high | 197,230 | about 22 sources | 12 design points, one correction to R9 | - | - |
 | Ideas I2, the memory coach's angle | Fable | high | 103,713 | Word for word | 10 ideas; both idea agents independently put the first recall after other lines and want a pause map | - | - |
 | Second reader of six key papers, without seeing the first notes (R17) | Fable | high | 132,160 | 6 papers in full | all key numbers agree with R14 and R15; new cautions on order, floor and unreported minutes | - | - |
+| Plan check of PLAN-v2.1 draft 1 | Fable | max | see report | the whole plan, 4 scripts | 4 serious, 15 medium, 33 small | 4 | one reviewer |
