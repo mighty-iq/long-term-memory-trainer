@@ -92,6 +92,19 @@ test('Japanese lines come from words he has met, at most one in five others, wit
   const st = fresh(), set = W.setOf(st); let known = K.knownWords(st); assert.deepEqual(K.langsOn(st, set, known), ['en']);
   C.words.forEach((w) => { st.items[w.id + '#mean'] = { fsrs: { S: 5, D: 5, last: T0 - DAY, reps: 3, lapses: 0 } }; }); known = K.knownWords(st); assert.deepEqual(K.langsOn(st, set, known), ['en', 'ja']);
   const pool = K.pool(st, C, 'ja', set, 6, known).all; assert.ok(pool.length > 500);
-  pool.map((p) => p._p || p).forEach((p) => { const g = K.jaGloss(p, C, known); assert.ok(g); if (p.pack !== 'jsent') assert.ok((p.fresh || []).length / p.toks.length <= 0.2); (p.fresh || []).length && assert.ok(g.length >= 1, p.id); });
+  pool.map((p) => p._p || p).forEach((p) => { const g = K.jaGloss(p, C, known); assert.ok(g); if (p.pack !== 'jsent') assert.ok((p.fresh || []).filter((x) => !(p.gloss || []).some((y) => y[0].indexOf(x) >= 0)).length / p.toks.length <= 0.2); (p.fresh || []).length && assert.ok(g.length >= 1, p.id); });
   const x = K.pair(st, C, { lang: 'ja', aim: 6, L: 6, away: [], set, known, rng: M.rng.make('ja') }); assert.equal(x.a.lang, 'ja'); assert.ok(x.b);
+});
+const met = (n) => { const st = fresh(); C.words.slice(0, n).forEach((w) => { st.items[w.id + '#mean'] = { fsrs: { S: 5, D: 5, last: T0 - DAY, reps: 3, lapses: 0 } }; }); return st; };
+test('Japanese review G1: the classics come only when he picked them himself', () => {
+  for (const n of [80, 150, 1500]) { const st = met(n), known = K.knownWords(st); for (let k = 0; k < 120; k++) { const x = K.pair(st, C, { lang: 'ja', aim: 5 + (k % 9), L: 5 + (k % 9), away: [], set: W.setOf(st), known, rng: M.rng.make('g1' + k), heavy: k % 2 === 0 }); for (const p of [x.a, x.b]) assert.ok(!p || p.level !== 'read', n + ' words: ' + (p && p.id)); } }
+  const st = met(150); W.setFields(st, 'ja', ['jold'], T0); let old = 0; for (let k = 0; k < 40; k++) { const x = K.pair(st, C, { lang: 'ja', aim: 10, L: 10, away: [], set: W.setOf(st), known: K.knownWords(st), rng: M.rng.make('g1b' + k) }); if (x.a && x.a.level === 'read') old++; } assert.ok(old > 20, 'picked: ' + old);
+  // another field picked: the one line in five from elsewhere is no classic either
+  W.setFields(st, 'ja', ['jtrip'], T0 + 1); for (let k = 0; k < 60; k++) { const x = K.pair(st, C, { lang: 'ja', aim: 8, L: 8, away: [], set: W.setOf(st), known: K.knownWords(st), rng: M.rng.make('g1c' + k) }); assert.ok(!x.a || x.a.level !== 'read'); }
+});
+test('Japanese review G3 and G4: up to three meanings of a word he has not met, the line\u2019s own explanation first; words it explains do not count', () => {
+  const P = (id) => W.passage(C, 'wfw/' + id), all = new Set(C.words.map((w) => w.id)), without = (id, lemma) => { const w = C.words.find((x) => (P(id).words || []).indexOf(x.id) >= 0 && (x.lemma === lemma || x.kana === lemma)), k = new Set(all); assert.ok(w, id + ' ' + lemma); k.delete(w.id); return K.jaGloss(P(id), C, k); };
+  assert.deepEqual(without('jbasic06', '昼'), [['昼', 'noon, daytime']]); assert.ok(/degrees/.test(without('jkit07', '度').find((g) => g[0] === '度')[1])); assert.deepEqual(without('jtrip03', '番'), [['番線', 'platform (number)']], 'the line explains it'); assert.deepEqual(without('jkit07', '上げる'), [['揚げる', 'to deep-fry']]);
+  const packs = Object.keys(W.index(C).packs).filter((k) => /^j/.test(k) && k !== 'jsent').flatMap((k) => W.index(C).packs[k].lines); packs.forEach((p) => assert.ok(K.jaGloss(p, C, all), p.local + ' can be offered'));
+  packs.forEach((p) => (p.words || []).forEach((id) => { const k = new Set(all); k.delete(id); if (p.toks.length >= 5) assert.ok(K.jaGloss(p, C, k), p.local + ' with one word missing'); })); assert.ok(packs.some((p) => !K.jaGloss(p, C, new Set())), 'a beginner still gets no line full of new words');
 });

@@ -231,8 +231,8 @@
         const x = PK().pair(st, C, { lang: lg, aim: tutorial ? 10 : wi.aim, L: wi.L, away: out, set: plat() === 'field' && w.pl.field ? Object.assign({}, set, { fields: Object.assign({}, set.fields, { [lg]: [w.pl.field] }) }) : set, known, rng: seed.fork('l'), heavy, one, skip, want: wi.by === 'read' ? null : (p) => has(clipOf(p)) && (part === 'hear' || Math.abs(p.size - wi.aim) <= 5), not: tutorial ? new Set(out.map((p) => p.pack)) : null });
         if (!x.a) continue;
         sayUsed(lg, wi.L, now);
-        if (!x.b) return { p: x.a, heavy: !tutorial && x.a.size > wi.L + 3.5, by: wi.by };
-        return { a: x.a, b: x.b, heavy: x.heavy, by: wi.by };
+        if (!x.b) return { p: x.a, heavy: !tutorial && x.a.size > wi.L + 3.5, by: wi.by, aim: wi.aim };
+        return { a: x.a, b: x.b, heavy: x.heavy, by: wi.by, aim: wi.aim };
       }
       return null;
     }
@@ -256,7 +256,8 @@
         const cr = tutorial ? 'f' : held ? 'o' : x.heavy ? 'h' : second ? (flip('course', p.id, 2) ? 'm' : 'l') : late || (!split && total < 4 * MIN) || (plat() === 'smaller' && newN >= 1) ? 'l' : 'm';
         r = W().newLine(st, p, now, { tz, cr, drawn: second, by, byDrawn: drawn, hold: held, warm: reh < params.warm });
       } else if (r.ho && !r.ho.done) r.ho.met = now;
-      const heavy = r.cr === 'h', twice = heavy || plat() === 'look2' || lowest(p.lang);
+      // two looks for a heavy line, for one above the size looked for (nothing nearer was left), and while short lines slip
+      const heavy = r.cr === 'h', twice = heavy || plat() === 'look2' || lowest(p.lang) || (!tutorial && x.aim > 0 && p.size > x.aim + PK().params.span);
       L.push({ pid: p.id, p, cr: r.cr, exp: now, ev, first: false, last: false, right: false, miss: 0, tells: 0, heavy, by, at: now, looking: true });
       newN++;
       const f = frameOf(p), n = L.length, tut = tutorial ? coach('look' + Math.min(3, n)) : coach('look1');
@@ -483,7 +484,7 @@
       }
       if (t.ex === 'wfw-spot') { if (r) { r.spot = r.spot || [0, 0]; r.spot[0]++; if (res.correct) r.spot[1]++; r.lastExp = at; r.upd = at; } typedRow = false; return null; }
       if (t.step === 'cards') {
-        const x = e.pair, b = u.pick === x.b.id; forced = { p: b ? x.b : x.a, heavy: b && x.heavy, by: x.by };
+        const x = e.pair, b = u.pick === x.b.id; forced = { p: b ? x.b : x.a, heavy: b && x.heavy, by: x.by, aim: x.aim };
         if (u.auto) set = W().setCards(st, 'auto', at);
         return null;
       }

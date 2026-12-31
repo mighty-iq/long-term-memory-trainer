@@ -1,7 +1,7 @@
 // Word for word: alignment and scoring of a reproduced passage (CONTRACTS-4 §4; R9 §4.3). Pure: no DOM, no clock, no
 // randomness. score(target, answer, opts) → { ops, exact, near, miss, extra, total, adj, wording, meaning, ei, chunks, spell }.
 //  • v2.1 (CONTRACTS-6 §4, src/engine/wfw-spell.js): spelling is not wording. ops of kind 'spell' (British or American, an
-//    apostrophe, a one-letter slip that makes no other word, a homophone with opts.heard, は written わ) count as exact and
+//    apostrophe, a one-letter slip that makes no other word, a homophone with opts.heard, は written わ, 下さい for ください) count as exact and
 //    are counted in `spell`; figures are right by value, in digits or words, and a wrong one is a miss, never near.
 //  • M.wfw.score is the rule of v2.0 without spelling flags: the memory checks (story, sentence span) use it, so that their
 //    results stay comparable with earlier ones. opts.classic asks for it here.
@@ -245,9 +245,9 @@
   const toHira = (s) => String(s).replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
   const JA_PUNCT = /[\s。、！？!?,.，．「」『』（）()・…〜~"'“”‘’：:；;]/g;
   const isPunctPart = (t) => !String(t || '').replace(JA_PUNCT, '');
-  function product(lists) {
+  function product(lists, most) {
     let out = [''];
-    for (const l of lists) { const nx = []; for (const a of out) for (const b of l) if (nx.indexOf(a + b) < 0) nx.push(a + b); out = nx.slice(0, 16); }
+    for (const l of lists) { const nx = []; for (const a of out) for (const b of l) if (nx.indexOf(a + b) < 0) nx.push(a + b); out = nx.slice(0, most || 16); }
     return out;
   }
   // Tokens of a Japanese line from its parts ({ t, r?, w?, g? }): one per word (parts sharing w, with the ending parts
@@ -265,7 +265,9 @@
       const opts = tk.parts.map((p) => (p.r ? [toHira(p.t), toHira(p.r)] : [toHira(p.t)]));
       const k = tk.parts.findIndex((p, i) => i > 0 && p.g);
       const stemParts = k > 0 ? opts.slice(0, k) : null;
-      return { w: tk.w, g: tk.g, name: tk.name, surf: tk.parts.map((p) => p.t).join(''), alts: product(opts),
+      // words the line has in kana and a keyboard writes in kanji (part.k, several joined by '|'): spelling, never shown as such
+      const kanji = tk.parts.some((p) => p.k) ? product(tk.parts.map((p, i) => (p.k ? opts[i].concat(String(p.k).split('|').map(toHira)) : opts[i])), 64) : null;
+      return { w: tk.w, kanji, g: tk.g, name: tk.name, surf: tk.parts.map((p) => p.t).join(''), alts: product(opts),
         kana: tk.parts.map((p) => toHira(p.r || p.t)).join(''), stems: stemParts ? product(stemParts) : null,
         ending: k > 0 ? tk.parts.slice(k).map((p) => toHira(p.r || p.t)).join('') : null };
     });
@@ -290,9 +292,24 @@
     }
     return null;
   }
-  // v2.1: a particle written the way it sounds (は as わ, を as お, へ as え) is spelling; a figure may be typed in digits
+  // v2.1, what counts as spelling: a particle written the way it sounds (は as わ, を as お, へ as え), kanji for a word the line
+  // has in kana, and in a line that was heard the words as they are spoken today (p.say, for lines in old spelling)
   const SOUND = { は: 'わ', を: 'お', へ: 'え' };
-  const looseParticle = (tk) => { const s = tk.g && SOUND[tk.surf]; return s && tk.alts.indexOf(s) < 0 ? Object.assign({}, tk, { alts: tk.alts.concat(s) }) : tk; };
+  const looseToks = (p, T, heard) => { const say = heard && p.say ? spoken(p.say, T) : null; return T.map((tk, i) => { const more = [tk.g && SOUND[tk.surf]].concat(tk.kanji || [], say ? say[i] : []).filter((x) => x && tk.alts.indexOf(x) < 0); return more.length ? Object.assign({}, tk, { alts: tk.alts.concat(more) }) : tk; }); };
+  // The spoken form of each word: the line's kana laid beside say, letter by letter → [[kana, with the word's own kanji], …]
+  function spoken(say, T) {
+    const K = [], S = Array.from(jaNorm(say)), at = []; T.forEach((t, i) => Array.from(t.kana).forEach((c) => { K.push(c); at.push(i); }));
+    const D = K.map(() => []); D.push([]);
+    for (let i = K.length; i >= 0; i--) for (let j = S.length; j >= 0; j--) D[i][j] = i === K.length ? S.length - j : j === S.length ? K.length - i : Math.min(D[i + 1][j + 1] + (K[i] === S[j] ? 0 : 1), D[i + 1][j] + 1.01, D[i][j + 1] + 1.01);
+    const out = T.map(() => '');
+    for (let i = 0, j = 0; i < K.length || j < S.length;) {
+      if (i < K.length && j < S.length && Math.abs(D[i][j] - D[i + 1][j + 1] - (K[i] === S[j] ? 0 : 1)) < 1e-6) { out[at[i]] += S[j]; i++; j++; } else if (j < S.length && (i === K.length || Math.abs(D[i][j] - D[i][j + 1] - 1.01) < 1e-6)) { out[at[Math.max(0, i - 1)]] += S[j]; j++; } else i++;
+    }
+    return out.map((s, i) => { const t = T[i], a = Array.from(t.surf), k = Array.from(t.kana), o = Array.from(s); let n = 0, m = 0;
+      while (n < a.length && n < k.length && toHira(a[a.length - 1 - n]) === k[k.length - 1 - n]) n++; while (m < a.length && m < k.length && toHira(a[m]) === k[m]) m++;
+      if (s === t.kana) return [];
+      return [s].concat(o.length !== k.length || n === a.length ? [] : [n ? a.slice(0, a.length - n).join('') + o.slice(o.length - n).join('') : '', m ? o.slice(0, m).join('') + a.slice(m).join('') : ''].filter((x) => x && x !== t.surf)); });
+  }
   const JD = '〇一二三四五六七八九';
   function jaNumber(n) { // 3776 → 三千七百七十六
     if (!(n >= 0) || n >= 1e8) return null;
@@ -382,7 +399,7 @@
     if (lang === 'ja') {
       T = p.toks || jaTokens(p.parts || []);
       const ans = v21 ? jaFigures(T, jaNorm(answer)) : jaNorm(answer);
-      ops = alignJa(v21 ? T.map(looseParticle) : T, ans, jaLexOf(opts));
+      ops = alignJa(v21 ? looseToks(p, T, !!opts.heard) : T, ans, jaLexOf(opts));
       if (v21) ops.forEach((o) => { if (o.k === 'exact' && T[o.t].alts.indexOf(o.a) < 0) { o.k = 'spell'; o.why = 'kana'; } else if (o.k === 'near' && o.why === 'kana') { o.k = 'spell'; o.why = 'slip'; } });
       A = ops.filter((o) => o.a).map((o) => o.a);
     } else {
@@ -416,7 +433,7 @@
   // The rule of v2.0 (no spelling flags, figures as written): the memory checks keep it
   const classic = (target, answer, opts) => score(target, answer, Object.assign({}, opts || {}, { classic: true }));
 
-  M.wfwScore = { params, osa, decodeLex, lexOf, enNorm, enTokens, expand, stems, sameWord, enNear, repair, alignWords,
+  M.wfwScore = { params, _spoken: spoken, osa, decodeLex, lexOf, enNorm, enTokens, expand, stems, sameWord, enNear, repair, alignWords,
     toHira, jaTokens, jaNorm, jaNear, alignJa, jaLexOf, jaNumber, STOP, unitsOf, meaningOf, score, classic };
   M.wfw = Object.assign(M.wfw || {}, { score: classic });
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

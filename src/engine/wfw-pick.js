@@ -12,13 +12,16 @@
   function knownWords(state) { return M.wfwSeg && M.wfwSeg.knownWords ? M.wfwSeg.knownWords(state) : new Set(); }
   const langsOn = (state, set, known) => ['en', 'ja'].filter((l) => (l === 'en' ? set.langs.en : set.langs.ja == null ? known.size >= params.jaMin : set.langs.ja));
   // The words of a Japanese line he has not met: [[word, meaning], …] for the gloss before the look, or null when there
-  // are too many (at most one in five of the line's words)
+  // are too many (at most one in five of the line's words). A pack line explains some words itself: that meaning wins, and
+  // such a word does not count. For the others the first three meanings, since the first alone is often the wrong one here.
   function jaGloss(p, content, known) {
-    const byId = M.teach && M.teach.index ? M.teach.index(content).byId : null, out = (p.gloss || []).map((g) => [g[0], g[1]]);
-    const no = (p.words || []).filter((x) => !known.has(x)), n = no.length + (p.fresh || []).length;
-    if (p.src === 'sent' || p.src === 'story' || p.kind === 'ja' && p.pack === 'jsent') { if (!(p.words || []).length || no.length / p.words.length > W().params.jaUnknownMax) return null; } else if (n / Math.max(1, p.toks.length) > params.jaOther) return null;
-    for (const id of no) { const x = byId ? byId[id] : (content.words || []).find((y) => y.id === id); if (x && x.gloss && x.gloss[0]) out.push([x.lemma || x.kana, String(x.gloss[0])]); }
-    return out;
+    const byId = M.teach && M.teach.index ? M.teach.index(content).byId : null, own = (p.gloss || []).map((g) => [g[0], g[1]]);
+    // (揚げる explained by the row and linked to 上げる in the word list: the same word family by ear, not in this line)
+    const twin = (x) => !!x && x.length > 1 && (p.text || '').indexOf(x[0]) < 0 && own.some((g) => g[0].length === x.length && g[0].slice(1) === x.slice(1));
+    const word = (id) => (byId ? byId[id] : (content.words || []).find((y) => y.id === id)) || null, told = (x) => !!x && own.some((g) => g[0] === x || (g[0].indexOf(x) >= 0 && (x.length > 1 || /[\u4e00-\u9fff]/.test(x))));
+    const no = (p.words || []).filter((x) => !known.has(x)).map(word).filter((x) => x && !told(x.lemma) && !told(x.kana) && !twin(x.lemma)), n = no.length + (p.fresh || []).filter((x) => !told(x)).length;
+    if (p.pack === 'jsent') { if (!(p.words || []).length || no.length / p.words.length > W().params.jaUnknownMax) return null; } else if (n / Math.max(1, p.toks.length) > params.jaOther) return null;
+    return own.concat(no.filter((x) => x.gloss && x.gloss.length).map((x) => [x.lemma || x.kana, x.gloss.slice(0, 3).join(', ')]));
   }
 
   // ---------- the lines that could come ----------
@@ -32,7 +35,7 @@
       const last = id === 'jsent' ? null : W().sampleOf(ix.packs[id]);
       for (const p of ix.packs[id].lines) {
         if (!unmet(state, p)) continue;
-        if (lang === 'ja' && (p.chunks.length < 3 || !jaGloss(p, content, known))) continue;
+        if (lang === 'ja' && ((p.level === 'read' && !mine) || p.chunks.length < 3 || !jaGloss(p, content, known))) continue; // the classics only when he picked them
         all.push(p === last ? Object.assign(Object.create(p), { _late: true, _p: p }) : p);
         if (mine) picked.push(all[all.length - 1]);
       }

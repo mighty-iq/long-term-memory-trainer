@@ -6,7 +6,7 @@
 //   state.profile.wfw.size = { '<lang>/<way>[/heard]': { L, n, m (misses), sd, at, h: [[at, size, right, share, words, hard]], top } }
 (function (M) { 'use strict';
   const params = { slope: 0.3, scatter: 1, drift: 0.2, count: 0.3, keep: 40, ready: 10, gap: [40, 150], gapFirst: 20, lo: 3, step: 0.5, cells: 60,
-    prior: { en: [11, 6], ja: [6, 4] }, priorHeard: { en: [10, 5], ja: [5, 3] }, band: [8, 12, 16], start: { en: 9, ja: 6 }, startHeard: { en: 10, ja: 5 }, boost: 1, calm: 1.3, stride: 4, min: 5 };
+    prior: { en: [11, 6], ja: [6, 4] }, priorHeard: { en: [10, 5], ja: [5, 3] }, band: [8, 12, 16], start: { en: 9, ja: 6 }, startHeard: { en: 10, ja: 5 }, boost: 1, boostLate: 0.3, calm: 1.3, stride: 4, min: 5 };
   const LOGIT80 = Math.log(4);
   const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
   const sig = (x) => 1 / (1 + Math.exp(-x));
@@ -104,13 +104,14 @@
     const e = estimate(x.h, Array.isArray(x.p0) ? x.p0 : [x.L, 4]);
     return Object.assign({}, x, { L: Math.round(e.L * 100) / 100, sd: Math.round(e.sd * 100) / 100, at: x.h[x.h.length - 1][0] });
   }
-  // The size the next line should have: his line, a little above it while it is still uncertain (that finds it sooner)
+  // The size the next line should have: his line, a little above it while it is still uncertain (that finds it sooner; from
+  // the tenth line on hardly, so that four in five are right)
   function target(state, key) {
     const x = read(state, key), lang = key.split('/')[0] === 'ja' ? 'ja' : 'en';
     if (x.fresh) return { L: x.L, sd: x.sd, n: 0, aim: startOf(state, key) };
     // never more than a step above the longest line that was right (a player finds his size by climbing, not by falling)
     const h = sizes(state)[key].h || [], top = h.reduce((m, r) => (r[2] && r[1] > m ? r[1] : m), 0), cap = (top || params.start[lang]) + params.stride;
-    return { L: x.L, sd: x.sd, n: x.n, aim: Math.max(lang === 'ja' ? 3 : params.min, Math.min(cap, x.L + params.boost * Math.max(0, x.sd - params.calm))) };
+    return { L: x.L, sd: x.sd, n: x.n, aim: Math.max(lang === 'ja' ? 3 : params.min, Math.min(cap, x.L + (x.n < params.ready ? params.boost : params.boostLate) * Math.max(0, x.sd - params.calm))) };
   }
 
   // ---------- in words ----------

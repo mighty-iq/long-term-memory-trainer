@@ -5,8 +5,12 @@
 //    by one with the rate that makes "every hard word and nine in ten exact" come true with probability sigmoid(z).
 //  • A line once told back or shown again is easier the next time that day (+0.7 for each, up to three).
 //  • Over days a line is forgotten by the FSRS curve (src/engine/fsrs.js). Its first stability grows with what happened on
-//    its first day: 0.9 days for a look, times 1.35 for a recall within four minutes and 1.7 for one after four or more, 1.1 for
-//    an echo right after the line was hidden (v2.0's first try); a recall on a later day moves it by FSRS's own rule.
+//    its first day: 0.12 days for a look (S0), times 1.35 for a recall within four minutes and 1.7 for one after four or more, 1.1
+//    for an echo right after the line was hidden (v2.0's first try); a recall on a later day moves it by FSRS's own rule. So
+//    three lines in four are there the next day after two recalls, and two in three two days after a single one (word pairs
+//    without feedback kept .39 and, recalled at once, .21: docs/research/R14 B1; the ratios follow R14 B2 and B4).
+//  • v2.0's cue levels make an answer easier by 0.8 a level (t.ease, set by tests/sim/rehearsal.mjs), and a recall that was
+//    given words counts as FSRS's "hard" (R15 7: hints add nothing days later).
 //  • Time: reading, typing, first letters and checks take his seconds a word plus a few seconds a step, with 20 % scatter.
 (function (M) { 'use strict';
   const MIN = 60000, DAY = 86400000, sig = (x) => 1 / (1 + Math.exp(-x)), logit = (p) => Math.log(p / (1 - p)), clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -15,24 +19,24 @@
     'src/engine/wfw-spell.js', 'src/engine/wfw-score.js', 'src/content/wfw-lines.js', 'src/content/words.js', 'src/content/sents.js', 'src/content/stories.js', 'src/engine/wfw-packs.js', 'src/engine/wfw-station.js', 'src/engine/wfw-size.js',
     'src/engine/wfw-plateau.js', 'src/engine/wfw-set.js', 'src/engine/wfw-pick.js', 'src/engine/wfw-round.js', 'src/engine/wfw.js', 'src/engine/wfw-quick.js', 'src/engine/wfw-over.js', 'src/engine/wfw-seg.js'];
   // o: { id, seed, A ability (size), b length slope, s scatter, gap slope, way 'letters'|'type'|'tiles', speed, always: 'right'|'wrong'|null,
-  //      growth words a day, pick(cards) index, knew(t), read(t) }
+  //      growth words a day, S0 first stability in days, pick(cards) index, knew(t), read(t) }
   function make(o) {
-    const pl = Object.assign({ A: 13, b: 0.3, s: 1, gap: 0.2, way: 'letters', speed: 1, always: null, growth: 0, seed: 'p' }, o), r = M.rng.make('player/' + pl.seed), W = M.wfw, C = pl.content || M.content;
+    const pl = Object.assign({ A: 13, b: 0.3, s: 1, gap: 0.2, way: 'letters', speed: 1, always: null, growth: 0, S0: 0.12, seed: 'p' }, o), r = M.rng.make('player/' + pl.seed), W = M.wfw, C = pl.content || M.content;
     const norm = () => { let u = 0; while (!u) u = r.next(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r.next()); };
     const st = pl.state || { items: {}, log: [], sessions: [], profile: { id: pl.id || 'p1', settings: {} }, game: {} }, mem = {};
     const T0 = { t: null };
     const jit = () => 0.8 + 0.4 * r.next(), secs = (k, load) => (PACE[k][0] * load * pl.speed + PACE[k][1]) * jit();
     const lineMem = (id) => mem[id] || (mem[id] = { z: pl.s * norm(), S: 0, D: 5, last: null, seen: 0, day: null });
     function strength(t, p, now) {
-      const m = lineMem(p.id), A = pl.A + pl.growth * ((now - (T0.t || now)) / DAY), k = Math.sqrt(1 + 0.346 * pl.s * pl.s), g = (now - m.last) / 1000;
-      if (m.day != null && Math.floor(now / DAY) > m.day && g > 4 * 3600) return clamp(logit(clamp(M.fsrs.R(g / 86400, Math.max(0.05, m.S)), 0.002, 0.998)) + 0.5 * m.z, -7, 7);
-      return clamp(k * (Math.log(4) - pl.b * (p.size - A)) + m.z - pl.gap * Math.log2(Math.max(0.25, g / 60)) + 0.7 * Math.min(3, m.seen), -7, 7);
+      const m = lineMem(p.id), ease = t.ease || 0, A = pl.A + pl.growth * ((now - (T0.t || now)) / DAY), k = Math.sqrt(1 + 0.346 * pl.s * pl.s), g = (now - m.last) / 1000;
+      if (m.day != null && Math.floor(now / DAY) > m.day && g > 4 * 3600) return clamp(logit(clamp(M.fsrs.R(g / 86400, Math.max(0.05, m.S)), 0.002, 0.998)) + 0.5 * m.z + ease, -7, 7);
+      return clamp(k * (Math.log(4) - pl.b * (p.size - A)) + m.z - pl.gap * Math.log2(Math.max(0.25, g / 60)) + 0.7 * Math.min(3, m.seen) + ease, -7, 7);
     }
     // what an event leaves behind. kind: 'look' | 'tell'; ok; gap in seconds
-    function learn(id, now, kind, ok, gap) {
+    function learn(id, now, kind, ok, gap, eased) {
       const m = lineMem(id), day = Math.floor(now / DAY);
-      if (kind === 'look') { if (m.day == null || day > m.day) { m.S = Math.max(m.S, 0.9); m.seen = 0; } else m.seen++; }
-      else if (m.day != null && day > m.day && gap > 4 * 3600) { const n = M.fsrs.next({ S: Math.max(0.05, m.S), D: m.D }, ok ? 3 : 1, gap / 86400); m.S = n.S; m.D = n.D; m.seen = 0; }
+      if (kind === 'look') { if (m.day == null || day > m.day) { m.S = Math.max(m.S, pl.S0); m.seen = 0; } else m.seen++; }
+      else if (m.day != null && day > m.day && gap > 4 * 3600) { const n = M.fsrs.next({ S: Math.max(0.05, m.S), D: m.D }, ok ? (eased ? 2 : 3) : 1, gap / 86400); m.S = n.S; m.D = n.D; m.seen = 0; }
       else { m.S *= ok ? (gap < 15 ? 1.1 : gap < 240 ? 1.35 : 1.7) : 1.15; m.seen++; }
       m.day = day; m.last = now;
     }
@@ -62,7 +66,7 @@
       }
       t.out = answer(t, p, now);
       const m = t.out.mode, d = secs(m, m === 'letters' ? p.nWords + 1.6 * p.hard.length : p.nWords), g = lineMem(p.id).last == null ? 0 : (now - lineMem(p.id).last) / 1000;
-      learn(p.id, now + d * 1000, 'tell', t.out.right, g);
+      learn(p.id, now + d * 1000, 'tell', t.out.right, g, t.ease > 0);
       return d;
     }
     // One round straight through the segment. o: { part, budget (ms), away, split, stop(t, k) → true ends it like "End session", gapMs between parts }
@@ -95,7 +99,9 @@
       out.ms = at - now; out.seg = seg; out.now = now;
       return out;
     }
-    return { st, pl, mem, r, round, act, learn };
+    // the chance that a line comes back right at a later time, by the same assumptions (0 when it was never met)
+    const chance = (id, now) => { const m = mem[id]; if (!m || m.last == null) return 0; const z = logit(clamp(M.fsrs.R((now - m.last) / DAY, Math.max(0.05, m.S)), 0.002, 0.998)) + 0.5 * m.z; return sig(z); };
+    return { st, pl, mem, r, round, act, learn, chance };
   }
   M.wfwPlayer = { make, FILES, PACE };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

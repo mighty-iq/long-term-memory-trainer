@@ -70,7 +70,7 @@
   }
   function jaPassage(src, kind) {
     const toks = SC().jaTokens(src.parts), kana = toks.reduce((s, t) => s + Array.from(t.kana).length, 0);
-    return { id: src.id, track: 'ja', lang: 'ja', kind: 'ja', src: kind, text: src.parts.map((p) => p.t).join(''), parts: src.parts, toks,
+    return { id: src.id, track: 'ja', lang: 'ja', kind: 'ja', from: kind, src: null, text: src.parts.map((p) => p.t).join(''), parts: src.parts, toks,
       chunks: jaChunks(toks), en: src.en || '', who: src.who || null, words: src.words || [], audioKey: src.audio || null, nKana: kana,
       band: kana <= params.jaKana[1] ? 1 : kana <= params.jaKana[2] ? 2 : 3, nWords: toks.length };
   }

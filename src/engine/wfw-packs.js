@@ -1,7 +1,7 @@
 // Word for word, v2.1: the lines as the rehearsal sees them (CONTRACTS-6 §2). A field is a pack of lines
 // (src/content/packs/*.js; 'town' = the 60 lines of v2.0). Every passage gains:
 //   pack (field id), topic (names the line without its wording), gist (one plain sentence that says what it means), say,
-//   src, hard (display word indices; Japanese: scoring words), hardToks (scoring words), size, marks 1 to 4, like (stems of
+//   src (author and work), hard (display word indices; Japanese: scoring words), hardToks (scoring words), size, marks 1 to 4, like (stems of
 //   its content words), heart 1 when readers knew the line by heart.
 // Hard words come from blind readers (M.content.wfwHard); a line they have not read yet falls back to the words whose
 // paraphrase reads as naturally as the original (marked ^). Figures, in digits or words, always count as hard: they are
@@ -15,6 +15,9 @@
   const NUMBER = new Set(('zero two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty ' +
     'thirty forty fifty sixty seventy eighty ninety hundred thousand million billion').split(' '));
   const JA_NUM = /[0-9０-９〇一二三四五六七八九十百千万]/;
+  // words that are written with a number and name none (the best, one person, two people, one thing, together …)
+  const JA_NONUM = /^(一番|一人|二人|一つ|一緒|一応|一部|一方|一般|一生|一体|一気|一向|八百屋|一昨[日年])/;
+  const jaFigure = (t) => !t.g && JA_NUM.test(t.surf) && !JA_NONUM.test(t.surf);
   // A normalised scoring word that is a figure ("one" is left out: it is mostly a pronoun)
   const isFigure = (n) => (M.wfwSpell ? M.wfwSpell.figure(n) : /^\d/.test(n) || NUMBER.has(n));
   const STOP2 = new Set(('any every each all both when while where after before because until unless without within between about over under only never always still more most less least much many ' +
@@ -25,7 +28,7 @@
     const set = new Set(), m = H && H.hard && Array.isArray(H.hard[p.local]) ? H.hard[p.local] : null;
     if (p.lang === 'ja') {
       if (m) m.forEach((i) => { if (i >= 0 && i < p.toks.length) set.add(i); });
-      p.toks.forEach((t, i) => { if (!t.g && JA_NUM.test(t.surf)) set.add(i); else if (!m && p.fresh && p.fresh.some((x) => t.surf.indexOf(x) >= 0)) set.add(i); });
+      p.toks.forEach((t, i) => { if (jaFigure(t)) set.add(i); else if (!m && p.fresh && p.fresh.some((x) => t.surf.indexOf(x) >= 0)) set.add(i); });
       return Array.from(set).sort((a, b) => a - b);
     }
     if (m) m.forEach((i) => { if (i >= 0 && i < p.words.length) set.add(i); });
@@ -45,7 +48,7 @@
   // The fields of one passage; x: { pack, topic, gist, say, src }
   function enrich(p, x, H) {
     if (!p) return p;
-    Object.assign(p, { pack: x.pack, topic: x.topic || '', gist: x.gist || null, say: x.say || null, srcOf: x.src || null });
+    Object.assign(p, { pack: x.pack, topic: x.topic || '', gist: x.gist || null, say: x.say || null });
     if (x.src) p.src = x.src;
     p.hard = hardOf(p, H);
     const hs = new Set(p.hard);
@@ -93,7 +96,7 @@
           if (pk.lang === 'ja') {
             p = make.jaPack(row);
             p.fresh = Array.isArray(row.new) ? row.new.slice() : [];
-            enrich(p, { pack: pk.id, topic: row.cue, gist: row.en, src: row.src }, H);
+            enrich(p, { pack: pk.id, topic: row.cue, gist: row.en, say: row.say, src: row.src }, H);
           } else {
             const f = String(row).split('|');
             p = make.en(f[0], f.slice(4).join('|'), { band: 0 });

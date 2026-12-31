@@ -167,6 +167,20 @@ test('second line review E10: Spot the original never shows a copy that the scor
   }
   assert.ok(kept >= 1, 'lines that keep their sets ' + kept);
 });
+test('Japanese review G2: kanji for a word that the line has in kana is spelling (下さい for ください); another word is not', () => {
+  let n = 0; for (const p of JA) if (p.parts.some((x) => x.k)) p.parts.forEach((x, i) => String(x.k || '').split('|').filter(Boolean).forEach((k) => { n++; const a = p.parts.map((y, j) => (j === i ? k : y.t)).join(''), r = full(p, a, { heard: false }); assert.ok(r && r.spell === 1 && !r.extra, why(p, a)); }));
+  assert.ok(n >= 25, 'kanji for kana ' + n); const p = ix.byId['wfw/jtrip04'], r = S.score(p, p.text.replace('ください', '下がい')); assert.ok(r.exact < r.total);
+  assert.ok(S.score(p, p.text).spell === 0 && S.jaTokens(p.parts).some((t) => t.kanji) && S.score(p, p.text.replace('ください', '下さい'), { classic: true }).exact < r.total, 'the memory checks keep their rule');
+});
+test('Japanese review G6 and spoken forms: a heard classic may be written as it is spoken today, whole or word by word; read, its own spelling counts', () => {
+  const L = JA.filter((p) => p.say && p.from === 'pack'); assert.ok(L.length >= 10); let some = 0;
+  for (const p of L) { assert.ok(p.src && !/^(pack|sent|story)$/.test(p.src), p.local + ' names its author and work'); const r = full(p, p.say, { heard: true }); assert.ok(r && !r.extra, why(p, p.say)); assert.ok(full(p, p.text, { heard: true }) && !full(p, p.text, { heard: true }).spell); if (S.score(p, p.say).exact < r.total) some++; }
+  assert.ok(some >= 6, 'only when heard ' + some); const p = ix.byId['wfw/jold01'], a = p.text.replace('飛びちがひたる', '飛びちがいたる').replace('なほ', 'なお'); assert.ok(full(p, a, { heard: true }), why(p, a)); assert.equal(ix.byId['wfw/jtrip01'].src, null);
+});
+test('Japanese review G5: 一番, 一人, 二人, 一つ are no figures; quantities are', () => {
+  const hard = new Set(), plain = new Set(); JA.concat(W.jaIndex(C).list).forEach((p) => p.toks.forEach((t, i) => (p.hardToks.indexOf(i) >= 0 ? hard : plain).add(t.surf)));
+  for (const x of ['一番', '一人', '二人', '一つ', '一緒']) assert.ok(plain.has(x) && !hard.has(x), x); for (const x of ['二つ', '十二時', '五分', '三千', '一日', '二度']) assert.ok(hard.has(x) && !plain.has(x), x);
+});
 test('Japanese: every line as written, in kana, with particles as they sound, and with figures in digits', () => {
   assert.ok(JA.length >= 96);
   const snd = { は: 'わ', を: 'お', へ: 'え' };

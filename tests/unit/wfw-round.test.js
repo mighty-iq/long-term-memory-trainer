@@ -119,9 +119,11 @@ test('tiles only: practice that stops at three days, and nothing is known cold',
 test('heard lines: only up to the size he carries by ear, only with a clip; two in a row read instead switch the setting and say so', () => {
   const lines = {}; Object.keys(W.index(C).packs).forEach((id) => { if (W.index(C).packs[id].lang === 'en') W.index(C).packs[id].lines.forEach((p) => { lines[p.local] = ['v1']; }); }); C.wfwAudio = { voices: {}, lines };
   try {
-    const p = weeks({ seed: 'he', A: 17, sound: true }, 24), third = p.all[2]; assert.equal(third[0].step, 'setup'); assert.equal(third[0].q, 'sound'); assert.equal(W.setOf(p.st).by.en, 'mixed');
-    const L = p.all.flatMap((tr) => tr.filter((t) => t.step === 'look').map((t) => [tr.day, t])); assert.ok(!L.some(([d, t]) => d < 2 && t.by === 'heard')); const h = L.filter((x) => x[1].by === 'heard'); assert.ok(h.length >= 4, 'heard ' + h.length);
-    h.forEach(([, t]) => { assert.ok(P(t.pid).size <= 25); assert.ok(p.st.items[t.key].byDrawn); assert.equal(t.audio, 'en:' + P(t.pid).local); }); const s = p.st.profile.wfw.size['en/letters/heard']; assert.ok(s && s.n >= 3);
+    let nh = 0, ns = 0; for (const [seed, A] of [['he', 17], ['heb', 12], ['hec', 14]]) {
+      const p = weeks({ seed, id: seed, A, sound: true }, 24), third = p.all[2]; assert.equal(third[0].step, 'setup'); assert.equal(third[0].q, 'sound'); assert.equal(W.setOf(p.st).by.en, 'mixed');
+      const L = p.all.flatMap((tr) => tr.filter((t) => t.step === 'look').map((t) => [tr.day, t])); assert.ok(!L.some(([d, t]) => d < 2 && t.by === 'heard')); const h = L.filter((x) => x[1].by === 'heard'); nh += h.length;
+      h.forEach(([, t]) => { assert.ok(P(t.pid).size <= 25); assert.ok(p.st.items[t.key].byDrawn); assert.equal(t.audio, 'en:' + P(t.pid).local); }); const s = p.st.profile.wfw.size['en/letters/heard']; ns += s ? s.n : 0; }
+    assert.ok(nh >= 12 && ns >= 6, 'heard ' + nh + ', first recalls ' + ns);
     const q = make({ seed: 'he2', A: 17, sound: true, read: (t) => t.by === 'heard' }); let note = null; for (let d = 0; d < 30 && !note; d++) q.round(T0 + d * DAY).forEach((t) => { if (t.note && t.note.undo) note = t.note; }); assert.ok(note && note.undo === 'by' && note.back === 'mixed', JSON.stringify(note)); assert.equal(W.setOf(q.st).by.en, 'read');
     // Hear it, then write it: every line heard, every answer typed
     const z = make({ seed: 'he3' }); z.round(T0); const tr = z.round(T0 + DAY, { part: 'hear' }); assert.ok(tr.filter((t) => t.step === 'look').every((t) => t.by === 'heard')); assert.ok(tr.filter(isTell).every((t) => t.ask === 'type'));
