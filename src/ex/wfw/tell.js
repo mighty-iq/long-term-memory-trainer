@@ -49,15 +49,14 @@
     function ask() {
       cur.mode = mode; cur.stage = 'ask'; cur.shown = false;
       var hd = headNode(), coach = o.coach && typeof o.coach === 'object' ? o.coach[mode] || o.coach.type : o.coach || (t.lastFirst ? T().last : null);
-      var showMe = { label: T().show, act: 'idk', onClick: function () { idk(null); } };
+      // "Show me" is "I do not know it"; once something is there it is "that is all I have", and what he has counts
+      var has = null, showMe = { label: T().show, act: 'idk', onClick: function () { if (has && has()) return; idk(null); } };
       if (mode === 'quick') {
         M.exWfwQuickCheck.ask(F, t, p, o, { head: hd.el, note: note, coach: coach, quiet: [aboutBtn(hd), showMe],
           onDone: function (r) { finish({ score: J.marked(p, r.missed), marked: Object.keys(r.missed).map(Number) }); } });
         return;
       }
-      if (mode === 'tiles') return tiles(hd, coach, showMe);
-      if (mode === 'letters') return letters(hd, coach, showMe);
-      typed(hd, coach, showMe);
+      has = mode === 'tiles' ? tiles(hd, coach, showMe) : mode === 'letters' ? letters(hd, coach, showMe) : typed(hd, coach, showMe);
     }
     function typed(hd, coach, showMe) {
       var f = M.exWfwIn.typeField({ p: p, onInput: function () { beat.key(); sync(); }, onSubmit: send });
@@ -67,7 +66,8 @@
         ui.main.disabled = !f.raw().trim(); ui.side.disabled = !M.wfw.promptAt(p, f.value()); F.keepSeen();
       }
       function give() { var n = M.wfw.promptAt(p, f.value()); if (!n) return; if (prompts.indexOf(n.tok) < 0) prompts.push(n.tok); f.give(p.lang === 'ja' ? n.kana || n.word : n.word, n.cut || 0); f.focus(); }
-      function send() { if (!f.raw().trim()) return; f.lock(); finish({ score: J.typed(p, f.value(), heard), text: f.value(), sugg: f.sugg() }); }
+      function send() { if (!f.raw().trim()) return false; f.lock(); finish({ score: J.typed(p, f.value(), heard), text: f.value(), sugg: f.sugg() }); return true; }
+      return send;
     }
     function letters(hd, coach, showMe) {
       var hard = {}, cup = t.step === 'cup'; if (!cup) (p.hard || []).forEach(function (i) { hard[i] = 1; });
@@ -84,12 +84,15 @@
         main: { label: T().done, act: 'check', disabled: true, onClick: function () { lb.end(false); } }, quiet: [aboutBtn(hd), showMe] });
       lb.input.addEventListener('input', function () { if (ui.main.isConnected) ui.main.disabled = !lb.started(); });
       say(lb.k());
+      return function () { if (!lb.started()) return false; lb.end(false); return true; };
     }
     function tiles(hd, coach, showMe) {
       var ui = null, tb = M.exWfwIn.tilesBox({ p: p, pieces: M.exWfwIn.pieces(p, M.rng.make('wf/' + (t.id || 'p') + '/' + p.id + '/tiles')), onChange: function () { if (ui) { ui.main.disabled = !tb.n(); ui.side.disabled = !tb.n(); } } });
       ui = F.show({ step: t.step, cls: 's-tiles', note: note, coach: coach, body: [hd.el, h('p.wf-letter-cap', T().tilesAsk), tb.el],
         side: { label: T().back1, act: 'back', aria: T().back1Aria, cls: 'wf-back', disabled: true, onClick: function () { tb.back(); } },
-        main: { label: T().done, act: 'check', disabled: true, onClick: function () { tb.lock(); finish({ score: J.typed(p, tb.text()), text: tb.text() }); } }, quiet: [aboutBtn(hd), showMe], focus: tb.el.querySelector('.wf-tile') });
+        main: { label: T().done, act: 'check', disabled: true, onClick: send }, quiet: [aboutBtn(hd), showMe], focus: tb.el.querySelector('.wf-tile') });
+      function send() { if (!tb.n()) return false; tb.lock(); finish({ score: J.typed(p, tb.text()), text: tb.text() }); return true; }
+      return send;
     }
     ask();
   }

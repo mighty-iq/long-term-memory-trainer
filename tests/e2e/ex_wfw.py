@@ -160,7 +160,7 @@ async def keys(b, c):
             else:
                 if not at.startswith("main"): lost.append((k, at))
                 await page.keyboard.press("Enter")
-            await page.wait_for_timeout(30)
+            await page.wait_for_timeout(480 if k in ("type", "letters", "fix") else 30)  # an answer's last keys never reach the next button
         if lost: await page.screenshot(path=str(OUT / f"wfw-keys-{day}.png"))
         c.ok(not lost, f"keys day {day}: the focus was on the next thing to do every time ({lost[:4]})")
         c.ok(await page.evaluate("() => M.app.current()") == "results", f"keys day {day}: played through to the results")
@@ -248,13 +248,16 @@ async def main():
         if "first" in want:
             for vp, th in (("phone", "dark"), ("narrow", "light"), ("sideways", "dark"), ("desktop", "light")): await first_run(b, c, vp, th)
         if "ways" in want:
-            for way, vp, th in (("letters", "phone", "dark"), ("letters", "narrow", "light"), ("letters", "sideways", "dark"), ("type", "phone", "light"), ("type", "narrow", "dark"), ("type", "desktop", "light"), ("letters", "desktop", "dark"), ("type", "sideways", "light")): await ways(b, c, way, vp, th)
+            for way in ("letters", "type"):
+                for vp in ("phone", "narrow", "sideways", "desktop"):
+                    for th in ("dark", "light"): await ways(b, c, way, vp, th)
         if "keys" in want: await keys(b, c)
         if "leave" in want: await leave(b, c)
         if "blocked" in want: await blocked(b, c)
         if "quick" in want: await quick(b, c, "desktop", "dark"); await quick(b, c, "phone", "light")
         if "cold" in want: await cold(b, c, "phone", "dark"); await cold(b, c, "desktop", "light")
-        if "ja" in want: await ways(b, c, "tiles", "phone", "dark"); await ways(b, c, "tiles", "narrow", "light")
+        if "ja" in want:
+            for vp, th in (("phone", "dark"), ("narrow", "light"), ("sideways", "light"), ("desktop", "dark")): await ways(b, c, "tiles", vp, th)
         await b.close()
     return c.done()
 

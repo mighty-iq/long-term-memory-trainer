@@ -28,7 +28,7 @@
     M.exWfw._cur = { pid: p.id, text: p.text, words: p.words, lang: 'en', practice: false, step: 'over', cue: 4, chunks: [p.text], kana: null, audio: t.audio || null, mode: 'type', hard: [] };
     var f = M.exWfwIn.typeField({ p: p, onInput: function () { ui.main.disabled = !f.raw().trim(); F.keepSeen(); }, onSubmit: send });
     var ui = F.show({ step: 'ask', mark: 'over-ask', cls: 's-type', entry: f.input, body: [head(T().overAsk(t), T().overAskHow), f.el],
-      main: { label: T().done, act: 'check', disabled: true, onClick: send }, quiet: [{ label: T().show, act: 'idk', onClick: function () { f.lock(); done(M.wfwScore.score(p, '', { lang: 'en' }), true); } }] });
+      main: { label: T().done, act: 'check', disabled: true, onClick: send }, quiet: [{ label: T().show, act: 'idk', onClick: function () { if (f.raw().trim()) { send(); return; } f.lock(); done(M.wfwScore.score(p, '', { lang: 'en' }), true); } }] });
     // he only heard it: a word that sounds the same is spelling
     function send() { if (!f.raw().trim()) return; f.lock(); done(M.wfwScore.score(p, f.value(), { lang: 'en', heard: true }), false, f.value()); }
     function done(res, idk, text) {

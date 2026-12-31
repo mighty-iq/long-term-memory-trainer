@@ -6,7 +6,9 @@
 // Also here: the stopwatch (counts only while the session runs) and the rhythm of the keys (longest pause / own median).
 (function (M) { 'use strict';
   function h() { return M.ui.h.apply(null, arguments); }
-  var KB = 280, GUARD = 260; // px a phone keyboard is assumed to take until the browser says; ms a second tap is ignored
+  // px a phone keyboard is assumed to take until the browser says; ms a second tap is ignored; ms the keys that ended an answer
+  // (one space or Enter too many) are kept from the button that takes the focus after it
+  var KB = 280, GUARD = 260, KEYS = 450;
   function coarse() { return M.exu ? M.exu.touch() : false; }
 
   // ---------- time ----------
@@ -35,12 +37,12 @@
 
   // ---------- the frame ----------
   // frame(host, t) → { el, strip, show(spec), light(pid, lit), own(fn), destroy() }; own: called when the step ends
-  // spec: { step, mark (data-wf of the frame, for tests), coach, note, body: node | [nodes], main: { label, act, onClick, disabled, cls, aria, data }, side: { … }, quiet: [{ label, act, onClick, aria }],
+  // spec: { step, mark (data-wf of the frame, for tests), coach, note, body: node | [nodes], main: { label, act, onClick, disabled, cls, aria, data }, side: { … }, quiet: [{ label, act, onClick, aria }], say: a muted line in the quiet row,
   //   entry: the text field of the step (its foot moves above the keyboard), focus: node (default: the main button), cls }
   function frame(host, t) {
     var trial = host.el, content = host.content, own = Array.isArray(t.strip) && !t.v1 && (t.strip.length || STRUNG[t.step]) ? t.strip : null, list = own || (t.ex === 'wfw-over' || t.ex === 'wfw-spot' ? M.exWfwStrip.recall() : null), str = list ? M.exWfwStrip.strip(list, content) : null;
     if (own) M.exWfwStrip.keep(own);
-    var top = h('div.wf-upper'), body = h('div.wf-body'), foot = h('div.wf-foot'), entry = null, seenKb = false, born = 0, by = null, want = null, dead = false, owned = [];
+    var top = h('div.wf-upper'), body = h('div.wf-body'), foot = h('div.wf-foot'), entry = null, seenKb = false, born = 0, by = null, typedTill = 0, want = null, dead = false, owned = [];
     var el = h('div.wf-frame2' + (str ? '' : '.no-strip'), str ? str.el : null, top, body, foot);
     M.ui.clear(trial); trial.appendChild(el);
 
@@ -98,7 +100,8 @@
       return b;
     }
     function show(s) {
-      entry = s.entry || null; born = performance.now();
+      born = performance.now(); if (entry) typedTill = born + KEYS;
+      entry = s.entry || null;
       M.ui.clear(top); M.ui.clear(body); M.ui.clear(foot);
       el.className = 'wf-frame2' + (str ? '' : ' no-strip') + (s.cls ? ' ' + s.cls : ''); el.setAttribute('data-step', s.step || t.step || ''); if (s.mark) el.setAttribute('data-wf', s.mark); else el.removeAttribute('data-wf');
       if (s.note) top.appendChild(s.note);
@@ -111,6 +114,7 @@
       if (s.main) { out.main = btn(s.main, (s.main.plain ? '' : 'primary ') + 'big wf-mainbtn'); row.appendChild(out.main); }
       var q = h('div.wf-quiet');
       (s.quiet || []).forEach(function (o) { if (!o) return; var b = btn(o, 'quiet small'); out.quiet.push(b); q.appendChild(b); });
+      if (s.say) q.appendChild(h('p.wf-sub', s.say));
       foot.appendChild(row); foot.appendChild(q);
       fit();
       // read out with the thing that takes the focus: which line this is; without a field, everything the step says
@@ -134,6 +138,7 @@
       owned.forEach(function (f) { try { f(); } catch (e) { /* gone already */ } });
     }
     function onFocus() { setTimeout(fit, 0); setTimeout(fit, 350); }
+    el.addEventListener('keydown', function (ev) { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.tagName === 'BUTTON' && (ev.repeat || performance.now() < typedTill)) ev.preventDefault(); }, true);
     el.addEventListener('pointerdown', function (ev) { by = ev.pointerType; }, true); // not every browser says it on the click
     el.addEventListener('focusin', onFocus); el.addEventListener('focusout', onFocus);
     return { el: el, body: body, strip: str, show: show, fit: fit, keepSeen: keepSeen,

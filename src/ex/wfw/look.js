@@ -23,7 +23,11 @@
     if (by === 'heard' && !clip) by = 'read';
     F.own(watch.stop);
     function end(knew) { if (ended) return; ended = true; if (M.audio && by === 'heard') M.audio.stop(); onEnd({ ms: watch.stop(), looks: Math.max(1, k), by: by, again: again, knew: !!knew, toRead: toRead }); }
-    function knewBtn() { return o.v1 ? null : { label: T().knew, act: 'knew', onClick: function () { end(true); } }; }
+    // it takes the line out of every number, for good: asked once more, on the same button
+    function knewBtn() {
+      var sure = false;
+      return o.v1 ? null : { label: T().knew, act: 'knew', onClick: function (ev) { if (sure) { end(true); return; } sure = true; ev.currentTarget.textContent = T().knewSure; } };
+    }
     function step() { return { step: 'look', note: k <= 1 ? note : null, coach: k <= 1 ? coach : null }; }
     // ---- reading ----
     function read(failed) {

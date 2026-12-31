@@ -194,7 +194,8 @@ async def out(b, c):
     look = {"step": "look", "pid": L, "by": "read", "looks": 1, "gist": True}
     o = await one(look, ['[data-act="hide"]']); c.ok(o["out"]["looks"] == 1 and o["out"]["by"] == "read" and not o["out"]["knew"] and not o["out"]["toRead"] and o["out"]["ms"] >= 0 and o["res"]["correct"], f"look: {o}")
     o = await one(dict(look, looks=2), ['[data-act="hide"]', '[data-act="look-again"]', '[data-act="hide"]']); c.ok(o["out"]["looks"] == 2, f"two looks: {o['out']}")
-    o = await one(look, ['[data-act="knew"]']); c.ok(o["out"]["knew"] is True, f"knew: {o['out']}")
+    await deal(page, [look]); await page.click('[data-act="knew"]'); c.ok(await page.evaluate("() => window.__wfw.outs.length") == 0 and "again" in await page.inner_text('[data-act="knew"]'), "knew: asked once more")
+    await page.click('[data-act="knew"]'); o = await last_out(page); c.ok(o["out"]["knew"] is True, f"knew: {o['out']}")
     o = await one({"step": "cards", "cards": CARDS}, ['.wf-pick[data-i="1"]']); c.ok(o["out"] == {"pick": CARDS[1]["pid"], "auto": False}, f"cards: {o['out']}")
     o = await one({"step": "cards", "cards": CARDS}, [lambda: page.keyboard.press("2")]); c.ok(o["out"]["pick"] == CARDS[1]["pid"], f"cards by key: {o['out']}")
     o = await one({"step": "cards", "cards": CARDS}, ['[data-act="auto"]']); c.ok(o["out"] == {"pick": CARDS[0]["pid"], "auto": True}, f"choose for me: {o['out']}")
@@ -216,6 +217,10 @@ async def out(b, c):
     # nothing known
     o = await one(tell(L), ['[data-act="about"]', '[data-act="idk"]', '[data-act="next"]']); r = o["out"]
     c.ok(r["idk"] and r["gistSeen"] and r["first"]["share"] == 0 and not r["right"] and o["res"].get("idk") and not o["res"]["near"], f"show me: {r}")
+    # "Show me" with something written: what he has counts, nothing typed is thrown away
+    o = await one(tell(L), [lambda: typ("The deposit shall"), '[data-act="idk"]', '[data-act="next"]']); r = o["out"]; c.ok(not r["idk"] and r["first"]["exact"] == 3 and not r["right"], f"show me, half told: {r['idk']} {r['first']['exact']}")
+    o = await one(tell(L, ask="letters"), [lambda: page.locator('input.wf-letter').press_sequentially("td"), '[data-act="idk"]', '[data-act="next"]']); r = o["out"]; c.ok(not r["idk"] and r["first"]["exact"] == 2, f"show me, two letters in: {r['idk']} {r['first']['exact']}")
+    o = await one(tell(L, ask="letters"), ['[data-act="idk"]', '[data-act="next"]']); c.ok(o["out"]["idk"], "show me, nothing given: he did not know it")
     # quick check
     o = await one(tell(L, "last", "quick"), ['[data-act="check-it"]', '[data-act="every"]', '[data-act="next"]']); r = o["out"]; c.ok(r["mode"] == "quick" and r["right"] and r["marked"] == [] and r["pause"] is None, f"every word: {r}")
     o = await one(tell(L, "last", "quick"), ['[data-act="check-it"]', '.wf-mw[data-i="2"]', '.wf-mw[data-i="7"]', '.wf-mw[data-i="7"]', '[data-act="every"]']+['[data-act="next"]']); r = o["out"]; c.ok(not r["right"] and r["marked"] == [2] and r["first"]["miss"] == 1, f"marked: {r}")
@@ -423,6 +428,14 @@ async def double(b, c):
     n = await page.evaluate("() => window.__wfw.outs.length"); c.ok(n == 1, f"double: a double click answers one step ({n})")
     await deal(page, [look, nxt, nxt]); await page.keyboard.press("Enter"); await page.keyboard.press("Enter"); await page.wait_for_timeout(60)
     n = await page.evaluate("() => window.__wfw.outs.length"); c.ok(n == 2, f"double: Enter twice answers two steps ({n})")
+    # one Enter or space too many at the end of an answer, or a key held down, never skips the feedback
+    text = await page.evaluate("() => M.wfw.passage(M.content, 'wfw/law08').text"); cur = await page.evaluate("() => { const p = M.wfw.passage(M.content, 'wfw/law08'); return { words: p.words, hard: p.hard }; }")
+    for way, keys in (("type", text), ("letters", wf_letters(cur).rstrip())):
+        await deal(page, [tell(L, ask=way), nxt]); await page.keyboard.type(keys); await page.keyboard.press("Enter"); await page.keyboard.press("Enter"); await page.keyboard.press(" ")
+        at = await page.evaluate("() => [window.__wfw.outs.length, document.querySelector('.wf-frame2').className]"); c.ok(at[0] == 0 and "s-done" in at[1], f"double {way}: the feedback stays ({at})")
+        await page.keyboard.down("Enter"); await page.wait_for_timeout(500); await page.keyboard.down("Enter"); await page.keyboard.up("Enter")
+        c.ok(await page.evaluate("() => window.__wfw.outs.length") == 0, f"double {way}: a held key goes nowhere")
+        await page.keyboard.press("Enter"); c.ok(await page.evaluate("() => window.__wfw.outs.length") == 1, f"double {way}: a calm Enter goes on")
     c.ok(not errors, f"double: errors {errors[:3]}")
     await ctx.close()
 

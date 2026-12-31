@@ -36,10 +36,10 @@
     strip: { none: 'No lines are out yet.', out: function (n) { return n === 1 ? 'One line is out: ' : n + ' lines are out: '; }, now: 'this one now', lit: ['looked at', 'back after a minute', 'back after five minutes', 'back overnight or longer'] },
     town: 'Town life', pieces: 'Pieces', shelf: 'Your Shelf',
 
-    cardsAsk: 'Which one next?', heavy: 'heavier, two looks', auto: 'Choose for me', words: function (n) { return plural(n, 'word'); },
+    cardsAsk: 'Which one next?', heavy: 'heavier, two looks', auto: 'Choose for me', autoSub: 'It stays that way. You can change it in Your fields.', words: function (n) { return plural(n, 'word'); },
     weight: function (n) { return 'weight ' + n + ' of 4'; },
 
-    hide: 'Hide it', knew: 'I knew this one', lookAgain: 'Look again', sayBack: 'Say it back in your head.', sayBackSub: 'Then look once more and see what slipped.',
+    hide: 'Hide it', knew: 'I knew this one', knewSure: 'Leave it out? Tap again', lookAgain: 'Look again', sayBack: 'Say it back in your head.', sayBackSub: 'Then look once more and see what slipped.',
     habit: { sayback: 'Say it back in your head before you go on.', breath: 'Split it where you would take a breath.', odd: 'Find the word you would not have guessed.', name: 'After a miss, name the word you put instead.' },
     newWords: 'New words', prev: 'The line before',
     play: 'Play it', playing: 'Listening…', gotIt: 'Got it', hearAgain: 'Hear it again', readInstead: 'Read it instead', noSound: 'The sound did not play, so here it is to read.',
@@ -82,7 +82,7 @@
       done1: 'Your score: how many words, and how long the line had been away.',
       miss1: 'Lit words were exact. Fix it asks only for the part that broke.',
       tell2: 'Now the second one. If you are stuck, Line! gives the next word.',
-      look3: 'A third line, then all three come back once more.',
+      look3: 'A third line. Then they come back, one by one.',
       tell3: 'The third line, from memory.',
       last: 'Last call: each line once more, after a longer wait.',
       quick: 'This time just say it, then check yourself.',

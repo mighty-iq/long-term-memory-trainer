@@ -40,12 +40,12 @@
   function cards(F, t, host, o, onEnd) {
     var pr = pair(t.cards || [], host.content, T().cardsAsk, function (c) { onEnd({ pick: c.pid, auto: false }); });
     F.show({ step: 'cards', cls: 's-cards', note: M.exWfwFrame.note(t), body: [h('p.wf-big', T().cardsAsk), pr.el],
-      main: { label: T().auto, act: 'auto', plain: true, onClick: function () { pr.stop(); var l = t.cards || [], c = l.filter(function (x) { return !x.heavy; })[0] || l[0]; onEnd({ pick: c ? c.pid : null, auto: true }); } }, focus: pr.buttons[0] });
+      main: { label: T().auto, act: 'auto', plain: true, onClick: function () { pr.stop(); var l = t.cards || [], c = l.filter(function (x) { return !x.heavy; })[0] || l[0]; onEnd({ pick: c ? c.pid : null, auto: true }); } }, say: T().autoSub, focus: pr.buttons[0] });
   }
   function pocket(F, t, host, o, onEnd) {
     var pr = pair((t.options || []).map(function (x) { return Object.assign({ heavy: false }, x); }), host.content, T().pocketTitle, call);
     F.show({ step: 'pocket', cls: 's-cards', note: M.exWfwFrame.note(t), body: [h('p.wf-big', T().pocketTitle), h('p.wf-sub', o.coach || T().pocketSub), pr.el],
-      main: { label: T().notToday, act: 'not-today', plain: true, onClick: function () { pr.stop(); onEnd({ pid: null, call: null }); } }, focus: pr.buttons[0] });
+      quiet: [{ label: T().notToday, act: 'not-today', onClick: function () { pr.stop(); onEnd({ pid: null, call: null }); } }], focus: pr.buttons[0] });
     function call(c) {
       var S = M.exWfwStrip, row = h('div.wf-calls', { role: 'group', 'aria-label': T().callAsk }, T().calls.map(function (x) {
         return M.ui.button(x[1], function () { onEnd({ pid: c.pid, call: x[0] }); }, { cls: 'big', data: { act: 'call', call: x[0] } });
