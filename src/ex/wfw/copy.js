@@ -97,7 +97,7 @@
     fromText: function (f) { return 'From “' + f.mat.title + '”' + (f.mat.part && f.mat.part !== f.mat.title ? ', ' + f.mat.part : ''); },
     matStart: function (f) { return 'It starts “' + f.mat.first + '…”'; },
 
-    resBest: 'new best,', resLines: 'Your lines and how far they came back', resMore: function (n) { return n === 1 ? 'One more line' : n + ' more lines'; },
+    resBest: 'new best,', resBack: 'comes back', resLines: 'Your lines and how far they came back', resMore: function (n) { return n === 1 ? 'One more line' : n + ' more lines'; },
     // what comes next, in one sentence (n: M.wfw.nextUp; about: the line's field and topic, or null)
     resNext: function (kind, about) {
       return 'What comes next: ' + (kind === 'open' ? 'the line you took along' + (about ? ' (' + about + ')' : '') + ' opens your next rehearsal.'

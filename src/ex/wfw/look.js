@@ -1,5 +1,6 @@
 // Word for word: a look at a line (read) or hearing it once. Reading: the coaching or habit sentence of the round, the
-// meaning when there is one, new words with their gloss (Japanese), the line, Hide it. A heavy line gets two looks with
+// meaning when there is one, new words with their gloss (Japanese), the line, Hide it. A read line is only read: the app
+// compares lines read with lines heard, so its clip waits for the feedback. A heavy line gets two looks with
 // "Say it back in your head" between them. Hearing: a speaker and the topic, nothing else; the clip plays once.
 // Nothing here is typed, there is no countdown and nothing moves.
 (function (M) { 'use strict';
@@ -37,8 +38,6 @@
       if ((t.gist || p.lang === 'ja') && meaning) body.push(h('p.wf-gist', { data: { wf: 'gist' } }, meaning));
       var g = glossOf(t); if (g) body.push(g);
       body.push(h('div.wf-paper', { data: { wf: 'line' } }, P().lineText(p)));
-      var hear = clip && p.lang === 'ja' ? M.exu.playBtn(T().hear, function () { host.audio.play(clip, { rate: t.rate || 1 }); }, { data: { act: 'hear' } }) : null;
-      if (hear) body.push(h('div.wf-hear', hear));
       M.exWfw._cur.shown = true;
       F.show(Object.assign(step(), { body: body, cls: 's-look', main: { label: T().hide, act: 'hide', onClick: hide }, quiet: k === 1 ? [knewBtn()] : [] }));
     }
