@@ -11,13 +11,15 @@
 // "Your districts" (a district with something ready says so there and offers Review); every round started here (and
 // from Today's district rows and Town's quarters, through M.app.round) lasts what its exercise lasts, as its row
 // states, not the session's minutes; a district played before but not yet today opens with one line on what its
-// round is.
+// round is. v2.1 (PLAN-v2.1 §8): Word for word has a card of its own: Rehearsal with its one main button, the long
+// rehearsal, Hear it, then write it and Your fields as rows, and quieter below what comes inside the rounds (Pieces, Quick
+// lines, Spot the original); a player who has never been there sees Start and nothing else.
 (function (M) { 'use strict';
   function minLabel(ms) { var m = Math.max(1, Math.round(ms / 60000)); return 'about ' + m + ' min'; }
   // ---- a round outside a session (fix round 2) ----
   var TRACK_OF = { wfw: 'wfw', shelf: 'mat' };
   var INTRO = {
-    wfw: 'You read or hear a line, then tell it back exactly, every word in its place.',
+    wfw: 'Read a line, let others come between, then tell it back word for word.',
     shelf: 'Ideas from your own texts come back as short questions in new forms; a new part may come to read.'
   };
   // the exercise's own upper bound, capped by the session length (ms); the minutes a round started here runs for; the
@@ -28,67 +30,108 @@
     var d = M.plan && M.plan.segments && M.plan.segments[seg], T = set.minutes * 60000, span = M.plain && M.plain.span ? M.plain.span(seg) : null;
     return d && d.maxMs && d.maxMs < T && span ? span : minLabel(roundMs(seg, set));
   }
+  // v2.1: Word for word's rounds from Play (CONTRACTS-6 §5): their part, minutes and length in words. A player who has never
+  // been there gets the first rehearsal (three lines and their last call, about four minutes).
+  var WFW = {
+    first: { minutes: 5, len: 'about 4 minutes' },
+    rehearsal: { part: 'rehearsal', minutes: 8, len: 'about 8 minutes' },
+    long: { part: 'long', minutes: 14, len: 'about 14 minutes', intro: 'More of your older lines come back, and the gaps between them are longer.' },
+    hear: { part: 'hear', minutes: 8, len: 'about 8 minutes', intro: 'You hear each line once, let others come between, then write it word for word.' }
+  };
+  function wfwNew(st) {
+    var w = st && st.profile && st.profile.wfw, items = (st && st.items) || {};
+    if (w && w.reh > 0) return false;
+    // lines met before (a save of v2.0) count; a line only looked at in a round that was left does not
+    return !Object.keys(items).some(function (k) { var r = items[k]; return k.slice(-3) === '#vb' && k.indexOf('mat/') !== 0 && r && ((r.h && r.h.length) || typeof r.st !== 'number'); });
+  }
   // round(seg, o): start a round of one exercise in Free play (o.minutes, o.len: a stated length, e.g. a 2-minute try;
   // o.part: Word for word's Quick lines). A district played before but not yet today first says what its round is.
   function round(seg, o) {
     o = o || {};
+    if (seg === 'wfw' && !o.minutes) o = wfwNew(M.store.state) ? WFW.first : WFW.rehearsal;
     var set = M.store.settings(), minutes = o.minutes || roundMinutes(seg, set), t = TRACK_OF[seg];
     var go = function () { M.app.runner.start(Object.assign({ mode: 'free', pick: seg, minutes: minutes }, o.part ? { part: o.part } : null)); };
     var now = Date.now(), tz = new Date().getTimezoneOffset(), last = null;
     try { last = t && M.track && M.track.lastPlayed ? M.track.lastPlayed(M.store.state, t) : null; } catch (e) { last = null; }
     // never played (its own first-time intro runs inside the round) or already played today: straight in
-    if (!t || !INTRO[seg] || last == null || M.util.dayIndex(last, tz) === M.util.dayIndex(now, tz)) { go(); return; }
+    if (!t || !INTRO[seg] || last == null || (seg === 'wfw' && wfwNew(M.store.state)) || M.util.dayIndex(last, tz) === M.util.dayIndex(now, tz)) { go(); return; }
     var def = M.track.get(t), len = o.len || roundLen(seg, set), h = M.ui.h;
     M.ui.dialog({ title: (def && def.title) || seg, cls: 'round-intro', sheet: true, dismiss: true,
-      body: function (b) { b.appendChild(h('p', INTRO[seg])); b.appendChild(h('p.label', len.charAt(0).toUpperCase() + len.slice(1) + '; the round ends when it is done.')); },
+      body: function (b) { b.appendChild(h('p', o.intro || INTRO[seg])); b.appendChild(h('p.label', len.charAt(0).toUpperCase() + len.slice(1) + '; the round ends when it is done.')); },
       actions: [{ label: 'Start', kind: 'primary', keep: true, onClick: function (close) { close(); go(); } }, { label: 'Not now' }] });
   }
   M.app.round = round;
+  M.app.wfwRounds = { WFW: WFW, isNew: wfwNew };
   function card(o) {
+    if (o.wfw) return wfwCard(o);
     var h = M.ui.h;
     var b = M.ui.button(o.label || 'Play', o.onGo, { cls: 'small' + (o.primary ? ' primary' : ''), data: { pick: o.id }, aria: (o.label || 'Play') + ': ' + o.title });
     if (o.notYet) { b.disabled = true; b.setAttribute('aria-disabled', 'true'); }
-    var li = h('li.free-card' + (o.notYet ? '.not-yet' : '') + (o.primary ? '.is-rec' : '') + (o.parts && o.parts.length ? '.has-parts' : ''), { data: { card: o.id } },
+    var li = h('li.free-card' + (o.notYet ? '.not-yet' : '') + (o.primary ? '.is-rec' : ''), { data: { card: o.id } },
       h('div.free-t', h('b', o.title, o.tag ? h('span.free-tag', o.tag) : null), o.line ? h('span.muted', o.line) : null,
         o.state ? h('span.label.free-state', o.state) : null,
         h('span.label.free-len', o.notYet ? (o.why || 'Not yet: it opens as you meet more words, or when something to practise is due.') : o.len || '')), b);
-    // v2: a district's parts with where each stands (Word for word: Quick lines, Spot the original, Pieces)
-    if (o.parts && o.parts.length) li.appendChild(h('ul.free-parts', { 'aria-label': o.title + ': its parts' }, o.parts.map(function (p) {
-      return h('li', { data: { part: p.id } }, h('div.free-part-t', h('b', p.name), h('span.muted', p.line)), p.go ? M.ui.button(p.label || 'Start', p.go, { cls: 'small quiet', data: { pick: o.id + ':' + p.id } }) : null);
-    })));
     return li;
   }
   // ---- v2: the districts on Play (fix round 1) ----
   var SEG = { wfw: 'wfw', mat: 'shelf' };
   function shelfHasDocs(st) { var d = st && st.mat && st.mat.docs; return !!d && Object.keys(d).some(function (id) { return d[id] && !d[id].gone; }); }
-  // Word for word's parts, read from its records without changing them
-  function wfwParts(st, now, go) {
-    var items = st.items || {}, w = st.profile && st.profile.wfw, DAY = 86400000, met = 0, earlier = 0, today = M.util && M.util.dayIndex ? M.util.dayIndex(now, new Date().getTimezoneOffset()) : 0;
-    Object.keys(items).forEach(function (k) {
-      if (k.slice(-3) !== '#vb' || (M.track && M.track.rowOf(k) !== 'wfw')) return;
-      var r = items[k]; if (!r || typeof r.first !== 'number') return;
-      met++; if (M.util && M.util.dayIndex && M.util.dayIndex(r.first, new Date().getTimezoneOffset()) < today) earlier++;
-    });
-    var Q = M.wfwQuick, qp = Q ? Q.params : { everyDays: 3 }, qb = w && w.quick && w.quick.blocks, last = qb && qb.length ? qb[qb.length - 1] : null, out = [];
-    var qline = met < 4 ? 'A five-minute block of short lines, some coming back unannounced. It opens after your first 4 lines.'
-      : last && now - last.at < qp.everyDays * DAY ? 'A five-minute block of short lines, some coming back unannounced. The next one comes in ' + Math.max(1, Math.ceil((last.at + qp.everyDays * DAY - now) / DAY)) + (Math.ceil((last.at + qp.everyDays * DAY - now) / DAY) > 1 ? ' days.' : ' day.')
-        : 'A five-minute block of short lines, some coming back unannounced. Ready: it comes in a round soon.';
-    var quickGo = met >= 4 && !(last && now - last.at < qp.everyDays * DAY) && M.plan && M.plan.parts ? function () { round('wfw', { part: 'quick', minutes: 5, len: 'about 5 minutes' }); } : null;
-    out.push({ id: 'quick', name: 'Quick lines', line: qline, go: quickGo, label: 'Start Quick lines' });
-    out.push({ id: 'spot', name: 'Spot the original', line: earlier ? 'Find the line you learned among close copies: it comes in your rounds.' : 'Find the line you learned among close copies. It comes in your rounds once you have lines from an earlier day.' });
-    var ix = null; try { ix = M.wfw && M.wfw.index ? M.wfw.index(M.content) : null; } catch (e) { ix = null; }
-    var pcs = ix && ix.pieces ? ix.pieces : [], pr = (w && w.pieces) || {}, cur = pcs.filter(function (pc) { return pr[pc.id] && !pr[pc.id].done; })[0], done = pcs.filter(function (pc) { return pr[pc.id] && pr[pc.id].done; }).length;
-    var pline;
-    if (cur) { var n = cur.lines.filter(function (l) { return items[l.id + '#vb']; }).length; pline = '\u201c' + cur.title + '\u201d' + (cur.by ? ' by ' + cur.by : '') + (n ? ': line ' + Math.min(cur.lines.length, n) + ' of ' + cur.lines.length + ', one new line a day in your rounds.' : ': its first line comes in a round soon, then one new line a day.'); }
-    else if (met < ((M.wfwSeg && M.wfwSeg.params.pieceAfter) || 6)) pline = 'A poem or a speech learned line by line, ending in a recital. The first one starts after ' + ((M.wfwSeg && M.wfwSeg.params.pieceAfter) || 6) + ' lines.';
-    else pline = done ? done + (done === 1 ? ' Piece' : ' Pieces') + ' known by heart. The next one starts in a round soon.' : 'A poem or a speech learned line by line: the first one starts in a round soon.';
-    out.push({ id: 'pieces', name: 'Pieces', line: pline });
+  // ---- Word for word's card (v2.1) ----
+  // What comes inside the rounds, read from the records without changing them: Pieces (his own choice of one), Quick lines
+  // (a block of their own when one is ready), Spot the original
+  function pieceIndex() { var ix = null; try { ix = M.wfw && M.wfw.index ? M.wfw.index(M.content) : null; } catch (e) { ix = null; } return (ix && ix.pieces) || []; }
+  function pieceState(st, pc) {
+    var w = st.profile && st.profile.wfw, r = w && w.pieces && w.pieces[pc.id], n = pc.lines.filter(function (l) { return (st.items || {})[l.id + '#vb']; }).length;
+    return { on: !!r && !r.done, done: !!(r && r.done), n: n, of: pc.lines.length, mine: (r && r.mine) || 0, at: (r && r.at) || 0 };
+  }
+  function pieceSheet() {
+    var h = M.ui.h, D = null;
+    var list = h('ul.wfp-pieces', pieceIndex().map(function (pc) {
+      var s = pieceState(M.store.state, pc), say = h('span.muted', s.done ? 'Known by heart' : s.on && s.n ? 'Line ' + s.n + ' of ' + s.of : s.of + ' lines');
+      var b = s.done || !M.wfw.startPiece ? null : M.ui.button(s.mine ? 'Chosen' : s.on ? 'Go on with it' : 'Learn it', function () {
+        if (!M.wfw.startPiece(M.store.state, pc.id, Date.now())) return;
+        M.store.save('wfw-piece'); D.close();
+        M.ui.announce('\u201c' + pc.title + '\u201d: its next line comes in your next rehearsals.');
+        if (M.app.current() === 'free') M.app.go('free', null, { keepFocus: true });
+      }, { cls: 'small', data: { piece: pc.id }, aria: (s.on ? 'Go on with ' : 'Learn ') + '\u201c' + pc.title + '\u201d' });
+      if (b && s.mine) { b.disabled = true; }
+      return h('li', h('span.wfp-t', h('b', '\u201c' + pc.title + '\u201d'), pc.by ? h('span.muted', pc.by) : null, say), b);
+    }));
+    D = M.ui.dialog({ title: 'Pieces', cls: 'pieces-sheet', sheet: true, dismiss: true, body: function (b) { b.appendChild(h('p', 'A poem or a speech, one new line at a time inside your rehearsals. At the end you recite the whole.')); b.appendChild(list); }, actions: [{ label: 'Close' }] });
+  }
+  function wfwParts(st, now) {
+    var items = st.items || {}, w = st.profile && st.profile.wfw, DAY = 86400000, met = 0;
+    Object.keys(items).forEach(function (k) { if (k.slice(-3) === '#vb' && (!M.track || M.track.rowOf(k) === 'wfw') && typeof (items[k] || {}).first === 'number') met++; });
+    var out = [], pcs = pieceIndex(), cur = pcs.map(function (pc) { return { pc: pc, s: pieceState(st, pc) }; }).filter(function (x) { return x.s.on; }).sort(function (a, b) { return b.s.mine - a.s.mine || a.s.at - b.s.at; })[0];
+    if (pcs.length) out.push({ id: 'pieces', name: 'Pieces', go: pieceSheet, label: cur ? 'Change' : 'Choose', aria: cur ? 'Change your Piece' : 'Choose a Piece',
+      line: cur ? '\u201c' + cur.pc.title + '\u201d' + (cur.pc.by ? ' by ' + cur.pc.by : '') + (cur.s.n ? ': line ' + cur.s.n + ' of ' + cur.s.of + '.' : ': its first line comes in a rehearsal soon.') : 'A poem or a speech, one new line at a time in your rehearsals.' });
+    var Q = M.wfwQuick, qp = Q ? Q.params : { everyDays: 3 }, qb = w && w.quick && w.quick.blocks, last = qb && qb.length ? qb[qb.length - 1] : null, wait = last ? Math.ceil((last.at + qp.everyDays * DAY - now) / DAY) : 0;
+    var q = 'Four minutes of short lines, each told back at once, without a break.';
+    if (Q) out.push({ id: 'quick', name: 'Quick lines', line: met < 4 ? q + ' It opens after your first 4 lines.' : wait > 0 ? q + ' The next one opens in ' + wait + (wait > 1 ? ' days.' : ' day.') : q,
+      go: met >= 4 && !(wait > 0) && M.plan && M.plan.parts ? function () { round('wfw', { part: 'quick', minutes: 5, len: 'about 5 minutes', intro: 'Short lines, one after another: each shows for a few seconds, then you tell it back at once.' }); } : null, label: 'Start', aria: 'Start Quick lines' });
+    out.push({ id: 'spot', name: 'Spot the original', line: 'Find your line among close copies. It comes inside a rehearsal, once you have told a line back.' });
     return out;
   }
-  // a district not in the player's sessions: a 2-minute round, as Districts' "Try a short round"
-  // a first try: two minutes, or a whole first rehearsal of Word for word (three lines and their last call, about four)
-  function tryLen(seg) { return seg === 'wfw' ? { minutes: 5, len: '4 minutes' } : { minutes: 2, len: '2 minutes' }; }
-  function tryGo(seg) { return function () { round(seg, tryLen(seg)); }; }
+  // The card: one main button, the other rounds as rows, the quieter parts below. o: { state, on, primary }
+  function wfwCard(o) {
+    var h = M.ui.h, st = M.store.state, first = wfwNew(st), li = h('li.free-card.wfp' + (first ? '.is-new' : ''), { data: { card: 'wfw' } });
+    var go = function (x) { return function () { round('wfw', x); }; };
+    li.appendChild(h('div.free-t', h('b', o.title), h('span.muted', o.line), o.state ? h('span.label.free-state', o.state) : null, first ? h('span.label.free-len', WFW.first.len) : null));
+    if (first) { li.appendChild(M.ui.button('Start', go(WFW.first), { cls: 'wfp-go', data: { pick: 'wfw' }, aria: 'Start: ' + o.title })); return li; }
+    var row = function (id, name, line, b, cls) { return h('li' + (cls || ''), { data: { part: id } }, h('div.free-part-t', h('b', name), h('span.muted', line)), b); };
+    li.appendChild(h('ul.wfp-rows', { 'aria-label': 'Rounds of Word for word' },
+      row('rehearsal', 'Rehearsal', 'Your lines, about 8 minutes.', M.ui.button('Start', go(WFW.rehearsal), { cls: 'wfp-go', data: { pick: 'wfw' }, aria: 'Start: Rehearsal' }), '.is-main'),
+      row('long', 'Long rehearsal', 'More older lines and longer gaps, about 14 minutes.', M.ui.button('Start', go(WFW.long), { cls: 'small quiet', data: { pick: 'wfw:long' }, aria: 'Start: Long rehearsal' })),
+      row('hear', 'Hear it, then write it', 'Trains the ear too, about 8 minutes.', M.ui.button('Start', go(WFW.hear), { cls: 'small quiet', data: { pick: 'wfw:hear' }, aria: 'Start: Hear it, then write it' })),
+      M.app.screens.fields ? row('fields', 'Your fields', 'What your lines are about, and how they come.', M.ui.button('Open', function () { M.app.go('fields'); }, { cls: 'small quiet', data: { pick: 'wfw:fields' }, aria: 'Open: Your fields' })) : null));
+    var parts = []; try { parts = wfwParts(st, Date.now()); } catch (e) { if (M.errors) M.errors.add('play.wfwParts', e.message); }
+    li.appendChild(h('ul.free-parts', { 'aria-label': 'Also in Word for word' }, parts.map(function (p) { return row(p.id, p.name, p.line, p.go ? M.ui.button(p.label, p.go, { cls: 'small quiet', data: { pick: 'wfw:' + p.id }, aria: p.aria }) : null); })));
+    return li;
+  }
+  // a district not in the player's sessions: a 2-minute round, as Districts' "Try a short round" (Word for word's card and
+  // round() know its own lengths)
+  var TRY = { minutes: 2, len: '2 minutes' };
+  function tryGo(seg) { return function () { round(seg, TRY); }; }
   function playGo(seg) { return function () { round(seg); }; }
   // ready: { <track>: true } for the followed districts with something ready to come back (Today's helper)
   function districtRows(rows, byId, now, set, go, P, ready) {
@@ -106,12 +149,13 @@
       var rv = on && can && ready && ready[t.id];
       if (rv) row.state = t.id === 'mat' ? 'Ready now: ideas from your texts that are ready come first.' : 'Ready now: lines that are ready to tell back come first.';
       if (t.id === 'mat') {
-        if (can) { row.onGo = on ? playGo(seg) : tryGo(seg); row.label = rv ? 'Review' : on ? 'Play' : 'Try a round'; if (!on) row.len = tryLen(seg).len; }
+        if (can) { row.onGo = on ? playGo(seg) : tryGo(seg); row.label = rv ? 'Review' : on ? 'Play' : 'Try a round'; if (!on) row.len = TRY.len; }
         else { row.onGo = function () { M.app.go('shelf'); }; row.label = 'Open the Shelf'; row.len = shelfHasDocs(st) ? 'Nothing to review right now: read a new part or add a text on the Shelf.' : 'Add a text, or start with a short one from the starter shelf.'; }
       } else {
-        if (can) { row.onGo = on ? playGo(seg) : tryGo(seg); row.label = rv ? 'Review' : on ? 'Play' : 'Try a round'; if (!on) row.len = tryLen(seg).len; }
-        else { row.notYet = true; row.why = 'Nothing ready right now: your lines come back on a later day.'; }
-        try { row.parts = wfwParts(st, now, go); } catch (e) { if (M.errors) M.errors.add('play.wfwParts', e.message); }
+        if (!can) { row.notYet = true; row.why = 'Nothing ready right now: your lines come back on a later day.'; }
+        if (can) row.wfw = true; // its own card (v2.1)
+        // what the next rehearsal opens with, in words (Today's own line)
+        if (on && !wfwNew(st)) { try { var nx = M.app.home && M.app.home.wfwText ? M.app.home.wfwText(st, now, tz) : null; if (nx) row.state = nx; } catch (e) { if (M.errors) M.errors.add('play.wfwText', e.message); } }
       }
       rows[seg] = row;
     });

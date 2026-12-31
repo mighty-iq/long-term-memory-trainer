@@ -16,6 +16,9 @@
 // per Piece known by heart (always the gold finish), an idea card per Shelf idea that came back by itself (its text only
 // on this device, through o.ideaText). The finale's reveal stays a word card (toReveal); the other cards are revealed
 // on the Town tab and in the results moments.
+// v2.1 (PLAN-v2.1 §7): Word for word's quests are its rehearsal's: carry two lines to the last call, every hard word in one
+// line, open cold (the line taken along), and lines known cold. They have kinds of their own; "tell back" and "learn" quests
+// of v2.0 that are still on a board count as before. A line's card says its field, its weight and its best distance.
 (function (M) { 'use strict';
   const G = M.game, DAY = 86400000;
   const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -51,7 +54,8 @@
         // a passage known cold: its line, the listeners it was told to cold, the day it was met
         const r = items[id] || {}, pid = id.slice(0, -3), p = passageOf(content, pid), lst = {};
         (r.cold || []).forEach((c) => { if (Array.isArray(c) && c[1]) lst[String(c[1]).split(':')[0]] = 1; });
-        out.push(Object.assign(base, { kind: 'line', track: 'wfw', text: p ? p.text : '', lang: p ? p.lang : 'en', piece: p && p.piece ? p.piece.id : null,
+        const best = M.wfw && M.wfw.bestOf ? M.wfw.bestOf(r, 0) : 0;
+        out.push(Object.assign(base, { kind: 'line', track: 'wfw', field: p ? p.pack || null : null, marks: p ? p.marks || null : null, best: best >= 3 ? best : null, text: p ? p.text : '', lang: p ? p.lang : 'en', piece: p && p.piece ? p.piece.id : null,
           met: typeof r.first === 'number' ? r.first : null, scenes: Object.keys(lst).length, finish: finishOf(id, false), rare: false }));
         continue;
       }
@@ -103,7 +107,7 @@
   }
 
   // ---------- quests ----------
-  const KINDS = ['back', 'pair', 'organic', 'story', 'meet'];
+  const KINDS = ['back', 'pair', 'organic', 'story', 'open', 'carry', 'hard', 'meet'];
   const GAPS = [21, 7, 3, 1];
   // Japanese words and kana only (v2.0 first half): another district's record, or a Word for word passage (facet vb), never
   // counts for a quest; district-aware quests come with M5. key: the record's key when the caller has it.
@@ -119,6 +123,9 @@
   function text(q) {
     const n = q.target;
     if (q.scope === 'lines') {
+      if (q.kind === 'carry') return 'Carry ' + n + ' more ' + noun('lines', n) + ' to the last call';
+      if (q.kind === 'hard') return 'Get every hard word right in one line';
+      if (q.kind === 'open') return 'Take a line along, and open your next visit with it';
       if (q.kind === 'back') return 'Tell back ' + n + ' more ' + noun('lines', n) + ' exactly after at least ' + gapText(q.gap);
       if (q.kind === 'organic') return n + ' more ' + noun('lines', n) + ' known cold';
       if (q.kind === 'meet') return 'Learn ' + n + ' more new ' + noun('lines', n) + ' word for word';
@@ -143,12 +150,13 @@
     meet: 'New words and kana move into your town.'
   };
   const WHY_D = {
-    lines: { back: 'Telling a line back after a gap is what keeps the exact words.', organic: 'Known cold: you can say it exactly a week later, without a cue.', meet: 'New lines move into your Recital Hall.' },
+    lines: { carry: 'The last call comes after the longest wait of the round.', hard: 'Hard words are the ones a reader could not guess: they show what you really kept.', open: 'The first thing you are asked, with no warm-up: it shows what stayed.', back: 'Telling a line back after a gap is what keeps the exact words.', organic: 'Known cold: you can say it exactly a week later, without a cue.', meet: 'New lines move into your Recital Hall.' },
     ideas: { back: 'Recalling an idea after a gap is what makes it last.', organic: 'An idea that comes back by itself is ready for new questions.', meet: 'New ideas move into your workshop.' }
   };
   const whyOf = (q) => (WHY_D[q.scope] && WHY_D[q.scope][q.kind]) || WHY[q.kind] || '';
   // v2: a Word for word attempt that counts as telling a line back (h rows: [at, share %, mode, cue, ctx, flags, step])
   const toldBack = (h) => Array.isArray(h) && h[1] === 100 && !(h[5] & 15) && !HELD_STEP[h[6]] && (h[2] === 'letters' || (h[2] === 'type' && num(h[3], 0) >= 3));
+  const HARD_MIN = 2;
   const HELD_STEP = { held: 1, held7: 1, held7spot: 1 };
   const isLine = (k) => typeof k === 'string' && k.slice(-3) === '#vb';
   const isIdea = (k) => typeof k === 'string' && k.indexOf('mat/') === 0;
@@ -157,17 +165,18 @@
     const items = (state && state.items) || {}, v = G.view(state), out = { wfw: {}, mat: {} };
     const fol = M.track && M.track.followed ? M.track.followed(state) : ['ja'];
     if (fol.indexOf('wfw') >= 0) {
-      let back1 = 0, cold = 0, met = 0;
+      let cold = 0, met = 0, told = 0;
       for (const k in items) {
         const r = items[k];
         if (!isLine(k) || !r || (r.ho && !r.ho.done) || G.rowOf(k) !== 'wfw') continue;
         met++;
-        if (typeof r.first === 'number' && now - r.first >= DAY) back1++;
+        if (typeof r.st === 'number' && Array.isArray(r.h) && r.h.length) told++;
         if (!r.known && (Array.isArray(r.cold) && r.cold.length || (typeof r.lastExp === 'number' && now - r.lastExp >= 7 * DAY))) cold++;
       }
-      if (back1 >= 2) out.wfw.back = { scope: 'lines', gap: 1, target: Math.min(3, back1) };
       if (cold >= 1) out.wfw.organic = { scope: 'lines', target: 1 };
-      if (met < 40) out.wfw.meet = { scope: 'lines', target: 3 };
+      // after the first rehearsal (or on a save of v2.0): the last call, the pocket and the hard words are known by then
+      if (told || met) out.wfw.carry = { scope: 'lines', target: 2 };
+      if (told) { out.wfw.open = { scope: 'lines', target: 1 }; out.wfw.hard = { scope: 'lines', target: 1 }; }
     }
     if (fol.indexOf('mat') >= 0) {
       const back = {}, near = {}, met = {};
@@ -279,6 +288,8 @@
   // v2: progress of a Word for word or Shelf quest, from durable records (h rows, success rows, got)
   function districtProgress(state, q, v, from, items) {
     const seen = {};
+    // v2.1: every hard word of a line right, given in full or by first letters (two hard words or more), from the log
+    if (q.kind === 'hard') { for (const e of (state && state.log) || []) if (e && e.at >= from && G.isLineRow(e) && !e.x.pr && !e.x.sg && num(e.x.ht, 0) >= HARD_MIN && e.x.hw === e.x.ht && (e.x.md === 'type' || e.x.md === 'letters')) seen[e.key] = 1; return Object.keys(seen).length; }
     if (q.kind === 'organic') {
       let c = 0;
       for (const k in v.got) if (num(v.got[k], -1) >= from && G.rowOf(k) === (q.scope === 'lines' ? 'wfw' : 'mat') && (q.scope !== 'lines' || G.isVb(k))) c++;
@@ -290,6 +301,8 @@
       const id = q.scope === 'lines' ? k : G.itemOf(k);
       if (seen[id]) continue;
       if (q.kind === 'meet') { if (num(r.first, -1) >= from) seen[id] = 1; continue; }
+      // v2.1 rows end in the step and 1 when the answer was right: the last call, the line that was taken along
+      if (q.kind === 'carry' || q.kind === 'open') { const want = q.kind === 'open' ? 'open' : 'last'; if ((Array.isArray(r.h) ? r.h : []).some((x) => Array.isArray(x) && x[0] >= from && x[6] === want && x[7] === 1)) seen[id] = 1; continue; }
       if (q.kind !== 'back') continue;
       if (q.scope === 'ideas') { if ((r.succ || []).some((s) => Array.isArray(s) && s[0] >= from && num(s[1], 0) >= q.gap - 0.5 && !s[4])) seen[id] = 1; continue; }
       const h = Array.isArray(r.h) ? r.h : [];

@@ -24,10 +24,17 @@
 //  • memory checks pay nothing: hold-out checks (the Shelf's 7- and 28-day checks, Word for word's held-out lines),
 //    probes, the Cup (rows marked fixed); the hold-out result is a celebrated moment, never points (R7 P13);
 //  • flags pay nothing and change nothing here ("this question is wrong" writes no success row).
+// v2.1 (PLAN-v2.1 §7): a line of a rehearsal pays by how far it came back, words × distance × weight, once for each
+// station (params.line; linePay below), from the log rows with a gap (x.gp); the rows of v2.0 and recitals keep the rule
+// above. tests/sim/points.mjs keeps it within a factor of 1.3 of Japanese for equal minutes.
 // M.game.event(e) is a notification hook (juice, moments, invitations), never a source of points.
 (function (M) { 'use strict';
   const DAY = 86400000;
   const params = { minGapDays: 0.25, perDoubling: 10, organicPts: 50, pairPts: 15, tier2: 7, tier3: 21, rareDays: 60,
+    // v2.1, a line's points for ten words by station (a minute, five minutes, overnight, three days, a week, known cold, a
+    // month), the factor for one to four weight marks, the share a checked-by-himself or tiled answer pays, and the
+    // factor that keeps Word for word level with Japanese for equal minutes (tests/sim/points.mjs)
+    line: { ten: [0, 1, 1.5, 4, 6, 12, 20, 25], weight: [1, 1.25, 1.5, 2], marks: [10, 15, 20], part: 0.5, scale: 7 },
     lvA: 100, lvB: 8, slots: 3, doneKeep: 200, ledgerMax: 1200, ledgerFold: 400, matchMs: 1500, eventKeep: 40 };
   // Levels unlock town looks only: nothing in the learning plan is gated (CONTRACTS-3 §4). The first entry of each kind is
   // the free default.
@@ -116,8 +123,8 @@
     const rec = before.ref || (before.key ? before.items[before.key] : null);
     if (before.trk && before.trk !== 'ja') {
       // another district: the same rule as its ledger rows (the answer's log row, written by the plan in record())
-      const g = typeof res.at === 'number' ? answerGap(before.st, before.key, res.at) : null;
-      if (g != null) { out.gap = g; out.gapPts = gapPoints(g); }
+      const g = typeof res.at === 'number' ? answerPay(before.st, before.key, res.at) : null;
+      if (g) { out.gap = g.gap; out.gapPts = g.pts; }
       if (rec && before.gk && !before.got && (isVb(before.key) ? !before.known && typeof rec.known === 'number' : !before.org && organicOf(rec, before.key))) out.organic = true;
       out.pts = out.gapPts + (out.organic ? params.organicPts : 0);
       return out;
@@ -197,6 +204,44 @@
     }
     return null;
   }
+  // ---- v2.1: a line of a rehearsal ----
+  const isLineRow = (e) => !!e && e.ex === 'wfw' && isObj(e.x) && typeof e.x.gp === 'number' && typeof e.key === 'string' && rowOf(e.key) === 'wfw';
+  const LINE_CAP = { type: 7, letters: 5 }, PLANNED = { over: 3, three: 4, week: 5, cold: 5, far: 7 }, SAME_DAY = { minute: 1, last: 1, again: 1 };
+  const EARLY = 0.25; // days: the engine counts a gap as met up to six hours early
+  // linePay(e, items, seen) → { st: station, pts }, or null when the row pays nothing. seen: what the earlier rows of this
+  // line in the log paid and reached ({ paid: { station: 1 }, top }), changed here. The station is the planned one: a line
+  // asked for overnight that stayed away a week pays overnight. Right answers only; held-out lines are a memory check.
+  function linePay(e, items, seen) {
+    const x = e.x, L = params.line;
+    if (x.ok !== 1 || e.idk || e.fixed || e.fmt === 'study' || HELD[x.st]) return null;
+    const cap = x.sg ? 4 : LINE_CAP[x.md] || 4, days = x.gp / 86400, rec = items[e.key];
+    let st;
+    if (SAME_DAY[x.st]) st = x.gp >= 240 ? 2 : 1;
+    else {
+      const real = days + EARLY >= 21 ? 7 : days + EARLY >= 7 ? 5 : days + EARLY >= 3 ? 4 : 3;
+      st = Math.min(real, PLANNED[x.st] || Math.min(5, Math.max(3, seen.top + 1)));
+      if (rec && typeof rec.known === 'number' && Math.abs(rec.known - e.at) < params.matchMs) st = 6;
+    }
+    st = Math.min(st, cap);
+    seen.top = Math.max(seen.top, st);
+    if (seen.paid[st]) return null;
+    seen.paid[st] = 1;
+    const size = num(x.sz, 0), w = L.weight[L.marks.filter((m) => size > m).length];
+    return { st, pts: Math.max(1, Math.round(L.scale * L.ten[st] * num(x.of, 0) / 10 * w * (LINE_CAP[x.md] && !x.sg ? 1 : L.part))) };
+  }
+  const TIER_DAYS = [null, null, null, 1, 3, 7, 7, 21];
+  const newSeen = () => ({ paid: {}, top: 0 });
+  // What an answer at `at` on this key pays in another district, from its log row: { gap (days, null within a day), pts }
+  function answerPay(state, key, at) {
+    const log = (state && state.log) || [], items = (state && state.items) || {}, seen = newSeen();
+    let i = log.length - 1;
+    for (; i >= 0; i--) { const e = log[i]; if (e && e.key === key && e.at === at) break; if (e && typeof e.at === 'number' && e.at < at - params.matchMs) { i = -1; break; } }
+    if (i < 0) return null;
+    if (!isLineRow(log[i])) { const g = answerGap(state, key, at); return g == null ? null : { gap: g, pts: gapPoints(g) }; }
+    for (let j = 0; j < i; j++) if (log[j] && log[j].key === key && isLineRow(log[j])) linePay(log[j], items, seen);
+    const p = linePay(log[i], items, seen);
+    return p ? { gap: TIER_DAYS[p.st], pts: p.pts } : null;
+  }
   // The gap an answer at `at` on this key bridged, from its log row (null when none or not a recall by the rule above).
   function answerGap(state, key, at) {
     const log = (state && state.log) || [];
@@ -209,7 +254,7 @@
   }
   // { sid: { pts, at } } for every session the log holds (pass only to recompute one).
   function logPoints(state, only) {
-    const items = state.items || {}, prev = {}, out = {}, dprev = {};
+    const items = state.items || {}, prev = {}, out = {}, dprev = {}, lines = {};
     for (const e of state.log || []) {
       if (!e || typeof e.at !== 'number') continue;
       const sid = sidOf(e);
@@ -222,8 +267,10 @@
         }
         if (typeof e.key === 'string') prev[e.key] = e.at;
       } else if (isDistrictRow(e)) {
+        let p = 0;
+        if (isLineRow(e)) { const l = linePay(e, items, lines[e.key] || (lines[e.key] = newSeen())); p = l ? l.pts : 0; } // every row, whatever the session asked for: a station pays once
+        else if (sid && (!only || sid === only)) { const g = districtRow(e, items, dprev[e.key]); p = g != null ? gapPoints(g) : 0; }
         if (sid && (!only || sid === only)) {
-          const g = districtRow(e, items, dprev[e.key]), p = g != null ? gapPoints(g) : 0;
           if (p > 0) { const o = out[sid] || (out[sid] = { pts: 0, at: e.at }); o.pts += p; o.at = Math.max(o.at, e.at); }
         }
         dprev[e.key] = e.at;
@@ -389,5 +436,5 @@
 
   M.game = Object.assign(M.game || {}, { params, LOOKS, UNLOCKS, emptyBlock, block, view, gapPoints, organicOf, snapshot, detect, tier, commit, points,
     sidOf, rowGap, logPoints, sessionPoints, ledgerSum, sync, levelBase, levelFor, totals, unlocked, nextUnlock, look, setLook, itemOf, isWord, isKana,
-    rowOf, isVb, gotKey, pieceKey, districtRow, answerGap, firsts, event, on, recent, nounOf, kindOfKey, organicNow });
+    rowOf, isVb, gotKey, pieceKey, districtRow, answerGap, isLineRow, linePay, answerPay, firsts, event, on, recent, nounOf, kindOfKey, organicNow });
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

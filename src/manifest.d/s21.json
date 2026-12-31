@@ -1,0 +1,4 @@
+{
+  "css": ["src/styles/fields.css"],
+  "shell": ["src/app/hall.js", "src/app/fields.js"]
+}

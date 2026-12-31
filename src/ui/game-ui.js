@@ -127,9 +127,10 @@
     var h = M.ui.h, meta = [];
     if (c.met) meta.push('Met ' + fmtDay(c.met));
     if (c.kind === 'line') {
-      if (c.scenes) meta.push('told cold to ' + plural(c.scenes, 'listener', 'listeners'));
+      var S = M.exWfwStrip, far = c.best && M.exWfwCopy ? M.exWfwCopy.stationWords(c.best) : null;
+      if (far) meta.push('best: ' + far);
       return h('div.mcard.mcard-line.fin-' + c.finish, { role: 'group', 'aria-label': 'Line card: ' + c.text },
-        h('span.mcard-kind', 'Known cold'), h('span.mcard-text' + (c.lang === 'ja' ? '.is-ja' : ''), c.lang === 'ja' ? { lang: 'ja' } : null, c.text || 'A line'), h('span.mcard-meta', meta.join(' · ')));
+        h('span.mcard-kind', c.field && S ? S.fieldName(c.field) : 'Known cold', c.marks && M.exWfwCards ? h('span.mcard-marks', M.exWfwCards.marks(c.marks)) : null), h('span.mcard-text' + (c.lang === 'ja' ? '.is-ja' : ''), c.lang === 'ja' ? { lang: 'ja' } : null, c.text || 'A line'), h('span.mcard-meta', meta.join(' · ')));
     }
     if (c.kind === 'piece') {
       return h('div.mcard.mcard-piece.fin-gold.mcard-rare', { role: 'group', 'aria-label': 'Piece card: ' + c.title + (c.by ? ' by ' + c.by : '') },
@@ -284,17 +285,6 @@
     } catch (e) { err('moments.holdout', e); }
     return null;
   }
-  // today's longest line told back exactly (Word for word rows of this session: exact on the first try), in words
-  function longestLine(since) {
-    var log = (st() && st().log) || [], best = 0;
-    for (var i = log.length - 1; i >= 0; i--) {
-      var e = log[i];
-      if (!e || typeof e.at !== 'number') continue;
-      if (e.at < since) break;
-      if (e.seg === 'wfw' && e.ex === 'wfw' && e.correct && !e.fixed && e.x && e.x.sh === 100 && e.x.md !== 'tiles' && (e.x.of | 0) > best) best = e.x.of | 0;
-    }
-    return best;
-  }
   function moment(title, line, extra) {
     var h = M.ui.h;
     return h('div.moment', h('p.moment-h', title), line ? h('p.moment-line', line) : null, extra || null);
@@ -314,7 +304,7 @@
     });
     if (f.wfw.lines) {
       var lines = M.game.cards.list(s, M.content).filter(function (c) { return c.kind === 'line' && c.got >= start; });
-      out.push(moment(plural(f.wfw.lines, 'line', 'lines') + ' known cold', 'You can say ' + (f.wfw.lines === 1 ? 'it' : 'them') + ' exactly, a week or more after the last look, to anyone.', lines[0] ? cardEl2(lines[0]) : null));
+      out.push(moment(plural(f.wfw.lines, 'line', 'lines') + ' known cold', 'You typed ' + (f.wfw.lines === 1 ? 'it' : 'them') + ' exactly, without help, twice, a week apart.', lines[0] ? cardEl2(lines[0]) : null));
     }
     if (f.mat.ideas) out.push(moment(plural(f.mat.ideas, 'idea', 'ideas') + ' from your shelf came back by ' + (f.mat.ideas === 1 ? 'itself' : 'themselves'), 'For the first time: answered in new kinds of questions a week or more later, without a hint.'));
     // books bound since the last look (flagged so the moment comes once; the first one ever brings the invitation)
@@ -348,8 +338,6 @@
         M.share ? M.share.button('holdout', ho, { label: 'Copy the memory-check card' }) : null));
       invite = invite || 'Compare memory checks with the Chimera community on Discord';
     });
-    var ll = longestLine(start);
-    if (ll >= 5) out.push(moment('Today\u2019s longest line: ' + ll + ' words', 'Told back word for word, every word in place.', M.share ? M.share.button('longest-line', { words: ll }, { label: 'Copy the longest-line card' }) : null));
     heard = heard.filter(function (x) { return x.at < start; });
     if (!out.length) return;
     var box = h('section.moments', { 'aria-label': 'Moments' }, out);
@@ -401,5 +389,5 @@
   M.ui.quests = { card: questCard, board: board };
   M.ui.cards = { grid: grid, el: cardEl2 };
   M.ui.books = { cover: cover, forDoc: forDoc, row: row, spine: spine, of: bookOf, line: bookLine };
-  M.gameUI = { ensure: ensure, markDirty: function () { dirty = true; }, running: running, wxPanel: wxPanel, moments: moments, longestLine: longestLine, holdoutOf: holdoutOf, dname: dname, doorFollow: doorFollow, oneInvite: oneInvite };
+  M.gameUI = { ensure: ensure, markDirty: function () { dirty = true; }, running: running, wxPanel: wxPanel, moments: moments, moment: moment, holdoutOf: holdoutOf, dname: dname, doorFollow: doorFollow, oneInvite: oneInvite };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

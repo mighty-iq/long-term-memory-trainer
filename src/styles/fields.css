@@ -1,0 +1,67 @@
+/* Play > Your fields, the Word for word card on Play, and what Word for word has kept (Districts, the Recital Hall) */
+.fld-lead { margin: 0 0 8px; color: var(--ink-2); }
+.fld-cards { display: grid; grid-template-columns: 1fr; gap: 10px; }
+.fld-card, .fld-any { display: flex; flex-direction: column; gap: 8px; width: 100%; min-height: var(--tap); padding: 12px 14px; border: 2px solid var(--rule); border-radius: 14px;
+  background: var(--paper-2); color: var(--ink); font: 400 15px/1.4 var(--font); text-align: left; cursor: pointer; }
+.fld-any { flex-direction: row-reverse; justify-content: flex-end; align-items: center; gap: 12px; }
+.fld-any-s { display: block; font-size: 14px; color: var(--ink-2); }
+.fld-any b, .fld-name { font-family: var(--display); font-weight: 700; font-size: 18px; line-height: 1.2; }
+.fld-any .fld-tick { margin-left: auto; order: -1; }
+.fld-top { display: flex; align-items: center; gap: 10px; }
+.fld-name { flex: 1; }
+.fld-top .wf-ico { color: var(--glow-ink); }
+.fld-card[aria-pressed="true"], .fld-any[aria-pressed="true"] { border-color: var(--glow); background: color-mix(in srgb, var(--glow) 14%, var(--paper-2)); }
+/* the state without colour: an empty ring, or a filled one with a tick */
+.fld-tick { flex: none; position: relative; width: 24px; height: 24px; border: 2px solid var(--ink-3); border-radius: 50%; }
+[aria-pressed="true"] > .fld-tick, [aria-pressed="true"] > .fld-top > .fld-tick { background: var(--glow); border-color: var(--glow); }
+[aria-pressed="true"] > .fld-tick::after, [aria-pressed="true"] > .fld-top > .fld-tick::after { content: ''; position: absolute; left: 7px; top: 3px; width: 5px; height: 10px; border: solid #171A33; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+.fld-d { display: flex; flex-direction: column; gap: 6px; }
+.fld-blurb { color: var(--ink-2); }
+.fld-weight { display: flex; align-items: center; gap: 7px; font-size: 14px; color: var(--ink-2); }
+.fld-sample { display: block; padding-left: 10px; border-left: 3px solid var(--glow); font-size: 16px; line-height: 1.4; }
+.fld-meta { font-size: 14px; color: var(--ink-2); }
+.fld-ja { margin-top: 14px; }
+.fld-ja summary { display: flex; align-items: center; min-height: var(--tap); font-family: var(--display); font-weight: 700; font-size: 18px; cursor: pointer; }
+.fld-ja summary::before { content: '\25B8'; margin-right: 8px; color: var(--ink-3); }
+.fld-ja[open] summary::before { content: '\25BE'; }
+.fld-msg { position: sticky; bottom: 8px; z-index: 4; margin: 0; }
+.fld-msg:not(:empty) { margin: 10px 0 0; padding: 10px 14px; border: 1.5px solid var(--tide); border-radius: 12px; background: var(--paper); font-size: 15px; }
+html.has-tabs .fld-msg { bottom: calc(76px + env(safe-area-inset-bottom)); }
+@media (min-width: 900px), (orientation: landscape) and (max-height: 520px) { html.has-tabs .fld-msg { bottom: 8px; } }
+.fld-how h2 { margin-top: 18px; }
+.fld-lang { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 6px; }
+.fld-lang-n { flex: none; width: 76px; font-weight: 600; }
+.fld-lang-b { display: inline-flex; align-items: center; gap: 8px; }
+.fld-lang-b .fld-tick { width: 18px; height: 18px; }
+.fld-lang-b[aria-pressed="true"] > .fld-tick::after { left: 4px; top: 1px; width: 4px; height: 8px; }
+@media (min-width: 620px) { .fld-cards { grid-template-columns: 1fr 1fr; } .fld-any { grid-column: 1 / -1; } }
+@media (min-width: 900px) { .page.fields { max-width: 860px; } }
+@media (hover: hover) { .fld-card:hover, .fld-any:hover { border-color: var(--ink-3); } .fld-card[aria-pressed="true"]:hover, .fld-any[aria-pressed="true"]:hover { border-color: var(--glow); } }
+
+/* what Word for word has kept */
+.hall-bests { border-collapse: collapse; width: 100%; max-width: 360px; font-size: 15px; }
+.hall-bests caption { text-align: left; font-size: var(--s-label); color: var(--ink-3); padding-bottom: 2px; }
+.hall-bests th { font-weight: 500; text-align: left; } .hall-bests td { text-align: right; font-weight: 600; }
+.hall-bests th, .hall-bests td { padding: 6px 0; border-top: 1px solid var(--rule); }
+.hall-fields { list-style: none; margin: 0; padding: 0; }
+.hall-fields li { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; gap: 2px 10px; padding: 8px 0; border-top: 1px solid var(--rule); font-size: 15px; }
+.hall-fields .wf-ico { color: var(--glow-ink); } .hall-name { font-weight: 600; }
+.hall-n { font-size: 14px; color: var(--ink-2); text-align: right; }
+.hall-wins { grid-column: 2 / -1; grid-row: 2; display: flex; flex-wrap: wrap; gap: 4px; }
+.hall-wins i { width: 8px; height: 12px; border-radius: 4px 4px 1px 1px; border: 1.5px solid var(--ink-3); }
+.hall-wins i.on { background: var(--glow); border-color: var(--glow); }
+
+/* the Word for word card on Play: one main button, the other rounds as rows, the quieter parts below */
+.free-card.wfp { display: block; }
+.free-card.wfp.is-new { display: flex; }
+.wfp-rows, .wfp-pieces { list-style: none; margin: 10px 0 0; padding: 0; }
+.wfp-rows li, .wfp-pieces li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 4px 0; }
+.wfp-rows li + li, .wfp-pieces li + li { border-top: 1px solid var(--rule); }
+.wfp-rows .is-main { padding: 10px 12px; margin-bottom: 4px; border: 1.5px solid var(--glow); border-radius: 14px; }
+.wfp-rows .is-main + li { border-top: 0; }
+.wfp-rows .is-main b { font-family: var(--display); font-size: 18px; }
+.wfp-go { flex: none; min-width: 96px; }
+.wfp-rows .btn.small, .wfp .free-parts .btn { flex: none; min-width: 72px; text-decoration: underline; text-underline-offset: 3px; }
+.wfp-t { display: flex; flex-direction: column; min-width: 0; font-size: 15px; } .wfp-t .muted { font-size: 14px; }
+.wfp-pieces .btn { flex: none; }
+.results.is-wfw .res-districts { display: none; } /* its own box says it */

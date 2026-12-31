@@ -277,6 +277,7 @@ svg.town-mini { max-width: 560px; margin: 0 auto; border-radius: var(--r); }
 .moment-h { margin: 0; font-family: var(--display, var(--font)); font-size: 18px; font-weight: 700; line-height: 1.25; color: var(--glow-ink, var(--ink)); }
 .moment-line { margin: 0; color: var(--ink-2); }
 .moment .mcard { align-self: flex-start; width: min(100%, 280px); min-height: 0; }
+.mcard-marks { margin-left: 8px; vertical-align: -1px; }
 .moment .book { margin-top: 2px; }
 .share-box { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .share-box .msg { margin: 0; }
@@ -300,8 +301,6 @@ svg.town-mini { max-width: 560px; margin: 0 auto; border-radius: var(--r); }
 .today-next-t span { color: var(--ink-2); font-size: 15px; line-height: 1.3; }
 .today-next-go { flex: none; font-size: 22px; line-height: 1; color: var(--ink-2); }
 .free-state { color: var(--ink-2); }
-.free-card.has-parts { flex-wrap: wrap; }
-.free-card.has-parts > .free-t { flex: 1 1 0; }
 .free-parts { list-style: none; margin: 8px 0 0; padding: 0 0 0 12px; border-left: 2px solid var(--rule); display: flex; flex-direction: column; gap: 6px; flex-basis: 100%; }
 .free-parts li { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .free-part-t { display: flex; flex-direction: column; gap: 1px; min-width: 0; }

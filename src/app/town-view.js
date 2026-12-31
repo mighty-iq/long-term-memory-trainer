@@ -29,8 +29,11 @@
       body: function (b) {
         if (q.rest) b.appendChild(h('p', h('b', 'Resting. '), 'Every light it earned stays lit. ', M.app.link('districts', 'Follow it again in Districts', 'tap-link')));
         if (q.id === 'wfw') {
-          b.appendChild(h('p.muted', q.met ? q.met + (q.met === 1 ? ' line' : ' lines') + ' met · ' + q.lit + ' known cold.' : 'No lines yet.'));
-          b.appendChild(h('p', 'Each window is a line. It lights when the line is known cold: told back exactly, without a cue, a week after the last look, on two days.'));
+          // v2.1: what the lines have come to (src/app/hall.js): words told back on a later day, bests, fields with their windows
+          var H = M.app.hall, st = M.store.state, line = H && H.sentence(st);
+          b.appendChild(line ? h('p', h('b', line)) : h('p.muted', q.met ? q.met + (q.met === 1 ? ' line' : ' lines') + ' met · ' + q.lit + ' known cold.' : 'No lines yet.'));
+          b.appendChild(h('p', 'Each window is a line. It lights when the line is known cold: typed in full, without help, a week after the last look, and once more a week later.'));
+          if (H) { [H.bestsEl(st), H.fieldsEl(st)].forEach(function (x) { if (x) b.appendChild(x); }); }
           if (q.pieces.length) b.appendChild(h('ul.ds-list', q.pieces.map(function (p) { return h('li', h('b', '\u201c' + p.title + '\u201d'), h('span.muted', (p.by ? ' by ' + p.by : '') + ' · ' + (p.done ? 'known by heart' : 'in progress'))); })));
         } else {
           b.appendChild(h('p.muted', q.books.length ? q.books.length + (q.books.length === 1 ? ' book' : ' books') + ' · ' + q.lit + (q.lit === 1 ? ' idea comes back by itself' : ' ideas come back by themselves') + (q.bound ? ' · ' + q.bound + ' complete' : '') + '.' : 'No books yet: add a text on the Shelf.'));
@@ -163,7 +166,7 @@
       if (mine) {
         // the quarters' own numbers (never the player's text): lines met and known cold, ideas met and coming back
         var qn = [];
-        if (qs.wfw && (qs.wfw.on || qs.wfw.rest)) qn.push(['wfw-met', qs.wfw.met, 'lines met', 'Word for word: lines you have told back.'], ['wfw-lit', qs.wfw.lit, 'known cold', 'Told back exactly, without a cue, a week after the last look, on two days.']);
+        if (qs.wfw && (qs.wfw.on || qs.wfw.rest)) qn.push(['wfw-met', qs.wfw.met, 'lines met', 'Word for word: lines you have told back.'], ['wfw-lit', qs.wfw.lit, 'known cold', 'Typed in full, without help, a week after the last look, and again a week later.']);
         if (qs.mat && (qs.mat.on || qs.mat.rest)) qn.push(['mat-met', qs.mat.met, 'ideas met', 'The Shelf: ideas from your texts you have read.'], ['mat-lit', qs.mat.lit, 'come back by themselves', 'Answered without a hint in new kinds of questions a week or more later.']);
         page.appendChild(h('section.tv-nums', { 'aria-label': 'Your numbers' }, qn.map(function (n) {
           return h('div.ro', { data: { k: n[0] } }, h('span.ro-num.num', String(n[1])), h('span.ro-lab', n[2]), h('span.tv-help', n[3]));

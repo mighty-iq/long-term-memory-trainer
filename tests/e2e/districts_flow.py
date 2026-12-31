@@ -105,8 +105,10 @@ async def v11_flow(browser):
     await shot(page, "v11-districts-added-phone-night")
     steps = await page.evaluate("""() => { const p = M.plan.create(M.store.state, M.content, Date.now(), M.rng.make('e2e'), { minutes: 15, mode: 'guided' });
       return p._debug.steps.map(s => s.kind === 'core' ? 'core:' + s.part : s.role + ':' + s.id + ':' + M.plan.trackOfSeg(s.def)); }""")
-    check(any(s.startswith("district:") and s.endswith(":" + add) for s in steps) and steps.index(next(s for s in steps if s.startswith("district:"))) > steps.index("core:main"),
-          f"the plan gives {add} its own step after Japanese ({' > '.join(steps)})")
+    mine = [i for i, s in enumerate(steps) if s.startswith("district:") and s.endswith(":" + add)]
+    # Word for word opens and closes the session (v2.1: the rest of it is the longest gap of the day); another district follows Japanese
+    check(bool(mine) and mine[-1] > steps.index("core:main") and (add != "wfw" or (len(mine) == 2 and mine[0] < steps.index("core:main") and mine[-1] == len(steps) - 1)),
+          f"the plan gives {add} its own step ({' > '.join(steps)})")
     await tap(page, 'button[data-act="rest"][data-track="ja"]')
     check(await page.evaluate(FOLLOWED) == [add], "resting Japanese leaves the other district")
     cards = await page.evaluate(CARDS)

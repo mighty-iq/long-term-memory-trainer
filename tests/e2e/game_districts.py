@@ -2,7 +2,7 @@
 the Shelf. Checks and screenshots (night and day; 390x844, 360x640, 640x360, 1366x768) of Today (each district's next
 step, no due count), Town (the Recital Hall and the Workshop as quarters, their sheets, district quests and cards), Play
 (a review row per district with something ready, the week's challenge board with the Word for word round), and the
-results moments (a Piece known by heart, lines known cold, ideas, a book bound, a memory check, the longest line; share
+results moments (a Piece known by heart, lines known cold, ideas, a book bound, a memory check, share
 cards with the Chimera link). Then the same player rests Word for word: the hall stays lit and says it rests.
 Run: timeout 1800 tools/with-browser.sh python3 tests/e2e/game_districts.py [--only night|day] [--sizes phone,desktop]
 Shots in out/districts/; report in out/game_districts.json."""
@@ -51,13 +51,12 @@ SEED = r"""(days) => {
 }"""
 MOMENTS = r"""() => {
   const S = M.store.state, NOW = Date.now(), start = NOW - 3600000;
-  // during "this session": a line known cold, a Piece known by heart, an idea, a memory check, the longest line
+  // during "this session": a line known cold, a Piece known by heart, an idea, a memory check
   const ix = M.wfw.index(M.content), p = ix.lines[20], pc = ix.pieces[1];
   S.items[p.id + '#vb'] = { first: start - 20 * 86400000, seen: NOW - 600000, cue: 4, h: [], cold: [[NOW - 900000, 'hana']], known: NOW - 600000, lastExp: NOW - 600000 };
   if (pc) M.wfw.prof(S).pieces[pc.id] = { at: start - 10 * 86400000, done: NOW - 500000 };
   const k = Object.keys(S.items).find((x) => x.indexOf('mat/') === 0 && !M.game.view(S).got[M.game.itemOf(x)]);
   if (k) M.game.block(S).got[M.game.itemOf(k)] = NOW - 400000;
-  S.log.push({ id: 'gdm-1', ex: 'wfw', seg: 'wfw', key: p.id + '#vb', correct: true, ns: 1, at: NOW - 300000, x: { sh: 100, of: 12, md: 'type', cu: 4, st: 'review' } });
   M.game.event({ type: 'holdout-ready', track: 'mat', docId: Object.keys(S.mat.docs)[1] });
   let box = document.getElementById('gl'); if (box) box.remove();
   box = document.createElement('main'); box.id = 'gl'; box.className = 'page'; document.getElementById('app').style.display = 'none';
@@ -152,7 +151,7 @@ async def fresh_door(b, theme="night"):
       return { wfw: !!c, parts: c ? Array.from(c.querySelectorAll('.free-parts li')).map(e => e.dataset.part) : [], wfwBtn: c ? !c.querySelector('button[data-pick=wfw]').disabled : false,
         shelf: s ? s.querySelector('button[data-pick=shelf]').textContent : null }; }""")
     await pg.screenshot(path=str(OUT / "districts" / ("fresh-play-%s.png" % theme)), full_page=True)
-    check(pl["wfw"] and pl["parts"] == ["quick", "spot", "pieces"], f"{theme} fresh: Play lists Word for word with Quick lines, Spot the original and Pieces ({pl})")
+    check(pl["wfw"] and pl["parts"] == ["pieces", "quick", "spot"], f"{theme} fresh: Play lists Word for word with Pieces, Quick lines and Spot the original ({pl})")
     check(pl["shelf"] in ("Open the Shelf", "Play", "Try a round"), f"{theme} fresh: Play offers the Shelf a way in ({pl['shelf']})")
     await screen(pg, "town")
     tw = await pg.evaluate("() => Array.from(document.querySelectorAll('.town-full svg[data-district]')).map(e => e.dataset.district)")
@@ -218,32 +217,32 @@ async def main():
                 if first:
                     pl = await pg.evaluate("""() => ({ secs: Array.from(document.querySelectorAll('.page.free > section')).map(e => e.classList.contains('free-rec') ? 'rec' : e.dataset.group),
                       mine: Array.from(document.querySelectorAll('.free-mine .free-card')).map(e => e.dataset.card), rec: Array.from(document.querySelectorAll('.free-rec .free-card')).map(e => e.dataset.card),
-                      labels: Array.from(document.querySelectorAll('.free-mine .free-card > button')).map(e => e.textContent), len: (document.querySelector('.free-mine [data-card=wfw] .free-len') || {}).textContent || '',
+                      labels: Array.from(document.querySelectorAll('.free-mine .free-card > button, .free-mine .free-state')).map(e => e.textContent), len: (document.querySelector('.free-mine [data-card=wfw] [data-part=rehearsal] .muted') || {}).textContent || '',
                       cup: Array.from(document.querySelectorAll('.cup-row')).map(e => e.dataset.part) })""")
                     # fix round 2 (fp3-wfw): the followed districts right after the recommended row; one with something ready
                     # offers Review on its own card (no second review row)
                     check(pl["secs"][:2] == ["rec", "districts"] and pl["mine"] == ["wfw", "shelf"] and len(pl["rec"]) == 1, f"{theme}: Play lists the districts the player follows right after the recommended row ({pl['secs'][:3]}, {pl['mine']}, {pl['rec']})")
-                    check("Review" in pl["labels"], f"{theme}: a district with something ready offers Review on its own card ({pl['labels']})")
+                    check(any(x in ("Review", "The line you took along is first.") or x.endswith("is due.") for x in pl["labels"]), f"{theme}: a district with something ready says so on its own card ({pl['labels']})")
                     check("wfw" in pl["cup"], f"{theme}: the week's board lists the Word for word round ({pl['cup']})")
                     check(not DUE.search(txt), f"{theme}: no due count on Play ({(DUE.search(txt) or [''])[0]})")
                     # a round from Play runs for the length its row states, and a district played before but not today says
                     # first, in one line, what its round is
                     rd = await pg.evaluate("""async () => { const S = M.store.state, k = Object.keys(S.items).find(x => x.slice(-3) === '#vb' && M.track.rowOf(x) === 'wfw');
                       S.log.push({ id: 'gdx-1', ex: 'wfw', seg: 'wfw', key: k, fac: 'vb', fmt: 'wfw', correct: true, at: Date.now() - 2 * 86400000 });
-                      document.querySelector('.free-mine [data-card=wfw] > button').click(); await new Promise(r => setTimeout(r, 300));
+                      document.querySelector('.free-mine [data-card=wfw] [data-pick=wfw]').click(); await new Promise(r => setTimeout(r, 300));
                       const d = document.querySelector('.round-intro'), txt = d ? d.innerText : '', go = d ? Array.from(d.querySelectorAll('button')).find(b => b.textContent === 'Start') : null;
                       if (go) go.click();
                       for (let i = 0; i < 60 && !(M.app.current() === 'session' && M.app.runner._R() && M.app.runner._R().trial); i++) await new Promise(r => setTimeout(r, 250));
                       const R = M.app.runner._R();
                       return { txt, minutes: R ? R.run.minutes : null, bar: R && R.ui && R.ui.count ? R.ui.count.textContent : null, scr: M.app.current() }; }""")
                     await pg.screenshot(path=str(shots / ("round-%s.png" % name)))
-                    check("tell it back exactly" in rd["txt"] and "6 minutes" in rd["txt"] and "6 minutes" in pl["len"], f"{theme}: the round's one-line intro and its stated length ({rd['txt'][:120]!r}; row {pl['len']!r})")
-                    check(rd["scr"] == "session" and rd["minutes"] == 6 and "6 min left" in (rd["bar"] or ""), f"{theme}: the round runs for the stated 6 minutes, not the session's ({rd['minutes']}, {rd['bar']!r})")
+                    check("tell it back word for word" in rd["txt"] and "8 minutes" in rd["txt"] and "8 minutes" in pl["len"], f"{theme}: the round's one-line intro and its stated length ({rd['txt'][:120]!r}; row {pl['len']!r})")
+                    check(rd["scr"] == "session" and rd["minutes"] == 8 and "8 min left" in (rd["bar"] or ""), f"{theme}: the round runs for the stated 8 minutes, not the session's ({rd['minutes']}, {rd['bar']!r})")
                     await pg.evaluate("() => { try { M.app.runner.finish(true); } catch (e) {} }"); await pg.wait_for_timeout(600)
                 if first:
                     report["moments"] = mo = await pg.evaluate(MOMENTS)
-                    check(mo["n"] >= 5, f"{theme}: the results moments ({mo['heads']})")
-                    check({"known-by-heart", "holdout", "longest-line"} <= set(mo["shares"]) and mo["invite"], f"{theme}: share cards and a Chimera invitation at the high points ({mo['shares']})")
+                    check(mo["n"] >= 4, f"{theme}: the results moments ({mo['heads']})")
+                    check({"known-by-heart", "holdout"} <= set(mo["shares"]) and mo["invite"], f"{theme}: share cards and a Chimera invitation at the high points ({mo['shares']})")
                     await axe_scan(pg, '#gl', f"{theme}: results moments")
                     wd = await pg.evaluate(WRAPD)
                     await pg.screenshot(path=str(shots / ("wrap-shelf-%s.png" % name)))

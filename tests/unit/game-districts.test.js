@@ -132,6 +132,50 @@ test('Word for word: a passage known cold pays 50 once (its record key in got) w
   assert.equal(G.sync(st2, T0 + 12 * DAY, {}).got.length, 0);
 });
 
+// ---------- v2.1: the lines of a rehearsal ----------
+const L = G.params.line, DAYS = 86400;
+// one answer of a rehearsal the way the plan logs it; o: st step, md way, gp gap in seconds, of words, sz size, ok …
+function told(st, at, o, sid) {
+  const x = Object.assign({ st: 'over', md: 'type', cu: 4, ok: 1, sh: 100, of: 10, hw: 0, ht: 0, pr: 0, gp: DAYS, sg: 0, sz: 10 }, o);
+  return wfwRow(st, at, x, !!x.ok, o.known ? () => { st.items[VKEY].known = at; } : null, sid || 'r' + at);
+}
+const pay = (st, words, w, half) => Math.round(L.scale * L.ten[st] * words / 10 * (w || 1) * (half ? L.part : 1));
+
+test('a line pays words × distance × weight, once for each station, and the ledger agrees with every answer', () => {
+  const st = fresh(), M10 = 600000; let sum = 0, at = T0;
+  const step = (o, want, msg) => { const a = told(st, at, o); assert.equal(a.pts, want, msg); sum += a.pts; assert.equal(sumLedger(st), sum, 'the ledger after: ' + msg); return a; };
+  step({ st: 'minute', gp: 60 }, pay(1, 10), 'a minute'); at += M10;
+  step({ st: 'last', gp: 400 }, pay(2, 10), 'five minutes'); at += DAY;
+  step({ st: 'over', gp: DAYS }, pay(3, 10), 'overnight'); at += 3 * DAY;
+  step({ st: 'three', gp: 3 * DAYS, ok: 0 }, 0, 'a miss costs nothing'); at += DAY;
+  step({ st: 'over', gp: DAYS }, 0, 'overnight again pays nothing: once for each station'); at += 3 * DAY;
+  step({ st: 'three', gp: 3 * DAYS }, pay(4, 10), 'three days'); at += 7 * DAY;
+  assert.equal(step({ st: 'week', gp: 7 * DAYS }, pay(5, 10), 'a week').tier, 2); at += 7 * DAY;
+  const c = told(st, at, { st: 'cold', gp: 7 * DAYS, known: true }); assert.equal(c.pts, pay(6, 10) + G.params.organicPts, 'known cold, and the first time it comes back by itself'); assert.equal(c.tier, 4); at += 21 * DAY;
+  assert.equal(told(st, at, { st: 'far', gp: 21 * DAYS }).tier, 3); at += 42 * DAY;
+  assert.equal(told(st, at, { st: 'far', gp: 42 * DAYS }).pts, 0, 'the longest station pays once too');
+  assert.equal(sumLedger(st), [1, 2, 3, 4, 5, 6, 7].reduce((a, k) => a + pay(k, 10), 0));
+});
+test('staying away longer pays the planned station; the weight is one to four marks; steep in distance', () => {
+  assert.equal(told(fresh(), T0, { st: 'over', gp: 30 * DAYS }).pts, pay(3, 10), 'asked for overnight, away for a month');
+  assert.equal(told(fresh(), T0, { st: 'open', gp: 30 * DAYS }).pts, pay(3, 10), 'the line taken along: its next station');
+  const s = fresh(); told(s, T0, { st: 'over' }); told(s, T0 + 3 * DAY, { st: 'three', gp: 3 * DAYS }); assert.equal(told(s, T0 + 20 * DAY, { st: 'twin7', gp: 17 * DAYS }).pts, pay(5, 10));
+  assert.deepEqual([10, 11, 16, 21].map((sz) => told(fresh(), T0, { sz, of: 14 }).pts), [1, 1.25, 1.5, 2].map((w) => pay(3, 14, w)));
+  for (let k = 1; k < L.ten.length - 1; k++) assert.ok(L.ten[k + 1] > L.ten[k]);
+});
+test('a check by himself and tiles pay half and never more than three days; first letters up to a week; suggestions, prompts and held-out lines', () => {
+  for (const md of ['quick', 'tiles']) { assert.equal(told(fresh(), T0, { st: 'three', gp: 3 * DAYS, md }).pts, pay(4, 10, 1, true)); assert.equal(told(fresh(), T0, { st: 'week', gp: 7 * DAYS, md }).pts, pay(4, 10, 1, true)); }
+  assert.equal(told(fresh(), T0, { st: 'week', gp: 7 * DAYS, md: 'letters' }).pts, pay(5, 10)); assert.equal(told(fresh(), T0, { st: 'far', gp: 21 * DAYS, md: 'letters' }).pts, pay(5, 10));
+  assert.equal(told(fresh(), T0, { st: 'week', gp: 7 * DAYS, sg: 1 }).pts, pay(4, 10, 1, true), 'words the keyboard filled in are no proof');
+  assert.equal(told(fresh(), T0, { ok: 0, pr: 1 }).pts, 0, 'a given word: not right, nothing lost');
+  for (const x of ['held', 'held7']) assert.equal(told(fresh(), T0, { st: x, gp: 60 }).pts, 0, 'a memory check pays nothing');
+  const st = fresh(); told(st, T0, {}); const e = Object.assign({}, st.log[0], { fixed: 1 }); assert.equal(G.linePay(e, {}, { paid: {}, top: 0 }), null, 'nor does the Cup');
+});
+test('one session of the log gives the same points alone as with the others (a station paid in an earlier session)', () => {
+  const st = fresh(); told(st, T0, { st: 'over' }, 'a1'); told(st, T0 + 2 * DAY, { st: 'over' }, 'a2'); told(st, T0 + 5 * DAY, { st: 'three', gp: 3 * DAYS }, 'a3');
+  assert.deepEqual(['a1', 'a2', 'a3'].map((s) => G.sessionPoints(st, s)), [pay(3, 10), 0, pay(4, 10)]);
+});
+
 test('events notify listeners, never pay, and a listener error never reaches the caller', () => {
   const st = fresh(), seen = [];
   const off = G.on((e) => seen.push(e.type));
@@ -174,7 +218,10 @@ test('quests: a save that follows Japanese alone gets exactly the offers it got 
 test('quests: every followed district offers quests, the board spreads its kinds over districts, and a resting district\'s quest stays', () => {
   const { st, now } = multi(['ja', 'wfw', 'mat']);
   const dn = Q.districtNeeds(st, now);
-  assert.ok(dn.wfw.back && dn.wfw.organic && dn.wfw.meet, 'Word for word offers all three kinds');
+  assert.ok(dn.wfw.organic && dn.wfw.carry && !dn.wfw.back && !dn.wfw.meet, 'a save of v2.0 is offered lines known cold and the last call; telling back and learning lines are what a rehearsal is');
+  assert.ok(!dn.wfw.open && !dn.wfw.hard, 'the pocket and the hard words come after the first rehearsal');
+  const s2 = JSON.parse(JSON.stringify(st)); Object.assign(s2.items['wfw/l1#vb'], { st: 2, h: [[now, 100, 'type', 4, 'last', 0, 'last', 1]] });
+  assert.ok(Q.districtNeeds(s2, now).wfw.open && Q.districtNeeds(s2, now).wfw.hard);
   assert.ok(dn.mat.back && dn.mat.organic && dn.mat.meet, 'the Shelf offers all three kinds');
   const added = Q.fill(st, {}, now);
   const tracks = new Set(added.map((q) => Q.trackOf(q)));
@@ -209,6 +256,21 @@ test('quests: district progress comes from durable records (lines told back, lin
   assert.equal(Q.progress(st, q('organic', 'ideas')), 1);
   st.items['mat/d1.i9#cz'] = S.newRec(at);
   assert.equal(Q.progress(st, q('meet', 'ideas')), 1);
+});
+
+test('quests of a rehearsal: two lines to the last call, every hard word in one line, the line taken along', () => {
+  const { st, now } = multi(['wfw']), at = now + 1000;
+  const q = (kind, target) => ({ id: kind, kind, scope: 'lines', target: target || 1, from: now, acceptedAt: now });
+  const h = (i, step, ok, md) => st.items['wfw/l' + i + '#vb'].h.push([at, ok ? 100 : 80, md || 'letters', 4, step, 0, step, ok]);
+  h(0, 'last', 1); h(0, 'last', 1); h(1, 'last', 0); h(2, 'minute', 1);
+  assert.equal(Q.progress(st, q('carry', 2)), 1, 'a line counts once; a miss and an earlier recall do not count');
+  h(3, 'last', 1, 'quick'); assert.equal(Q.progress(st, q('carry', 2)), 2);
+  assert.equal(Q.progress(st, q('open')), 0); h(1, 'open', 0); assert.equal(Q.progress(st, q('open')), 0); h(2, 'open', 1); assert.equal(Q.progress(st, q('open')), 1);
+  const row = (x, t) => st.log.push({ id: 'r-' + (++n), ex: 'wfw', seg: 'wfw', key: 'wfw/l0#vb', at: t || at, fmt: 'wfw', x: Object.assign({ st: 'over', md: 'type', gp: 9e4, ht: 3, hw: 3, pr: 0, sg: 0 }, x) });
+  row({ hw: 2 }); row({ pr: 1 }); row({ sg: 1 }); row({ md: 'quick' }); row({ ht: 1, hw: 1 }); row({}, now - 5);
+  assert.equal(Q.progress(st, q('hard')), 0, 'a word missed or given, a suggestion, a check by himself, a line with one hard word, an older answer: none counts');
+  row({}); assert.equal(Q.progress(st, q('hard')), 1);
+  for (const k of ['carry', 'hard', 'open']) { const x = q(k, k === 'carry' ? 2 : 1); assert.ok(Q.text(x) && Q.whyOf(x) && !/\d+ (due|days in a row)|streak/.test(Q.text(x) + Q.whyOf(x)), k); }
 });
 
 test('cards: a line card per passage known cold, a gold Piece card per Piece known by heart, an idea card per Shelf idea; the finale reveals words only', () => {

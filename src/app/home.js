@@ -60,7 +60,7 @@
   // a link to every district (c2: the Districts page is otherwise under You, which day one does not show)
   function firstDoors() {
     var h = M.ui.h, row = h('div.today-doors', { role: 'group', 'aria-label': 'Other ways to start' });
-    if (M.plan && M.plan.segments && M.plan.segments.wfw) row.appendChild(M.ui.button('Word for word (English, 4 minutes)', function () { M.app.runner.start({ mode: 'free', pick: 'wfw', minutes: 5 }); }, { cls: 'quiet', data: { act: 'door-wfw' } }));
+    if (M.plan && M.plan.segments && M.plan.segments.wfw) row.appendChild(M.ui.button('Word for word (English, 4 minutes)', function () { if (M.app.round) M.app.round('wfw'); else M.app.runner.start({ mode: 'free', pick: 'wfw', minutes: 5 }); }, { cls: 'quiet', data: { act: 'door-wfw' } }));
     if (M.app.screens.shelf) row.appendChild(M.ui.button('Learn your own text', function () { M.app.go('shelf'); }, { cls: 'quiet', data: { act: 'door-shelf' } }));
     // every district on one page (the tabs, and You with it, open only after the first session)
     if (row.childNodes.length && M.app.screens.districts) row.appendChild(M.app.link('districts', 'See all districts', 'btn quiet small today-all'));
@@ -74,21 +74,19 @@
     var d = guarded(function () { return M.storeSchema.derive(st, now, { tz: tz }); }, { due: 0, met: 0 });
     return { ready: d.due > 0, next: d.due > 0 ? 'Words and kana from earlier days come back first, then new ones.' : d.met ? 'New words, and the ones you know in new places.' : 'Your first kana and words.' };
   }
+  // Word for word (v2.1): the first thing the next rehearsal holds (M.wfw.nextUp), in one sentence, never a count
+  function wfwUp(st, now, tz) {
+    var n = M.wfw && M.wfw.nextUp ? guarded(function () { return M.wfw.nextUp(st, now, tz); }, null) : null;
+    if (!n) return null;
+    if (n.kind === 'open') return { ready: true, next: 'The line you took along is first.' };
+    if (n.kind === 'due') return { ready: true, next: n.topic ? 'A line about ' + quote(n.topic) + ' is due.' : 'A line from an earlier day is due.' };
+    return { ready: false, next: n.kind === 'rest' ? 'Your lines rest today.' : 'A new line is waiting.' };
+  }
+  function wfwText(st, now, tz) { var x = wfwUp(st, now, tz); return x && x.next; }
   function wfwNext(st, now, tz) {
-    var W = M.wfw, items = st.items || {}, cold = false, due = false, any = false;
-    if (!W) return null;
-    Object.keys(items).forEach(function (k) {
-      if (k.slice(-3) !== '#vb' || (M.track && M.track.rowOf(k) !== 'wfw')) return;
-      var r = items[k]; any = true;
-      if (guarded(function () { return W.coldDue(r, now); }, false)) cold = true;
-      else if (guarded(function () { return W.isDue(r, now, tz); }, false)) due = true;
-    });
-    var w = st.profile && st.profile.wfw && st.profile.wfw.pieces ? st.profile.wfw : null; // read only: no profile is made here
-    var pc = w ? guarded(function () { return M.wfwSeg && M.wfwSeg.pieceNext ? M.wfwSeg.pieceNext(st, W.index(M.content), w, now, tz) : null; }, null) : null;
-    if (cold) return { ready: true, next: 'A line from a week ago, told back without a cue: can you say it cold?' };
-    if (due) return { ready: true, next: 'Lines from earlier days come back first, then a new one.' };
-    if (pc && pc.pc) return { ready: false, next: pc.recital ? 'The whole of ' + quote(pc.pc.title) + ', told back in one go.' : 'The next line of ' + quote(pc.pc.title) + '.' };
-    return { ready: false, next: any ? 'A new line to learn word for word.' : 'Your first short line to tell back exactly.' };
+    if (!M.wfw) return null;
+    var R = M.app.wfwRounds;
+    return !R || R.isNew(st) ? { ready: false, next: 'Your first three lines, told back word for word.' } : wfwUp(st, now, tz);
   }
   function matNext(st, now, tz) {
     var S = M.shelf;
@@ -112,7 +110,8 @@
     var fol = M.track && M.track.followed ? M.track.followed(st) : ['ja'], out = [];
     fol.forEach(function (id) {
       // the district's own words when it has them (def.next), with whether something is ready to come back from here
-      var def = M.track.get(id), own = def && typeof def.next === 'function' ? guarded(function () { return def.next(st, now, tz); }, null) : null;
+      // (Word for word's comes from this file: one wording for Today and Play)
+      var def = M.track.get(id), own = id !== 'wfw' && def && typeof def.next === 'function' ? guarded(function () { return def.next(st, now, tz); }, null) : null;
       var x = NEXT[id] ? NEXT[id](st, now, tz) : null;
       if (own) x = Object.assign({ ready: false }, x || {}, typeof own === 'string' ? { next: own } : own);
       if (!x || !x.next) return;
@@ -145,7 +144,7 @@
         return h('li', { data: { district: x.id } }, b);
       })), share);
   }
-  M.app.home = Object.assign(M.app.home || {}, { panel: panel, panels: panels, start: startFromHome, renderPanels: renderPanels, ctx: ctxNow, districtNext: districtNext });
+  M.app.home = Object.assign(M.app.home || {}, { panel: panel, panels: panels, start: startFromHome, renderPanels: renderPanels, ctx: ctxNow, districtNext: districtNext, wfwText: wfwText });
 
   function youLink() {
     var a = M.app.link('you', 'You \u00b7 settings', 'today-you');

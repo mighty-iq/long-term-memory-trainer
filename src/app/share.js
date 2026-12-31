@@ -5,7 +5,8 @@
 //                                           Machi, so the title may show)
 //   'holdout'        { day, trained: [ok, n], held: [ok, n] }   the Shelf's memory check: trained ideas against the ideas
 //                                           set aside, numbers only (never the source's title, which is the player's own)
-//   'longest-line'   { words }              today's longest line told back exactly, its length only
+//   'line-best'      { words, code, field, topic }   v2.1: the longest line yet for a distance (over, three, week, cold,
+//                                           far), with its field and topic, never its wording (replaces 'longest-line')
 // The Weekly Cup keeps its own grid (src/engine/cup.js share). M.share.text(kind, data) → string or null;
 // M.share.button(kind, data, o) → a button with its status line (copy, or a text box to select where copying is
 // blocked); M.share.copy(text, msgEl) → Promise<bool>.
@@ -20,6 +21,7 @@
   var pct = function (p) { return p[1] ? Math.round(100 * p[0] / p[1]) + '%' : '—'; };
   // one line of a Piece's facts, kept short and free of anything typed
   var clip = function (s, n) { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
+  var FAR = { over: 'overnight', three: 'three days later', week: 'a week later', cold: 'known cold', far: 'three weeks later' };
   var KINDS = {
     'known-by-heart': function (d) {
       if (!d || !d.title) return null;
@@ -35,12 +37,12 @@
         'Ideas I trained: ' + t[0] + ' of ' + t[1] + ' (' + pct(t) + ') · ideas held back: ' + h[0] + ' of ' + h[1] + ' (' + pct(h) + ')',
         'Test your own memory with the Chimera community: ' + LINK];
     },
-    'longest-line': function (d) {
-      var n = d ? int(d.words) : 0;
-      if (!n) return null;
-      return ['Machi · today’s longest line told back word for word' + (nick() ? ' · ' + nick() : ''),
-        n + (n === 1 ? ' word' : ' words') + ', every one exactly in place',
-        'Try Word for word with the Chimera community: ' + LINK];
+    'line-best': function (d) {
+      var n = d ? int(d.words) : 0, far = d && FAR[d.code];
+      if (!n || !far) return null;
+      return ['Machi · Word for word' + (nick() ? ' · ' + nick() : ''),
+        n + (n === 1 ? ' word' : ' words') + ', ' + far + ', word for word.' + (d.field ? ' ' + clip(d.field, 40) + (d.topic ? ': ' + clip(d.topic, 60) : '') + '.' : ''),
+        'Carry a line that far with the Chimera community: ' + LINK];
     }
   };
   function text(kind, data) { var f = KINDS[kind]; if (!f) return null; var l = f(data || {}); return l ? l.join('\n') : null; }
@@ -65,5 +67,5 @@
     var b = M.ui.button(o.label || 'Copy the card', function () { copy(t, msg); }, { cls: o.cls || 'small', data: { act: 'share-' + kind } });
     return h('div.share-box', { data: { share: kind } }, b, msg);
   }
-  M.share = { LINK: LINK, KINDS: Object.keys(KINDS), text: text, copy: copy, button: button };
+  M.share = { LINK: LINK, FAR: FAR, KINDS: Object.keys(KINDS), text: text, copy: copy, button: button };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

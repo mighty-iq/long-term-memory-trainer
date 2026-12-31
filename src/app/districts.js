@@ -16,6 +16,8 @@
     '.dist-card p { margin: 0; }',
     '.dist-blurb { color: var(--ink); }',
     '.dist-stats { color: var(--ink-2); font-size: 15px; }',
+    '.dist-kept { display: flex; flex-direction: column; gap: 8px; }',
+    '.dist-fields summary { display: flex; align-items: center; min-height: var(--tap); font-weight: 600; cursor: pointer; }',
     '.dist-acts { display: flex; flex-wrap: wrap; gap: 8px; }',
     '.dist-acts .btn { min-height: var(--tap); }',
     '.dist-msg { min-height: 1.4em; margin: 12px 0 0; color: var(--ink-2); }',
@@ -51,8 +53,10 @@
     for (var i = 0; i < segs.length; i++) {
       var d = segs[i];
       if (d.role === 'district' && M.plan.trackOfSeg(d) === t.id && d.modes && d.modes.free > 0 && (!M.plan.canRun || M.plan.canRun(M.store.state, M.content, now(), tzNow(), d.id, 'free'))) {
-        const o = d.id === 'wfw' ? { minutes: 5, len: '4 minutes' } : { minutes: 2, len: '2 minutes' };   // a whole first rehearsal needs about four
-        return { label: 'Try a short round (' + o.len + ')', run: (function (id, o) { return function () { if (M.app.round) M.app.round(id, o); else M.app.runner.start({ mode: 'free', pick: id, minutes: o.minutes }); }; })(d.id, o) };
+        // Word for word has rounds of its own: a first rehearsal of about four minutes, then a whole one (M.app.round knows)
+        var R = M.app.wfwRounds, w = d.id === 'wfw' && R ? (R.isNew(M.store.state) ? R.WFW.first : R.WFW.rehearsal) : null, o = w || { minutes: 2, len: '2 minutes' };
+        return { label: w && w.part ? 'Rehearse now (' + w.len.replace('about ', '') + ')' : 'Try a short round (' + o.len.replace('about ', '') + ')',
+          run: (function (id, o) { return function () { if (M.app.round) M.app.round(id, o); else M.app.runner.start({ mode: 'free', pick: id, minutes: o.minutes }); }; })(d.id, o) };
       }
     }
     return null;
@@ -67,6 +71,13 @@
       if (!d.met) return 'Nothing met yet.';
       return d.met + ' met · ' + d.organic + ' come back by themselves';
     } catch (e) { return ''; }
+  }
+  // v2.1: what Word for word has kept: words told back on a later day, the longest line for each distance, the fields with
+  // their windows (src/app/hall.js); nothing before the first line that came back overnight
+  function kept() {
+    var H = M.app.hall, st = M.store.state, h = M.ui.h, line = H && H.sentence(st);
+    if (!line) return null;
+    return h('div.dist-kept', h('p', line), H.bestsEl(st), h('details.dist-fields', h('summary', 'Your fields'), H.fieldsEl(st), M.app.screens.fields ? M.app.link('fields', 'Choose fields', 'tap-link') : null));
   }
   function follow(id, on) {
     M.track.setFollow(M.store.state, id, on, now());
@@ -92,6 +103,7 @@
       h('div.dist-top', h('h2', t.title), h('span.dist-state', STATE[s])),
       t.blurb ? h('p.dist-blurb', t.blurb) : null,
       s !== 'none' ? h('p.dist-stats', stats(t.id)) : null,
+      t.id === 'wfw' && s !== 'none' ? kept() : null,
       only ? h('p.dist-stats', 'Your only district: add another one to rest this one.') : null,
       acts.childNodes.length ? acts : null);
   }

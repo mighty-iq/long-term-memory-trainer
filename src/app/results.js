@@ -96,6 +96,7 @@
       sheet.appendChild(h('p.label', r.early ? 'Session ended early' : 'Session complete'));
       sheet.appendChild(h('h1.res-head', r.head));
       if (r.sub) sheet.appendChild(h('p.muted', r.sub));
+      var headEnd = sheet.lastChild;
       // then the session finale (g11): the town lighting up, the session's numbers, at most one card; results stay
       // usable without it, if it fails, or while it plays (it is skippable and capped by g11). Its own copy of the
       // district headline stays hidden here (the headline is right above it).
@@ -152,6 +153,8 @@
       M.app.results.extras.forEach(function (fn) {
         try { fn(sheet, r); } catch (e) { if (M.errors) M.errors.add('results.extra', e.message); }
       });
+      // v2.1: after a Word for word round its own lines come first, then a new best with its card (src/app/hall.js)
+      if (M.app.hall) { try { sheet.classList.toggle('is-wfw', M.app.hall.arrange(sheet, headEnd, r)); } catch (e) { if (M.errors) M.errors.add('results.wfw', e.message); } }
       // the engine's lines, one tap away: what ran, what changed, the counts
       var det = h('div.res-det');
       det.appendChild(h('dl.res-facts', h('div', h('dt', 'Answers'), h('dd.num', String(r.answersShown != null ? r.answersShown : r.answers))), h('div', h('dt', 'Active time'), h('dd.num', M.ui.fmtMs(r.activeMs)))));
