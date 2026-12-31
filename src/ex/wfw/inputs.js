@@ -213,12 +213,5 @@
       give: function () { if (done || k >= N) return; res.given.push(k); go('given'); base = pos = inp.value.length; seen = inp.value; if (k >= N) finish(); },
       end: function (idk) { if (done) return; res.idk = !!idk; if (!idk) commit(); finish(); } };
   }
-  // the tokens an answer missed (a miss, or no answer for the token at all); only a unit test of v2.0 still reads it
-  function missTokens(p, res) {
-    var hit = {}, miss = {};
-    (res.ops || []).forEach(function (op) { if (op.t >= 0 && op.k !== 'miss') hit[op.t] = 1; });
-    p.toks.forEach(function (_, i) { if (!hit[i]) miss[i] = 1; });
-    return miss;
-  }
-  M.exWfwIn = { missTokens: missTokens, typeField: typeField, tilesBox: tilesBox, lettersBox: lettersBox, pieces: pieces, enVariant: enVariant, jaVariant: jaVariant, firstOf: firstOf };
+  M.exWfwIn = { typeField: typeField, tilesBox: tilesBox, lettersBox: lettersBox, pieces: pieces, enVariant: enVariant, jaVariant: jaVariant, firstOf: firstOf };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));
