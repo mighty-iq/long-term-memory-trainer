@@ -4,8 +4,9 @@ control 44 px and named, axe clean, nothing animated while a line is shown, hear
 screenshots and contact sheets in out/. out: what each step returns. line: Line! at every position. slots: first letters
 with composing keyboards, corrections, backspace, two wrong letters, a wrong whole word. pause: pause, resume, rotation and
 Back in each step, typed text kept. keyboard: the foot above a phone keyboard. safe: the system's own strips on a phone without buttons. double: a double
-tap answers one step. motion: the lantern lights once, nothing moves otherwise. sound: no clip, no sound, a failed clip.
-Run: timeout 1800 tools/with-browser.sh python3 tests/e2e/ex_wfw_screens.py [sheet|out|line|slots|pause|keyboard|safe|motion|sound|double ...] [--quick]
+tap answers one step. motion: the lantern lights once, nothing moves otherwise. zoom: a page
+zoomed four times. sound: no clip, no sound, a failed clip.
+Run: timeout 1800 tools/with-browser.sh python3 tests/e2e/ex_wfw_screens.py [sheet|out|line|slots|pause|keyboard|safe|motion|zoom|sound|double ...] [--quick]
 (needs dist/machi-test.html: node tools/build.mjs --test)"""
 import asyncio, json, pathlib, sys
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
@@ -75,6 +76,7 @@ async def states(page):
     text = await page.evaluate("p => M.wfw.passage(M.content, p).text", L)
     async def right(): await typ(text); await click('[data-act="check"]')
     async def wrong(): await typ(text.replace("shall", "must").replace("thirty", "forty").replace("photograph", "photo")); await click('[data-act="check"]')
+    async def called(): await click('.wf-pick[data-i="1"]'); await page.wait_for_selector('.s-call')
     async def fix(): await wrong(); await click('[data-act="fix"]')
     async def fixed():
         await fix(); await typ(await page.evaluate("() => M.exWfw._cur.fixText")); await click('[data-act="fix-done"]')
@@ -116,7 +118,7 @@ async def states(page):
         ("known", [tell(L, "cold", gap=7 * 86400)], right), ("fix", [tell(L)], fix), ("fixed", [tell(L)], fixed), ("fix-letters", [tell(L, ask="letters")], fixletters), ("fix-long", [tell(long, ask="letters")], fixletters),
         ("knock", [{"step": "knock", "q": {"who": "mari", "text": "Which of these can you see from the bridge at noon?", "options": ["The moon", "The river", "Your own back"], "answer": 1}}], none),
         ("knock-done", [{"step": "knock", "q": {"who": "ken", "text": "What do you put on before your shoes?", "options": ["A hat", "Socks", "A scarf"], "answer": 1}}], lambda: click('.wf-knock-opts .opt[data-i="0"]')),
-        ("pocket", [{"step": "pocket", "options": CARDS}], none), ("call", [{"step": "pocket", "options": CARDS}], lambda: click('.wf-pick[data-i="1"]', '.s-call .wf-head, .s-call .wf-prompt')),
+        ("pocket", [{"step": "pocket", "options": CARDS}], none), ("call", [{"step": "pocket", "options": CARDS}], called),
         ("fields", [{"step": "setup", "q": "fields", "fields": fields}], lambda: click('.wf-field[data-id="law"]', '.wf-field[data-id="sea"]')),
         ("sound", [{"step": "setup", "q": "sound"}], none),
         ("piece", [{"step": "look", "pid": piece["pid"], "by": "read", "looks": 1, "gist": False, "prev": piece["prev"], "frame": {"piece": piece["p"]}}], none),
@@ -362,6 +364,25 @@ async def safe(b, c):
         c.ok(r[1] <= 844 - 34 and r[0] >= 47 + 44, f"safe {t['step']}: the frame stands between the system's strips ({r})")
     c.ok(not errors, f"safe: errors {errors[:3]}")
     await ctx.close()
+
+@suite
+async def zoom(b, c):
+    """A page zoomed four times (341x192 of a 1366x768 window) and a small old phone (320x480): nothing is cut off sideways and
+    every control can be reached by scrolling down."""
+    for w, h in ((341, 192), (320, 480), (320, 256)):
+        ctx, page, errors = await open_stub(b, "desktop", touch=False); await page.set_viewport_size({"width": w, "height": h}); bad = []
+        for name, trials, drive in await states(page):
+            if name in ("over-hear", "quick-done"): continue
+            await deal(page, trials, MORE); await drive(); await page.wait_for_timeout(30)
+            m = await page.evaluate("""() => { const de = document.documentElement, W = innerWidth, out = [];
+              document.querySelectorAll('.trial button, .trial textarea, .trial input').forEach(e => { if (getComputedStyle(e).visibility === 'hidden' || e.closest('.is-gone') || e.closest('.wf-body')) return; const r = e.getBoundingClientRect(); if (r.width && (r.left < -1 || r.right > W + 1 || r.bottom + scrollY > de.scrollHeight + 1)) out.push(e.className + ' ' + Math.round(r.left) + '-' + Math.round(r.right)); });
+              const f = [...document.querySelectorAll('.wf-foot .btn')].map(e => e.getBoundingClientRect()), b = document.querySelector('.wf-body').getBoundingClientRect(); let over = 0; f.forEach((x, i) => f.forEach((y, j) => { if (j > i && x.width && y.width && x.left < y.right - 1 && y.left < x.right - 1 && x.top < y.bottom - 1 && y.top < x.bottom - 1) over++; }));
+              const bd = document.querySelector('.wf-body'), st = bd.scrollTop; bd.scrollTop = 0; const fc = [...bd.children].find(e => e.getBoundingClientRect().height); const cut = fc ? Math.round(b.top - fc.getBoundingClientRect().top) : 0; bd.scrollTop = st;
+              return { sw: de.scrollWidth, W, out: out.slice(0, 3), over, body: Math.round(b.height), cut }; }""")
+            if m["sw"] > m["W"] + 1 or m["out"] or m["over"] or m["body"] < 40 or m["cut"] > 1: bad.append((name, m))
+        c.ok(not bad, f"zoom {w}x{h}: every step stands ({len(bad)}: {bad[:3]})")
+        c.ok(not errors, f"zoom {w}x{h}: errors {errors[:3]}")
+        await ctx.close()
 
 @suite
 async def motion(b, c):

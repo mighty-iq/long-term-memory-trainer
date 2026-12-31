@@ -60,7 +60,8 @@
       var v = visible(), y = trial.getBoundingClientRect().top + (window.scrollY || 0), pad = v.kb ? 8 : 6 + (scr ? parseFloat(getComputedStyle(scr).paddingBottom) || 10 : 10);
       var room = Math.floor(v.h - y - pad), wide = window.innerWidth >= 700 && window.innerHeight >= 600;
       if (wide && !v.kb) room = Math.min(room, 580);
-      el.style.setProperty('height', Math.max(96, room) + 'px');
+      // a very small window (a page zoomed four times): the step keeps a readable height and the page scrolls
+      el.style.setProperty('height', Math.max(window.innerWidth >= 500 && window.innerWidth > v.h ? 96 : 230, room) + 'px');
       el.classList.toggle('is-kb', v.kb);
       el.classList.toggle('is-low', room < 340);
       el.classList.toggle('is-tiny', room < 190);
