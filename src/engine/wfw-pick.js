@@ -51,9 +51,10 @@
   }
   // pair(state, content, { lang, aim, L, away, set, known, rng, heavy, one, skip, not }) → { a, b, heavy } (a null: nothing left)
   //  away: passages that must stay unlike; heavy: b is 3 to 6 above his size L; one: only a; skip(p): lines to leave out now;
-  //  not: fields to avoid if others have something
+  //  not: fields to avoid if others have something; want(p): lines to take as long as there are any (those with a clip)
   function pair(state, content, o) {
-    const P = pool(state, content, o.lang, o.set, o.aim, o.known), rng = o.rng, keep = (l) => (o.skip ? l.filter((p) => !o.skip(real(p))) : l);
+    if (o.want) { const x = pair(state, content, Object.assign({}, o, { want: null, town: true, skip: (p) => !o.want(p) || (o.skip && o.skip(p)) })); if (x.a) return x; }
+    const P = pool(state, content, o.lang, o.set, o.town ? 0 : o.aim, o.known), rng = o.rng, keep = (l) => (o.skip ? l.filter((p) => !o.skip(real(p))) : l);
     const his = keep(P.picked), all = keep(P.all), elsewhere = his.length !== all.length && rng.next() < params.elsewhere ? all.filter((p) => his.indexOf(p) < 0) : null;
     // his fields at his size, then a little wider, then every field, then wider still; never far above him
     const near = (not, away) => {

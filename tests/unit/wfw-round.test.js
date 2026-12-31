@@ -125,6 +125,9 @@ test('heard lines: only up to the size he carries by ear, only with a clip; two 
     const q = make({ seed: 'he2', A: 17, sound: true, read: (t) => t.by === 'heard' }); let note = null; for (let d = 0; d < 30 && !note; d++) q.round(T0 + d * DAY).forEach((t) => { if (t.note && t.note.undo) note = t.note; }); assert.ok(note && note.undo === 'by' && note.back === 'mixed', JSON.stringify(note)); assert.equal(W.setOf(q.st).by.en, 'read');
     // Hear it, then write it: every line heard, every answer typed
     const z = make({ seed: 'he3' }); z.round(T0); const tr = z.round(T0 + DAY, { part: 'hear' }); assert.ok(tr.filter((t) => t.step === 'look').every((t) => t.by === 'heard')); assert.ok(tr.filter(isTell).every((t) => t.ask === 'type'));
+    // clips for Town life only (as before the new audio): the listening round takes those as long as there are any, on both cards
+    const all = C.wfwAudio.lines; C.wfwAudio = { voices: {}, lines: {} }; W.index(C).packs.town.lines.forEach((q) => { C.wfwAudio.lines[q.local] = ['v1']; });
+    const u = make({ seed: 'he5', A: 12, sound: true }); u.round(T0); for (let d = 1; d < 6; d++) { const r = u.round(T0 + d * DAY, { part: 'hear' }); r.forEach((t) => { if (t.step === 'look') assert.ok(t.by === 'heard' && P(t.pid).pack === 'town', t.pid); if (t.step === 'cards') t.cards.forEach((c) => assert.equal(c.field, 'town')); }); } C.wfwAudio = { voices: {}, lines: all };
     // a clip that is not there: the line is read
     const y = make({ seed: 'he4', has: () => false }); y.round(T0); assert.ok(y.round(T0 + DAY, { part: 'hear' }).filter((t) => t.step === 'look').every((t) => t.by === 'read'));
   } finally { delete C.wfwAudio; }
