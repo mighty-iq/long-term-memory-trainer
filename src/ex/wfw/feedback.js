@@ -88,5 +88,5 @@
     if (p.lang === 'ja' && p.en) inp.source = p.en;
     Promise.resolve().then(function () { return M.ai.run('explain', inp, { signal: ac ? ac.signal : undefined }); }).then(show, function () { show(null); });
   }
-  M.exWfwFeedback = { feedback: feedback, badge: badge, counts: counts, litOf: litOf, wordAt: wordAt };
+  M.exWfwFeedback = { feedback: feedback, badge: badge, went: went, counts: counts, litOf: litOf, wordAt: wordAt };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

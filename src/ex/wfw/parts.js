@@ -71,7 +71,7 @@
   }
   // Can the player's words be set beside the line's words? Only when at least half of the line is there: below that, which of
   // his words stands for which word of the line is a guess, and his answer is shown as a whole under the line instead.
-  function pairs(vs) { return vs.filter(function (v) { return v.how === 'ok' || v.how === 'spell'; }).length * 2 >= vs.length; }
+  function pairs(vs) { return vs.filter(function (v) { return v.how === 'ok' || v.how === 'spell'; }).length * 2 >= vs.length || !vs.some(function (v) { return v.wrote && v.how !== 'spell'; }); }
   function wroteLine(p, text) { return text ? h('p.wf-youwrote', h('span.label', T().youWrote + ' '), h('span', { lang: p.lang === 'ja' ? 'ja' : null }, text)) : null; }
   // The complete line: exact words lit, the player's own word beside the right one, missing words dotted. Never red.
   // bare: without his words

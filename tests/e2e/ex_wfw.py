@@ -105,8 +105,13 @@ async def ways(b, c, way, vp, scheme):
         kinds = await play_on(page, c, hu, f"{way}-{vp}-{scheme}-d{day}", right_every=4, fit_small=True); seen |= set(kinds)
         c.ok(await page.evaluate("() => M.app.current()") == "results", f"ways {way} {vp} day {day}: ends on the results")
         print(f"ways {way} {vp} {scheme} day {day}: {hu.taps} taps, {hu.chars} characters {hu.by}, {hu.ms / 60000:.1f} min, {len(kinds)} screens: {' '.join(kinds)}")
+        if day == 2: break
         if await page.locator('[data-act="wfw-follow"]').count(): await page.click('[data-act="wfw-follow"]')
         await page.evaluate("ms => window.__machiShift(ms)", DAY)
+    n = await page.evaluate("() => { const l = M.wfwRound.last(); return l ? l.trips.length : -1; }")
+    rows = await page.locator('[data-res="wfw"] .wf-triplist li').count(); lan = await page.locator('[data-res="wfw"] .wf-strip .wf-lan').count()
+    c.ok(n > 0 and rows == n and lan == min(n, 12), f"ways {way} {vp}: the results list every line of the round, a lantern each ({n} lines, {rows} rows, {lan} lanterns)")
+    if n > 0: await page.locator('[data-res="wfw"]').scroll_into_view_if_needed(); await page.screenshot(path=str(OUT / f"wfw-ways-{way}-{vp}-{scheme}-results.png"))
     c.ok("read" in seen and "final" in seen and way in seen, f"ways {way} {vp}: {way} was played ({sorted(seen)})")
     st = await page.evaluate("() => (M.store.state.log || []).filter(e => e.seg === 'wfw' || (e.key || '').startsWith('wfw/')).map(e => e.x && e.x.st).filter(Boolean)")
     c.ok("minute" in st and "last" in st and "look" in st, f"ways {way} {vp}: the log has the steps ({sorted(set(st))})")

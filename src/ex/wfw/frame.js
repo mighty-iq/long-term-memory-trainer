@@ -147,7 +147,7 @@
     var n = t.note;
     if (!n && t.welcome) return h('p.wf-note.wf-welcome', { role: 'note', data: { wf: 'note' } }, M.exWfwCopy.welcome(t.welcome.days));
     if (!n || !n.label) return null;
-    var box = h('p.wf-note.wf-notice', { role: 'note', data: { wf: 'note' } }, h('b', n.label + (n.reason ? ' ' : '')), n.reason || null);
+    var box = h('p.wf-note.wf-notice', { role: 'note', data: { wf: 'note' } }, h('span', h('b', n.label + (n.reason ? ' ' : '')), n.reason || null));
     if (n.undo === 'by') {
       var b = M.ui.button(M.exWfwCopy.undo, function () {
         try { M.wfw.setBy(M.store.state, t.lang || 'en', n.back || 'mixed', Date.now()); M.store.save('wfw-by'); } catch (e) { if (M.errors) M.errors.add('wfw.undo', e.message); }

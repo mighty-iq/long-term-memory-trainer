@@ -1,21 +1,40 @@
-"""Word for word, second half, in the browser (CONTRACTS-5 §3–§4): the Weekly Cup's fixed round (same lines for a seed,
-first letters, no record touched), Explain with the AI helper (labelled, never waited on), the welcome-back note after a
-break, a Shelf idea marked "learn word for word" told back as a passage from its text, and English clips when the build
-carries them (heard on a new line; listening without the text). Screenshots phone and desktop, night and day.
-Run: timeout 1800 tools/with-browser.sh python3 tests/e2e/ex_wfw_v2.py [cup|explain|welcome|mat|audio|over ...]
-(needs dist/machi-test.html: node tools/build.mjs --test)"""
+"""Word for word beside the rehearsal's own steps (CONTRACTS-6 §4): cup: the Weekly Cup's fixed round (same lines for a
+seed, first letters, no record touched). explain: Explain with the AI helper (labelled, never waited on). mat: a Shelf idea
+marked "learn word for word", read and told back at once, its text named. hear: Hear it, then write it, with real clips:
+the text never shows before the answer, every answer typed, the clip again in the feedback. undo: two lines read instead of
+heard switch the setting, the next step says so, Undo switches back. over: an overheard line, and the ask days later.
+welcome: a break is met with one friendly line and no count. Needs dist/machi-test.html: node tools/build.mjs --test
+Run: timeout 1800 tools/with-browser.sh python3 tests/e2e/ex_wfw_v2.py [cup|explain|mat|hear|undo|over|welcome ...]"""
 import asyncio, sys, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from lib import async_playwright, OUT
 from shell_common import Checks
-from ex_wfw import open_app, SCREEN, act, Human, play_on
+from ex_wfw import open_app, SCREEN, act, Human, start
 from ex_shelf import act as shelf_act
 
 DAY = 86400000
 
 async def skip_intro(page):
     if await page.locator('#welcome-go').count(): await page.click('#welcome-go')
-    await page.evaluate("() => { if (M.app.chimera && M.app.chimera.closeLight) M.app.chimera.closeLight(); M.ui.dialog.closeAll(); M.exu.mark('wfw-intro'); ['type','letters','tiles','say'].forEach(m => M.exu.mark('wfw-mode-' + m)); M.exu.mark('wfw-rule'); }")
+    await page.evaluate("() => { if (M.app.chimera && M.app.chimera.closeLight) M.app.chimera.closeLight(); M.ui.dialog.closeAll(); M.exu.mark('wfw-spot'); }")
+
+async def grown(page, reh=4):
+    """A player past the first rehearsals (nothing is a tutorial, sound was asked), Town life picked: its lines have clips."""
+    await page.evaluate("n => { const st = M.store.state, w = M.wfw.prof2(st); w.reh = n; M.wfw.setAsked(st, 'sound', Date.now()); M.wfw.setAsked(st, 'fields', Date.now()); M.wfw.setFields(st, 'en', ['town'], Date.now()); }", reh)
+
+async def play(page, c, tag, hu=None, on=None, right=True, limit=120, until=None):
+    """Plays on with the shared player; on(s) sees every screen first (returns True when it acted itself)."""
+    hu = hu or Human(); kinds = []
+    for _ in range(limit):
+        s = await page.evaluate(SCREEN)
+        if s["scr"] != "session": break
+        if on and await on(s): kinds.append(s["kind"]); await page.wait_for_timeout(40); continue
+        if until and until(s): break
+        t0 = hu.ms; k = await act(page, s, hu, right, tag=tag)
+        if k is None: c.ok(False, f"{tag}: stuck on {s['kind']}: {s['text'][:120]}"); break
+        kinds.append(k)
+        await page.evaluate("ms => { const R = M.app.runner && M.app.runner._R(); if (R) R.clock.add(ms); window.__machiShift(ms); }", int(hu.ms - t0))
+    return kinds
 
 async def cup(b, c):
     for vp, th in (("phone", "dark"), ("desktop", "light")):
@@ -74,22 +93,6 @@ async def explain(b, c):
     c.ok(not errors, f"explain: errors {errors[:3]}")
     await ctx.close()
 
-async def welcome(b, c):
-    ctx, page, errors = await open_app(b, "phone", "light")
-    await skip_intro(page)
-    # three lines met and practised a while ago, then a 20-day break
-    await page.evaluate("""() => { const st = M.store.state, now = Date.now(), ix = M.wfw.index(M.content);
-      ix.lines.slice(0, 3).forEach((p, i) => { const r = M.wfw.newRec(st, p.id, now - 30 * 86400000, { arm: 'pl' }, M.wfw.prof(st), false);
-        r.vb = M.fsrs.review(null, 3, now - 30 * 86400000); r.vb = M.fsrs.review(r.vb, 3, now - (28 - i) * 86400000); r.cue = 3; r.lastExp = now - 20 * 86400000; r.seen = now - 20 * 86400000; });
-      M.store.save('t'); M.exWfw.start(); }""")
-    await page.wait_for_function("() => (M.app.current() === 'session')")
-    await page.wait_for_selector('.wf-welcome', timeout=8000)
-    txt = await page.inner_text('.wf-welcome')
-    c.ok("Welcome back" in txt, f"welcome: the first trial says so ({txt[:60]})")
-    await page.screenshot(path=str(OUT / "wfw2-welcome-phone-day.png"))
-    c.ok(not errors, f"welcome: errors {errors[:3]}")
-    await ctx.close()
-
 async def mat(b, c):
     ctx, page, errors = await open_app(b, "phone", "dark")
     await skip_intro(page)
@@ -128,97 +131,106 @@ async def mat(b, c):
     c.ok(not errors, f"mat: errors {errors[:3]}")
     await ctx.close()
 
-async def audio(b, c):
+async def take_heard(page, s):
+    """Of two cards the one whose line has a clip."""
+    i = await page.evaluate("() => { const t = M.app.runner._R().trial, i = t.cards.findIndex(x => M.audio.has(M.wfwRound.clipOf(M.wfw.passage(M.content, x.pid)))); return i < 0 ? 0 : i; }")
+    await page.click(f'.wf-pick[data-i="{i}"]'); await page.wait_for_timeout(320)
+
+async def hear(b, c):
+    """Hear it, then write it: every line heard once, every answer typed in full, the clip again in the feedback."""
+    for vp, th in (("phone", "dark"), ("desktop", "light")):
+        ctx, page, errors = await open_app(b, vp, th)
+        await skip_intro(page); await grown(page)
+        await page.evaluate("() => { window.__played = []; const pl = M.audio.play; M.audio.play = function (k, o) { const s = document.querySelector('.wf-frame2'); window.__played.push([k, s ? s.className : '']); return pl.apply(this, arguments); }; }")
+        await start(page, part="hear"); seen = {"shown": [], "asks": [], "listens": 0, "cap": 0}
+        async def on(s):
+            if s["kind"] == "listen":
+                seen["listens"] += 1
+                if s["cur"]["text"][:12] in s["text"]: seen["shown"].append(s["text"][:60])
+                seen["cap"] += await page.evaluate("() => { const e = document.querySelector('.caption'); return e && !e.hidden ? 1 : 0; }")
+                if seen["listens"] == 1: await page.screenshot(path=str(OUT / f"wfw2-hear-{vp}-{th}.png"))
+            if s["kind"] in ("type", "letters", "quick", "tiles"): seen["asks"].append(s["kind"])
+            if s["kind"] == "cards": await take_heard(page, s); return True
+            if s["kind"] == "final" and s["cur"] and s["cur"].get("audio") and "again" not in seen: seen["again"] = 1; await page.wait_for_timeout(900)
+            return False
+        kinds = await play(page, c, f"hear-{vp}", on=on)
+        played = await page.evaluate("() => window.__played")
+        c.ok(seen["listens"] >= 2 and "listen" in kinds, f"hear {vp}: lines come by ear ({kinds[:12]})")
+        c.ok(not seen["shown"] and not seen["cap"], f"hear {vp}: the text never shows while it is heard ({seen['shown'][:2]}, captions {seen['cap']})")
+        c.ok(seen["asks"] and set(seen["asks"]) == {"type"}, f"hear {vp}: every answer is typed ({seen['asks']})")
+        c.ok(any("s-hear" in w for _, w in played) and any("s-done" in w for _, w in played), f"hear {vp}: heard at the look and again in the feedback ({[w[:30] for _, w in played][:4]})")
+        c.ok(await page.evaluate("() => M.app.current()") == "results", f"hear {vp}: ends on the results")
+        rows = await page.evaluate("() => M.store.state.log.filter(e => e.x && e.x.st === 'look').map(e => e.x.by)")
+        c.ok(len([x for x in rows if x in ("h", "heard")]) >= 2, f"hear {vp}: the log says the lines were heard ({rows})")
+        c.ok(not errors, f"hear {vp}: errors {errors[:3]}")
+        await ctx.close()
+
+async def undo(b, c):
+    """Two lines in a row read instead of heard: lines come to read from now on, said once with Undo."""
     ctx, page, errors = await open_app(b, "phone", "dark")
-    has = await page.evaluate("() => !!(M.content.wfwAudio && M.content.wfwAudio.lines)")
-    if not has:
-        print("audio: this build has no English clips yet; skipped"); await ctx.close(); return
-    await skip_intro(page)
-    await page.evaluate("() => { window.__played = []; const pl = M.audio.play; M.audio.play = function (k, o) { window.__played.push([k, o && o.rate]); return pl.apply(this, arguments); }; M.exWfw.setPref('en', 'type'); M.exWfw.start(); }")
-    await page.wait_for_function("() => (M.app.current() === 'session')")
-    await page.wait_for_selector('[data-act="hide"]', timeout=8000)
-    await page.wait_for_timeout(600)
-    played = await page.evaluate("() => window.__played")
-    c.ok(any(str(k).startswith("en:") for k, _ in played), f"audio: a new English line is heard ({played[:2]})")
-    hear = await page.locator('[data-act="hear"]').count()
-    c.ok(hear == 1, "audio: a button to hear it again")
-    await page.screenshot(path=str(OUT / "wfw2-audio-read-phone.png"))
-    await ctx.close()
-    # listening without the text (mod) once the dimension has stepped up
-    ctx, page, errors2 = await open_app(b, "desktop", "light")
-    await skip_intro(page)
-    await page.evaluate("() => { const w = M.wfw.prof(M.store.state); w.dims.en.mod = 1; w.dims.en.voice = 1; M.store.save('t'); M.exWfw.setPref('en', 'type'); M.exWfw.start(); }")
-    await page.wait_for_function("() => (M.app.current() === 'session')")
-    await page.wait_for_selector('[data-act="hide"]', timeout=8000)
-    card = await page.locator('[data-wf="line"]').count()
-    cur = await page.evaluate("() => M.exWfw._cur")
-    c.ok(card == 0 and "@" in (cur.get("audio") or ""), f"audio: listen-only with another voice ({card}, {cur.get('audio')})")
-    await page.screenshot(path=str(OUT / "wfw2-audio-listen-desktop.png"))
-    c.ok(not errors and not errors2, f"audio: errors {(errors + errors2)[:3]}")
+    await skip_intro(page); await grown(page)
+    await page.evaluate("() => M.wfw.setBy(M.store.state, 'en', 'heard', Date.now())")
+    await start(page, minutes=14, part="long"); note = {"text": None}
+    async def on(s):
+        if await page.locator('[data-act="undo"]').count() and note["text"] is None:
+            note["text"] = await page.inner_text('[data-wf="note"]'); note["by"] = await page.evaluate("() => M.wfw.setOf(M.store.state).by.en")
+            await page.screenshot(path=str(OUT / "wfw2-undo-phone.png")); await page.click('[data-act="undo"]')
+            note["after"] = await page.evaluate("() => M.wfw.setOf(M.store.state).by.en"); note["said"] = await page.inner_text('[data-wf="note"]')
+            return True
+        if s["kind"] == "listen" and note["text"] is None: await page.click('[data-act="read-instead"]'); return True
+        if s["kind"] == "cards": await take_heard(page, s); return True
+        return False
+    await play(page, c, "undo", on=on, until=lambda s: note["text"] is not None)
+    c.ok(note["text"] and note.get("by") == "read", f"undo: said above the next step, and switched to reading ({note})")
+    c.ok(note.get("after") == "heard" and "back" in (note.get("said") or ""), f"undo: Undo brings back what he had ({note})")
+    c.ok(not errors, f"undo: errors {errors[:3]}")
     await ctx.close()
 
 async def over(b, c):
-    """Overheard lines: a moment to listen in a later round, then days later the surprise ask (needs the English clips)."""
+    """Overheard lines: a moment to listen in a later round, then days later the surprise ask."""
     ctx, page, errors = await open_app(b, "phone", "dark")
-    if not await page.evaluate("() => !!(M.content.wfwAudio && M.content.wfwAudio.lines && M.content.wfwAudio.lines.o101)"):
-        print("over: this build has no overheard clips yet; skipped"); await ctx.close(); return
     await skip_intro(page)
-    # five practice lines met a few days ago, so a round now may hold a moment to listen
-    await page.evaluate("""() => { const st = M.store.state, now = Date.now(), ix = M.wfw.index(M.content);
-      ix.lines.slice(0, 5).forEach((p) => { const r = M.wfw.newRec(st, p.id, now - 3 * 86400000, { arm: 'pl' }, M.wfw.prof(st), false); r.vb = M.fsrs.review(null, 3, now - 3 * 86400000); r.cue = 3; r.lastExp = now - 3 * 86400000; });
-      M.store.save('t'); M.exWfw.setPref('en', 'type'); M.exWfw.start(); }""")
-    await page.wait_for_function("() => (M.app.current() === 'session')")
-    hu, heard = Human(), None
-    for _ in range(80):
-        s = await page.evaluate(SCREEN)
-        if s["scr"] != "session": break
-        if await page.locator('[data-wf="over"]').count():
-            heard = await page.inner_text('[data-wf="frame"]')
-            c.ok(heard.startswith("Overheard at"), f"over: the moment says where and who ({heard[:60]})")
-            c.ok(await page.locator('.wf-line').count() == 0, "over: the line's text is never shown")
+    if not await page.evaluate("() => !!(M.content.wfwAudio && M.content.wfwAudio.lines && M.content.wfwAudio.lines.o101)"):
+        print("over: this build has no overheard clips; skipped"); await ctx.close(); return
+    got = {"heard": None, "asked": None, "say": None, "line": 0}
+    async def on(s):
+        if s["kind"] == "overhear" and got["heard"] is None:
+            got["heard"] = await page.inner_text('[data-wf="frame"]'); got["line"] = await page.locator('.wf-line').count()
             await page.screenshot(path=str(OUT / "wfw2-over-hear-phone.png"))
-            await page.wait_for_selector('[data-wf="over"] [data-act="next"]:not([disabled])', timeout=15000)
-            await page.click('[data-wf="over"] [data-act="next"]')
-            await page.wait_for_timeout(300)
-            break
-        if s["kind"] == "rate": await act(page, s, hu, True, tag="over"); continue
-        k = await act(page, s, hu, True, tag="over")
-        if k is None: await page.wait_for_timeout(200)
-    c.ok(heard is not None, "over: a moment to listen came")
-    o = await page.evaluate("() => M.wfw.prof(M.store.state).over")
-    c.ok(o and o.get("h") and len(o["h"]) == 1, f"over: one line heard ({o})")
-    # three days later: the surprise ask, after the round's first step (the first round ends here)
-    await page.evaluate("() => { if (M.app.runner.running()) M.app.runner.finish(); }")
-    await page.wait_for_timeout(500)
-    await page.evaluate("() => window.__machiShift(3 * 86400000)")
-    await page.evaluate("() => { M.ui.dialog.closeAll(); M.app.go('home'); M.exWfw.start(); }")
-    await page.wait_for_function("() => (M.app.current() === 'session')")
-    asked = None
-    for _ in range(80):
-        s = await page.evaluate(SCREEN)
-        if s["scr"] != "session": break
-        if await page.locator('[data-wf="over-ask"]').count():
-            asked = await page.inner_text('[data-wf="frame"]')
-            await page.screenshot(path=str(OUT / "wfw2-over-ask-phone.png"))
+        if await page.locator('[data-wf="over-ask"]').count() and got["asked"] is None:
+            got["asked"] = await page.inner_text('[data-wf="frame"]'); await page.screenshot(path=str(OUT / "wfw2-over-ask-phone.png"))
             text = await page.evaluate("() => M.exWfw._cur.text")
-            await page.locator('textarea.wf-in').press_sequentially(" ".join(text.split()[:3]))
-            await page.click('[data-act="check"]')
-            await page.wait_for_selector('[data-wf="over-done"]')
-            say = await page.inner_text('[data-wf="over-done"]')
-            c.ok("without even trying" in say or "slip away" in say, f"over: a friendly result ({say[:80]!r})")
-            await page.screenshot(path=str(OUT / "wfw2-over-done-phone.png"))
-            await page.click('[data-wf="over-done"] [data-act="next"]')
-            continue
-        if s["kind"] == "rate": await act(page, s, hu, True, tag="over"); continue
-        k = await act(page, s, hu, True, tag="over")
-        if k is None: await page.wait_for_timeout(200)
-    c.ok(asked is not None and asked.startswith("A small surprise"), f"over: the ask came days later ({(asked or '')[:60]})")
+            await page.locator('textarea.wf-in').press_sequentially(" ".join(text.split()[:4])); await page.click('[data-act="check"]')
+            await page.wait_for_selector('[data-wf="over-done"]'); got["say"] = await page.inner_text('[data-wf="over-done"]')
+            await page.screenshot(path=str(OUT / "wfw2-over-done-phone.png")); await page.click('[data-act="next"]'); return True
+        return False
+    for day in range(8):
+        await start(page); await play(page, c, "over", on=on)
+        if await page.evaluate("() => M.app.current()") == "session": await page.evaluate("() => M.app.runner.finish(true)")
+        await page.evaluate("ms => window.__machiShift(ms)", DAY)
+        if got["asked"]: break
+    c.ok(got["heard"] and got["heard"].startswith("Overheard at") and got["line"] == 0, f"over: a moment to listen says who and where, the text is never shown ({got['heard']!r})")
+    c.ok(got["asked"] and "A small surprise" in got["asked"], f"over: asked days later ({(got['asked'] or '')[:60]!r}, day {day})")
+    c.ok(got["say"] and ("without even trying" in got["say"] or "slip away" in got["say"]), f"over: a friendly result ({(got['say'] or '')[-120:]!r})")
     o = await page.evaluate("() => M.wfw.prof(M.store.state).over")
-    c.ok(o and len(o.get("a") or {}) == 1, f"over: scored once ({o and o.get('a')})")
+    c.ok(o and len(o.get("h") or {}) >= 1 and len(o.get("a") or {}) == 1, f"over: heard and scored once ({o})")
     c.ok(not errors, f"over: errors {errors[:3]}")
     await ctx.close()
 
-SCEN = {"cup": cup, "explain": explain, "welcome": welcome, "mat": mat, "audio": audio, "over": over}
+async def welcome(b, c):
+    """After twenty days away: one friendly line, no count, no word about what was missed."""
+    ctx, page, errors = await open_app(b, "phone", "light")
+    await skip_intro(page)
+    for day in range(2): await start(page); await play(page, c, "welcome"); await page.evaluate("ms => window.__machiShift(ms)", DAY)
+    await page.evaluate("ms => window.__machiShift(ms)", 20 * DAY); await start(page)
+    s = await page.evaluate(SCREEN); txt = await page.inner_text('[data-wf="note"]') if await page.locator('[data-wf="note"]').count() else ""
+    c.ok("Welcome back" in txt, f"welcome: the first step says so ({s['kind']}, {txt!r})")
+    c.ok(not any(w in s["text"].lower() for w in ("missed", "overdue", "due", "behind", "streak")), f"welcome: nothing about what waited ({s['text'][:160]!r})")
+    await page.screenshot(path=str(OUT / "wfw2-welcome-phone-day.png"))
+    c.ok(not errors, f"welcome: errors {errors[:3]}")
+    await ctx.close()
+
+SCEN = {"cup": cup, "explain": explain, "mat": mat, "hear": hear, "undo": undo, "over": over, "welcome": welcome}
 
 async def main(names):
     c = Checks("ex_wfw_v2")

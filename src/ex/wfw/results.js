@@ -10,13 +10,19 @@
     if (!n) return null;
     return T().resNext(n.kind, n.topic ? (n.field ? M.exWfwStrip.fieldName(n.field) + ', ' : '') + n.topic : null);
   }
+  var SHOWN = 8; // lines listed at once; the rest one tap away
   function trips(h, last) {
     var S = M.exWfwStrip, box = h('div.wf-trips');
-    var str = S.strip(last.trips.map(function (x) { return { pid: x.pid, field: x.field, topic: x.topic, lit: M.exWfwFeedback.litOf(code(x.station)), now: 0 }; }));
-    box.appendChild(str.el);
-    box.appendChild(h('ul.wf-triplist', { 'aria-label': T().resLines }, last.trips.map(function (x) {
-      return h('li', S.icon(x.field, 18), h('span.wf-trip-t', x.topic || S.fieldName(x.field)), h('span.wf-trip-w', T().words(x.words)), h('b.wf-trip-d', T().stationWords(x.station)), x.best && x.best === true ? h('span.wf-trip-b', '★ ' + T().resBest) : null);
-    })));
+    // the farthest come first
+    var list = last.trips.map(function (x, i) { return { x: x, i: i, st: code(x.station) }; }).sort(function (a, b) { return b.st - a.st || a.i - b.i; });
+    function row(o) {
+      var x = o.x, best = x.best === true && o.st >= 3; // on its first day every distance is a line's best
+      return h('li', S.icon(x.field, 18), h('span.wf-trip-t', x.topic || S.fieldName(x.field)), h('span.wf-trip-w', T().words(x.words)),
+        h('b.wf-trip-d' + (best ? '.is-best' : ''), best ? h('span', { role: 'img', 'aria-label': T().resBest }, '★ ') : null, T().stationWords(o.st)));
+    }
+    box.appendChild(S.strip(list.map(function (o) { return { pid: o.x.pid, field: o.x.field, topic: o.x.topic, lit: M.exWfwFeedback.litOf(o.st), now: 0 }; })).el);
+    box.appendChild(h('ul.wf-triplist', { 'aria-label': T().resLines }, list.slice(0, SHOWN).map(row)));
+    if (list.length > SHOWN) box.appendChild(h('details.wf-more', h('summary', T().resMore(list.length - SHOWN)), h('ul.wf-triplist', list.slice(SHOWN).map(row))));
     return box;
   }
   function add(sheet, r) {

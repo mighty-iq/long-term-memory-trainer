@@ -73,7 +73,8 @@
 .wf-note { margin: 0; font-size: 15px; line-height: 1.4; border-left: 3px solid var(--tide); padding: 2px 0 2px 10px; }
 .wf-note.is-known { border-left-color: var(--gold); font-weight: 600; color: var(--ink); }
 .wf-note.wf-welcome { border-left-color: var(--glow); }
-.wf-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; }
+.wf-notice { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.wf-notice .btn { flex: none; color: var(--tide-ink); }
 .wf-ask { margin: 0; font-size: 16px; color: var(--ink); }
 /* the answer, typed: a copy of the text behind the field sets its height and carries the colour of given words */
 .wf-type, .wf-tilebox, .wf-letters { display: flex; flex-direction: column; gap: 8px; }
@@ -231,12 +232,13 @@
 /* the round on the results sheet */
 .wf-trips { display: flex; flex-direction: column; gap: 8px; }
 .wf-triplist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.wf-triplist li { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; padding: 8px 0; border-bottom: 1px solid var(--rule); font-size: 15px; }
+.wf-triplist li { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--rule); font-size: 15px; }
 .wf-triplist .wf-ico { color: var(--glow-ink); }
-.wf-trip-t { flex: 1 1 40%; font-weight: 500; }
-.wf-trip-w { color: var(--ink-2); }
-.wf-trip-d { font-family: var(--display); font-size: 16px; }
-.wf-trip-b { color: var(--glow-ink); font-weight: 600; font-size: 14px; }
+.wf-trip-t { flex: 1 1 0; font-weight: 500; overflow-wrap: anywhere; }
+.wf-trip-w { flex: none; color: var(--ink-2); }
+.wf-trip-d { flex: none; min-width: 5.6em; text-align: right; font-family: var(--display); font-size: 16px; line-height: 1.2; }
+.wf-more > summary { min-height: var(--tap); display: flex; align-items: center; cursor: pointer; font-weight: 600; font-size: 15px; color: var(--tide-ink); }
+.wf-trip-d.is-best { color: var(--glow-ink); }
 
 /* wide screens: the frame hangs a little lower and never grows past a hand's reach (frame.js caps its height) */
 @media (min-width: 700px) and (min-height: 600px) { .stage > .trial[data-ex^="wfw"] { padding-top: clamp(4px, 4vh, 40px); } .wf-slots { font-size: 22px; } .wf-slot > i { font-size: 13px; } }

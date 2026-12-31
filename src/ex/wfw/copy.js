@@ -40,7 +40,7 @@
     weight: function (n) { return 'weight ' + n + ' of 4'; },
 
     hide: 'Hide it', knew: 'I knew this one', lookAgain: 'Look again', sayBack: 'Say it back in your head.', sayBackSub: 'Then look once more and see what slipped.',
-    habit: { sayback: 'Say it back in your head before you hide it.', breath: 'Split it where you would take a breath.', odd: 'Find the word you would not have guessed.', name: 'After a miss, name the word you put instead.' },
+    habit: { sayback: 'Say it back in your head before you go on.', breath: 'Split it where you would take a breath.', odd: 'Find the word you would not have guessed.', name: 'After a miss, name the word you put instead.' },
     newWords: 'New words', prev: 'The line before',
     play: 'Play it', playing: 'Listening…', gotIt: 'Got it', hearAgain: 'Hear it again', readInstead: 'Read it instead', noSound: 'The sound did not play, so here it is to read.',
     listenSub: 'You hear it once.',
@@ -96,7 +96,7 @@
     fromText: function (f) { return 'From “' + f.mat.title + '”' + (f.mat.part && f.mat.part !== f.mat.title ? ', ' + f.mat.part : ''); },
     matStart: function (f) { return 'It starts “' + f.mat.first + '…”'; },
 
-    resBest: 'best', resLines: 'Your lines and how far they came back',
+    resBest: 'new best,', resLines: 'Your lines and how far they came back', resMore: function (n) { return n === 1 ? 'One more line' : n + ' more lines'; },
     // what comes next, in one sentence (n: M.wfw.nextUp; about: the line's field and topic, or null)
     resNext: function (kind, about) {
       return 'What comes next: ' + (kind === 'open' ? 'the line you took along' + (about ? ' (' + about + ')' : '') + ' opens your next rehearsal.'
