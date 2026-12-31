@@ -18,7 +18,7 @@
     function row(o) {
       var x = o.x, best = x.best === true && o.st >= 3; // on its first day every distance is a line's best
       return h('li', S.icon(x.field, 18), h('span.wf-trip-t', x.topic || S.fieldName(x.field)), h('span.wf-trip-w', T().words(x.words)),
-        h('b.wf-trip-d' + (best ? '.is-best' : ''), best ? h('span', { role: 'img', 'aria-label': T().resBest }, '★ ') : null, o.st ? T().stationWords(o.st) : T().resBack));
+        h('b.wf-trip-d' + (best ? '.is-best' : ''), best ? h('span', { role: 'img', 'aria-label': T().resBest }, '★ ') : null, o.st ? T().stationWords(o.st) : x.right == null ? T().resRead : T().resBack));
     }
     box.appendChild(S.strip(list.map(function (o) { return { pid: o.x.pid, field: o.x.field, topic: o.x.topic, lit: M.exWfwFeedback.litOf(o.st), now: 0 }; })).el);
     box.appendChild(h('ul.wf-triplist', { 'aria-label': T().resLines }, list.slice(0, SHOWN).map(row)));

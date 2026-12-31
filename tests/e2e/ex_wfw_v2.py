@@ -106,7 +106,7 @@ async def mat(b, c):
     await page.screenshot(path=str(OUT / "wfw2-mat-book-phone.png"))
     await page.evaluate("() => M.app.shelf.practise(window.__vb.doc)")
     await page.wait_for_function("() => (M.app.current() === 'session')")
-    hu, seen = Human(), None
+    hu, seen, between = Human(), None, 0
     for i in range(160):
         s = await page.evaluate(SCREEN)
         if s["scr"] != "session": break
@@ -115,17 +115,20 @@ async def mat(b, c):
             seen = s["cur"]["pid"]
             frame = await page.inner_text('[data-wf="frame"]')
             c.ok(frame.startswith("From “") and frame.count("Why the sky is blue") == 1, f"mat: the frame names the text once ({frame[:70]})")
+            c.ok(await page.locator('[data-act="knew"]').count() == 0, "mat: no \"I knew this one\" (the Shelf has no use for it)")
             await page.screenshot(path=str(OUT / "wfw2-mat-read-phone.png"))
         if s.get("ex") == "wfw":
             k = await act(page, s, hu, True, tag="mat")
             if k is None: c.ok(False, f"mat: stuck on {s['kind']}"); break
             if seen and k == "final": break
             continue
+        if seen: between += 1
         # anything else of the Shelf: its own test's player moves on through the page's controls
         await shelf_act(page, True)
         await page.wait_for_timeout(60)
     want = await page.evaluate("() => 'mat/' + window.__vb.doc + '.' + window.__vb.idea")
     c.ok(seen == want, f"mat: the marked idea came as a passage ({seen} vs {want})")
+    c.ok(between >= 2, f"mat: it was told back after other items ({between} screens in between)")
     rec = await page.evaluate("() => { const r = M.store.state.items['mat/' + window.__vb.doc + '.' + window.__vb.idea + '#vb']; return r ? { cue: r.cue, h: r.h.length } : null; }")
     c.ok(rec is not None, f"mat: Word for word's record under the mat id ({rec})")
     c.ok(not errors, f"mat: errors {errors[:3]}")

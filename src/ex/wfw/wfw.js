@@ -49,8 +49,10 @@
     if (TELL[step] || step === 'new' || step === 'cup') {
       if (step !== 'cup' && !stored(p.lang)) setPref(p.lang, fallback(p.lang)); // the engine plans with the way he answers
     }
-    if (step === 'look') M.exWfwLook.look(F, t, p, host, o, function (out) { end(out); });
-    else if (step === 'new' || step === 'cup') { // read it, then tell it back at once
+    if (step === 'look') {
+      o.v1 = !!t.v1; // an idea of the Shelf, read before it is told back (step later): the Shelf has no "I knew this one"
+      M.exWfwLook.look(F, t, p, host, o, function (out) { end(out); });
+    } else if (step === 'new' || step === 'cup') { // read it, then tell it back at once
       Object.assign(o, { v1: true, preview: false, repair: step === 'new' });
       M.exWfwLook.look(F, Object.assign({}, t, { looks: 1, gist: false, by: 'read', gloss: null }), p, host, o, function (lk) {
         M.exWfw._cur.stage = 'ask';

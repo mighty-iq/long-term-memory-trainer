@@ -121,7 +121,7 @@ async def states(page):
         ("mark-tapped", [tell(L, "last", "quick", gap=320)], lambda: click('[data-act="check-it"]', '.wf-mw[data-i="2"]', '.wf-mw[data-i="6"]')),
         ("tiles", [tell(ja, "over", "tiles", gap=90000)], none), ("type-ja", [tell(ja, "week", "type", gap=7 * 86400)], lambda: typ("kippu ha deguchi")),
         ("done-right", [tell(L, "last", gap=320)], right), ("done-wrong", [tell(L, "over", gap=90000)], wrong), ("done-idk", [tell(L)], lambda: click('[data-act="idk"]')),
-        ("done-long", [tell(long)], lambda: click('[data-act="idk"]')),
+        ("done-long", [tell(long)], lambda: click('[data-act="idk"]')), ("done-old", [tell("wfw/old02")], lambda: click('[data-act="idk"]')),
         ("known", [tell(L, "cold", gap=7 * 86400)], right), ("fix", [tell(L)], fix), ("fixed", [tell(L)], fixed), ("fix-letters", [tell(L, ask="letters")], fixletters), ("fix-long", [tell(long, ask="letters")], fixletters),
         ("knock", [{"step": "knock", "q": {"who": "mari", "text": "Which of these can you see from the bridge at noon?", "options": ["The moon", "The river", "Your own back"], "answer": 1}}], none),
         ("knock-done", [{"step": "knock", "q": {"who": "ken", "text": "What do you put on before your shoes?", "options": ["A hat", "Socks", "A scarf"], "answer": 1}}], lambda: click('.wf-knock-opts .opt[data-i="0"]')),
@@ -225,6 +225,11 @@ async def out(b, c):
     bad = text.replace("shall", "must").replace("thirty", "forty")
     o = await one(tell(L), [lambda: typ(bad), '[data-act="check"]', '[data-act="fix"]', lambda: typ("something else"), '[data-act="fix-done"]', '[data-act="next"]', lambda: typ("within thirty days"), '[data-act="fix-done"]', '[data-act="next"]']); r = o["out"]
     c.ok(not r["right"] and [w for _, w in r["slips"]] == ["must", "forty"] and [x[2] for x in r["repaired"]] == [0, 1] and o["res"]["near"] and not o["res"]["correct"], f"typed wrong and mended: {r['slips']} {r['repaired']} {o['res']}")
+    # an idea of the Shelf is read first too, and stays in: no "I knew this one"; a line from an old book names its book, after the answer
+    await deal(page, [dict(look, v1=True, strip=[], frame={"mat": {"title": "Why the sky is blue", "part": None, "first": "The deposit"}})]); await page.wait_for_selector('[data-act="hide"]')
+    c.ok(await page.locator('[data-act="knew"]').count() == 0 and "From “Why the sky is blue”" in await page.inner_text('[data-wf="frame"]'), "a Shelf idea: no \"I knew this one\", its text is named"); await page.click('[data-act="hide"]')
+    await deal(page, [tell("wfw/old02")]); a = await page.locator('[data-wf="src"]').count(); await page.click('[data-act="idk"]'); src = await page.locator('[data-wf="src"]').all_inner_texts()
+    c.ok(a == 0 and len(src) == 1 and src[0].startswith("Arthur Conan Doyle"), f"old books: the book is named after the answer, not before ({a}, {src})")
     # nothing known
     o = await one(tell(L), ['[data-act="about"]', '[data-act="idk"]', '[data-act="next"]']); r = o["out"]
     c.ok(r["idk"] and r["gistSeen"] and r["first"]["share"] == 0 and not r["right"] and o["res"].get("idk") and not o["res"]["near"], f"show me: {r}")

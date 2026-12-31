@@ -43,9 +43,10 @@
     if (out.sugg && (t.ask === 'type' || o.v1 && t.step === 'cold')) notes.push(h('p.wf-sub', T().suggNote));
     if (t.step === 'held') notes.push(h('p.wf-sub', T().heldNote));
     if (!broken.length && !out.right && pre && pre.back && T().comes[pre.back]) notes.push(h('p.wf-sub.wf-comes', T().comes[pre.back]));
-    var lineBox = h('figure.wf-paper.is-done', { data: { wf: 'done' } }, P().litLine(p, vs, whole), whole ? P().wroteLine(p, a.text) : null, p.lang === 'ja' && (p.en || p.gist) ? h('figcaption.wf-en', p.en || p.gist) : null);
+    var lineBox = h('figure.wf-paper.is-done', { data: { wf: 'done' } }, P().litLine(p, vs, whole), whole ? P().wroteLine(p, a.text) : null, p.lang === 'ja' && (p.en || p.gist) ? h('figcaption.wf-en', p.en || p.gist) : null, p.src ? h('p.wf-src', { data: { wf: 'src' } }, p.src) : null);
     var xb = h('div.wf-explain', { data: { wf: 'explain' } });
     function next() { xb.stop && xb.stop(); if (M.audio && clip) M.audio.stop(); onEnd(); }
+    host.leave = next; // a session that ends here keeps the answer: it is given, only nobody pressed Next (the runner calls it)
     function toFix() { xb.stop && xb.stop(); if (M.audio && clip) M.audio.stop(); M.exWfwRepair.repair(F, t, p, broken, { back: pre && pre.back, heard: a.heard, mode: out.mode, vs: vs }, function (done) { out.repaired = done; onEnd(); }); }
     var quiet = [];
     if (clip) quiet.push({ label: T().hear, act: 'hear-final', onClick: function () { host.audio.play(clip, { rate: 1 }); } });

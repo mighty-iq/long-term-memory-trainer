@@ -151,6 +151,7 @@
 .wf-explain-t { margin: 0; font-size: 15px; line-height: 1.45; }
 .wf-explain-tag { margin: 0; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-3); }
 .wf-en { margin: 0; color: var(--ink-2); font-size: 15px; }
+.wf-src { margin: 0; color: var(--ink-2); font-size: 13px; line-height: 1.35; }
 .btn.wf-next { align-self: stretch; }
 /* fix it */
 .wf-blankline { font-size: clamp(18px, 5vw, 23px); line-height: 1.6; }
