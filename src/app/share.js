@@ -7,6 +7,7 @@
 //                                           set aside, numbers only (never the source's title, which is the player's own)
 //   'line-best'      { words, code, field, topic }   v2.1: the longest line yet for a distance (over, three, week, cold,
 //                                           far), with its field and topic, never its wording (replaces 'longest-line')
+//   'week-line'      { week, words, code, field, topic }   v2.1: the line of the week and how far it came
 // The Weekly Cup keeps its own grid (src/engine/cup.js share). M.share.text(kind, data) → string or null;
 // M.share.button(kind, data, o) → a button with its status line (copy, or a text box to select where copying is
 // blocked); M.share.copy(text, msgEl) → Promise<bool>.
@@ -43,6 +44,13 @@
       return ['Machi · Word for word' + (nick() ? ' · ' + nick() : ''),
         n + (n === 1 ? ' word' : ' words') + ', ' + far + ', word for word.' + (d.field ? ' ' + clip(d.field, 40) + (d.topic ? ': ' + clip(d.topic, 60) : '') + '.' : ''),
         'Carry a line that far with the Chimera community: ' + LINK];
+    },
+    'week-line': function (d) {
+      var n = d ? int(d.words) : 0, far = d && FAR[d.code];
+      if (!n || !far || !d.week) return null;
+      return ['Machi · line of the week ' + clip(d.week, 10) + (nick() ? ' · ' + nick() : ''),
+        n + ' words, ' + far + ', word for word.' + (d.field ? ' ' + clip(d.field, 40) + (d.topic ? ': ' + clip(d.topic, 60) : '') + '.' : ''),
+        'The same line for everyone this week. Take it with the Chimera community: ' + LINK];
     }
   };
   function text(kind, data) { var f = KINDS[kind]; if (!f) return null; var l = f(data || {}); return l ? l.join('\n') : null; }

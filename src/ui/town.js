@@ -244,9 +244,17 @@
   }
   // the Recital Hall: rows of tall windows (one per line met; the rest of the row waits as empty frames), a pediment, a
   // door with the Pieces' banners beside it
+  // (v2.1: twelve fields hold more lines than the hall has windows: then every lit one keeps its place, with the newest
+  // of the others, in the order they were met)
+  function hallLines(l, max) {
+    if (l.length <= max) return l;
+    var keep = l.filter(function (x) { return x.lit; }).slice(-max), rest = l.filter(function (x) { return !x.lit; });
+    keep = keep.concat(max > keep.length ? rest.slice(-(max - keep.length)) : []);
+    return l.filter(function (x) { return keep.indexOf(x) >= 0; });
+  }
   function hall(q, o) {
     o = o || {};
-    var L = 30, R = W - 30, per = 18, step = (R - L - 20) / per, n = q.lines.length, rows = Math.max(2, Math.min(12, Math.ceil(n / per)));
+    var L = 30, R = W - 30, per = 18, step = (R - L - 20) / per, all = hallLines(q.lines, per * 12), n = all.length, rows = Math.max(2, Math.min(12, Math.ceil(n / per)));
     var top = 42, bodyH = 12 + rows * 15 + 30, H = top + bodyH + 12, base = top + bodyH, empty = !n;
     var s = qShell(q, H, o), g = sv('g', { class: 'street' + (empty ? ' hs-plan' : '') });
     g.appendChild(sv('path', { d: 'M' + (L - 8) + ' ' + top + 'L' + W / 2 + ' ' + (top - 20) + 'L' + (R + 8) + ' ' + top + 'Z', class: 'hs-roof' }));
@@ -256,7 +264,7 @@
     [L + 2, R - 7].forEach(function (x) { g.appendChild(sv('rect', { x: x, y: top + 3, width: 5, height: bodyH - 3, class: 'hl-col' })); });
     var fresh = freshSet(o), k = { n: 0 };
     for (var i = 0; i < rows * per; i++) {
-      var ln = q.lines[i] || null, wx = L + 10 + (i % per) * step + (step - 7) / 2, wy = top + 10 + Math.floor(i / per) * 15;
+      var ln = all[i] || null, wx = L + 10 + (i % per) * step + (step - 7) / 2, wy = top + 10 + Math.floor(i / per) * 15;
       var c = !ln ? 'u' : ln.lit ? 'o' : 'm', isNew = ln && ln.lit && fresh[ln.id];
       var r = sv('rect', { x: wx.toFixed(1), y: wy, width: 7, height: 11, rx: 3.4, class: 'w w-' + c + (isNew ? ' w-new' : '') });
       if (isNew) r.style.setProperty('--i', String(k.n++));
@@ -340,7 +348,7 @@
 
   // v1 call: M.ui.town(model, { onDistrict, title }) → the whole town for that model.
   function town(model, o) { return full(null, Object.assign({}, o || {}, { model: model && model.districts ? model : null })); }
-  town.mini = mini; town.full = full; town.house = house; town.HW = HW; town.hall = hall; town.workshop = workshop; town.quarters = quartersNow; town.docs = docsNow; town.jaStarted = jaStarted;
+  town.mini = mini; town.full = full; town.house = house; town.HW = HW; town.hall = hall; town.hallLines = hallLines; town.workshop = workshop; town.quarters = quartersNow; town.docs = docsNow; town.jaStarted = jaStarted;
   M.ui = M.ui || {};
   M.ui.town = town;
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

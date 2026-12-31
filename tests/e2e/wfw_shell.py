@@ -1,7 +1,7 @@
 """Word for word around its rounds (PLAN-v2.1 §7, §8; s21): the page "Your fields", the card on Play, Today's row, Districts
 and the Recital Hall, the results after a round with the share card and the invitation (once each).
 Saves come from tests/sim/rehearsal-seed.mjs (a simulated player's 25 days through the real engine).
-Run: timeout 1500 tools/with-browser.sh python3 tests/e2e/wfw_shell.py [fields play today kept results]"""
+Run: timeout 1500 tools/with-browser.sh python3 tests/e2e/wfw_shell.py [fields play today kept safe results]"""
 import asyncio, json, re, subprocess, sys
 from playwright.async_api import async_playwright
 from lib import OUT, ROOT, VIEWPORTS, save_json
@@ -150,6 +150,15 @@ async def today(b, seed):
     t = await row(); check(re.fullmatch(r"A line about “.+” is due\.", t) is not None, f"else the line that waits, by its topic ({t!r})")
     await pg.evaluate("() => { const s = M.store.state; for (const k in s.items) if (k.slice(-3) === '#vb') s.items[k].due = Date.now() + 9 * 86400000; }")
     check(await row() == "A new line is waiting.", f"else a new line ({await row()!r})")
+    # the line of the week: no row until the rounds deal it; taken with one tap; its card once it came back overnight
+    await go(pg, "free"); check(await pg.locator('[data-part="week"]').count() == (1 if await pg.evaluate("() => !!M.wfwRound.weekLine") else 0), "the line of the week shows only when the rounds deal it")
+    await pg.evaluate("() => { M.wfwRound.weekLine = true; const x = M.wfwWeek.of(M.store.state, M.content, Date.now()); delete M.store.state.items[x.id + '#vb']; }"); await go(pg, "free")
+    await pg.click('[data-pick="wfw:week"]'); await pg.wait_for_timeout(200)
+    check("It opens your next rehearsal" in await pg.inner_text('[data-part="week"]') and await pg.evaluate("() => M.wfwWeek.wanted(M.store.state) === M.wfwWeek.of(M.store.state, M.content, Date.now()).id"), "one tap takes the line of the week")
+    await pg.evaluate("() => { const x = M.wfwWeek.of(M.store.state, M.content, Date.now()); M.store.state.items[x.id + '#vb'] = { first: Date.now(), st: 3, best: 3, h: [], lastExp: Date.now() }; }"); await go(pg, "free")
+    await pg.screenshot(path=str(OUT / "wfw-week.png"), full_page=True)
+    check("overnight" in await pg.inner_text('[data-part="week"]') and await pg.locator('[data-act="share-week-line"]').count() == 1, "it says how far it came and has its card")
+    f = await pg.evaluate(LOOK); check(f["over"] <= 0, f"the row fits ({f['over']})")
     check(not errs, f"today: no page errors ({errs[:3]})"); await ctx.close()
 
 async def kept(b, seed):
@@ -219,15 +228,26 @@ async def results(b):
     check("after a week" in two[0] and two[1] == "", f"the first line back after a week carries it once ({two})")
     check(not errs, f"results: no page errors ({errs[:3]})"); await ctx.close()
 
+async def safe(b):
+    """An installed app on a phone without buttons (insets of 47 and 34 px): a session page does not scroll."""
+    for vp in ("phone", "narrow", "sideways"):
+        for ins in ({"top": 47, "bottom": 34}, {}):
+            ctx, pg, errs = await open_app(b, vp); c = await ctx.new_cdp_session(pg)
+            await c.send("Emulation.setSafeAreaInsetsOverride", {"insets": ins})
+            await pg.evaluate("() => M.app.runner.start({ mode: 'guided', minutes: 5 })"); await pg.wait_for_timeout(1200)
+            over = await pg.evaluate("() => document.documentElement.scrollHeight - innerHeight"); check(over <= 0, f"{vp} {ins or 'no insets'}: a session page does not scroll ({over})")
+            await ctx.close()
+
 async def main():
-    want = [a for a in sys.argv[1:]] or ["fields", "play", "today", "kept", "results"]
-    seed = make_seed(25) if set(want) - {"results"} else None
+    want = [a for a in sys.argv[1:]] or ["fields", "play", "today", "kept", "safe", "results"]
+    seed = make_seed(25) if set(want) - {"results", "safe"} else None
     async with async_playwright() as p:
         b = await p.chromium.launch()
         if "fields" in want: await fields(b, seed)
         if "play" in want: await play(b, seed)
         if "today" in want: await today(b, seed)
         if "kept" in want: await kept(b, seed)
+        if "safe" in want: await safe(b)
         if "results" in want: await results(b)
         await b.close()
     print(f"\nwfw_shell {' '.join(want)}: {N[0] - len(FAILS)} ok, {len(FAILS)} failed"); [print("  FAIL", f) for f in FAILS]

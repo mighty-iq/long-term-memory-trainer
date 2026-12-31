@@ -112,6 +112,18 @@
     out.push({ id: 'spot', name: 'Spot the original', line: 'Find your line among close copies. It comes inside a rehearsal, once you have told a line back.' });
     return out;
   }
+  // The line of the week (src/engine/week-line.js): shown once the round deals it (M.wfwRound.weekLine)
+  function weekRow(st, row) {
+    var K = M.wfwWeek, x = K && M.wfwRound && M.wfwRound.weekLine ? K.of(st, M.content, Date.now()) : null;
+    if (!x) return null;
+    var S = M.exWfwStrip, name = S ? S.fieldName(x.p.pack) : '', code = M.wfw.codeOf(x.best), about = name + ', \u201c' + x.p.topic + '\u201d: ' + x.p.nWords + ' words, the same for everyone.';
+    var card = x.best >= 3 && M.share ? M.share.button('week-line', { week: x.wk, words: x.p.nWords, code: code, field: name, topic: x.p.topic }, { label: 'Copy the card' }) : null;
+    return row('week', 'Line of the week', x.taken ? about + ' It opens your next rehearsal.' : x.met ? about + (x.best >= 3 && M.exWfwCopy ? ' Yours, ' + M.exWfwCopy.stationWords(x.best) + '.' : ' It is among your lines.') : about,
+      card || (x.met || x.taken ? null : M.ui.button('Take it', function () {
+        if (!K.take(M.store.state, Date.now())) return;
+        M.store.save('wfw-week'); M.app.go('free', null, { keepFocus: true }); M.ui.announce('The line of the week opens your next rehearsal.');
+      }, { cls: 'small quiet', data: { pick: 'wfw:week' }, aria: 'Take the line of the week' })));
+  }
   // The card: one main button, the other rounds as rows, the quieter parts below. o: { state, on, primary }
   function wfwCard(o) {
     var h = M.ui.h, st = M.store.state, first = wfwNew(st), li = h('li.free-card.wfp' + (first ? '.is-new' : ''), { data: { card: 'wfw' } });
@@ -123,7 +135,7 @@
       row('rehearsal', 'Rehearsal', 'Your lines, about 8 minutes.', M.ui.button('Start', go(WFW.rehearsal), { cls: 'wfp-go', data: { pick: 'wfw' }, aria: 'Start: Rehearsal' }), '.is-main'),
       row('long', 'Long rehearsal', 'More older lines and longer gaps, about 14 minutes.', M.ui.button('Start', go(WFW.long), { cls: 'small quiet', data: { pick: 'wfw:long' }, aria: 'Start: Long rehearsal' })),
       row('hear', 'Hear it, then write it', 'Trains the ear too, about 8 minutes.', M.ui.button('Start', go(WFW.hear), { cls: 'small quiet', data: { pick: 'wfw:hear' }, aria: 'Start: Hear it, then write it' })),
-      M.app.screens.fields ? row('fields', 'Your fields', 'What your lines are about, and how they come.', M.ui.button('Open', function () { M.app.go('fields'); }, { cls: 'small quiet', data: { pick: 'wfw:fields' }, aria: 'Open: Your fields' })) : null));
+      M.app.screens.fields ? row('fields', 'Your fields', 'What your lines are about, and how they come.', M.ui.button('Open', function () { M.app.go('fields'); }, { cls: 'small quiet', data: { pick: 'wfw:fields' }, aria: 'Open: Your fields' })) : null, weekRow(st, row)));
     var parts = []; try { parts = wfwParts(st, Date.now()); } catch (e) { if (M.errors) M.errors.add('play.wfwParts', e.message); }
     li.appendChild(h('ul.free-parts', { 'aria-label': 'Also in Word for word' }, parts.map(function (p) { return row(p.id, p.name, p.line, p.go ? M.ui.button(p.label, p.go, { cls: 'small quiet', data: { pick: 'wfw:' + p.id }, aria: p.aria }) : null); })));
     return li;

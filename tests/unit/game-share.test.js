@@ -5,7 +5,7 @@ const S = M.share;
 
 test('every kind has the Chimera link and nothing else of the player but a typed nickname', () => {
   M.store = { state: { profile: {} } };
-  const cards = { 'known-by-heart': { title: 'The Tyger', by: 'William Blake', lines: 4 }, holdout: { day: 7, trained: [9, 12], held: [5, 12] }, 'line-best': { words: 14, code: 'week', field: 'Law and rules', topic: 'the club’s quorum' } };
+  const cards = { 'known-by-heart': { title: 'The Tyger', by: 'William Blake', lines: 4 }, holdout: { day: 7, trained: [9, 12], held: [5, 12] }, 'line-best': { words: 14, code: 'week', field: 'Law and rules', topic: 'the club’s quorum' }, 'week-line': { week: '2027-W01', words: 16, code: 'over', field: 'Law and rules', topic: 'fingers on a piece' } };
   assert.deepEqual(Object.keys(cards).sort(), S.KINDS.slice().sort(), 'the test covers every kind');
   for (const k of S.KINDS) {
     const t = S.text(k, cards[k]);
@@ -26,6 +26,12 @@ test('a card without its numbers is not made; a hold-out card never carries a ti
   assert.equal(S.text('nope', {}), null);
   const t = S.text('holdout', { day: 7, trained: [3, 4], held: [1, 4], title: 'My secret notes' });
   assert.ok(t.indexOf('secret') < 0, 'data beyond the numbers never reaches the card');
+});
+
+test('the line of the week: its week, its words, how far', () => {
+  M.store = { state: { profile: {} } };
+  const t = S.text('week-line', { week: '2027-W01', words: 16, code: 'week', field: 'Law and rules', topic: 'a lease' });
+  assert.ok(t.indexOf('line of the week 2027-W01\n16 words, a week later, word for word. Law and rules: a lease.') > 0); assert.equal(S.text('week-line', { words: 16, code: 'week' }), null);
 });
 
 test('a new best says how many words and how far, with field and topic', () => {

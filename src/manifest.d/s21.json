@@ -1,4 +1,12 @@
 {
-  "css": ["src/styles/fields.css"],
-  "shell": ["src/app/hall.js", "src/app/fields.js"]
+  "css": [
+    "src/styles/fields.css"
+  ],
+  "engine": [
+    "src/engine/week-line.js"
+  ],
+  "shell": [
+    "src/app/hall.js",
+    "src/app/fields.js"
+  ]
 }

@@ -38,3 +38,10 @@ test('the Workshop: a book per source; resting shows quietly; a district never a
   q = M.town.quarters(s, {}, T0 + DAY, { docs: {} });
   assert.equal(q.mat.on, false); assert.equal(q.mat.rest, true); assert.equal(q.mat.books.length, 1, 'its books stay');
 });
+
+test('the hall with more lines than windows: every lit line keeps its place, then the newest of the others, in the order they were met', () => {
+  M.ui = M.ui || {}; load('src/ui/town.js');
+  const l = Array.from({ length: 300 }, (_, i) => ({ id: 'l' + i, lit: i % 10 === 0 })), k = M.ui.town.hallLines(l, 216);
+  assert.equal(k.length, 216); assert.equal(k.filter((x) => x.lit).length, 30); assert.equal(k[k.length - 1].id, 'l299');
+  assert.deepEqual(k.map((x) => +x.id.slice(1)), k.map((x) => +x.id.slice(1)).sort((a, b) => a - b)); assert.equal(M.ui.town.hallLines(l.slice(0, 50), 216).length, 50);
+});

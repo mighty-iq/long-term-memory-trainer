@@ -65,3 +65,7 @@ html.has-tabs .fld-msg { bottom: calc(76px + env(safe-area-inset-bottom)); }
 .wfp-t { display: flex; flex-direction: column; min-width: 0; font-size: 15px; } .wfp-t .muted { font-size: 14px; }
 .wfp-pieces .btn { flex: none; }
 .results.is-wfw .res-districts { display: none; } /* its own box says it */
+.wfp-rows li[data-part="week"] { flex-wrap: wrap; }
+.wfp-rows li[data-part="week"] > .free-part-t { flex: 1 1 200px; }
+.wfp-rows .share-box .btn { white-space: nowrap; text-decoration: none; }
+.wfp-rows .share-box .msg:empty { display: none; }
