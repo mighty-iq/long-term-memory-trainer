@@ -16,9 +16,9 @@
     'thirty forty fifty sixty seventy eighty ninety hundred thousand million billion').split(' '));
   const JA_NUM = /[0-9０-９〇一二三四五六七八九十百千万]/;
   // A normalised scoring word that is a figure ("one" is left out: it is mostly a pronoun)
-  const isFigure = (n) => /^\d/.test(n) || NUMBER.has(n);
+  const isFigure = (n) => (M.wfwSpell ? M.wfwSpell.figure(n) : /^\d/.test(n) || NUMBER.has(n));
   const STOP2 = new Set(('any every each all both when while where after before because until unless without within between about over under only never always still more most less least much many ' +
-    'must need needs last next other another same own through during against along among across behind below above').split(' '));
+    'one even must need needs last next other another same own through during against along among across behind below above').split(' '));
   const stem = (w) => (w.length > 4 ? w.replace(/(ings?|ed|es|s|ly)$/, '') : w.replace(/s$/, ''));
 
   function hardOf(p, H) {

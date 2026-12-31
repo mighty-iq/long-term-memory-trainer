@@ -1,5 +1,10 @@
 // Word for word: alignment and scoring of a reproduced passage (CONTRACTS-4 §4; R9 §4.3). Pure: no DOM, no clock, no
-// randomness. score(target, answer, opts) → { ops, exact, near, miss, extra, total, adj, wording, meaning, ei, chunks }.
+// randomness. score(target, answer, opts) → { ops, exact, near, miss, extra, total, adj, wording, meaning, ei, chunks, spell }.
+//  • v2.1 (CONTRACTS-6 §4, src/engine/wfw-spell.js): spelling is not wording. ops of kind 'spell' (British or American, an
+//    apostrophe, a one-letter slip that makes no other word, a homophone with opts.heard, は written わ) count as exact and
+//    are counted in `spell`; figures are right by value, in digits or words, and a wrong one is a miss, never near.
+//  • M.wfw.score is the rule of v2.0 without spelling flags: the memory checks (story, sentence span) use it, so that their
+//    results stay comparable with earlier ones. opts.classic asks for it here.
 //  • English: case- and punctuation-insensitive word tokens; contractions expanded on both sides ("I've" = "I have",
 //    "cannot" = "can not"), hyphens joined, small numbers spelled out. Token alignment by edit distance with adjacent swaps.
 //    Near (half credit, shown amber): a different ending of the same word ("rolls" for "roll", "gave" for "give"), a swap
@@ -68,7 +73,7 @@
   const WORD_RE = /[a-z0-9]+(?:['-][a-z0-9]+)*/g;
   // One raw piece of text → normalised scoring words.
   function enNorm(raw) {
-    const s = String(raw == null ? '' : raw).normalize('NFKC').toLowerCase().replace(/[’‘`´ʼ]/g, "'");
+    const s = String(raw == null ? '' : raw).normalize('NFKC').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[’‘`´ʼ]/g, "'"); // "Gödel" and "Godel" are one word
     const out = [];
     for (const m of s.match(WORD_RE) || []) for (const x of expand(m.replace(/-/g, ''))) out.push(x);
     return out;
@@ -149,11 +154,40 @@
     }
     return out;
   }
+  // The answer's scoring words under the rules of v2.1: figures by value, contractions without their apostrophe, "it's" for
+  // "its" and the other way round, words run together or cut apart
+  function answerWords(p, T, Tn, answer) {
+    const SP = M.wfwSpell, tset = new Set(Tn), pair = (a, b) => Tn.some((w, i) => w === a && Tn[i + 1] === b), out = [];
+    for (const w of enNorm(SP.prep(answer))) { if (SP.NOAP[w] && !tset.has(w)) expand(SP.NOAP[w]).forEach((x) => out.push(x)); else out.push(w); }
+    const A = [];
+    for (let j = 0; j < out.length; j++) {
+      const a = out[j], b = out[j + 1], c = a === 'it' && b === 'is' ? ['its', "it's"] : a === 'you' && b === 'are' ? ['your', "you're"] : a === 'they' && b === 'are' ? [tset.has('their') ? 'their' : 'there', "they're"] : a === 'who' && b === 'is' ? ['whose', "who's"] : null;
+      if (c && tset.has(c[0]) && !pair(a, b)) { A.push(c[1]); j++; continue; }
+      if (a === 'its' && !tset.has('its') && pair('it', 'is')) { A.push('it', 'is'); continue; }
+      A.push(a);
+    }
+    return SP.fitFigures(T, p.words || String(p.text || '').split(/\s+/).filter(Boolean), repair(Tn, A));
+  }
   // Token alignment: ops in order, { k: 'exact'|'near'|'miss'|'extra', t: target index (-1 for extra), a: answer word, why }.
-  function alignWords(T, A, lex) {
+  // How an answer word relates to word i of the line under the rules of v2.1: { k: 'exact'|'spell'|'near', why } or null
+  function relate(T, i, a, lex, x) {
+    const t = T[i], SP = M.wfwSpell;
+    if (t === a) return { k: 'exact' };
+    const s = SP.same(t, a, x.heard);
+    if (s) return { k: 'spell', why: s };
+    if (x.shown && SP.ordinal(x.shown(i), t, a)) return { k: 'spell', why: 'variant' };
+    if (SP.isNum(a) || /\d/.test(t + a)) return null; // a wrong figure is never a slip
+    const why = enNear(t, a, lex);
+    if (why === 'typo' && osa(t, a) <= 1) return { k: 'spell', why: 'slip' };
+    return why ? { k: 'near', why } : null;
+  }
+  function alignWords(T, A, lex, x) {
     const m = T.length, n = A.length, nc = params.nearCost;
-    const D = [], B = [];
-    const cost = (i, j) => (T[i] === A[j] ? 0 : enNear(T[i], A[j], lex) ? nc : 1);
+    const D = [], B = [], memo = {};
+    // x (v2.1): { heard, shown(i) }; without it the rule of v2.0
+    const rel = x && M.wfwSpell ? (i, j) => { const k = i + ',' + j; return k in memo ? memo[k] : (memo[k] = relate(T, i, A[j], lex, x)); } : (i, j) => { const w = T[i] === A[j] ? null : enNear(T[i], A[j], lex); return T[i] === A[j] ? { k: 'exact' } : w ? { k: 'near', why: w } : null; };
+    const fig = (w) => !!(x && M.wfwSpell && M.wfwSpell.isNum(w));
+    const cost = (i, j) => { const r = rel(i, j); return !r ? 1 : r.k === 'exact' ? 0 : r.k === 'spell' ? 0.01 : nc; };
     for (let i = 0; i <= m; i++) { D.push(new Array(n + 1).fill(0)); B.push(new Array(n + 1).fill(null)); }
     for (let i = 1; i <= m; i++) { D[i][0] = i; B[i][0] = 'del'; }
     for (let j = 1; j <= n; j++) { D[0][j] = j; B[0][j] = 'ins'; }
@@ -161,7 +195,7 @@
       let best = D[i - 1][j - 1] + cost(i - 1, j - 1), how = 'sub';
       if (D[i - 1][j] + 1 < best) { best = D[i - 1][j] + 1; how = 'del'; }
       if (D[i][j - 1] + 1 < best) { best = D[i][j - 1] + 1; how = 'ins'; }
-      if (i > 1 && j > 1 && T[i - 1] === A[j - 2] && T[i - 2] === A[j - 1] && T[i - 1] !== T[i - 2] && D[i - 2][j - 2] + 1 < best) { best = D[i - 2][j - 2] + 1; how = 'swap'; }
+      if (i > 1 && j > 1 && T[i - 1] === A[j - 2] && T[i - 2] === A[j - 1] && T[i - 1] !== T[i - 2] && !fig(T[i - 1]) && !fig(T[i - 2]) && D[i - 2][j - 2] + 1 < best) { best = D[i - 2][j - 2] + 1; how = 'swap'; }
       D[i][j] = best; B[i][j] = how;
     }
     const ops = [];
@@ -169,9 +203,8 @@
     while (i > 0 || j > 0) {
       const how = B[i][j];
       if (how === 'sub') {
-        const t = T[i - 1], a = A[j - 1];
-        if (t === a) ops.push({ k: 'exact', t: i - 1, a });
-        else { const why = enNear(t, a, lex); if (why) ops.push({ k: 'near', t: i - 1, a, why }); else { ops.push({ k: 'miss', t: i - 1, a }); } }
+        const a = A[j - 1], r = rel(i - 1, j - 1);
+        ops.push(!r ? { k: 'miss', t: i - 1, a } : r.why ? { k: r.k, t: i - 1, a, why: r.why } : { k: r.k, t: i - 1, a });
         i--; j--;
       } else if (how === 'swap') {
         ops.push({ k: 'near', t: i - 1, a: A[j - 2], why: 'order' }, { k: 'near', t: i - 2, a: A[j - 1], why: 'order' });
@@ -233,6 +266,22 @@
     }
     return null;
   }
+  // v2.1: a particle written the way it sounds (は as わ, を as お, へ as え) is spelling; a figure may be typed in digits
+  const SOUND = { は: 'わ', を: 'お', へ: 'え' };
+  const looseParticle = (tk) => { const s = tk.g && SOUND[tk.surf]; return s && tk.alts.indexOf(s) < 0 ? Object.assign({}, tk, { alts: tk.alts.concat(s) }) : tk; };
+  const JD = '〇一二三四五六七八九';
+  function jaNumber(n) { // 3776 → 三千七百七十六
+    if (!(n >= 0) || n >= 1e8) return null;
+    if (n === 0) return '〇';
+    const four = (k) => { let s = ''; for (const [v, c] of [[1000, '千'], [100, '百'], [10, '十']]) { const d = Math.floor(k / v); if (d) s += (d > 1 ? JD[d] : '') + c; k %= v; } return s + (k ? JD[k] : ''); };
+    const hi = Math.floor(n / 1e4);
+    return (hi ? four(hi) + '万' : '') + (n % 1e4 ? four(n % 1e4) : '');
+  }
+  function jaFigures(T, ans) {
+    if (!/\d/.test(ans)) return ans;
+    const line = T.map((t) => t.surf).join('');
+    return ans.replace(/\d+/g, (m) => { if (line.indexOf(m) >= 0) return m; const k = jaNumber(+m), one = Array.from(m).map((c) => JD[+c]).join(''); return k && line.indexOf(k) >= 0 ? k : line.indexOf(one) >= 0 ? one : k || m; });
+  }
   function alignJa(T, ans, jlex) {
     const A = Array.from(ans), m = T.length, n = A.length;
     const D = [], B = [];
@@ -283,7 +332,7 @@
   function meaningOf(units, A, lex, lang, ops, T) {
     if (lang === 'ja' && !units) {
       let of = 0, kept = 0;
-      T.forEach((tk, i) => { if (tk.w || tk.name) { of++; if (ops.some((o) => o.t === i && (o.k === 'exact' || o.k === 'near'))) kept++; } });
+      T.forEach((tk, i) => { if (tk.w || tk.name) { of++; if (ops.some((o) => o.t === i && (o.k === 'exact' || o.k === 'spell' || o.k === 'near'))) kept++; } });
       return { kept, of };
     }
     const used = new Set();
@@ -304,26 +353,27 @@
   function score(target, answer, opts) {
     opts = opts || {};
     const p = typeof target === 'string' ? { text: target } : target || {};
-    const lang = opts.lang || p.lang || 'en', lex = lang === 'en' ? lexOf(opts) : null;
+    const lang = opts.lang || p.lang || 'en', lex = lang === 'en' ? lexOf(opts) : null, v21 = !opts.classic && !!M.wfwSpell;
     let T, ops, A;
     if (lang === 'ja') {
       T = p.toks || jaTokens(p.parts || []);
-      const ans = jaNorm(answer);
-      ops = alignJa(T, ans, jaLexOf(opts));
+      const ans = v21 ? jaFigures(T, jaNorm(answer)) : jaNorm(answer);
+      ops = alignJa(v21 ? T.map(looseParticle) : T, ans, jaLexOf(opts));
+      if (v21) ops.forEach((o) => { if (o.k === 'exact' && T[o.t].alts.indexOf(o.a) < 0) { o.k = 'spell'; o.why = 'kana'; } else if (o.k === 'near' && o.why === 'kana') { o.k = 'spell'; o.why = 'slip'; } });
       A = ops.filter((o) => o.a).map((o) => o.a);
     } else {
       T = p.toks || enTokens(p.text).toks;
-      const Tn = T.map((x) => x.n);
-      A = repair(Tn, enNorm(answer));
-      ops = alignWords(Tn, A, lex);
+      const Tn = T.map((x) => x.n), words = p.words || String(p.text || '').split(/\s+/).filter(Boolean);
+      A = v21 ? answerWords(p, T, Tn, answer) : repair(Tn, enNorm(answer));
+      ops = alignWords(Tn, A, lex, v21 ? { heard: !!opts.heard, shown: (i) => (T[i].d != null ? words[T[i].d] : null) } : null);
     }
     const N = T.length;
     // a substitution (a miss with an answer word) fills the slot: only unaligned answer words are extra
     // (Japanese: a run of extra characters counts as many words as its length makes at this line's mean word length)
     const perWord = lang === 'ja' && N ? Math.max(1, T.reduce((s, t) => s + Array.from(t.kana).length, 0) / N) : 1;
-    let exact = 0, near = 0, extra = 0;
+    let exact = 0, near = 0, extra = 0, spell = 0;
     for (const o of ops) {
-      if (o.k === 'exact') exact++; else if (o.k === 'near') near++;
+      if (o.k === 'exact') exact++; else if (o.k === 'spell') { exact++; spell++; } else if (o.k === 'near') near++;
       else if (o.k === 'extra') extra += lang === 'ja' ? Math.max(1, Math.round(Array.from(o.a).length / perWord)) : 1;
     }
     const miss = N - exact - near;
@@ -332,15 +382,17 @@
     const meaning = meaningOf(opts.units || unitsOf(Object.assign({ lang }, p), T), lang === 'ja' ? [] : A, lex, lang, ops, T);
     const chunks = (opts.chunks || p.chunks || [[0, N]]).map((c) => {
       let ex = 0, nr = 0;
-      for (const o of ops) if (o.t >= c[0] && o.t < c[1]) { if (o.k === 'exact') ex++; else if (o.k === 'near') nr++; }
+      for (const o of ops) if (o.t >= c[0] && o.t < c[1]) { if (o.k === 'exact' || o.k === 'spell') ex++; else if (o.k === 'near') nr++; }
       return { s: c[0], e: c[1], exact: ex, near: nr, of: c[1] - c[0], ok: ex === c[1] - c[0] };
     });
     const allMeaning = meaning.of ? meaning.kept >= meaning.of : exact + near >= N;
     const ei = N && exact === N && !extra ? 4 : allMeaning && (exact + near) >= 0.75 * N ? 3 : (meaning.of ? meaning.kept >= meaning.of / 2 : exact + near >= N / 2) ? 2 : exact + near > 0 ? 1 : 0;
-    return { lang, ops, total: N, exact, near, miss, extra, adj, share: N ? adj / N : 0, wording, meaning, ei, chunks };
+    return { lang, ops, total: N, exact, near, miss, extra, adj, share: N ? adj / N : 0, wording, meaning, ei, chunks, spell };
   }
+  // The rule of v2.0 (no spelling flags, figures as written): the memory checks keep it
+  const classic = (target, answer, opts) => score(target, answer, Object.assign({}, opts || {}, { classic: true }));
 
   M.wfwScore = { params, osa, decodeLex, lexOf, enNorm, enTokens, expand, stems, sameWord, enNear, repair, alignWords,
-    toHira, jaTokens, jaNorm, jaNear, alignJa, jaLexOf, STOP, unitsOf, meaningOf, score };
-  M.wfw = Object.assign(M.wfw || {}, { score });
+    toHira, jaTokens, jaNorm, jaNear, alignJa, jaLexOf, jaNumber, STOP, unitsOf, meaningOf, score, classic };
+  M.wfw = Object.assign(M.wfw || {}, { score: classic });
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));
