@@ -1,6 +1,6 @@
 // Word for word, v2.1: how far a line has come (CONTRACTS-6 §1, §3, §4). Pure: time comes in.
 // A line climbs named stations by the real gap since it was last seen: a minute · five minutes · overnight · three days ·
-// a week · known cold · a month, then twice as long each time. One rule moves it (move() below); preview() and apply()
+// a week · known cold · three weeks, then twice as long each time. One rule moves it (move() below); preview() and apply()
 // both use it, so the feedback on screen and the record never disagree. Also here: what "right" means, which phrases go
 // into the repair, the word Line! gives, and the totals other screens read.
 //  • A gap counts as met up to 6 hours early (a player who comes at eight instead of nine still has his "three days"), a

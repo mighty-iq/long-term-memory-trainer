@@ -532,6 +532,7 @@
       res.x = { st: 'look', by, sc, lg: t.lang, sz: r ? r.sz : null, cr: r ? r.cr : null, n: r ? r.lk || 1 : 1 };
       typedRow = false;
       if (l) { l.looking = false; l.exp = at; l.ev = ev; l.by = by; if (u.knew) { L = L.filter((x) => x !== l); newN--; } }
+      keepLast(at);
       if (!u.knew && by === 'read' && !(t.looks > 1)) learnPace(P(t.pid), 'look', sc);
       // two lines in a row read instead of heard: the setting follows, with a way back
       if (t.by === 'heard') {
@@ -608,7 +609,7 @@
     function eventLine(e) {
       if (e.kind === 'known') return (e.piece ? 'Known by heart: “' : 'Known cold: “') + e.topic + '”.';
       if (e.kind === 'size') return e.from == null ? 'Your line: about ' + e.words + ' words over a minute.' : 'Your line grew: about ' + e.words + ' words over a minute.';
-      const far = { over: 'overnight', three: 'over three days', week: 'over a week', cold: 'cold', far: 'over a month' }[e.code];
+      const far = { over: 'overnight', three: 'over three days', week: 'over a week', cold: 'cold', far: 'over three weeks' }[e.code];
       if (e.kind === 'first') return 'Your first line carried ' + far + ': ' + plural(e.words, 'word', 'words') + '.';
       if (e.kind === 'best') return 'Your longest line ' + far + ': ' + plural(e.words, 'word', 'words') + '.';
       if (e.kind === 'plateau') return e.label + ': ' + e.reason;
@@ -617,13 +618,21 @@
     }
     function summary() {
       const l = [];
+      if (!stats.n && onlyRead().length) l.push(plural(onlyRead().length, 'line', 'lines') + ' read, not told back yet.');
       if (stats.n) l.push(plural(trips.length, 'line', 'lines') + ' told back, ' + stats.ok + ' of ' + plural(stats.n, 'try', 'tries') + ' word for word.');
       const order = { known: 0, first: 1, best: 2, size: 3, plateau: 4, fieldUsed: 5 };
       events.slice().sort((a, b) => order[a.kind] - order[b.kind]).forEach((e) => { const s = eventLine(e); if (s && l.length < 6 && l.indexOf(s) < 0) l.push(s); });
       return { title: 'Word for word', lines: l, n: stats.n, correct: stats.ok };
     }
     // (a dry run, src/engine/wfw-seg.js audio(), plays on a copy of the state and leaves no trace here or in the game)
-    function keepLast(now) { if (!dry) lastRound = Object.assign({ sid, at: now, trips: trips.map((x) => { const y = Object.assign({}, x); delete y.ev; return y; }), events: events.slice() }, summary()); }
+    // Kept after every look and every recall, so that a round that is ended early shows its lines, too; the lines that were
+    // only read stand at the end, without a station.
+    const onlyRead = () => L.filter((l) => !l.looking && !l.tells);
+    function keepLast(now) {
+      if (dry) return;
+      const told = trips.map((x) => { const y = Object.assign({}, x); delete y.ev; return y; }), read = onlyRead().map((l) => ({ pid: l.pid, field: l.p.pack, topic: l.p.topic, words: l.p.nWords, station: 0, best: false, right: null, mode: null }));
+      lastRound = Object.assign({ sid, at: now, trips: told.concat(read), events: events.slice() }, summary());
+    }
 
     return { next, record, summary,
       // the last call is the second chance of a line of today that was missed in the first part

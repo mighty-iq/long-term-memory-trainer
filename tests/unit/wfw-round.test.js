@@ -181,6 +181,8 @@ test('the round tells what it did: trips, events and lines in plain words; it ch
   const p = weeks({ seed: 'su', always: 'right' }, 9), l = R.last(), s = p.all[8].seg.summary(); assert.ok(l && l.trips.length && l.sid === 'S' + p.all[8].now); l.trips.forEach((x) => assert.ok(x.pid && x.field && x.topic && x.words > 0 && x.station >= 1 && typeof x.best === 'boolean')); assert.equal(l.n, s.n); assert.equal(l.title, 'Word for word');
   p.all.forEach((tr) => { const m = tr.seg.summary(); assert.ok(m.lines.length >= 1 && m.lines.length <= 6 && m.correct <= m.n); m.lines.forEach((x) => assert.ok(!/undefined|NaN|null|%|\bst\b|course|size/.test(x) && x.length < 140, x)); });
   assert.ok(p.all.some((tr) => tr.seg.summary().lines.some((x) => /^Your first line carried overnight: \d+ words\.$/.test(x))) && p.all.some((tr) => tr.seg.summary().lines.some((x) => /^Your line/.test(x))));
+  // ended before anything was told back: the lines that were read stand in the results, without a station
+  const e = make({ seed: 'su3' }), cut = e.round(T0, { stop: (t) => t.fmt === 'wfw' }), le = R.last(); assert.ok(cut.stopped && le.trips.length === cut.filter((t) => t.step === 'look').length && le.trips.every((x) => x.station === 0 && x.right === null && x.topic)); assert.deepEqual(le.lines, [le.trips.length + ' lines read, not told back yet.']); assert.equal(le.n, 0);
   // the game hears once of a line and a station
   const ev = []; M.game = { event: (e) => ev.push(e) }; try { weeks({ seed: 'su2', always: 'right' }, 20); } finally { delete M.game; } const k = ev.filter((e) => e.type === 'vb-station').map((e) => e.id + e.station); assert.equal(new Set(k).size, k.length); assert.ok(ev.some((e) => e.type === 'vb-cold') && ev.every((e) => e.track === 'wfw'));
 });
