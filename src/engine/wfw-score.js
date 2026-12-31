@@ -73,7 +73,7 @@
   const WORD_RE = /[a-z0-9]+(?:['-][a-z0-9]+)*/g;
   // One raw piece of text → normalised scoring words.
   function enNorm(raw) {
-    const s = String(raw == null ? '' : raw).normalize('NFKC').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[’‘`´ʼ]/g, "'"); // "Gödel" and "Godel" are one word
+    const s = String(raw == null ? '' : raw).normalize('NFKC').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[’‘`´ʼ]/g, "'").replace(/(\d),(?=\d{3}(?!\d))/g, '$1'); // "Gödel" and "Godel", "5,000" and "5000" are one word
     const out = [];
     for (const m of s.match(WORD_RE) || []) for (const x of expand(m.replace(/-/g, ''))) out.push(x);
     return out;
@@ -175,7 +175,7 @@
     if (t === a) return { k: 'exact' };
     const s = SP.same(t, a, x.heard);
     if (s) return { k: 'spell', why: s };
-    if (x.shown && SP.ordinal(x.shown(i), t, a)) return { k: 'spell', why: 'variant' };
+    if (x.shown && (SP.ordinal(x.shown(i), t, a) || SP.umlaut(x.shown(i), a))) return { k: 'spell', why: 'variant' };
     if (SP.isNum(a) || /\d/.test(t + a)) return null; // a wrong figure is never a slip
     const why = enNear(t, a, lex);
     if (why === 'typo' && osa(t, a) <= 1) return { k: 'spell', why: 'slip' };
@@ -195,7 +195,7 @@
       let best = D[i - 1][j - 1] + cost(i - 1, j - 1), how = 'sub';
       if (D[i - 1][j] + 1 < best) { best = D[i - 1][j] + 1; how = 'del'; }
       if (D[i][j - 1] + 1 < best) { best = D[i][j - 1] + 1; how = 'ins'; }
-      if (i > 1 && j > 1 && T[i - 1] === A[j - 2] && T[i - 2] === A[j - 1] && T[i - 1] !== T[i - 2] && !fig(T[i - 1]) && !fig(T[i - 2]) && D[i - 2][j - 2] + 1 < best) { best = D[i - 2][j - 2] + 1; how = 'swap'; }
+      if (i > 1 && j > 1 && T[i - 1] === A[j - 2] && T[i - 2] === A[j - 1] && T[i - 1] !== T[i - 2] && !(fig(T[i - 1]) && fig(T[i - 2])) && D[i - 2][j - 2] + 1 < best) { best = D[i - 2][j - 2] + 1; how = 'swap'; }
       D[i][j] = best; B[i][j] = how;
     }
     const ops = [];
@@ -207,7 +207,9 @@
         ops.push(!r ? { k: 'miss', t: i - 1, a } : r.why ? { k: r.k, t: i - 1, a, why: r.why } : { k: r.k, t: i - 1, a });
         i--; j--;
       } else if (how === 'swap') {
-        ops.push({ k: 'near', t: i - 1, a: A[j - 2], why: 'order' }, { k: 'near', t: i - 2, a: A[j - 1], why: 'order' });
+        // "May 29" for "29 May": the figure is right, its neighbour stands in the wrong place; two figures never swap
+        const op = (t, a) => (fig(a) ? { k: 'exact', t, a } : { k: 'near', t, a, why: 'order' });
+        ops.push(op(i - 1, A[j - 2]), op(i - 2, A[j - 1]));
         i -= 2; j -= 2;
       } else if (how === 'del') { ops.push({ k: 'miss', t: i - 1, a: null }); i--; }
       else { ops.push({ k: 'extra', t: -1, a: A[j - 1] }); j--; }

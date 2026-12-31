@@ -16,7 +16,7 @@
     'anaemia anemia|anaemic anemic|haemoglobin hemoglobin|haemorrhage hemorrhage|oesophagus esophagus|foetus fetus|foetal fetal|paediatric pediatric|orthopaedic orthopedic|manoeuvre maneuver|encyclopaedia encyclopedia|' +
     'mediaeval medieval|archaeology archeology|archaeologist archeologist|aesthetic esthetic|diarrhoea diarrhea|oestrogen estrogen|caesium cesium|leukaemia leukemia|algae algea|' +
     'aeroplane airplane|maths math|mum mom|disc disk|axe ax|pedlar peddler|gaol jail|sulphate sulfate|sulphuric sulfuric|carcase carcass|cypher cipher|syrup sirup|' +
-    'learnt learned|burnt burned|spelt spelled|dreamt dreamed|leapt leaped|leant leaned|spoilt spoiled|smelt smelled|spilt spilled|dwelt dwelled|mister mr|missus mrs|doctor dr|versus vs|rontgen roentgen|godel goedel|konigsberg koenigsberg').split('|').map((x) => x.split(' '));
+    'learnt learned|burnt burned|spelt spelled|dreamt dreamed|leapt leaped|leant leaned|spoilt spoiled|smelt smelled|spilt spilled|dwelt dwelled|mister mr|missus mrs|doctor dr|versus vs').split('|').map((x) => x.split(' '));
   const L_STEMS = new Set('travel cancel level label model signal marvel jewel counsel fuel dial quarrel channel tunnel panel pencil equal total rival shovel snorkel spiral initial grovel libel unravel swivel towel trial funnel duel refuel chisel kennel parcel'.split(' '));
   const SUFFIX = "(s|es|d|ed|ing|er|ers|ful|fully|less|able|ably|ite|ites|al|ally|hood|hoods|ly|y|ist|ists|ship|'s)?";
   const RULES = [];
@@ -199,11 +199,14 @@
     const l = p[p.length - 1]; if (!(l in ORD)) return false;
     return (p.length === 2 && p[0] in TENS ? TENS[p[0]] : p.length === 1 ? 0 : NaN) + ORD[l] === parseInt(shownWord, 10);
   }
-  // Raw text before it is cut into words: 5,700 → 5700, % and ° in words, accents off, simple fractions in words
+  // "Goedel" for "Gödel" (enNorm folds the accent itself: "Godel"); shownWord: the word as the line shows it
+  const UML = { ä: 'ae', ö: 'oe', ü: 'ue', ø: 'oe', å: 'aa', ß: 'ss', Ä: 'Ae', Ö: 'Oe', Ü: 'Ue', Ø: 'Oe', Å: 'Aa' };
+  const umlaut = (shownWord, a) => { const w = String(shownWord || '').normalize('NFC'); return /[äöüøåßÄÖÜØÅ]/.test(w) && M.wfwScore.enNorm(w.replace(/[äöüøåßÄÖÜØÅ]/g, (c) => UML[c])).indexOf(a) >= 0; };
+  // Raw text before it is cut into words: "5 700" → 5700 ("5,700" is enNorm's), % and ° in words, simple fractions in words
   const FRAC = { 2: ['half', 'halves'], 3: ['third', 'thirds'], 4: ['quarter', 'quarters'], 5: ['fifth', 'fifths'], 6: ['sixth', 'sixths'], 8: ['eighth', 'eighths'], 10: ['tenth', 'tenths'] };
   const frac = (m) => { const a = m.split('/').map(Number), f = FRAC[a[1]]; return !f || !a[0] || a[0] >= a[1] ? m : a[0] === 1 ? 'a ' + f[0] : a[0] + ' ' + f[1]; };
   function prep(raw) {
-    return String(raw == null ? '' : raw).replace(/(\d)[,\u202f\u00a0](?=\d{3}(?!\d))/g, '$1').replace(/\b\d\/\d{1,2}\b/g, frac).replace(/%/g, ' per cent ').replace(/\u00b0(?:\s*[cC]\b)?/g, ' degrees ').replace(/&/g, ' and ');
+    return String(raw == null ? '' : raw).replace(/(\d)[\u202f\u00a0 ](?=\d{3}(?!\d))/g, '$1').replace(/\b\d\/\d{1,2}\b/g, frac).replace(/%/g, ' per cent ').replace(/\u00b0(?:\s*[cC]\b)?/g, ' degrees ').replace(/&/g, ' and ');
   }
   const bareWord = (w) => w.replace(/'/g, '');
   // The same word in another spelling: → 'variant' (British or American), 'mark' (an apostrophe), 'sound' (heard lines), or null
@@ -218,5 +221,5 @@
   const NOAP = { dont: "don't", doesnt: "doesn't", didnt: "didn't", isnt: "isn't", arent: "aren't", wasnt: "wasn't", werent: "weren't", hasnt: "hasn't", havent: "haven't", hadnt: "hadn't", couldnt: "couldn't", wouldnt: "wouldn't", shouldnt: "shouldn't",
     mustnt: "mustn't", cant: "can't", wont: "won't", im: "i'm", ive: "i've", youre: "you're", youve: "you've", theyre: "they're", theyve: "they've", weve: "we've", thats: "that's", whats: "what's", theres: "there's" };
 
-  M.wfwSpell = { us, homophone, parts, isNum, figure, values, phrases, fitFigures, ordinal, prep, same, NOAP };
+  M.wfwSpell = { us, homophone, parts, isNum, figure, values, phrases, fitFigures, ordinal, umlaut, prep, same, NOAP };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

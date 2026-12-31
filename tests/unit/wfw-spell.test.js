@@ -78,6 +78,32 @@ test('a slip of one letter that makes no other word is spelling; another real wo
   const r = S.score('The boat came back late.', 'The boat cafe back lite.'); assert.equal(r.exact, 3); assert.equal(r.spell, 0);
   assert.equal(S.score('a permanent stopgap', 'a permenant stopgap').near, 1);
 });
+test('first line review E1: names without their accent, and oe, ue, ae for ö, ü, ä', () => {
+  const by = (x) => ix.byId['wfw/' + x], fold = (t) => t.replace(/ö/g, 'o').replace(/é/g, 'e'), oe = (t) => t.replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ä/g, 'ae');
+  for (const id of ['math26', 'med14', 'math30', 'med12', 'phil08']) { const p = by(id), r = full(p, fold(p.text)); assert.ok(/[öé]/.test(p.text) && r && !r.spell, why(p, fold(p.text))); }
+  for (const id of ['math26', 'med14', 'math30']) { const p = by(id), r = full(p, oe(p.text)); assert.ok(r && r.spell === 1, why(p, oe(p.text))); }
+  assert.ok(EN.every((p) => p.toks.every((t) => /^[a-z0-9'-]+$/.test(t.n))), 'an accent never cuts a word in two');
+});
+test('first line review E2: "carbon 14" and "carbon fourteen" for "carbon-14"', () => {
+  const p = ix.byId['wfw/phys14'];
+  for (const a of ['carbon 14', 'carbon fourteen', 'carbon14']) assert.ok(full(p, p.text.replace('carbon-14', a)), why(p, p.text.replace('carbon-14', a)));
+});
+test('first line review E3: an ordinal has the value of its number; "May 29" keeps the figure and leaves the order flagged', () => {
+  for (const [id, a, b] of [['hist20', '29 May', ['the 29th of May', 'the twenty-ninth of May', '29th May']], ['hist28', '14 December', ['the 14th of December', 'the fourteenth of December']]]) {
+    const p = ix.byId['wfw/' + id];
+    for (const x of b) assert.ok(full(p, p.text.replace(a, x)), why(p, p.text.replace(a, x)));
+    const sw = p.text.replace(a, a.split(' ').reverse().join(' ')), r = S.score(p, sw);
+    assert.equal(r.exact, r.total - 1, why(p, sw)); assert.equal(r.ops.filter((o) => o.why === 'order').length, 1);
+  }
+  const p = ix.byId['wfw/hist20'], r = S.score(p, p.text.replace('29 May', 'the 28th of May')); assert.ok(!W.right(p, r, {}), 'another day is a miss');
+});
+test('first line review E4: thousands separators and signs, in the answer and in the line', () => {
+  const by = (x) => ix.byId['wfw/' + x];
+  for (const [id, a, b] of [['hist17', '5000', '5,000'], ['hist11', '2800', '2,800'], ['phys14', '5700', '5,700'], ['hist17', '5000', '5 000'], ['phys12', 'thirty thousand', '30,000'], ['phys09', '99.8 per cent', '99.8%'], ['law12', 'four per cent', '4%']]) {
+    const p = by(id), t = p.text.replace(a, b); assert.notEqual(t, p.text, id); assert.ok(full(p, t), why(p, t));
+  }
+  const q = W.enPassage('t', 'It weighs 5,000 grams'); assert.equal(q.toks.length, 4); assert.equal(S.score(q, 'it weighs 5000 grams').exact, 4); assert.equal(S.score(q, 'it weighs five thousand grams').exact, 4);
+});
 test('homophones are spelling in a heard line only; apostrophes and missing apostrophes always', () => {
   const t = 'The tide turns at two by the old pier.', a = 'The tied terns at too buy the old peer.';
   assert.deepEqual([S.score(t, a, { heard: true }).exact, S.score(t, a, { heard: true }).spell], [9, 5]);
