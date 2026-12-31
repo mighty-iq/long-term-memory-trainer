@@ -16,7 +16,7 @@
   const params = {
     ripe: 48, early: 40, late: 100, againGap: 45, againMax: 3, missGap: 20, tutGap: 20, // seconds: when a first recall and a missed line come back
     olderShare: 0.6, stopAt: 1.5, noLastUnder: 5 * MIN, recallsADay: 4, fiveMin: 4 * MIN, typedSoft: 2, typedPer: 2 * MIN,
-    newShare: 0.6, maxNew: 6, onceMore: 20 * MIN, warm: 2, drawFrom: 3, holdFrom: 2, heavyEvery: 0.4, knocks: 2, breakDays: 4,
+    newShare: [0.6, 0.85], maxNew: [4, 6], onceMore: 20 * MIN, warm: 2, drawFrom: 3, holdFrom: 2, heavyEvery: 0.4, knocks: 2, breakDays: 4,
     est: { cards: 5000, pocket: 8000, knock: 10000, spot: 15000, ask: 32000, hear: 12000, setup: 15000 },
     // seconds a word and seconds a step, start values (his own pace replaces them); feedback is inside
     pace: { look: [1.6, 6], type: [2.6, 8], letters: [1, 8], quick: [0.5, 5], tiles: [1.6, 8] }, paceKeep: 0.8 };
@@ -115,8 +115,11 @@
         const y = { pid: x.id, p, cr: r.cr, exp: r.lastExp, ev: -1, first: h.some((e) => FIRST[e[6]]), last: h.some((e) => e[6] === 'last'), right: l ? !!l[7] : false, miss: l && !l[7] ? l[0] : 0, tells: h.length, heavy: r.cr === 'h', by: r.by, at: r.look };
         L.push(y);
       }
+      // lines that are done for today are no longer out: another round on the same day has room for new ones
+      const open = (l) => !l.last && l.tells < params.recallsADay;
+      if (!goesOn) L = L.filter(open);
       L.sort((a, b) => a.at - b.at);
-      newN = L.length;
+      newN = L.filter(open).length;
       // the line seen last needs another event first, unless it has waited long enough by itself
       const newest = L.reduce((a, b) => (!a || b.exp > a.exp ? b : a), null);
       if (newest && now - newest.exp < params.ripe * 1000) newest.ev = 0;
@@ -170,8 +173,9 @@
     if (weekId && (!P(weekId) || recOf(weekId))) weekId = null;
     const quota = Math.max(weekId ? 1 : 0, (() => {
       if (tutorial) return 3;
-      // a new line's cards, look, first recall and last call, and a fifth for what slips; at most three fifths of a round
-      const one = (params.est.cards + est(typical, 'look') + cost(typical, 'own') + est(typical, 'quick')) * 1.2, cap = total < 4.5 * MIN ? 1 : clamp(Math.floor(params.newShare * total / one), 1, params.maxNew), room = total - openS - params.est.pocket - Math.min(waitMs, olderCap);
+      // a new line's cards, look, first recall and last call, and a fifth for what slips; at most three fifths of a round go
+      // into new lines (more when little waits), and four lines (six in a long round)
+      const one = (params.est.cards + est(typical, 'look') + cost(typical, 'own') + est(typical, 'quick')) * 1.2, cap = total < 4.5 * MIN ? 1 : clamp(Math.floor(params.newShare[waitMs < olderCap / 3 ? 1 : 0] * total / one), 1, params.maxNew[total > 10 * MIN ? 1 : 0]), room = total - openS - params.est.pocket - Math.min(waitMs, olderCap);
       const fit = clamp(Math.floor(room / one + 0.35), 0, cap);
       if (veteran && reh < 3) return Math.max(Math.min(2, cap), fit); // the first three rehearsals after the update keep two places
       if (waitMs > params.stopAt * olderCap) return 0;
@@ -215,7 +219,8 @@
     // ---------- new lines ----------
     const targetOf = (lang, by) => Z().target(st, Z().keyOf(lang, by === 'heard' && part === 'hear' ? 'type' : way(lang), by));
     const heardCap = (lang) => targetOf(lang, 'heard').L;
-    function langFor(k) { if (langs.length < 2) return langs[0] || null; return langs[(reh + k) % 2]; }
+    // English and Japanese take turns; the first rehearsal keeps to one language, English when it is on
+    function langFor(k) { if (langs.length < 2 || tutorial) return langs[0] || null; return langs[(reh + k) % 2]; }
     // a change for a week when his line stands still (src/engine/wfw-plateau.js), said above the first step
     if (!tutorial && !welcome && langs.length && M.wfwPlateau) { const e = M.wfwPlateau.check(st, now0, { lang: langs[0], way: way(langs[0]), content: C, set }); if (e) { events.push(e); note = { label: e.label + '.', reason: e.reason }; } }
     const plat = () => (w.pl && w.pl.until && now0 < w.pl.until ? w.pl.act : null);
@@ -235,7 +240,7 @@
       const re = relook.shift();
       if (re) return { p: re.p, heavy: re.r.cr === 'h', by: re.r.by, again: true };
       const k = newN, out = L.map((l) => l.p).concat(again.map((a) => a.p), Array.from(doneToday).slice(-6).map(P)).filter(Boolean);
-      if (weekId) {
+      if (weekId && !out.some((q) => M.wfwPacks.alike(q, P(weekId)))) {
         const p = P(weekId); weekId = null; note = note || { label: 'The line of the week.', reason: 'Everyone who takes it gets the same one.' };
         return { p, heavy: p.size > targetOf(p.lang, 'read').aim + PK().params.span, by: 'read', week: true };
       }
@@ -253,9 +258,9 @@
       if (!lang) return null;
       for (const lg of [lang].concat(langs.filter((x) => x !== lang))) {
         const wi = wayIn(lg, k), seed = M.rng.make('pick/' + me + '/' + today + '/' + W().records(st).length + '/' + lg);
-        const skip = (p) => offered.has(p.id) || (noHold && lg === 'en' && W().isHeld(me, p.id)) || (tutorial && (k === 1 ? p.nWords < 10 || p.nWords > 12 : p.nWords < 8 || p.nWords > 10));
+        const skip = (p) => offered.has(p.id) || (noHold && lg === 'en' && W().isHeld(me, p.id)) || (tutorial && (lg === 'ja' ? p.size < 4 || p.size > 8 : k === 1 ? p.nWords < 10 || p.nWords > 12 : p.nWords < 8 || p.nWords > 10));
         const one = tutorial || reh === 0 || set.cards === 'auto', heavy = !one && !alone && pairN > 0 && seed.next() < params.heavyEvery && !(lim < params.est.cards + 1.8 * est({ nWords: wi.L * 0.85 + 5, hard: [], lang: lg }, 'look'));
-        const x = PK().pair(st, C, { lang: lg, aim: tutorial ? 10 : wi.aim, L: wi.L, away: out, set: plat() === 'field' && w.pl.field ? Object.assign({}, set, { fields: Object.assign({}, set.fields, { [lg]: [w.pl.field] }) }) : set, known, rng: seed.fork('l'), heavy, one, skip, want: wi.by === 'read' ? null : (p) => has(clipOf(p)) && (part === 'hear' || Math.abs(p.size - wi.aim) <= 5), not: tutorial ? new Set(out.map((p) => p.pack)) : null });
+        const x = PK().pair(st, C, { lang: lg, aim: tutorial ? (lg === 'ja' ? Z().params.start.ja : 10) : wi.aim, L: wi.L, away: out, set: plat() === 'field' && w.pl.field ? Object.assign({}, set, { fields: Object.assign({}, set.fields, { [lg]: [w.pl.field] }) }) : set, known, rng: seed.fork('l'), heavy, one, skip, want: wi.by === 'read' ? null : (p) => has(clipOf(p)) && (part === 'hear' || Math.abs(p.size - wi.aim) <= 5), not: tutorial ? new Set(out.map((p) => p.pack)) : null });
         if (!x.a) continue;
         sayUsed(lg, wi.L, now);
         if (!x.b) return { p: x.a, heavy: !tutorial && x.a.size > wi.L + 3.5, by: wi.by, aim: wi.aim };
@@ -303,7 +308,8 @@
     }
 
     // ---------- what waits ----------
-    const owedFirst = () => L.filter((l) => !l.first && !l.looking && l.cr !== 'l').sort((a, b) => a.exp - b.exp);
+    // lines that owe a first recall; in the closing part of a split round the last call is it
+    const owedFirst = () => (phase === 'b' ? [] : L.filter((l) => !l.first && !l.looking && l.cr !== 'l').sort((a, b) => a.exp - b.exp));
     const hasLast = () => phase !== 'a';
     const needLast = (l) => !l.last && !l.looking && l.cr !== 'o' && l.tells < params.recallsADay && !(brief && l.first && l.right);
     const lastAsk = (l) => (l.first && l.right && (tutorial || flip('full/' + today, l.pid, 4) !== 0) ? 'quick' : 'own');
@@ -325,11 +331,13 @@
       return tell(l.p, 'last', ask, now, { lastFirst: lf, tut: tut || (lf ? coach('last') : ask === 'quick' ? coach('quick') : null) });
     }
     // The order of the last call: lines that have waited four minutes, the longest wait first; then the shortest wait first,
-    // so that the ones close to their five minutes still get there
-    function nextLast(now) {
+    // so that the ones close to their five minutes still get there. any: a line that was only just read, when nothing else is
+    // left: its one recall of the day comes in any case
+    function nextLast(now, any) {
       if (heard) return null;
-      const l = L.filter(needLast).sort((a, b) => a.exp - b.exp).filter(other).filter((x) => !x.first || now - x.exp >= (x.right ? params.early : params.missGap) * 1000);
-      return l.length && now - l[0].exp < params.fiveMin ? l[l.length - 1] : l[0] || null;
+      const all = L.filter(needLast).sort((a, b) => a.exp - b.exp).filter(other), l = all.filter((x) => now - x.exp >= (x.first && !x.right ? params.missGap : params.early) * 1000);
+      if (!l.length) return (any && all.find((x) => !x.first)) || null;
+      return now - l[0].exp < params.fiveMin ? l[l.length - 1] : l[0];
     }
     // An older line for now: the most pressing one that fits; quick checks between typed ones
     function pickOlder(now, limMs, f0g) {
@@ -445,7 +453,7 @@
       if (can && g >= params.early) return first1(f0, now, coach('tell1'));
       if (ag && left > -20000) return back1(ag, now);
       if (f0 && !(can && g >= params.early)) { // nothing planned fits before its first minute: something short, and never the same line again at once
-        const s = pickOlder(now, Math.max(16000, lim), g), t = (s && left > -10000 ? olderTrial(s, now) : null) || spotTrial() || knockTrial() || (fs.length < 3 && left > 0 && newN < quota + 1 ? newTrial(now) : null);
+        const s = pickOlder(now, Math.max(16000, lim), g), t = (s && left > -10000 ? olderTrial(s, now) : null) || spotTrial() || knockTrial() || (phase !== 'b' && fs.length < 3 && left > 0 && newN < quota + 1 ? newTrial(now) : null);
         if (t) return t;
       }
       if (can) return first1(f0, now, coach('tell1'));
@@ -453,6 +461,7 @@
         const l = nextLast(now); if (l && left > (l.first ? -30000 : -55000)) return last1(l, now);
         const x = again.filter((a) => back(a) && !a.own)[0]; if (x && left > 0) return back1(x, now);
         if (left > -45000) { const t = pocketTrial(); if (t) return t; }
+        const z = left > -55000 ? nextLast(now, true) : null; if (z) return (z.first ? null : spotTrial() || knockTrial()) || last1(z, now);
         if (left > -20000 && !L.some((x) => needLast(x) && !x.right)) { const t = hearTrial(now); if (t) return t; } // after it no line is asked
         return setupTrial();
       }
@@ -466,7 +475,8 @@
       // after the first new line, older lines keep the time they need (when answers take longer, a new line gives way)
       const kept = newN ? Math.min(olderList(now).reduce((a, x) => a + x.s, 0), Math.max(0, olderCap - olderMs)) : 0;
       const old = older ? { s: older.s, make: () => olderTrial(older, now) } : null, isNew = { s: lookS, make: () => newTrial(now, lim) };
-      if (looks && newN < quota && open <= (older ? 1 : 2) && chain <= room - kept + 15000) out.push(isNew);
+      const fits = lookS + params.early * 1000 + est(k, way('en')) <= left0 + 15000; // its look, its wait and its recall
+      if (looks && fits && newN < quota && open <= (older ? 1 : 2) && chain <= room - kept + 15000) out.push(isNew);
       if (old && !(olderMs >= olderCap && newN < quota)) out.push(old);
       if (params.est.ask <= Math.min(lim, room)) out.push({ s: params.est.ask, make: () => askTrial(now) });
       if (old && out.indexOf(old) < 0) out.push(old);

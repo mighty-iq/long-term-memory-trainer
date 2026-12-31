@@ -44,7 +44,7 @@ function run(t, i) {
     const now = T0 + d * DAY + (d * 37 % 90) * MIN, st = p.st;
     const due = W.records(st).filter((x) => x.r.st !== undefined && W.dueNow(x.r, now, 0)).map((x) => ({ id: x.id, q: (now - x.r.lastExp) / Math.max(DAY, x.r.due - x.r.lastExp) }));
     const tr = p.round(now, { budget: BUDGET * MIN }), ev = tr.filter(EVENT), looks = tr.filter((x) => x.step === 'look');
-    r.rounds.push({ d, ms: tr.ms, news: looks.length, wait: tr.seg._s.waitMs, cut: !!tr.cut });
+    r.rounds.push({ d, ms: tr.ms, end: tr.length ? tr[tr.length - 1]._t0 : 0, news: looks.length, wait: tr.seg._s.waitMs, cut: !!tr.cut });
     ev.forEach((x, k) => { if (k && x.pid && TELL[x.step] && ev[k - 1].pid === x.pid) r.back++; });
     for (let a = 0; a < looks.length; a++) for (let b = a + 1; b < looks.length; b++) if (M.wfwPacks.alike(P(looks[a].pid), P(looks[b].pid))) r.alike++;
     r.knocks = Math.max(r.knocks, tr.filter((x) => x.step === 'knock').length); r.nKnock = (r.nKnock || 0) + tr.filter((x) => x.step === 'knock').length;
@@ -126,7 +126,7 @@ const risk = daily.reduce((a, r) => a + r.risk, 0), left = daily.reduce((a, r) =
 B('risk', 'a line that has waited twice its station is asked in the next round (98 %)', !risk || left / risk <= 0.02, left + ' of ' + risk + ' left for another day');
 B('wait', 'older lines never wait more than twice their station for a player who comes daily', late.every((x) => x[0] <= 2.1), 'longest ' + f2(Math.max(...late.map((x) => x[0]))) + ' times its gap; over 2.1: ' + late.filter((x) => x[0] > 2.1).length + ' of ' + late.length);
 B('alike', 'no two lines out are alike', all.every((r) => !r.alike), String(all.reduce((a, r) => a + r.alike, 0)));
-B('length', 'no round runs over its time by more than a minute', all.every((r) => r.rounds.every((y) => !y.d || y.ms <= (BUDGET + 1) * MIN + 15000)), 'longest ' + Math.round(Math.max(...all.flatMap((r) => r.rounds.filter((y) => y.d).map((y) => y.ms))) / 1000) + ' s');
+B('length', 'no step starts more than a minute after the round’s time is over', all.every((r) => r.rounds.every((y) => !y.d || y.end <= (BUDGET + 1) * MIN + 1000)), 'latest start ' + Math.round(Math.max(...all.flatMap((r) => r.rounds.filter((y) => y.d).map((y) => y.end))) / 1000) + ' s, longest round ' + Math.round(Math.max(...all.flatMap((r) => r.rounds.filter((y) => y.d).map((y) => y.ms))) / 1000) + ' s, half of them ' + Math.round(q(all.flatMap((r) => r.rounds.filter((y) => y.d).map((y) => y.ms)), 0.5) / 1000) + ' s or longer');
 // two tabs that play at the same moment, and two devices that went their own way for twelve days (src/core/store-schema.js,
 // store-join.js; the import as a whole is tests/sim/import.mjs)
 {

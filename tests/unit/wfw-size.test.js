@@ -23,7 +23,7 @@ test('the start for a player of v2.0 comes from his length band', () => {
   for (const [len, lo, hi] of [[1, 6, 10], [2, 10, 14], [3, 14, 18]]) { const st = fresh(); st.profile.wfw = { v: 1, upd: 1, dims: { en: { len } }, rounds: { en: [{ at: 1 }] } }; const L = Z.target(st, 'en/type').aim; assert.ok(L >= lo && L <= hi, len + ': ' + L); }
 });
 test('the size looked for never jumps more than a step above the longest line that was right', () => {
-  const st = fresh(); feed(st, 'en/type', [[9, 1, 1, 8, 3], [10, 1, 1, 9, 3], [9, 1, 1, 8, 3]]); assert.ok(Z.target(st, 'en/type').aim <= 10 + Z.params.stride);
+  const st = fresh(); feed(st, 'en/type', [[9, 1, 1, 8, 3], [10, 1, 1, 9, 3], [9, 1, 1, 8, 3]]); assert.ok(Z.target(st, 'en/type').aim <= 10 + Z.params.stride.en);
   const s2 = fresh(); feed(s2, 'en/type', Array.from({ length: 12 }, () => [6, 0, 0.3, 6, 2])); assert.ok(Z.target(s2, 'en/type').aim >= Z.params.min && Z.target(s2, 'en/type').aim < 7);
 });
 test('two devices: the union of both histories gives one estimate again', () => {

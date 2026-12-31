@@ -88,6 +88,13 @@ test('leaving and coming back the same day: the lines that owe a recall are aske
     assert.equal(p.st.profile.wfw.reh, reh + (a.some(isTell) || wait < 20 * MIN ? 1 : 1) + (wait > 20 * MIN && b.some(isTell) && a.some(isTell) ? 1 : 0));
   }
 });
+test('a second round on the same day, hours later or straight after, is a round of its own with new lines; done lines are not asked again', () => {
+  for (const [seed, wait] of [['sd1', 3 * HOUR], ['sd2', 2 * MIN], ['sd3', 9 * HOUR]]) {
+    const p = weeks({ seed, id: seed }, 6), now = T0 + 7 * DAY, a = p.round(now), b = p.round(now + a.ms + wait), done = new Set(a.filter((t) => t.step === 'last').map((t) => t.pid)), news = b.filter((t) => t.step === 'look');
+    assert.ok(news.length >= 1, seed + ': new lines ' + news.length + ' in ' + steps(b)); assert.ok(b.ms > 2.5 * MIN && b.filter(isTell).length >= 3, seed + ': ' + steps(b)); assert.ok(!b.some((t) => isTell(t) && done.has(t.pid)), 'done for today'); news.forEach((t) => assert.ok(!a.some((x) => x.pid === t.pid)));
+    if (wait > 20 * MIN) assert.ok(b[0].strip.length <= 1 || b[0].strip.every((s) => !done.has(s.pid)), 'the string starts anew');
+  }
+});
 test('a look without a recall that day is no miss: another day brings a fresh look, the line keeps its course', () => {
   const p = weeks({ seed: 'rl' }, 5), now = T0 + 6 * DAY, a = p.round(now, { stop: (t) => t.step === 'minute' || t.step === 'held' }), id = a.filter((t) => t.step === 'look').map((t) => t.pid)[0], r = p.st.items[id + '#vb'], cr = r.cr; assert.equal(r.st, 0); assert.equal(r.h.length, 0);
   const b = p.round(now + DAY), look = b.find((t) => t.pid === id); assert.equal(look.step, 'look'); assert.equal(look._res.x.n, 2); assert.equal(r.cr, cr); assert.ok(b.some((t) => t.pid === id && isTell(t))); assert.ok(!b.some((t) => t.pid === id && t.step === 'over'));
@@ -133,6 +140,14 @@ test('heard lines: only up to the size he carries by ear, only with a clip; two 
     // a clip that is not there: the line is read
     const y = make({ seed: 'he4', has: () => false }); y.round(T0); assert.ok(y.round(T0 + DAY, { part: 'hear' }).filter((t) => t.step === 'look').every((t) => t.by === 'read'));
   } finally { delete C.wfwAudio; }
+});
+test('English and Japanese share a rehearsal and take turns; the first one keeps to one language, with short lines when it is Japanese', () => {
+  const learner = (n, set) => { const st = { items: {}, log: [], sessions: [], profile: { id: 'jl', settings: {} }, game: {} }; C.words.slice(0, n).forEach((w) => { st.items[w.id + '#mean'] = { fsrs: { S: 5, D: 5, last: T0 - DAY, reps: 3, lapses: 0 } }; }); if (set) W.setLangs(st, set, T0); return st; };
+  const p = make({ state: learner(400), seed: 'jl', A: 12 }), a = p.round(T0); assert.ok(a.filter((t) => t.step === 'look').every((t) => t.lang === 'en')); let en = 0, ja = 0; const ms = []; for (let d = 1; d < 20; d++) { const tr = p.round(T0 + d * DAY + d * 5 * MIN); assert.ok(!tr.cut); ms.push(tr.ms); tr.forEach((t) => { if (t.step === 'look') { if (t.lang === 'ja') { ja++; assert.ok(Array.isArray(t.gloss) && P(t.pid).level !== 'read'); } else en++; } if (isTell(t)) assert.equal(t.key, t.pid + '#vb'); }); } assert.ok(en >= 8 && ja >= 8, en + ' / ' + ja); assert.ok(p.st.profile.wfw.size['ja/tiles'].n >= 5 && p.st.profile.wfw.size['en/letters'].n >= 5);
+  // Japanese alone: three short lines of words he has met
+  const q = make({ state: learner(400, { en: false, ja: true }), seed: 'jo', A: 8 }), b = q.round(T0), L = b.filter((t) => t.step === 'look'); assert.equal(L.length, 3); L.forEach((t) => { assert.equal(t.lang, 'ja'); assert.ok(P(t.pid).size >= 4 && P(t.pid).size <= 8, 'size ' + P(t.pid).size); }); assert.equal(b[0].tut, 'look1'); for (let d = 1; d < 8; d++) q.round(T0 + d * DAY).forEach((t) => assert.ok(!t.lang || t.lang === 'ja')); assert.ok(!b.some((t) => t.step === 'setup'), 'the English fields are not asked');
+  // fewer than eighty words: English only
+  assert.ok(make({ state: learner(60), seed: 'jf' }).round(T0).every((t) => !t.lang || t.lang === 'en'));
 });
 test('a field used up is said once, in the round and in its summary, and lines come from elsewhere', () => {
   const p = make({ seed: 'fu', fields: ['law'] }); p.round(T0); W.index(C).packs.law.lines.forEach((q) => { if (q.size <= 22 && !p.st.items[q.id + '#vb']) { W.newLine(p.st, q, T0, { tz: 0 }); p.st.items[q.id + '#vb'].out = 'knew'; } });

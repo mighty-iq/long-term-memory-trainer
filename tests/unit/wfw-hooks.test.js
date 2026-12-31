@@ -196,12 +196,23 @@ test('the line of the week: taken on Play, it is the first new line of the next 
   for (const [seed, A] of [['w1', 11], ['w2', 14], ['w3', 21]]) {
     const p = M.wfwPlayer.make({ seed, id: seed, A }), st = p.st; W.prof2(st); assert.ok(K.take(st, T0)); const id = K.idOf(K.weekOf(T0)); assert.ok(p.round(T0).every((t) => t.pid !== id), 'not in the first rehearsal'); assert.equal(K.wanted(st), id);
     assert.ok(p.round(T0 + DAY, { budget: 4 * MIN }).every((t) => t.pid !== id)); assert.ok(p.round(T0 + 2 * DAY, { part: 'hear' }).every((t) => t.pid !== id));
-    const tr = p.round(T0 + 3 * DAY), look = tr.findIndex((t) => t.step === 'look'), t = tr[look], r = st.items[id + '#vb']; assert.equal(t.pid, id); assert.ok(tr[look - 1] === undefined || tr[look - 1].step !== 'cards'); assert.ok(/line of the week/.test(t.note.label)); assert.ok(!r.ho && !r.drawn && (r.cr === 'h' || r.cr === 'm')); assert.equal(t.looks, r.cr === 'h' ? 2 : 1);
+    const tr = p.round(T0 + 3 * DAY), look = tr.findIndex((t) => t.step === 'look' && t.pid === id), t = tr[look], r = st.items[id + '#vb'], before = tr.slice(0, look).filter((x) => x.step === 'look' && x._res.x.n === 1); assert.ok(look >= 0); assert.ok(!before.length || tr.slice(0, look).some((x) => x.pid && M.wfwPacks.alike(W.passage(C, x.pid), W.passage(C, id))), 'the first new line, unless one like it was just asked'); assert.ok(tr[look - 1] === undefined || tr[look - 1].step !== 'cards'); assert.ok(/line of the week/.test(t.note.label)); assert.ok(!r.ho && !r.drawn && (r.cr === 'h' || r.cr === 'm')); assert.equal(t.looks, r.cr === 'h' ? 2 : 1);
     assert.ok(tr.some((x) => x.pid === id && x.step === 'last')); assert.equal(K.wanted(st), null); assert.ok(!p.round(T0 + 4 * DAY).some((x) => x.pid === id && x.step === 'look'));
   }
   assert.equal(M.wfwRound.weekLine, true);
   // too many older lines wait for a new one: the line he took still comes
   const q = M.wfwPlayer.make({ seed: 'w4' }); for (let d = 0; d < 24; d++) q.round(T0 + d * DAY); K.take(q.st, T0 + 45 * DAY); const tr = q.round(T0 + 45 * DAY), l = tr.filter((t) => t.step === 'look'); assert.equal(l.length, 1); assert.equal(l[0].pid, K.idOf(K.weekOf(T0 + 45 * DAY)));
+});
+
+test('two tabs: the player\u2019s choices follow their own time, what was asked stays asked; two devices: nothing reached is lost', () => {
+  load('src/core/store-schema.js'); load('src/core/store-join.js'); const SC = M.storeSchema, copy = (x) => JSON.parse(JSON.stringify(x)), full = (st, upd) => Object.assign({ schema: 3, created: T0, updated: upd, flags: {}, runs: {}, probes: {} }, copy(st));
+  const p = M.wfwPlayer.make({ seed: 'tt' }); for (let d = 0; d < 3; d++) p.round(T0 + d * DAY); const a = copy(p.st), q = M.wfwPlayer.make({ state: copy(p.st), seed: 'tt2' });
+  // one tab changes the fields, the other one (which has not seen that) plays on and writes later
+  W.setFields(a, 'en', ['sea'], T0 + 3 * DAY); W.setBy(a, 'en', 'mixed', T0 + 3 * DAY + 1); W.setAsked(a, 'sound', T0 + 3 * DAY + 2); q.round(T0 + 3 * DAY + 60000);
+  for (const [x, y] of [[a, q.st], [q.st, a]]) { const m = SC.merge(full(x, T0), full(y, T0)), s = W.setOf(m), n = Object.keys(q.st.items).length; assert.deepEqual([s.fields.en.join(), s.by.en, s.asked.sound], ['sea', 'mixed', 1]); assert.equal(Object.keys(m.items).length, n); assert.equal(m.profile.wfw.reh, q.st.profile.wfw.reh, 'the block of the tab that played last'); }
+  // two devices: a line further on the one, missed later on the other; the size from both histories; a Piece started here, the line of the week there
+  const b = M.wfwPlayer.make({ state: copy(p.st), seed: 'tt3', always: 'right' }), c = M.wfwPlayer.make({ state: copy(p.st), seed: 'tt4', always: 'wrong' }); for (let d = 3; d < 16; d++) { b.round(T0 + d * DAY); if (d % 3 === 0) c.round(T0 + d * DAY + 3600000); } W.startPiece(b.st, 'knee', T0 + 16 * DAY); W.prof2(c.st).week = { wk: '2027-W01', id: 'wfw/law01', at: T0 + 9 * DAY };
+  for (const [x, y] of [[b.st, c.st], [c.st, b.st]]) { const m = SC.mergeOrigins(full(x, T0 + 20 * DAY), full(y, T0 + 21 * DAY)); for (const k in b.st.items) if (k.slice(-3) === '#vb') { assert.ok(m.items[k], k); assert.ok((m.items[k].best || 0) >= (b.st.items[k].best || 0), k + ' keeps its best'); if (b.st.items[k].known) assert.ok(m.items[k].known); } const w = m.profile.wfw; assert.ok(w.pieces.knee && w.week && w.week.id === 'wfw/law01' && w.reh >= b.st.profile.wfw.reh); const at = w.size['en/letters'].h.map((h) => h[0]); assert.ok(at.length > b.st.profile.wfw.size['en/letters'].h.length || at.length === 40); }
 });
 
 test('the quests of this district survive a load and a merge', () => {
