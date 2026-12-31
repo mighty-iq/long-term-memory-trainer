@@ -1,7 +1,7 @@
 """Helpers for the exercise browser tests: read what is on screen (placement step, practice round, trial, reproduce
 step, feedback) and act on it through the page's own controls, by pointer or by keyboard only.
 The right answer is read from the trial spec (M.app.runner._R().trial) or from the exercise's test hooks."""
-import json
+import json, re
 from lib import OUT, VIEWPORTS, app_url
 
 # Date.now() moves with the test's simulated practice time (window.__machiShift(ms)), so the engine's timeline (ACT-R
@@ -249,6 +249,146 @@ async def reproduce(pf, s, kb=False):
             await pf.press('.repro .rmj-input', "Enter")
         return "repro-type"
     return "repro-none"
+
+# ---------- Word for word: the shared player of a rehearsal (v2.1), used by ex_wfw*.py, the journey and the district suites ----------
+WF_SCREEN = """() => {
+  const q = (s) => document.querySelector(s), scr = M.app.current();
+  const o = { scr };
+  if (scr !== 'session') return o;
+  const R = M.app.runner._R(), t = R && R.trial, F = q('.wf-frame2');
+  o.ex = t && t.ex; o.step = t && t.step; o.n = R ? R.run.n : 0; o.id = t && t.id; o.tut = (t && t.tut) || null;
+  o.cur = M.exWfw && M.exWfw._cur ? Object.assign({}, M.exWfw._cur) : null;
+  o.spot = M.exWfwSpot && M.exWfwSpot._cur ? Object.assign({}, M.exWfwSpot._cur) : null;
+  o.quick = M.exWfwQuick && M.exWfwQuick._cur ? Object.assign({}, M.exWfwQuick._cur) : null;
+  o.knock = t && t.step === 'knock' ? t.q.answer : null;
+  const s = (c) => !!(F && F.classList.contains(c));
+  o.kind = q('.pt-rate') ? 'rate' : s('s-look') ? 'read' : s('s-between') ? 'between' : s('s-hear') ? 'listen' : s('s-cards') ? (o.step === 'pocket' ? 'pocket' : 'cards') : s('s-call') ? 'call'
+    : s('s-setup') ? 'setup' : s('s-knock') ? 'knock' : s('s-type') ? 'type' : s('s-letters') ? 'letters' : s('s-tiles') ? 'tiles' : s('s-quick') ? 'quick' : s('s-mark') ? 'mark'
+    : s('s-done') ? 'final' : s('s-fix') ? 'fix' : s('s-fixed') ? 'fixed'
+    : q('.wf-intro') ? 'card' : q('[data-wf="over"]') ? 'overhear' : q('[data-wf="done"]') ? 'final' : q('textarea.wf-in') ? 'type' : q('input.wf-letter') ? 'letters'
+    : q('.wf-spot-opts') ? (q('.wf-spot-end') ? 'spotend' : 'spot') : q('.wf-reveal') ? 'reveal' : q('.wf-card.wf-quick') ? 'qread' : 'other';
+  o.main = q('.wf-mainbtn') ? { act: q('.wf-mainbtn').dataset.act, off: q('.wf-mainbtn').disabled, text: q('.wf-mainbtn').innerText } : null;
+  o.text = (q('.trial') || {}).innerText || '';
+  return o;
+}"""
+
+def wf_words(text):
+    return re.findall(r"\S+", text or "")
+
+def wf_first(w):
+    return next((c for c in w.lower() if c.isalnum()), "")
+
+def wf_letters(cur, right=True):
+    """What to type for first letters: one letter a word, hard words whole with a space after them. Wrong: the first
+    ordinary word gets two wrong letters and the first hard word is another word."""
+    out, bad_o, bad_h = "", not right, not right
+    hard = set(cur.get("hard") or [])
+    for i, w in enumerate(cur["words"]):
+        f = wf_first(w)
+        if not f: continue
+        if i in hard:
+            out += ("zebra" if bad_h else re.sub(r"^[^\w]+|[^\w]+$", "", w)) + " "; bad_h = False
+        elif bad_o:
+            out += "zz" if f != "z" else "qq"; bad_o = False
+        else:
+            out += f
+    return out
+
+class WfHuman:
+    """Human time: reading at 4 words a second (at least 1.5 s a screen), typing 3 characters a second, 0.8 s a tap. The
+    test acts fast and adds up what a person would need; it also counts taps and typed characters."""
+    CPS = 3.0
+    def __init__(self): self.ms = 0; self.taps = 0; self.chars = 0
+    def read(self, text, min_s=1.5): self.ms += max(min_s, len(wf_words(text)) / 4.0) * 1000
+    def type(self, s): self.ms += len(s) / self.CPS * 1000; self.chars += len(s)
+    def tap(self, n=1): self.ms += 800 * n; self.taps += n
+
+def wf_wrongish(text):
+    w = wf_words(text)
+    return " ".join(w[: max(1, len(w) // 2)])
+
+async def wf_act(page, s, hu=None, right=True, shots=None, tag="", fix=True, prefer=None):
+    """One action on the current Word for word screen (s: WF_SCREEN); returns the kind of screen it acted on, None when it
+    does not know the screen. right: answer rightly; fix: take Fix it when it is offered; prefer: a card index."""
+    hu = hu or WfHuman()
+    k = s["kind"]
+    if shots is not None and k not in shots:
+        shots.add(k); await page.screenshot(path=str(OUT / f"wfw-{tag}-{k}.png"))
+    main = '.wf-mainbtn:not([disabled])'
+    if k == "rate":
+        for key in ("fun", "clarity", "diff"):
+            await page.click(f'.pt-rate .pt-pt[data-k="{key}"][data-v="4"]')
+        await page.click('#pt-save-rating')
+    elif k == "card":
+        hu.read(s["text"]); hu.tap(); await page.click('.wf-intro [data-prac="continue"], .wf-intro [data-act]')
+    elif k == "read":
+        hu.read(s["text"], 2.0); hu.tap(); await page.click('[data-act="hide"]')
+    elif k in ("between", "fixed"):
+        hu.read(s["text"], 2.0); hu.tap(); await page.click(main)
+    elif k == "listen":
+        m = s["main"]
+        if m["act"] == "play" and not m["off"]: hu.tap(); await page.click('[data-act="play"]')
+        elif m["act"] == "got": hu.tap(); await page.click('[data-act="got"]')
+        else:
+            hu.ms += 3000
+            await page.wait_for_function("() => !document.querySelector('.s-hear') || !document.querySelector('.wf-mainbtn').disabled", timeout=20000)
+    elif k in ("cards", "pocket"):
+        hu.read(s["text"], 1.5); hu.tap(); await page.click(f'.wf-pick[data-i="{prefer or 0}"]')
+        await page.wait_for_function("id => { const R = M.app.runner._R(); return !R || !R.trial || R.trial.id !== id || !document.querySelector('.s-cards'); }", arg=s["id"], timeout=4000)
+    elif k == "call":
+        hu.read(s["text"], 1.0); hu.tap(); await page.click('.wf-calls [data-call="every"]')
+    elif k == "setup":
+        hu.read(s["text"], 2.0); hu.tap(); await page.click(main)
+    elif k == "knock":
+        hu.read(s["text"], 2.0); hu.tap(2)
+        if not (s["main"] and not s["main"]["off"]): await page.click(f'.wf-knock-opts .opt[data-i="{s["knock"]}"]')
+        await page.click(main)
+    elif k == "type":
+        src = s["quick"] if s.get("ex") == "wfw-quick" and s["quick"] else s["cur"]
+        txt = src["text"] if right else wf_wrongish(src["text"])
+        if src.get("lang") == "ja": txt = src["kana"] if right else src["kana"][:3]
+        hu.read(s["text"], 1.0); hu.type(txt); hu.tap()
+        # typed key by key (a fill would look like a keyboard suggestion and void a proof)
+        await page.locator('textarea.wf-in').press_sequentially(txt); await page.click('[data-act="check"]')
+    elif k == "letters":
+        src = s["quick"] if s.get("ex") == "wfw-quick" and s["quick"] else s["cur"]
+        txt = wf_letters(src, right)
+        hu.read(s["text"].split("·")[0], 1.0); hu.type(txt)
+        await page.locator('input.wf-letter').press_sequentially(txt)
+    elif k == "tiles":
+        chunks = s["cur"]["chunks"]; hu.read(s["text"], 2.0); hu.tap(len(chunks) + 1)
+        for i in range(len(chunks)):
+            if not right and i == 0: continue
+            await page.click(f'.wf-tile[data-k="{i}"]:not([disabled])')
+        await page.click('[data-act="check"]')
+    elif k == "quick":
+        hu.read(s["cur"]["text"], 2.0); hu.tap(); await page.click('[data-act="check-it"]')
+    elif k == "mark":
+        hu.read(s["text"], 1.5); hu.tap()
+        if not right:
+            for i in (0, 1): await page.click(f'.wf-mw[data-i="{i}"]'); hu.tap()
+        await page.click('[data-act="every"]')
+    elif k == "fix":
+        txt = s["cur"]["fixText"] if right or s["n"] % 2 else "something else"
+        hu.read("the line again", 1.5); hu.type(txt); hu.tap()
+        await page.locator('textarea.wf-in').press_sequentially(txt); await page.click('[data-act="fix-done"]')
+    elif k == "overhear":
+        hu.ms += 3000; hu.tap(); await page.click('[data-act="next"]:not([disabled])', timeout=15000)
+    elif k == "final" and s.get("ex") == "wfw-quick" and s.get("step") == "line":
+        hu.ms += 1500
+        await page.wait_for_function("() => !document.querySelector('[data-wf=\"done\"]')", timeout=8000)
+    elif k == "final" and fix and await page.locator('[data-act="fix"]').count():
+        hu.read(s["text"]); hu.tap(); await page.click('[data-act="fix"]')
+    elif k in ("final", "spotend", "reveal"):
+        hu.read(s["text"]); hu.tap(); await page.click('[data-act="next"]:not([disabled])')
+    elif k == "spot":
+        hu.read(s["text"]); hu.tap(); await page.click(f'.wf-spot-opts .opt[data-i="{s["spot"]["answerIdx"]}"]')
+    elif k == "qread":
+        await page.wait_for_function("() => !document.querySelector('.wf-card.wf-quick:not(.is-done)')", timeout=15000)
+    else:
+        return None
+    await page.wait_for_timeout(40)
+    return k
 
 def save(name, data):
     OUT.mkdir(exist_ok=True)

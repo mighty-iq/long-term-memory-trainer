@@ -1,6 +1,6 @@
-// Word for word: the answer widgets (src/ex/wfw/*). typeBox (full typing; Japanese through romaji with a live kana line),
-// tilesBox (chunk tiles with almost-right pieces: endings, articles, particles), lettersBox (first letter of each word),
-// sayBox (say it aloud, then tap missed words), secondTry (fill only the gaps, with the hint ladder), piece builders.
+// Word for word: the answer widgets (src/ex/wfw/*). typeField (the whole line, typed; Line! writes the next word in),
+// lettersBox (first letters, hard words whole), tilesBox (chunk tiles with almost-right pieces: endings, articles, particles),
+// typeBox (a typed answer with its own buttons, for Overheard and Quick lines), piece builders.
 // Keyboard-suggestion fills are noticed (a jump of 3+ characters in one input, a replacement or a paste) and reported.
 (function (M) { 'use strict';
   function h() { return M.ui.h.apply(null, arguments); }
@@ -95,185 +95,163 @@
     }
     return rng.shuffle(out);
   }
-  // tilesBox({ p, pieces, onSubmit(text, picks), onIdk }) → { el, lock }
+  // tilesBox({ p, pieces, onChange() }) → { el, text(), n(), back(), lock() }; the frame's foot holds its buttons
   function tilesBox(o) {
     var ja = o.p.lang === 'ja', used = [], locked = false;
-    var line = h('p.wf-tline' + (ja ? '.ja' : ''), { 'aria-live': 'off', 'aria-label': 'Your answer', lang: ja ? 'ja' : null });
+    var line = h('p.wf-tline' + (ja ? '.ja' : ''), { role: 'status', 'aria-label': 'Your answer', lang: ja ? 'ja' : null });
     var grid = h('div.wf-tiles', { role: 'group', 'aria-label': 'Pieces' });
     var btns = o.pieces.map(function (pc, i) {
       var b = h('button.wf-tile', { type: 'button', data: { i: i, k: pc.k }, lang: ja ? 'ja' : null }, pc.text);
       b.addEventListener('click', function () { if (locked || b.disabled) return; used.push(i); b.disabled = true; render(); });
       grid.appendChild(b); return b;
     });
-    var back = M.ui.button('⌫', function () { if (locked || !used.length) return; btns[used.pop()].disabled = false; render(); }, { cls: 'wf-back', aria: 'Take back the last piece', data: { act: 'back' } });
-    var ok = M.ui.button(T().check, function () { if (locked || !used.length) return; locked = true; if (idk) idk.destroy(); o.onSubmit(text(), used.map(function (i) { return o.pieces[i]; })); }, { cls: 'primary big wf-check', data: { act: 'check' } });
-    var idk = o.onIdk ? M.ui.idkButton({ onIdk: function () { if (locked) return; locked = true; o.onIdk(); } }) : null;
     function text() { return used.map(function (i) { return o.pieces[i].text; }).join(ja ? '' : ' '); }
-    function render() { line.textContent = text() || ' '; line.classList.toggle('is-empty', !used.length); ok.disabled = !used.length; }
-    render();
-    return { el: h('div.wf-tilebox', line, grid, h('div.wf-actions', back, ok, idk ? idk.el : null)), lock: function () { locked = true; } };
+    function render() { line.textContent = text() || ' '; line.classList.toggle('is-empty', !used.length); if (o.onChange) o.onChange(); }
+    line.textContent = ' ';
+    return { el: h('div.wf-tilebox', line, grid), text: text, n: function () { return used.length; },
+      back: function () { if (locked || !used.length) return; btns[used.pop()].disabled = false; render(); }, lock: function () { locked = true; } };
+  }
+
+  // ---------- the whole line, typed ----------
+  // typeField({ p, onInput(), onSubmit(ev) }) → { el, input, raw(), value(), focus(), give(word, cut), lock(), sugg() }
+  // The field grows with the text (a copy of the text behind it sets its height); a word written in by Line! shows in
+  // another colour on that copy, and stays marked while the player types around it.
+  function typeField(o) {
+    var ja = o.p.lang === 'ja', composing = false, lastCompEnd = -1e9, locked = false, prev = '', sugg = false, marks = [];
+    var ta = h('textarea.wf-in.wf-grow-in', { rows: 1, autocomplete: 'off', autocorrect: 'off', autocapitalize: 'none', spellcheck: 'false', enterkeyhint: 'done',
+      'aria-label': ja ? T().jaLabel : T().typeLabel, placeholder: ja ? T().jaHint : T().typeHint });
+    var ghost = h('div.wf-in.wf-ghost', { 'aria-hidden': 'true' });
+    var kana = ja ? h('p.wf-kana', { lang: 'ja', 'aria-hidden': 'true' }, ' ') : null;
+    var el = h('div.wf-type', kana, h('div.wf-grow', ghost, ta));
+    function value() { var raw = ta.value.trim(); return ja && M.match && M.match.romajiToKana ? M.match.romajiToKana(raw.replace(/\s+/g, '')) : raw; }
+    function paint() {
+      var v = ta.value, at = 0;
+      M.ui.clear(ghost);
+      marks.forEach(function (m) { ghost.appendChild(document.createTextNode(v.slice(at, m[0]))); ghost.appendChild(h('span.wf-gave', v.slice(m[0], m[1]))); at = m[1]; });
+      ghost.appendChild(document.createTextNode(v.slice(at) + '\u200b'));
+      ta.classList.toggle('has-gave', marks.length > 0);
+      if (kana) kana.textContent = value() || ' ';
+    }
+    // the marked ranges follow an edit: moved when it lies before them, dropped when it touches them
+    function track(v) {
+      var a = 0, b = 0, m = Math.min(prev.length, v.length);
+      while (a < m && prev[a] === v[a]) a++;
+      while (b < m - a && prev[prev.length - 1 - b] === v[v.length - 1 - b]) b++;
+      var end = prev.length - b, d = v.length - prev.length;
+      marks = marks.map(function (k) { return k[1] <= a ? k : k[0] >= end ? [k[0] + d, k[1] + d] : null; }).filter(Boolean);
+      prev = v;
+    }
+    ta.addEventListener('compositionstart', function () { composing = true; });
+    ta.addEventListener('compositionend', function () { composing = false; lastCompEnd = performance.now(); });
+    ta.addEventListener('input', function (ev) {
+      var it = ev.inputType || '', grow = ta.value.length - prev.length;
+      if (/insertReplacementText|insertFromPaste|insertFromDrop|insertFromYank/.test(it)) sugg = true;
+      else if (!ja && grow >= BIG_JUMP) sugg = true;
+      track(ta.value); paint();
+      if (o.onInput) o.onInput();
+    });
+    ta.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'Enter' || ev.shiftKey) return;
+      ev.preventDefault();
+      if (locked || ev.isComposing || ev.keyCode === 229 || composing || performance.now() - lastCompEnd < 50) return;
+      o.onSubmit(ev);
+    });
+    paint();
+    return { el: el, input: ta, raw: function () { return ta.value; }, value: value, focus: function () { return M.ui.focus(ta); }, sugg: function () { return sugg; },
+      // the next word is written in at the end; cut: letters there that belong to a word he only started (replaced)
+      give: function (word, cut) {
+        var v = ja ? value() : ta.value;
+        if (cut) v = v.slice(0, Math.max(0, v.length - cut));
+        v = v.replace(/\s+$/, ''); if (v && !ja) v += ' ';
+        track(v); marks = marks.filter(function (k) { return k[1] <= v.length; }); marks.push([v.length, v.length + word.length]);
+        ta.value = v + word + (ja ? '' : ' '); prev = ta.value;
+        try { ta.setSelectionRange(ta.value.length, ta.value.length); } catch (e) { /* not focused */ }
+        paint(); if (o.onInput) o.onInput();
+      },
+      lock: function () { locked = true; ta.readOnly = true; } };
   }
 
   // ---------- first letters ----------
   function firstOf(w) { var m = /[\p{L}\p{N}]/u.exec(w); return m ? m[0].toLowerCase() : ''; }
-  // lettersBox({ p, onDone({ first, second, given, total, byWord, idk }) }) — English lines only.
+  // lettersBox({ p, hard: { word index: 1 }, ask, onDone(result), onKey(), onMove() }) → { el, input, focus(), give(), end(idk), k() }
+  // English only. An ordinary word takes its first letter (a wrong one gets one more chance, the second gives the word); a
+  // hard word or figure is typed whole into its slot and goes on with space or the keyboard's Next key, right or wrong.
+  // result: { byWord: ['ok' first letter | 'near' second try | 'given' | 'typed' | 'left'], typed: { word index: text }, given: [word index from give()], idk, sugg }
+  // The field itself is invisible and lies over the slots: what it holds is only read forward, so a keyboard that composes
+  // or corrects cannot answer twice.
   function lettersBox(o) {
-    var p = o.p, words = p.words, k = 0, slips = 0, done = false, res = { first: 0, second: 0, given: 0, total: words.length, byWord: [] };
+    var p = o.p, words = p.words, hard = o.hard || {}, N = words.length, k = 0, slips = 0, done = false, base = 0, seen = '', cur = '', sugg = false;
+    var res = { byWord: [], typed: {}, given: [], idk: false, sugg: false };
+    var line = h('p.wf-slots' + (N > 26 ? '.is-long' : ''), { 'aria-hidden': 'true' }), grp = null;
     var starts = {}; (p.chunkWords || []).forEach(function (c) { starts[c[0]] = 1; });
-    var line = h('p.wf-slots', { 'aria-live': 'polite' });
-    var slots = words.map(function (w, i) { var s = h('span.wf-slot', { data: { i: i } }, '·'); if (i && starts[i]) line.appendChild(h('span.wf-cgap', ' ')); line.appendChild(s); line.appendChild(document.createTextNode(' ')); return s; });
-    var inp = h('input.wf-letter', { type: 'text', autocomplete: 'off', autocorrect: 'off', autocapitalize: 'none', spellcheck: 'false', enterkeyhint: 'next', 'aria-label': 'First letters, one per word', inputmode: 'text' });
-    var idk = M.ui.idkButton({ onIdk: function () { while (k < words.length) show(k, 'given'); finish(true); } });
-    function show(i, how) {
-      slots[i].textContent = words[i]; slots[i].className = 'wf-slot is-' + how; res.byWord[i] = how;
-      if (how === 'ok') res.first++; else if (how === 'near') res.second++; else res.given++;
-      k = i + 1; slots.forEach(function (s) { s.classList.remove('is-next'); }); if (slots[k]) slots[k].classList.add('is-next');
-    }
-    function skipPunct() { while (k < words.length && !firstOf(words[k])) { slots[k].textContent = words[k]; res.byWord[k] = 'ok'; res.first++; k++; } }
-    function finish(idkUsed) { if (done) return; done = true; inp.readOnly = true; idk.lock(); idk.destroy(); res.idk = !!idkUsed; o.onDone(res); }
-    inp.addEventListener('input', function () {
-      var v = inp.value; inp.value = '';
-      for (var c = 0; c < v.length && !done; c++) {
-        var ch = v.charAt(c).toLowerCase(); if (!/[\p{L}\p{N}]/u.test(ch)) continue;
-        skipPunct(); if (k >= words.length) break;
-        if (ch === firstOf(words[k])) { show(k, slips ? 'near' : 'ok'); slips = 0; }
-        else if (++slips >= 2) { show(k, 'given'); slips = 0; }
-        else { slots[k].classList.add('is-nudge'); }
-        skipPunct();
-      }
-      if (k >= words.length) finish(false);
+    var slots = words.map(function (w, i) {
+      if (!grp || starts[i]) { grp = h('span.wf-sgrp'); if (i) line.appendChild(document.createTextNode(' ')); line.appendChild(grp); } else grp.appendChild(document.createTextNode(' '));
+      var s = h('span.wf-slot' + (hard[i] ? '.is-hard' : ''), { data: { i: i } }, hard[i] ? h('i', /\d/.test(w) ? T().wholeNo : T().whole) : '·');
+      grp.appendChild(s); return s;
     });
-    skipPunct(); if (slots[k]) slots[k].classList.add('is-next');
-    var el = h('div.wf-letters', line, h('label.wf-letter-row', h('span.wf-letter-cap', T().lettersAsk), inp), idk.el);
-    el.addEventListener('click', function (ev) { if (!ev.target.closest('button')) M.ui.focus(inp); });
-    return { el: el, input: inp, focus: function () { M.ui.focus(inp); } };
-  }
-
-  // ---------- say it aloud ----------
-  // sayBox({ p, listener, onShow(), onDone({ missed: [word index], total, idk }) }): say it, then tap missed words on the revealed line.
-  function sayBox(o) {
-    var p = o.p, el = h('div.wf-sayb'), missed = {};
-    var go = M.ui.button(T().saidIt, reveal, { cls: 'primary big', data: { act: 'said' } });
-    var idk = M.ui.idkButton({ onIdk: function () { reveal(true); } });
-    el.appendChild(h('p.wf-ask', T().sayAsk.replace('the listener', o.listener || 'the listener'))); el.appendChild(h('div.wf-actions', go, idk.el));
-    function reveal(all) {
-      idk.destroy(); M.ui.clear(el); if (o.onShow) o.onShow();
-      var units = p.lang === 'ja' ? p.toks.map(function (t) { return t.surf; }) : p.words;
-      el.appendChild(h('p.wf-ask', T().sayTap));
-      var box = h('div.wf-saywords' + (p.lang === 'ja' ? '.ja' : ''), { role: 'group', 'aria-label': 'Words you missed', lang: p.lang === 'ja' ? 'ja' : null });
-      units.forEach(function (w, i) {
-        var b = h('button.wf-sw', { type: 'button', 'aria-pressed': all ? 'true' : 'false', data: { i: i } }, w);
-        if (all) { missed[i] = 1; b.classList.add('is-missed'); }
-        b.addEventListener('click', function () { missed[i] = missed[i] ? 0 : 1; b.setAttribute('aria-pressed', missed[i] ? 'true' : 'false'); b.classList.toggle('is-missed', !!missed[i]); });
-        box.appendChild(b);
-      });
-      el.appendChild(box);
-      var d = M.ui.button(T().done, function () { d.disabled = true; o.onDone({ missed: Object.keys(missed).filter(function (i) { return missed[i]; }).map(Number), total: units.length, idk: !!all }); }, { cls: 'primary big', data: { act: 'say-done' } });
-      el.appendChild(d); M.exu.focusSoon(d);
+    var inp = h('input.wf-letter', { type: 'text', autocomplete: 'off', autocorrect: 'off', autocapitalize: 'none', spellcheck: 'false', enterkeyhint: 'next', inputmode: 'text' });
+    var live = h('span.sr', { 'aria-live': 'polite' }), tap = h('p.wf-tap', T().tapHere);
+    var el = h('div.wf-letters', o.ask ? h('p.wf-letter-cap', o.ask) : null, h('div.wf-slotbox', line, inp, tap), live);
+    function label(said) {
+      var t = k < N ? T().slot(k + 1, N, !!hard[k]) : '';
+      inp.setAttribute('aria-label', t || T().typeLabel); live.textContent = (said ? said + '. ' : '') + t;
     }
-    return { el: el };
+    function mark() { slots.forEach(function (s) { s.classList.remove('is-next'); }); if (slots[k]) slots[k].classList.add('is-next'); if (o.onMove) o.onMove(k); }
+    function put(i, how, text) { slots[i].textContent = text == null ? words[i] : text; slots[i].className = 'wf-slot is-' + how; res.byWord[i] = how; }
+    function go(how, text) { var i = k; put(i, how, text); k++; slips = 0; cur = ''; skip(); mark(); label(text == null ? words[i] : text); }
+    function skip() { while (k < N && !firstOf(words[k])) { put(k, 'ok'); k++; } }
+    function commit() { if (k < N && hard[k] && cur) { res.typed[k] = cur; go('typed', cur); return true; } return false; }
+    function drawCur() { slots[k].textContent = cur; slots[k].classList.toggle('is-open', !!cur); if (!cur) slots[k].appendChild(h('i', /\d/.test(words[k]) ? T().wholeNo : T().whole)); }
+    function finish() { if (done) return; done = true; inp.readOnly = true; for (var i = 0; i < N; i++) if (!res.byWord[i]) res.byWord[i] = 'left'; res.sugg = sugg; o.onDone(res); }
+    function take(ch) {
+      if (k >= N) return;
+      if (hard[k]) {
+        if (/\s/.test(ch)) { if (cur) { commit(); base = pos; } else base = pos; return; }
+        cur += ch; drawCur(); return;
+      }
+      base = pos;
+      var c = ch.toLowerCase(); if (!/[\p{L}\p{N}]/u.test(c)) return;
+      if (c === firstOf(words[k])) go(slips ? 'near' : 'ok');
+      else if (++slips >= 2) go('given'); else slots[k].classList.add('is-nudge');
+    }
+    var pos = 0; // how much of the field has been read
+    inp.addEventListener('input', function (ev) {
+      if (done) return;
+      var v = inp.value, it = ev.inputType || '';
+      if (/insertReplacementText|insertFromPaste|insertFromDrop|insertFromYank/.test(it) || v.length - seen.length >= BIG_JUMP) sugg = true;
+      if (o.onKey) o.onKey();
+      // a word typed whole may be edited: read its part again
+      if (k < N && hard[k] && v.length >= base && v.slice(0, base) === seen.slice(0, base)) {
+        var part = v.slice(base); pos = base; cur = '';
+        for (var j = 0; j < part.length && !done; j++) { pos++; take(part.charAt(j)); }
+        if (k < N && hard[k]) drawCur();
+      } else {
+        if (v.length < seen.length) { base = pos = v.length; if (k < N && hard[k]) { cur = ''; drawCur(); } }
+        else for (pos = seen.length; pos < v.length && !done;) { var ch = v.charAt(pos); pos++; take(ch); }
+      }
+      seen = v;
+      if (k >= N) finish();
+    });
+    inp.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'Enter' || ev.isComposing || ev.keyCode === 229) return;
+      ev.preventDefault();
+      if (commit()) { base = pos = inp.value.length; seen = inp.value; if (k >= N) finish(); }
+    });
+    // the keyboard may put the caret anywhere: always read on at the end
+    inp.addEventListener('focus', function () { el.classList.add('has-focus'); try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e) { /* fine */ } });
+    inp.addEventListener('blur', function () { el.classList.remove('has-focus'); });
+    skip(); mark(); label('');
+    return { el: el, input: inp, k: function () { return k; }, focus: function () { return M.ui.focus(inp); }, started: function () { return k > 0 || !!cur; },
+      // Line!: the word he is at is written in
+      give: function () { if (done || k >= N) return; res.given.push(k); go('given'); base = pos = inp.value.length; seen = inp.value; if (k >= N) finish(); },
+      end: function (idk) { if (done) return; res.idk = !!idk; if (!idk) commit(); finish(); } };
   }
-
-  // ---------- second try: fill only the gaps ----------
-  // secondTry({ p, res, idk, onDone({ byTok, hints, given }) }). English and typed Japanese: one field per missed word (token),
-  // a Hint button that climbs the ladder for the chunk of the field in focus. Japanese tiles: one choice per missed chunk.
-  // The tokens a first try missed (a miss, or no answer at all for the token): the gaps of the second try. A near miss
-  // ("trains" for "train") is no gap: it shows as close on the complete line. → { tokIndex: 1 }
+  // the tokens an answer missed (a miss, or no answer for the token at all); only a unit test of v2.0 still reads it
   function missTokens(p, res) {
-    var missTok = {};
-    (res.ops || []).forEach(function (op) { if (op.t >= 0 && op.k === 'miss') missTok[op.t] = 1; });
-    p.toks.forEach(function (_, i) { if (!(res.ops || []).some(function (op) { return op.t === i; })) missTok[i] = 1; });
-    return missTok;
+    var hit = {}, miss = {};
+    (res.ops || []).forEach(function (op) { if (op.t >= 0 && op.k !== 'miss') hit[op.t] = 1; });
+    p.toks.forEach(function (_, i) { if (!hit[i]) miss[i] = 1; });
+    return miss;
   }
-  function secondTry(o) {
-    var p = o.p, res = o.res, ja = p.lang === 'ja', missTok = missTokens(p, res), el = h('div.wf-second', { data: { wf: 'second' } });
-    var nearTok = {};
-    (res.ops || []).forEach(function (op) { if (op.t >= 0 && op.k === 'near') nearTok[op.t] = op.a || true; });
-    var chunkOf = function (ti) { for (var c = 0; c < p.chunks.length; c++) if (ti >= p.chunks[c][0] && ti < p.chunks[c][1]) return c; return 0; };
-    // what the first try kept, in display words (English) or pieces (Japanese): why every gap is open, or how many are
-    var all = ja ? p.toks.map(function (_, i) { return [i]; }) : p.words.map(function (_, d) { return p.toks.map(function (t, i) { return t.d === d ? i : -1; }).filter(function (i) { return i >= 0; }); });
-    var kept = all.filter(function (ts) { return !ts.some(function (i) { return missTok[i]; }); }).length;
-    el.appendChild(h('p.wf-ask', h('b', T().secondTitle), ' ', T().secondWhy({ idk: !!o.idk, kept: o.idk ? 0 : kept, total: all.length })));
-    if (ja && o.tiles) return jaChoices();
-    var line = h('p.wf-gapline' + (ja ? '.ja' : ''), { lang: ja ? 'ja' : null }), fields = [], hintLv = {}, hints = 0, focusC = null;
-    var units = ja ? p.toks.map(function (t, i) { return { text: t.surf, toks: [i] }; }) : p.words.map(function (w, d) { return { text: w, toks: p.toks.map(function (t, i) { return t.d === d ? i : -1; }).filter(function (i) { return i >= 0; }) }; });
-    units.forEach(function (u, ui) {
-      var miss = u.toks.filter(function (i) { return missTok[i]; });
-      // a word that was close keeps its mark here too (fix round 1, fresh players: every word looked the same)
-      var nearW = u.toks.filter(function (i) { return nearTok[i]; });
-      if (!miss.length && nearW.length) { var sp = h('span.wf-w.is-near', { title: 'you wrote: ' + nearW.map(function (i) { return nearTok[i]; }).join(' ') }, u.text); line.appendChild(sp); }
-      else if (!miss.length) { line.appendChild(h('span.wf-w.is-ok', u.text)); }
-      else {
-        var target = ja ? miss.map(function (i) { return p.toks[i].kana; }).join('') : u.text.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
-        var inp = h('input.wf-gap', { type: 'text', autocomplete: 'off', autocorrect: 'off', autocapitalize: 'none', spellcheck: 'false', size: 6,
-          'aria-label': 'missing word ' + (fields.length + 1), lang: ja ? 'ja' : null });
-        var f = { inp: inp, toks: miss, target: target, c: chunkOf(miss[0]), given: false };
-        inp.addEventListener('focus', function () { focusC = f.c; });
-        inp.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); var nx = fields[fields.indexOf(f) + 1]; if (nx) M.ui.focus(nx.inp); else check(); } });
-        fields.push(f); line.appendChild(inp);
-      }
-      if (!ja && ui < units.length - 1) line.appendChild(document.createTextNode(' '));
-    });
-    el.appendChild(line);
-    var hintBtn = M.ui.button(T().hint, function () {
-      var f0 = fields.filter(function (f) { return !f.given && (focusC == null || f.c === focusC); })[0] || fields.filter(function (f) { return !f.given; })[0];
-      if (!f0) return;
-      var c = f0.c, lv = hintLv[c] = Math.min(4, (hintLv[c] || 0) + 1); hints++;
-      fields.filter(function (f) { return f.c === c; }).forEach(function (f, j) {
-        if (lv >= 4) { f.inp.value = f.target; f.inp.readOnly = true; f.given = true; f.inp.classList.add('is-given'); return; }
-        var ws = f.target.split(' ');
-        if (lv === 1 && j > 0) return;
-        f.inp.placeholder = lv <= 2 ? ws.map(function (w) { return Array.from(w)[0] + '…'; }).join(' ') : ws.map(function (w) { return Array.from(w).map(function (ch, i) { return i % 2 === 0 ? ch : '_'; }).join(''); }).join(' ');
-      });
-      var nx = fields.filter(function (f) { return !f.given; })[0]; if (nx) M.ui.focus(nx.inp);
-    }, { cls: 'wf-hint', data: { act: 'hint' } });
-    var ok = M.ui.button(T().check, check, { cls: 'primary big wf-check', data: { act: 'check2' } });
-    el.appendChild(h('div.wf-actions', hintBtn, ok));
-    var sent = false;
-    function check() {
-      if (sent) return; sent = true;
-      var byTok = {}, given = 0;
-      fields.forEach(function (f) {
-        var v = f.inp.value.trim(), how;
-        if (f.given) how = 'given';
-        else if (ja) { var kana = M.match && M.match.romajiToKana ? M.match.romajiToKana(v.replace(/\s+/g, '')) : v; how = M.wfwScore.jaNorm(kana) === M.wfwScore.jaNorm(f.target) ? 'ok' : 'given'; }
-        else {
-          var a = M.wfwScore.enNorm(v).join(' '), t = M.wfwScore.enNorm(f.target).join(' ');
-          how = a === t ? 'ok' : (a && t.indexOf(' ') < 0 && a.indexOf(' ') < 0 && M.wfwScore.enNear(t, a, M.wfwScore.lexOf({}))) ? 'near' : 'given';
-        }
-        if (how === 'given') given++;
-        f.toks.forEach(function (i) { byTok[i] = how; });
-      });
-      o.onDone({ byTok: byTok, hints: hints, given: given });
-    }
-    setTimeout(function () { if (fields[0] && fields[0].inp.isConnected) M.ui.focus(fields[0].inp); }, 0);
-    return { el: el };
-    // Japanese with tiles: each missed chunk in turn, the right piece among two look-alikes
-    function jaChoices() {
-      var missC = [], byTok = {}, given = 0;
-      p.chunks.forEach(function (c, ci) { for (var i = c[0]; i < c[1]; i++) if (missTok[i]) { missC.push(ci); return; } });
-      var rng = M.rng.make('wf2/' + p.id), box = h('div.wf-jach'), step = 0;
-      el.appendChild(box);
-      function ask() {
-        M.ui.clear(box);
-        if (step >= missC.length) { o.onDone({ byTok: byTok, hints: 0, given: given }); return; }
-        var ci = missC[step], c = p.chunks[ci], right = p.toks.slice(c[0], c[1]).map(function (t) { return t.surf; }).join('');
-        var opts = [right], v = jaVariant(right); if (v) opts.push(v);
-        var other = p.chunks.map(function (cc) { return p.toks.slice(cc[0], cc[1]).map(function (t) { return t.surf; }).join(''); }).filter(function (x) { return opts.indexOf(x) < 0; });
-        if (other.length) opts.push(other[rng.int(other.length)]);
-        opts = rng.shuffle(opts);
-        box.appendChild(h('p.wf-ask', 'Gap ' + (step + 1) + ' of ' + missC.length + ': which piece goes here?'));
-        var ch = M.ui.choice({ options: opts, onPick: function (i) {
-          ch.lock(); ch.destroy();
-          var ok = opts[i] === right; if (!ok) given++;
-          for (var t = c[0]; t < c[1]; t++) if (missTok[t]) byTok[t] = ok ? 'ok' : 'given';
-          step++; ask();
-        } });
-        box.appendChild(ch.el);
-      }
-      ask();
-      return { el: el };
-    }
-  }
-  M.exWfwIn = { typeBox: typeBox, tilesBox: tilesBox, lettersBox: lettersBox, sayBox: sayBox, secondTry: secondTry, missTokens: missTokens, pieces: pieces, enVariant: enVariant, jaVariant: jaVariant, firstOf: firstOf };
+  M.exWfwIn = { missTokens: missTokens, typeBox: typeBox, typeField: typeField, tilesBox: tilesBox, lettersBox: lettersBox, pieces: pieces, enVariant: enVariant, jaVariant: jaVariant, firstOf: firstOf };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

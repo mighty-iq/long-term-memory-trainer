@@ -20,8 +20,10 @@
       var box = h('div.wf-answer');
       el.appendChild(box);
       if (mode === 'letters') {
-        var lb = M.exWfwIn.lettersBox({ p: p, onDone: function (r) { result({ share: r.total ? r.first / r.total : 0, exact: r.first, total: r.total, byWord: r.byWord }); } });
-        box.appendChild(lb.el); setTimeout(function () { if (lb.input.isConnected) lb.focus(); }, 0);
+        // first letters of every word here (no hard words), so that every block runs the same way
+        var idk = M.ui.idkButton({ onIdk: function () { lb.end(true); } });
+        var lb = M.exWfwIn.lettersBox({ p: p, ask: T().lettersCup, onDone: function (r) { var ok = r.byWord.filter(function (x) { return x === 'ok'; }).length, n = p.words.length; idk.destroy(); result({ share: n ? ok / n : 0, exact: ok, total: n, byWord: r.byWord }); } });
+        box.appendChild(lb.el); box.appendChild(idk.el); lb.focus();
       } else {
         box.appendChild(h('p.wf-ask', T().typeAsk));
         var tb = M.exWfwIn.typeBox({ lang: 'en', onSubmit: function (txt, info) { var r = M.wfwScore.score(p, txt); result({ share: r.share, exact: r.exact, total: r.total, res: r, sugg: info.sugg }); },

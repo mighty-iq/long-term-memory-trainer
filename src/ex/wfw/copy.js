@@ -5,90 +5,103 @@
   var PRON = { ken: 'he', riku: 'he', jun: 'he', sora: 'he', mika: 'she', mari: 'she', emi: 'she', hana: 'she', yuki: 'she' };
   function heShe(id) { return PRON[id] || 'they'; }
   function ago(days) { return days <= 0 ? 'Earlier today' : days === 1 ? 'Yesterday' : days < 7 ? days + ' days ago' : days < 14 ? 'A week ago' : 'A few weeks ago'; }
+  // How far a line has come, in words. s: seconds since it was last seen; days: local days since then (null = unknown).
+  function n1(n, one, many) { return n === 1 ? one : n + ' ' + many; }
+  function gapWords(s) {
+    s = Math.max(0, Math.round(s || 0));
+    var d = s / 86400;
+    if (s < 45) return Math.max(5, Math.round(s / 5) * 5) + ' seconds';
+    if (s < 3000) return n1(Math.max(1, Math.round(s / 60)), 'a minute', 'minutes');
+    if (d < 0.25) return n1(Math.max(1, Math.round(s / 3600)), 'an hour', 'hours');
+    if (d < 1.6) return 'overnight';
+    if (d >= 6.5 && d < 7.6) return 'a week';
+    if (d < 13.5) return n1(Math.max(2, Math.round(d)), 'a day', 'days');
+    if (d < 59) return Math.round(d / 7) + ' weeks';
+    return n1(Math.round(d / 30.4), 'a month', 'months');
+  }
+  // When it was last seen, for a prompt ("" for a line of today).
+  function seenAgo(s) {
+    var d = (s || 0) / 86400;
+    return d < 0.25 ? '' : d < 1.6 ? 'Last seen yesterday.' : 'Last seen ' + gapWords(s) + ' ago.';
+  }
+  // The stations as a player hears them (codes never show).
+  var STATION = { minute: 'a minute', five: 'five minutes', over: 'overnight', three: 'three days', week: 'a week', cold: 'known cold', far: 'a month and more' };
+  var CODES = ['', 'minute', 'five', 'over', 'three', 'week', 'cold', 'far'];
+  function stationWords(st) { return STATION[typeof st === 'number' ? CODES[st] : st] || 'looked at'; }
+  function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
+
   var T = {
     title: 'Word for word',
-    intro: 'Read a line, hide it, then tell it back exactly, as if passing on a message. The line comes back over the next days with fewer hints, until you can say it cold, a week later, with no help.',
-    introTwo: 'This takes about a minute. Here is one to try; it does not count.',
-    hide: 'Hide it and tell it back',
-    practiceFrame: 'Read it, hide it, then tell it back exactly, word for word.',
-    again: 'Read it once more',
-    // shown on the read view's button while it waits (a short reading time first, fix round 1: it read as broken)
-    reading: 'Reading…',
-    againHear: 'Listen once more',
-    tellBack: 'Tell it back',
-    hear: '▶ Hear it',
-    hearAgain: '▶ Hear it again',
-    listenOnly: 'Listen: this time the line is not shown.',
-    explain: 'Explain',
-    explainWait: 'Asking the AI helper…',
-    explainTag: 'AI-made',
-    explainFail: 'The AI helper could not explain this one. Your result is kept as it is.',
-    check: 'Check',
-    next: 'Next',
-    done: 'Done',
-    idk: 'I don’t know',
-    hint: 'Hint',
-    saidIt: 'I said it',
-    gistAsk: 'First, what was it about?',
-    fillerAsk: 'Quick: tap the bigger number.',
-    secondTitle: 'One more try',
-    secondSub: 'Fill in only the gaps. Hint shows a little more each time.',
-    // fix round 3 (fp3-ret): the second try says why it came and what the first try kept
-    secondWhy: function (r) {
-      var hint = ' Hint shows a little more each time.';
-      if (r.idk) return 'You chose I don’t know, so every word is a gap: fill in what you can.' + hint;
-      if (!r.kept) return 'Nothing in your first try matched a word of the line, so every word is a gap: fill in what you can.' + hint;
-      return 'Your first try had ' + r.kept + ' of ' + r.total + ' words; fill in only the gaps.' + hint;
+    next: 'Next', done: 'Done', check: 'Check', hear: '▶ Hear it', typeAsk: 'Type it exactly.',
+    strip: { none: 'No lines are out yet.', out: function (n) { return n === 1 ? 'One line is out: ' : n + ' lines are out: '; }, now: 'this one now', lit: ['looked at', 'back after a minute', 'back after five minutes', 'back overnight or longer'] },
+    town: 'Town life', pieces: 'Pieces', shelf: 'Your Shelf',
+
+    cardsAsk: 'Which one next?', heavy: 'heavier, two looks', auto: 'Choose for me', words: function (n) { return plural(n, 'word'); },
+    weight: function (n) { return 'weight ' + n + ' of 4'; }, weightLabel: ['light', 'medium', 'heavy', 'very heavy'],
+
+    hide: 'Hide it', knew: 'I knew this one', lookAgain: 'Look again', sayBack: 'Say it back in your head.', sayBackSub: 'Then look once more and see what slipped.',
+    habit: { sayback: 'Say it back in your head before you hide it.', breath: 'Split it where you would take a breath.', odd: 'Find the word you would not have guessed.', name: 'After a miss, name the word you put instead.' },
+    newWords: 'New words', prev: 'The line before',
+    play: 'Play it', playing: 'Listening…', gotIt: 'Got it', hearAgain: 'Hear it again', readInstead: 'Read it instead', noSound: 'The sound did not play, so here it is to read.',
+    listenSub: 'You hear it once.',
+
+    word: 'Word for word.', openAsk: 'The line you took along', last: 'Last call: today’s lines once more.', ago: seenAgo,
+    line: 'Line!', lineAria: 'Line! Give me the next word', about: 'What was it about?', show: 'Show me', back1: '⌫', back1Aria: 'Take back the last piece',
+    typeLabel: 'Type the line, word for word', typeHint: 'Type it here', jaLabel: 'Type the line in romaji or kana', jaHint: 'romaji, e.g. yuki wa…',
+    tilesAsk: 'Tap the pieces in order. A few are almost right.', lettersAsk: 'First letters. Marked words whole, then space.', lettersCup: 'First letter of each word.',
+    whole: 'whole word', wholeNo: 'whole number', tapHere: 'Tap here to type',
+    slot: function (k, n, hard) { return 'word ' + k + ' of ' + n + (hard ? ', hard word, type it whole' : ''); },
+    ways: { letters: 'First letters', type: 'In full', tiles: 'Tiles' }, way: function (cur, next) { return 'Answering: ' + T.ways[cur] + '. Switch to: ' + T.ways[next]; },
+
+    sayAsk: 'Say it aloud or in your head.', checkIt: 'Check it', tapMissed: 'Tap what you missed.', every: 'Every word', missedWords: 'The words of the line: tap the ones you missed',
+
+    right: 'Right', almost: 'Almost', notYet: 'Not yet', here: 'Here it is', you: 'you: ', spell: 'spelling',
+    best: 'New best for this line', known: 'Known cold: exact, unaided, a week apart, twice.', coldOne: 'Exact, a week later. Once more in a week and it is known cold.',
+    again: function (wrote, want) { return 'You wrote “' + wrote + '” here before too. The line says “' + want + '”.'; },
+    comes: { soon: 'It comes back in a moment.', 'later today': 'It comes back later today.', tomorrow: 'It comes back tomorrow.', days: 'It comes back in a few days.' },
+    extra: function (n) { return n === 1 ? 'One word was not in the line.' : n + ' words were not in the line.'; },
+    prompted: function (n) { return n === 1 ? 'One word was given.' : n + ' words were given.'; },
+    suggNote: 'Your keyboard filled in some words, so this one does not count as proof.',
+    call: { every: 'every word', slip: 'a slip', help: 'some help' }, callLine: function (call, right, share, idk) { return 'You said: ' + T.call[call] + '. It went: ' + (right && share === 1 ? 'every word' : right || (!idk && share >= 0.6) ? 'a slip' : 'some help') + '.'; },
+    heldNote: 'This one rests now. Machi asks once more later, to compare with the lines you practise.',
+
+    fix: 'Fix it', fixAsk: 'Only the part that broke.', fixLabel: 'Type the missing part', fixOk: 'That is it.', fixNo: 'Now it is whole again.', blank: 'the missing part',
+
+    pocketTitle: 'One for next time', pocketSub: 'Pick a line to take along. Run it in your head once before you come back.', notToday: 'Not today',
+    callAsk: 'How will it go?', calls: [['every', 'Every word'], ['slip', 'A slip or two'], ['help', 'I will need help']],
+    knockYes: 'That’s it, thank you!', knockNo: function (a) { return 'Ah: ' + String(a).replace(/[.]$/, '') + '. Thank you anyway!'; }, knock: function (who) { return who + ' is at the door'; },
+    fieldsAsk: 'What should your lines be about?', fieldsSub: 'Tap as many as you like.', surprise: 'Surprise me', fieldsGo: function (n) { return n ? 'Use ' + (n === 1 ? 'this field' : 'these ' + n) : 'Surprise me'; },
+    soundAsk: 'Is sound fine here?', soundSub: 'Some lines can come by ear. You hear them once, then write them.', soundYes: 'Yes, sound is fine', soundNo: 'No, only to read',
+    undo: 'Undo', undone: 'Changed back.',
+
+    // the first rehearsal: one short sentence a step, where the eye is
+    tut: {
+      look1: 'Read this line. In a minute you tell it back, word for word.',
+      look2: 'One more. The first line waits in its lantern up there.',
+      tell1: { letters: 'The first line again, from memory: type the first letter of each word.', type: 'The first line again, from memory: type it word for word.', tiles: 'The first line again, from memory: tap its pieces in order.' },
+      tell2: 'Now the second one. Stuck? Line! gives you the next word.',
+      look3: 'A third line, then all three come back once more.',
+      tell3: 'The third line, from memory.',
+      last: 'Last call: each line once more. The longer it stayed away, the brighter its lantern.',
+      quick: 'This time just say it, then check yourself.',
+      pocket: 'Take one line along. Next time it is the first thing asked.'
     },
-    tilesAsk: 'Tap the pieces in order. A few extra pieces are almost right: watch the endings.',
-    lettersAsk: 'Type the first letter of each word. The word appears when it is right.',
-    sayAsk: 'Say it out loud now, as if telling it to the listener. Then tap I said it.',
-    sayTap: 'Here it is. Tap every word you missed or changed, then Done.',
-    typeAsk: 'Type it exactly.',
-    typeCold: 'No hints this time: type it exactly as you remember it.',
-    modes: { type: 'Type', tiles: 'Tiles', letters: 'First letters', say: 'Say' },
-    modesLabel: 'How to answer',
-    modeWhy: { type: 'Typing in full is the only way a line can become known cold.', tiles: 'Tiles show every word. A tiles answer moves the line along its schedule like any answer; only typing can make it known cold.',
-      letters: 'Quick on phones. It trains the words; known cold still needs a typed check.', say: 'You check yourself. Known cold still needs a typed check.' },
-    legend: 'lit: exact · amber: close · teal: on the second try · dotted: filled in for you',
-    meaning: 'meaning kept',
-    exact: 'words exact on the first try',
-    // fix round 2: the two numbers, the meaning question and the two read-view buttons, each in one plain line
-    scoresWhy: function (gist) {
-      return 'Meaning kept counts the line’s key ideas your first try kept, in any words' + (gist ? ' (your pick of what it was about is not part of it)' : '') +
-        '; words exact counts every word you wrote exactly, first try.';
-    },
-    // fix round 3 (fp3-ret): before the meaning step, say what follows it (the answer modes come only after it)
-    nextSteps: function (modes) { return 'First a quick question on what it was about, then you tell it back' + (modes ? ': by typing, first letters, tiles or saying it (you pick on that screen).' : '.'); },
-    gistWhy: 'Meaning first: knowing what it was about helps you rebuild the exact words.',
-    readHearWhy: 'Hear it again plays the voice once more; Read it once more gives you a second look before you tell it back.',
-    extra: function (n) { return n + (n === 1 ? ' extra word' : ' extra words'); },
-    cueUp: 'Next time: fewer hints for this line.',
-    cueDown: 'Next time: a few more hints for this line.',
-    knownCold: 'Known cold! You told it exactly, with no help, a week after you last saw it, on two different days.',
-    coldOne: 'Cold and exact: one more like this, a week from now, and this line is known cold.',
-    heldNote: 'This one stays aside on purpose: Machi will check it once, later, to compare with the lines you practise.',
-    spanNote: function (n) { return 'Told back straight after reading: that measures how much you hold in mind at once (' + n + ' words).'; },
-    sugg: 'Your keyboard filled in some words, so this one is not counted as a check.',
+
+    explain: 'Explain', explainWait: 'Asking the AI helper…', explainTag: 'AI-made', explainFail: 'The AI helper could not explain this one. Your result is kept as it is.',
     pieceOf: function (f) { return '“' + f.piece.title + '” by ' + f.piece.by + (f.piece.recital ? ' · lines ' + (f.piece.from + 1) + '–' + f.piece.to : ' · line ' + (f.piece.line + 1) + ' of ' + f.piece.n); },
-    prevLine: 'The line before:',
-    recite: 'Recite these lines from memory, in order.',
-    twist: 'Something new',
+    recite: 'Recite these lines from memory, in order.', pieceNext: 'What comes next?',
+    cup: function (t) { var c = t.cup || { k: 1, of: 1 }; return 'Weekly Cup · line ' + c.k + ' of ' + c.of; },
+    fromText: function (f) { return 'From “' + f.mat.title + '”' + (f.mat.part && f.mat.part !== f.mat.title ? ', ' + f.mat.part : ''); },
+    matStart: function (f) { return 'It starts “' + f.mat.first + '…”'; },
+    pastFrame: function (f) { return (f.speaker ? nameOf(f.speaker) : 'Someone') + (f.place ? ' at ' + placeOf(f.place) : ''); },
+
+    resNext: 'What comes next: ', resBest: 'best', resLines: 'Your lines and how far they came back',
+
     spotTitle: 'Spot the original',
     spotAsk: 'Only one of these is exactly what was said. The others say the same thing in other words.',
     spotRight: 'Yes, that is the original, word for word.',
     spotWrong: 'Close, but that one is reworded: its changed words are marked. The original has the tick.',
     spotIntro: 'Telling the exact words from a close rewording is a skill of its own: Machi trains it and uses it to check your progress.'
-  };
-  // A line from the player's own text (the Shelf's word-for-word ideas): its source names it.
-  function fromText(f) { return 'From “' + f.mat.title + '”' + (f.mat.part && f.mat.part !== f.mat.title ? ', ' + f.mat.part : ''); }
-  // The telling-someone frame: who said it, where, and who is listening.
-  T.frame = function (t) {
-    var f = t.frame || {}, who = nameOf(f.speaker), to = nameOf(f.listener), where = placeOf(f.place);
-    if (f.piece) return null;
-    if (f.mat) return fromText(f) + '. Read it, hide it, then tell ' + to + ' exactly what it says, word for word.';
-    if (t.lang === 'ja') return who !== 'someone' && f.speaker ? who + ' said this. Tell ' + to + ' exactly what ' + heShe(f.speaker) + ' said.' : 'Tell ' + to + ' exactly what you heard.';
-    return who + ' said this at ' + where + '. Tell ' + to + ' exactly what ' + heShe(f.speaker) + ' said.';
   };
   // Overheard lines: a moment to listen, and days later a pleasant surprise (never a test sprung on the player).
   T.overHear = function (t) { var f = t.frame || {}; return 'Overheard at ' + placeOf(f.place) + '. ' + nameOf(f.speaker) + ' is talking about ' + f.cue + '.'; };
@@ -102,27 +115,7 @@
     return { mood: 'grin', text: 'You kept ' + first.exact + ' of ' + first.total + ' words' + (firstAsk ? ' without even trying.' : ', from hearing it once.') };
   };
   T.overWhy = 'Overheard lines show the memory you make without effort: you heard this once, with nothing to do.';
-  // Welcome back after a break: the first trial says so (no counts, nothing to catch up on).
+  T.nameOf = nameOf; T.placeOf = placeOf; T.heShe = heShe; T.agoDays = ago; T.gapWords = gapWords; T.stationWords = stationWords; T.plural = plural;
   T.welcome = function (days) { return 'Welcome back' + (days >= 14 ? ' after a while' : '') + '! First, lines you most likely still know.'; };
-  // The Weekly Cup's round: the same lines for everyone this week, first letters on every device.
-  T.cupFrame = function (t) { var c = t.cup || { k: 1, of: 1 }; return 'Weekly Cup · line ' + c.k + ' of ' + c.of + '. Read it once, hide it, then tell it back with first letters.'; };
-  // The prompt for an attempt without reading first (a retry, a review, a cold check).
-  T.prompt = function (t, days) {
-    var f = t.frame || {}, who = nameOf(f.speaker), to = nameOf(f.listener), where = placeOf(f.place);
-    if (f.piece) return f.piece.recital ? T.recite : 'What comes next?';
-    if (f.mat) return fromText(f) + ': the line that starts “' + f.mat.first + '…”. Tell ' + to + ' exactly what it says.';
-    var about = f.cue ? ' about ' + f.cue : '';
-    if (t.lang === 'ja') return ago(days) + ', ' + (f.speaker ? who : 'someone') + ' said something' + about + '. Tell ' + to + ' exactly what it was, in Japanese.';
-    return ago(days) + ' at ' + where + ', ' + who + ' told you' + about + '. Tell ' + to + ' exactly what ' + heShe(f.speaker) + ' said.';
-  };
-  // The listener's reaction (the companion never mentions a miss and never sounds sad).
-  T.react = function (o) {
-    if (o.known) return { mood: 'wow', text: 'You know this one cold now!' };
-    if (o.share === 1) return { mood: 'grin', text: o.cold ? 'Every word, a week later!' : 'Every word, just as it was said!' };
-    if (o.meaningAll) return { mood: 'smile', text: 'Got the meaning! The words fill in with practice.' };
-    if (o.share >= 0.5) return { mood: 'smile', text: 'Most of it! The rest is filled in now.' };
-    return { mood: 'think', text: 'Here is the whole line. It will come back soon.' };
-  };
-  T.nameOf = nameOf; T.placeOf = placeOf; T.heShe = heShe; T.ago = ago;
   M.exWfwCopy = T;
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

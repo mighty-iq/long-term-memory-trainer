@@ -1,0 +1,136 @@
+// Word for word: the frame every step of a rehearsal is drawn in. From top to bottom: the string of lanterns, one line of
+// coaching or a note, the body, and the foot with the main button (the same place on every step) and one quiet row under
+// it. The frame takes the height that is really visible: with the phone keyboard open the foot sits right above it, and
+// what does not fit scrolls inside the body, never the page. What the player typed lives in the page's own nodes, so a
+// rotation, a pause or the keyboard closing never loses it.
+// Also here: the stopwatch (counts only while the session runs) and the rhythm of the keys (longest pause / own median).
+(function (M) { 'use strict';
+  function h() { return M.ui.h.apply(null, arguments); }
+  var KB = 280, GUARD = 260; // px a phone keyboard is assumed to take until the browser says; ms a second tap is ignored
+  function coarse() { return M.exu ? M.exu.touch() : false; }
+
+  // ---------- time ----------
+  // stopwatch() → { ms(), stop() }: wall time without the time behind the pause sheet, another dialog or a hidden page
+  function stopwatch() {
+    var t0 = performance.now(), off = 0, since = null, done = null;
+    function check() {
+      var p = M.exWfwParts.paused(), now = performance.now();
+      if (p && since == null) since = now; else if (!p && since != null) { off += now - since; since = null; }
+    }
+    var un = M.ui.dialog && M.ui.dialog.onChange ? M.ui.dialog.onChange(function () { setTimeout(check, 0); check(); }) : null;
+    document.addEventListener('visibilitychange', check);
+    function ms() { if (done != null) return done; check(); return Math.max(0, Math.round((since == null ? performance.now() : since) - t0 - off)); }
+    return { ms: ms, stop: function () { if (done == null) { done = ms(); if (typeof un === 'function') un(); document.removeEventListener('visibilitychange', check); } return done; } };
+  }
+  // rhythm(watch) → { key(), pause() }: the longest gap between two keys over the median gap (null under six keys)
+  function rhythm(watch) {
+    var last = null, gaps = [];
+    return { key: function () { var t = watch.ms(); if (last != null) gaps.push(t - last); last = t; },
+      pause: function () {
+        if (gaps.length < 5) return null;
+        var s = gaps.slice().sort(function (a, b) { return a - b; }), m = s.length >> 1, med = s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+        return Math.round(100 * s[s.length - 1] / Math.max(1, med)) / 100;
+      } };
+  }
+
+  // ---------- the frame ----------
+  // frame(host, t) → { el, strip, show(spec), light(pid, lit), destroy() }
+  // spec: { step, coach, note, body: node | [nodes], main: { label, act, onClick, disabled, cls, aria }, side: { … }, quiet: [{ label, act, onClick, aria }],
+  //   entry: the text field of the step (its foot moves above the keyboard), focus: node (default: the main button), cls }
+  function frame(host, t) {
+    var trial = host.el, content = host.content, str = Array.isArray(t.strip) && !t.v1 && (t.strip.length || STRUNG[t.step]) ? M.exWfwStrip.strip(t.strip, content) : null;
+    var top = h('div.wf-top'), body = h('div.wf-body'), foot = h('div.wf-foot'), entry = null, ro = null, seenKb = false, born = 0, dead = false;
+    var el = h('div.wf-frame2' + (str ? '' : '.no-strip'), str ? str.el : null, top, body, foot);
+    M.ui.clear(trial); trial.appendChild(el);
+
+    function visible() {
+      var H = window.innerHeight, vv = window.visualViewport, zoom = vv && vv.scale > 1.05;
+      if (vv && !zoom && H - vv.height > 90) { seenKb = true; return { h: vv.height, kb: true }; }
+      var on = entry && document.activeElement === entry && coarse();
+      // no word from the browser (an embedded page): a focused field on a touch screen counts as an open keyboard
+      if (on && !seenKb && H >= 500) return { h: Math.min(H - KB, Math.round(H * 0.6)), kb: true };
+      return { h: H, kb: false };
+    }
+    function fit() {
+      if (dead || !el.isConnected) return;
+      var v = visible(), y = trial.getBoundingClientRect().top + (window.scrollY || 0), pad = v.kb ? 8 : 16;
+      var room = Math.floor(v.h - y - pad), wide = window.innerWidth >= 700 && window.innerHeight >= 600;
+      if (wide && !v.kb) room = Math.min(room, 580);
+      el.style.setProperty('height', Math.max(96, room) + 'px');
+      el.classList.toggle('is-kb', v.kb);
+      el.classList.toggle('is-low', room < 340);
+      el.classList.toggle('is-tiny', room < 190);
+      keepSeen();
+    }
+    // the slot or the line being typed stays in view inside the body
+    function keepSeen() {
+      var x = body.querySelector('.is-next') || (entry && document.activeElement === entry && entry.tagName === 'TEXTAREA' ? entry : null);
+      if (!x || body.scrollHeight <= body.clientHeight + 1) return;
+      var b = body.getBoundingClientRect(), r = x.getBoundingClientRect();
+      if (x === entry) { if (r.bottom > b.bottom) body.scrollTop += r.bottom - b.bottom; return; }
+      if (r.bottom > b.bottom - 6) body.scrollTop += r.bottom - b.bottom + 28; else if (r.top < b.top + 6) body.scrollTop -= b.top - r.top + 28;
+    }
+    var later = function () { fit(); setTimeout(fit, 60); };
+    window.addEventListener('resize', later);
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', later);
+    // after the pause sheet the typing goes on where it stopped
+    var un = M.ui.dialog && M.ui.dialog.onChange ? M.ui.dialog.onChange(function (n) { if (!n && entry && entry.isConnected && !entry.readOnly) setTimeout(function () { if (entry && entry.isConnected) { M.ui.focus(entry); later(); } }, 0); }) : null;
+
+    function btn(o, cls) {
+      var b = M.ui.button(o.label, function (ev) {
+        // the second half of a double tap must not answer the next screen (buttons share one place)
+        if (ev && ev.pointerType === 'touch' && performance.now() - born < GUARD) return;
+        o.onClick(ev);
+      }, { cls: cls + (o.cls ? ' ' + o.cls : ''), aria: o.aria || null, data: { act: o.act } });
+      if (o.disabled) b.disabled = true;
+      // a tap on a button must not close the keyboard while the player is typing
+      b.addEventListener('mousedown', function (ev) { if (entry && document.activeElement === entry && o.keep !== false) ev.preventDefault(); });
+      return b;
+    }
+    function show(s) {
+      var old = document.activeElement, had = el.contains(old);
+      entry = s.entry || null; born = performance.now();
+      M.ui.clear(top); M.ui.clear(body); M.ui.clear(foot);
+      el.className = 'wf-frame2' + (str ? '' : ' no-strip') + (s.cls ? ' ' + s.cls : ''); el.setAttribute('data-step', s.step || t.step || '');
+      if (s.note) top.appendChild(s.note);
+      if (s.coach) top.appendChild(h('p.wf-coach', { data: { wf: 'coach' } }, s.coach));
+      (Array.isArray(s.body) ? s.body : [s.body]).forEach(function (n) { if (n) body.appendChild(n); });
+      body.scrollTop = 0;
+      var out = { main: null, side: null, quiet: [] };
+      var row = h('div.wf-main');
+      if (s.side) { out.side = btn(s.side, 'big wf-sidebtn'); row.appendChild(out.side); }
+      if (s.main) { out.main = btn(s.main, (s.main.plain ? '' : 'primary ') + 'big wf-mainbtn'); row.appendChild(out.main); }
+      var q = h('div.wf-quiet');
+      (s.quiet || []).forEach(function (o) { if (!o) return; var b = btn(o, 'quiet small'); out.quiet.push(b); q.appendChild(b); });
+      foot.appendChild(row); foot.appendChild(q);
+      fit();
+      // focus at once (a phone opens its keyboard only inside the tap that led here)
+      var f = s.focus || entry || out.main;
+      if (f && (had || document.activeElement === document.body || !document.activeElement || entry)) M.ui.focus(f);
+      fit();
+      return out;
+    }
+    function onFocus() { setTimeout(fit, 0); setTimeout(fit, 350); }
+    el.addEventListener('focusin', onFocus); el.addEventListener('focusout', onFocus);
+    return { el: el, body: body, strip: str, show: show, fit: fit, keepSeen: keepSeen,
+      light: function (pid, lit) { return str ? str.light(pid, lit) : null; },
+      destroy: function () { dead = true; window.removeEventListener('resize', later); if (window.visualViewport) window.visualViewport.removeEventListener('resize', later); if (typeof un === 'function') un(); } };
+  }
+  // steps that keep the cord even when no lantern hangs on it yet
+  var STRUNG = { cards: 1, look: 1, minute: 1, last: 1, again: 1, over: 1, three: 1, week: 1, cold: 1, far: 1, held: 1, held7: 1, twin7: 1, open: 1, knock: 1, pocket: 1 };
+
+  // the note of a trial (one line above the step, once), with Undo when it says so
+  function note(t) {
+    var n = t.note; if (!n || !n.label) return null;
+    var box = h('p.wf-note.wf-notice', { role: 'note', data: { wf: 'note' } }, h('b', n.label + (n.reason ? ' ' : '')), n.reason || null);
+    if (n.undo === 'by') {
+      var b = M.ui.button(M.exWfwCopy.undo, function () {
+        try { M.wfw.setBy(M.store.state, t.lang || 'en', n.back || 'mixed', Date.now()); M.store.save('wfw-by'); } catch (e) { if (M.errors) M.errors.add('wfw.undo', e.message); }
+        M.ui.clear(box); box.appendChild(document.createTextNode(M.exWfwCopy.undone));
+      }, { cls: 'quiet small wf-undo', data: { act: 'undo' } });
+      box.appendChild(b);
+    }
+    return box;
+  }
+  M.exWfwFrame = { frame: frame, note: note, stopwatch: stopwatch, rhythm: rhythm };
+})(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

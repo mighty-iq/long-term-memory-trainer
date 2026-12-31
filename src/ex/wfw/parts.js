@@ -1,6 +1,6 @@
-// Word for word: screen parts shared by the exercises (src/ex/wfw/*): the line card, the cue line, the frame, the gist tap,
-// the filled pause, the answer-mode switch, the final view with its two scores, the listener's reaction. Nothing here
-// moves while a line is on screen (no transitions on cards or words; the reaction appears only on the final view).
+// Word for word: screen parts shared by the exercises (src/ex/wfw/*): which line is asked (field and topic), the line in its
+// phrase groups, what became of each word, the complete line with the exact words lit, the listener's reaction. Nothing
+// here moves while a line is on screen.
 (function (M) { 'use strict';
   function h() { return M.ui.h.apply(null, arguments); }
   function T() { return M.exWfwCopy; }
@@ -14,67 +14,46 @@
     });
     return el;
   }
-  // The line in a speech card, with the speaker's name (and, for a Piece, its title line).
-  function lineCard(p, t, o) {
-    o = o || {};
-    var f = (t && t.frame) || {}, card = h('figure.wf-card' + (o.cls ? '.' + o.cls : ''), { data: { wf: 'line' } });
-    if (f.piece) card.appendChild(h('figcaption.wf-who', T().pieceOf(f)));
-    else if (f.mat) card.appendChild(h('figcaption.wf-who', f.mat.title));
-    else if (f.speaker || p.who) card.appendChild(h('figcaption.wf-who', T().nameOf(f.speaker || p.who)));
-    if (p.lang === 'ja') card.appendChild(h('p.wf-line.ja', jaText(p.parts)));
-    else card.appendChild(h('p.wf-line', p.text));
-    return card;
+  // ---------- what every step of a rehearsal shares ----------
+  function topicOf(p) { return (p && (p.topic || p.cue)) || ''; }
+  // Display units of a line: words (English), scoring words (Japanese). → [{ text, toks: [token index], g: group }]
+  function unitsOf(p) {
+    if (p.lang === 'ja') return p.toks.map(function (t, i) { return { text: t.surf, toks: [i], g: groupOf(p.chunks, i) }; });
+    var by = p.words.map(function (w, d) { return { text: w, toks: [], g: groupOf(p.chunkWords, d) }; });
+    p.toks.forEach(function (t, i) { if (by[t.d]) by[t.d].toks.push(i); });
+    return by;
   }
-  // The frame sentence (who said it, who is listening) or the prompt for an attempt without reading first.
-  function frameLine(t, text) { return text ? h('p.wf-frame', { data: { wf: 'frame' } }, text) : null; }
-  // The cue line for typing at a cue level (chunks of first letters, or the first letter of each chunk).
-  function cueLine(p, level) {
-    var parts = M.wfw.cueLine(p, level);
-    if (!parts.length) return null;
-    return h('p.wf-cue', { 'aria-label': 'Hint letters', data: { cue: String(level) } }, parts.map(function (c, i) { return h('span.wf-cue-c', { lang: p.lang === 'ja' ? 'ja' : null }, c); }));
+  function groupOf(ranges, i) { for (var c = 0; c < (ranges || []).length; c++) if (i >= ranges[c][0] && i < ranges[c][1]) return c; return 0; }
+  function nWords(p) { return p.lang === 'ja' ? p.toks.length : p.nWords || p.words.length; }
+  // The line itself. Phrase groups by spacing only, and only for lines over 12 words; Japanese with its readings.
+  function lineText(p, o) {
+    o = o || {};
+    if (p.lang === 'ja') return h('p.wf-line.ja', { lang: 'ja', data: { wf: 'text' } }, jaText(p.parts));
+    var el = h('p.wf-line' + (p.words.length > 26 ? '.is-long' : ''), { data: { wf: 'text' } });
+    if (p.words.length <= 12 || !p.chunkWords || p.chunkWords.length < 2) { el.appendChild(document.createTextNode(p.text)); return el; }
+    p.chunkWords.forEach(function (c, i) { if (i) el.appendChild(document.createTextNode(' ')); el.appendChild(h('span.wf-grp', p.words.slice(c[0], c[1]).join(' '))); });
+    return el;
+  }
+  // Which line is asked: its field and topic (a Piece: its title and the line before; the Shelf: its source).
+  // o: { big: the title of the step (Cold open), sub: one short line under it, gist: node }
+  function head(t, p, o) {
+    o = o || {};
+    var f = t.frame || {}, S = M.exWfwStrip, field = f.piece ? 'pieces' : f.mat ? 'shelf' : p.pack || t.field || (p.lang === 'ja' ? 'jsent' : 'town'), name, topic = topicOf(p);
+    if (t.step === 'cup') { name = T().cup(t); topic = ''; field = 'town'; }
+    else if (f.piece) { name = T().pieceOf(f); topic = ''; }
+    else if (f.mat) { name = T().fromText(f); topic = ''; }
+    else name = S.fieldName(field);
+    var box = h('div.wf-head', { data: { wf: 'frame' } },
+      o.big ? h('p.wf-big', o.big) : null,
+      h('p.wf-prompt', S.icon(field, 20), h('span', h('b', name), topic ? ' · ' : '', topic ? h('span.wf-topic', topic) : null)));
+    var prev = o.noPrev ? null : t.prev || f.prev;
+    if (prev) box.appendChild(h('p.wf-prev', h('span.label', T().prev + ' '), prev));
+    else if (f.mat && f.mat.first && o.ask) box.appendChild(h('p.wf-prev', T().matStart(f)));
+    return box;
   }
   // A one-line note above a trial (a twist with its reason): shown before the line, never over it.
   function note(text, cls) { return h('p.wf-note' + (cls ? '.' + cls : ''), { role: 'note' }, text); }
 
-  // The gist tap (meaning first): three options, one right; the right one is marked after the tap.
-  function gist(g, onDone) {
-    var box = h('div.wf-gist', h('p.wf-ask', T().gistAsk), h('p.wf-sub.label', T().gistWhy));
-    var ch = M.ui.choice({ options: g.options, label: T().gistAsk, onPick: function (i) {
-      ch.lock(); ch.mark(g.answerIdx, 'right'); if (i !== g.answerIdx) ch.mark(i, 'picked');
-      var go = M.ui.button(T().next, function () { ch.destroy(); onDone({ ok: i === g.answerIdx }); }, { cls: 'primary big', data: { act: 'gist-next' } });
-      box.appendChild(go); M.exu.focusSoon(go);
-    } });
-    box.appendChild(ch.el);
-    return box;
-  }
-  // A filled pause before answering (difficulty dimension "delay"): tap the bigger of two numbers until the time is up.
-  function filler(ms, rng, onDone) {
-    var box = h('div.wf-filler', { data: { wf: 'filler' } }, h('p.wf-ask', T().fillerAsk)), t0 = Date.now(), n = 0, done = false;
-    var row = h('div.wf-filler-row');
-    box.appendChild(row);
-    function round() {
-      M.ui.clear(row);
-      var a = 1 + rng.int(9), b = 1 + rng.int(9); if (a === b) b = a === 9 ? 1 : a + 1;
-      [a, b].forEach(function (v, i) {
-        row.appendChild(M.ui.button(String(v), function () {
-          n++;
-          if (Date.now() - t0 >= ms || n >= 6) { if (!done) { done = true; onDone(); } } else round();
-        }, { cls: 'big wf-num', data: { num: String(v), big: v > (i ? a : b) ? '1' : '0' } }));
-      });
-    }
-    round();
-    return box;
-  }
-  // The answer-mode switch (the player's choice is kept; a forced mode shows no switch).
-  function modeSwitch(cur, list, onPick) {
-    var box = h('div.wf-modes', { role: 'group', 'aria-label': T().modesLabel });
-    list.forEach(function (m) {
-      var b = M.ui.button(T().modes[m], function () { if (m !== cur) onPick(m); }, { cls: 'small wf-mode' + (m === cur ? ' is-on' : ''), data: { mode: m } });
-      b.setAttribute('aria-pressed', m === cur ? 'true' : 'false');
-      box.appendChild(b);
-    });
-    return box;
-  }
   // Classes of display words from the first try, the second try and the help given:
   // 'ok' exact on the first try, 'near' close on the first try, 'second' right on the second try, 'given' filled in.
   // res: first-try score; second: { byTok: { tokIndex: 'ok'|'near'|'given' } }
@@ -111,12 +90,35 @@
     });
     return line;
   }
-  function scores(res, gist) {
-    var row = h('div.wf-scores', { data: { wf: 'scores' } });
-    if (res.meaning && res.meaning.of) row.appendChild(h('div.wf-score', h('b.num', res.meaning.kept + '/' + res.meaning.of), h('span', T().meaning)));
-    row.appendChild(h('div.wf-score', h('b.num', res.exact + '/' + res.total), h('span', T().exact + (res.extra ? ' · ' + T().extra(res.extra) : ''))));
-    if (res.meaning && res.meaning.of) return h('div.wf-scorebox', row, h('p.wf-scorewhy.label', T().scoresWhy(!!gist)));
-    return row;
+  // What became of every display unit: 'ok' exact, 'spell' exact with another spelling, 'near' or 'miss' (with the player's
+  // own word when there is one), 'gave' a word that was given. score.ops as M.wfwScore makes them; prompts: token indices.
+  function verdicts(p, score, prompts) {
+    var op = {}, gave = {};
+    (score && score.ops || []).forEach(function (o) { if (o.t >= 0) op[o.t] = o; });
+    (prompts || []).forEach(function (i) { gave[i] = 1; });
+    var rank = { ok: 0, spell: 1, near: 2, miss: 3, gave: 4 };
+    return unitsOf(p).map(function (u) {
+      var how = 'ok', wrote = [];
+      u.toks.forEach(function (i) {
+        var o = op[i], k = gave[i] ? 'gave' : !o ? 'miss' : o.k === 'exact' ? (o.sp || o.why === 'spell' ? 'spell' : 'ok') : o.k === 'spell' ? 'spell' : o.k === 'near' ? 'near' : 'miss';
+        if (rank[k] > rank[how]) how = k;
+        if (k !== 'ok' && k !== 'gave' && o && typeof o.a === 'string') wrote.push(o.a);
+      });
+      return { text: u.text, how: how, wrote: how === 'ok' || how === 'gave' ? null : wrote.join(p.lang === 'ja' ? '' : ' ') || null, g: u.g, toks: u.toks };
+    });
+  }
+  // The complete line: exact words lit, the player's own word beside the right one, missing words dotted. Never red.
+  function litLine(p, vs) {
+    var ja = p.lang === 'ja', el = h('p.wf-final' + (ja ? '.ja' : '') + (vs.length > 26 ? '.is-long' : ''), { data: { wf: 'final' }, lang: ja ? 'ja' : null });
+    var CLS = { ok: 'ok', spell: 'ok', near: 'near', miss: 'given', gave: 'gave' };
+    vs.forEach(function (v, i) {
+      var s = h('span.wf-w.is-' + CLS[v.how] + (v.how === 'spell' ? '.is-spell' : ''), { data: { cls: CLS[v.how] } }, v.text);
+      el.appendChild(s);
+      if (v.wrote && v.how !== 'spell') el.appendChild(h('small.wf-wrote', T().you, h('span', { lang: ja ? 'ja' : null }, v.wrote)));
+      else if (v.how === 'spell' && v.wrote) el.appendChild(h('small.wf-wrote.is-quiet', T().spell + ': ', v.wrote));
+      if (!ja && i < vs.length - 1) el.appendChild(document.createTextNode(' '));
+    });
+    return el;
   }
   // The listener reacts (the companion, Yuki, as the listener; her face only, a line in English).
   function react(r) {
@@ -136,6 +138,6 @@
     }, 100);
     return { stop: function () { done = true; clearInterval(iv); } };
   }
-  M.exWfwParts = { timer: timer, paused: paused, jaText: jaText, lineCard: lineCard, frameLine: frameLine, cueLine: cueLine, note: note, gist: gist, filler: filler, modeSwitch: modeSwitch,
-    wordClasses: wordClasses, finalLine: finalLine, scores: scores, react: react };
+  M.exWfwParts = { timer: timer, paused: paused, jaText: jaText, note: note, wordClasses: wordClasses, finalLine: finalLine, react: react,
+    topicOf: topicOf, unitsOf: unitsOf, nWords: nWords, lineText: lineText, head: head, verdicts: verdicts, litLine: litLine };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));
