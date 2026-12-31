@@ -290,7 +290,7 @@
     R.exCount[t.ex] = (R.exCount[t.ex] || 0) + 1;
     M.store.runPut(run); M.store.mirror(run, R.touched); saveSoon('answer');
     progress();
-    if (meta.skipFeedback) { nextTrial(); return; }
+    if (meta.skipFeedback) { if (!R.leaving) nextTrial(); return; }
     feedback(t, res, meta);
   }
 
@@ -423,6 +423,9 @@
 
   function finish(early) {
     if (!R || R.ended) return;
+    // an answer whose feedback is still on the screen is given: a trial that ends only with Next hands it over (host.leave)
+    var open = early && R.phase === 'trial' && R.ctl && R.ctl.host && !R.ctl.host.isDone() ? R.ctl.host.leave : null;
+    if (typeof open === 'function') { R.leaving = true; try { open(); } catch (e) { M.errors.add('ex.leave', e.message); } }
     R.ended = true;
     clearTimeout(R.timer);
     if (R.pauseDlg) { var d = R.pauseDlg; R.pauseDlg = null; d.close('x'); }
