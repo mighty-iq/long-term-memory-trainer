@@ -293,7 +293,9 @@
   }
 
   // ---- ideas marked "learn word for word" (meta.vb): Word for word passages on track mat, scheduled by Word for word's
-  // rules (rec.vb under 'mat/<docId>.<ideaId>#vb'), dealt here with the source (PLAN-v2 §4, CONTRACTS-5 §4) ----
+  // rules (rec.vb under 'mat/<docId>.<ideaId>#vb'), dealt here with the source (PLAN-v2 §4, CONTRACTS-5 §4). A new one is read
+  // (step look), and told back after two other items (step later); read and told back at once (step new) only when the round
+  // holds nothing else (CONTRACTS-6 §5) ----
   function vbWaiting(state, e, now, tz) {
     const out = { due: [], fresh: [] }, W = M.wfw;
     if (!W || !W.matPassage) return out;
@@ -444,8 +446,9 @@
     const feAllowed = !!fe && (metToday.size < params.newPerDay || (focus && fe.doc.id === focus) || paced(fe)) && reviews.length <= params.backlogMax && !(welcome && reviews.length > params.welcomePile);
     let feMore = 0; // parts read in this segment beyond the first (a dated source that needs more than one a day)
     const queue = [], issued = [], relearn = [], tally = { n: 0, ok: 0, probes: 0, probesOk: 0, fresh: null, self: 0 };
-    const vb = vbWaiting(state, e, now, tz), vbTrial = (x) => M.wfwSeg.passageTrial(state, x.p, x.step || 'new', { rng: rng.fork('vb' + x.p.id), part: x.part });
-    let vbNewDone = false;
+    const vb = vbWaiting(state, e, now, tz), vbTrial = (x, step) => M.wfwSeg.passageTrial(state, x.p, step || x.step || 'new', { rng: rng.fork('vb' + x.p.id), part: x.part });
+    let vbNewDone = false, vbRead = null; // vbRead: the new line that was read and waits to be told back, { x, n }
+    const others = (left) => reviews.length - ri + vb.due.length + probes.length + relearn.length + (feState === 'ready' && left >= params.feMinMs ? 3 : 0);
     let feState = feAllowed ? 'ready' : 'none', ri = 0, n = 0, bridged = false;
     // after a first reading with time left and nothing else waiting: an offer of the next part or another text (or done)
     let firstDone = false, offered = false, morePick = null;
@@ -535,7 +538,10 @@
           if (nx && metDoc(fe.doc.id) + feMore + 1 < b.pace && budgetMs - (segMs || 0) >= params.feMinMs) { feMore++; fe = { doc: fe.doc, sec: nx }; feState = 'ready'; }
           if (queue.length) continue;
         }
+        const left = budgetMs - (segMs || 0), told = (x) => { vbRead = null; queue.push(vbTrial(x.x, 'later')); };
+        if (vbRead && n > vbRead.n && (n - vbRead.n >= 2 || over || !others(left))) { told(vbRead); continue; }
         if (over) return null;
+        if (!vbNewDone && vb.fresh.length && others(left) >= 1 && (n >= 1 || others(left) <= 2) && left >= params.feMinMs * 0.5) { vbNewDone = true; const x = vb.fresh.shift(); vbRead = { x, n: n + 1 }; queue.push(vbTrial(x, 'look')); continue; }
         const due0 = relearn.findIndex((r) => r.at <= n);
         if (due0 >= 0) { const r = relearn.splice(due0, 1)[0]; const ts = reviewTrials(state, e, r.d, rng.fork('rl' + r.d.key + n), 'relearn'); ts.forEach((t) => queue.push(t)); if (queue.length) continue; }
         if (probes.length && (!welcome || n >= params.welcomeFirst || ri >= reviews.length)) { const p = probes.shift(); const t = probeTrial(state, e, p, rng.fork('pr' + p.idea.id)); if (t) queue.push(t); continue; }
@@ -546,6 +552,7 @@
         if (!vbNewDone && vb.fresh.length && budgetMs - (segMs || 0) >= params.feMinMs * 0.5) { vbNewDone = true; queue.push(vbTrial(vb.fresh.shift())); continue; }
         if (feState === 'ready' && budgetMs - (segMs || 0) >= params.feMinMs * 0.6) { startFirst(); continue; }
         if (relearn.length) { const r = relearn.shift(); reviewTrials(state, e, r.d, rng.fork('rl2' + r.d.key + n), 'relearn').forEach((t) => queue.push(t)); if (queue.length) continue; }
+        if (vbRead) { told(vbRead); continue; } // nothing else came after all
         const b = bridgeTrial();
         if (b) { queue.push(b); continue; }
         const o = offerTrial(segMs);
@@ -678,6 +685,7 @@
   function recordTrial(state, e, t, res, out, at, tz, s) {
     if (t.ex === 'wfw') {
       const a = M.wfwSeg && M.wfwSeg.recordAttempt ? M.wfwSeg.recordAttempt(state, t, res, { now: at, tz }) : null;
+      if (t.step === 'look') return { event: 'vb' };
       s.tally.vb = (s.tally.vb || 0) + 1;
       if (a && a.known) s.tally.vbKnown = (s.tally.vbKnown || 0) + 1;
       return { event: a && a.known ? 'known' : 'vb' };

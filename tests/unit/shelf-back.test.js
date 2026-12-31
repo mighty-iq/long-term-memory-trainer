@@ -193,7 +193,7 @@ test('learn word for word: a marked idea becomes a Word for word passage on trac
     const tr = play(state, map, T0 + d * DAY, 0.85);
     const w = tr.filter((t) => t.ex === 'wfw');
     w.forEach((t) => { assert.equal(t.pid, p.id); assert.equal(t.track, 'mat'); assert.ok(t.passage && t.frame.mat.title === doc.title); });
-    if (w.length && met == null) { met = d; assert.equal(w[0].step, 'new'); }
+    if (w.length && met == null) { met = d; assert.equal(w[0].step, 'look', 'read first, told back after other items (v2.1)'); }
   }
   delete M.game;
   const r = state.items[p.id + '#vb'];

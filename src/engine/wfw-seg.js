@@ -157,24 +157,31 @@
   const copyVb = (items) => { const o = {}; for (const k in items || {}) o[k] = k.slice(-3) === '#vb' && items[k] ? JSON.parse(JSON.stringify(items[k])) : items[k]; return o; };
 
   // ---------- passages another segment deals (the Shelf's word-for-word ideas, track mat): Word for word's own rules ----------
-  // passageTrial(state, p, step, { rng, part }) → a trial for the 'wfw' exercise (the passage travels with it); the
-  // dealer creates the record when it issues a new one (W().newRec) and records attempts with recordAttempt.
+  // passageTrial(state, p, step, { rng, part }) → a trial for the 'wfw' exercise (the passage travels with it): 'look' (a
+  // first reading), 'later' (its first recall, after other items), 'new' (both in one, when nothing else can come between),
+  // 'review', 'cold'. The dealer creates the record when it issues a new one (W().newRec, t.fresh) and records every trial
+  // with recordAttempt.
   function passageTrial(st, p, step, o) {
     o = o || {};
-    const r = (st.items || {})[p.id + '#vb'] || null, cold = step === 'cold', rng = o.rng || M.rng.make('pt/' + p.id);
-    return { ex: 'wfw', fmt: 'wfw', key: p.id + '#vb', pid: p.id, passage: p, track: p.track, lang: p.lang, step,
-      cue: step === 'new' || cold ? 4 : r ? r.cue : W().params.cueStart, exp: step === 'new' ? 2 : 0, delayMs: 0, mod: 0, rate: 1,
-      force: cold ? 'type' : null, arm: 'pl', softCapMs: W().softCapMs(p),
+    const r = (st.items || {})[p.id + '#vb'] || null, cold = step === 'cold', look = step === 'look', rng = o.rng || M.rng.make('pt/' + p.id);
+    const t = { ex: 'wfw', fmt: look ? 'study' : 'wfw', key: p.id + '#vb', pid: p.id, passage: p, track: p.track, lang: p.lang, step, v1: true, strip: [], tut: null,
+      cue: 4, exp: step === 'new' ? 2 : 0, delayMs: 0, mod: 0, rate: 1, ask: cold ? 'type' : 'own', force: cold ? 'type' : null, arm: 'pl', softCapMs: W().softCapMs(p), audio: null, play: false, lastFirst: false,
       frame: { listener: W().listenerFor(r, rng, cold, null), speaker: null, place: null, cue: null, mat: { title: p.title || '', part: o.part || null, first: p.words.slice(0, 2).join(' ') } },
-      fresh: step === 'new' };
+      fresh: step === 'new' || look };
+    return look ? Object.assign(t, { by: 'read', looks: 1, habit: null, gist: false, gloss: [], prev: null }) : t;
   }
-  // recordAttempt(state, t, res, { now, tz }) → W().apply's outcome; logs the schedule's stability before the attempt
-  // (res.x.S) and tells the game when the passage became known cold
+  // recordAttempt(state, t, res, { now, tz }) → W().apply's outcome; writes the row's fields (res.x, as for the rehearsal)
+  // with the schedule's stability before the attempt, and tells the game when the passage became known cold
   function recordAttempt(st, t, res, o) {
     o = o || {};
     const out = t.out || {}, first = out.first || { share: 0, exact: 0, total: 0, extra: 0 }, at = (res && res.at) || o.now;
-    const r0 = (st.items || {})[t.key];
-    if (res && typeof res === 'object') { res.x = res.x || {}; res.x.S = r0 && r0.vb && typeof r0.vb.S === 'number' ? Math.round(r0.vb.S * 100) / 100 : null; }
+    const r0 = (st.items || {})[t.key], sec = typeof out.ms === 'number' ? Math.round(out.ms / 100) / 10 : null;
+    if (t.step === 'look') {
+      if (r0) { r0.lastExp = at; r0.seen = at; r0.upd = at; }
+      if (res && typeof res === 'object') res.x = { st: 'look', by: 'read', sc: sec, lg: t.lang, sz: t.passage ? t.passage.size : null, cr: null, n: 1 };
+      return null;
+    }
+    if (res && typeof res === 'object' && M.wfwRound && M.wfwRound.row) res.x = M.wfwRound.row(t, out, t.passage, { gap: r0 && r0.lastExp != null ? Math.max(0, Math.round((at - (out.ms || 0) - r0.lastExp) / 1000)) : null, sec, S: r0 && r0.vb && typeof r0.vb.S === 'number' ? Math.round(r0.vb.S * 100) / 100 : null });
     const a = W().apply(st, t.pid, { v1: true, at, tz: o.tz || 0, step: t.step, mode: out.mode || 'type', cue: out.cue != null ? out.cue : t.cue, share: out.idk ? 0 : first.share,
       exact: first.exact, total: first.total, extra: first.extra, hints: out.hints || 0, sugg: !!out.sugg, idk: !!out.idk, exposed: !!out.exposed, ctx: out.ctx || (t.frame && t.frame.listener) || '' });
     if (a && a.known && M.game && typeof M.game.event === 'function') { try { M.game.event({ type: 'vb-cold', track: t.track, id: t.pid }); } catch (e) { /* the game layer reports its own */ } }

@@ -39,6 +39,26 @@
     return Array.isArray(vs) && vs.length ? (p.lang === 'ja' ? 'ja:' : 'en:') + p.local : null;
   }
 
+  // exact words over all words of the line; prompted words are misses
+  function share(u, f, p) {
+    const N = f.total || p.toks.length; if (u.idk || !N) return 0;
+    if (Array.isArray(f.ops) && f.ops.length) { const no = new Set((u.prompts || []).map(Number)); return f.ops.filter((x) => x.t >= 0 && (x.k === 'exact' || x.k === 'spell') && !no.has(x.t)).length / N; }
+    return Math.max(0, (f.exact || 0) - (u.prompts || []).length) / N;
+  }
+  function hardOf(u, f, p) {
+    const T = p.hardToks || [];
+    if (u.idk) return [0, T.length];
+    if (Array.isArray(f.ops) && f.ops.length) { const no = new Set((u.prompts || []).map(Number)), ok = W().okToks(f); return [T.filter((i) => ok.has(i) && !no.has(i)).length, T.length]; }
+    return u.hard && typeof u.hard.of === 'number' ? [u.hard.ok, u.hard.of] : [0, T.length];
+  }
+  // The fields of a told line's log row (CONTRACTS-6 §3), from the trial and what the screen returned.
+  // o: { ok, gap (seconds), sec, by, cr, sz, S }
+  function row(t, u, p, o) {
+    const f = u.first || {}, hd = hardOf(u, f, p);
+    return { st: t.step, md: u.mode || 'type', cu: 4, ok: (o.ok != null ? o.ok : u.right) ? 1 : 0, sh: Math.round(100 * share(u, f, p)), of: f.total || p.toks.length, hw: hd[0], ht: hd[1], pr: Array.isArray(u.prompts) ? u.prompts.length : 0, gp: o.gap, sc: o.sec,
+      by: o.by || 'read', cr: o.cr || null, sz: o.sz || p.size || null, lg: t.lang, sg: u.sugg ? 1 : 0, S: o.S, pz: typeof u.pause === 'number' ? r1(u.pause) : null };
+  }
+
   function create(ctx, budgetMs, o) {
     o = o || {};
     const st = ctx.state, C = ctx.content, rng = ctx.rng, tz = ctx.tz || 0, sid = ctx.sid || null, dry = !!ctx.dry, part = ctx.wfwPart === 'long' || ctx.wfwPart === 'hear' ? ctx.wfwPart : 'rehearsal';
@@ -536,8 +556,7 @@
       const sh = share(u, f, p), prompts = Array.isArray(u.prompts) ? u.prompts : [], bestB = W().bestOf(r, tz);
       const m = W().applyLine(st, t.pid, { at, from, tz, step: t.step, mode, right: !!u.right, prompts, sugg: !!u.sugg, idk: !!u.idk, slips: u.slips, share: sh, exact: f.exact, total: f.total, sec: sc });
       if (t.step === 'open') w.pocket = null;
-      const hd = hardOf(u, f, p);
-      res.x = { st: t.step, md: mode, cu: 4, ok: m.right ? 1 : 0, sh: Math.round(100 * sh), of: f.total || p.toks.length, hw: hd[0], ht: hd[1], pr: prompts.length, gp: t.gap, sc, by: r.by || 'read', cr: r.cr || null, sz: r.sz || p.size, lg: t.lang, sg: u.sugg ? 1 : 0, S, pz: typeof u.pause === 'number' ? r1(u.pause) : null };
+      res.x = row(t, u, p, { ok: m.right, gap: t.gap, sec: sc, by: r.by, cr: r.cr, sz: r.sz, S });
       learnPace(p, mode, sc);
       // his line: the first recall of a line at his size, one look, about a minute later
       if (VERBATIM[t.step] && l && !l.first && (r.cr === 'm' || r.cr === 'f' || r.cr === 'o') && r.lk === 1 && !r.ag && p.kind !== 'piece' && t.gap >= (r.cr === 'f' ? Z().params.gapFirst : Z().params.gap[0]) && t.gap <= Z().params.gap[1] && !(t.looks > 1) && !r.two) hisLine(p, r, mode, m, sh, at);
@@ -551,18 +570,6 @@
       if (m.newBest && m.right) reached(t, p, m, mode, bestB, at);
       if (m.known) { knownCold(t, p, at); return { event: { kind: 'known', id: t.pid } }; }
       return null;
-    }
-    // exact words over all words of the line; prompted words are misses
-    function share(u, f, p) {
-      const N = f.total || p.toks.length; if (u.idk || !N) return 0;
-      if (Array.isArray(f.ops) && f.ops.length) { const no = new Set((u.prompts || []).map(Number)); return f.ops.filter((x) => x.t >= 0 && (x.k === 'exact' || x.k === 'spell') && !no.has(x.t)).length / N; }
-      return Math.max(0, (f.exact || 0) - (u.prompts || []).length) / N;
-    }
-    function hardOf(u, f, p) {
-      const T = p.hardToks || [];
-      if (u.idk) return [0, T.length];
-      if (Array.isArray(f.ops) && f.ops.length) { const no = new Set((u.prompts || []).map(Number)), ok = W().okToks(f); return [T.filter((i) => ok.has(i) && !no.has(i)).length, T.length]; }
-      return u.hard && typeof u.hard.of === 'number' ? [u.hard.ok, u.hard.of] : [0, T.length];
     }
     function tally(t, p, station, right, best, mode) {
       stats.n++; if (right) { stats.ok++; if (t.gap >= 3600 * 4) stats.back++; }
@@ -632,5 +639,5 @@
       _s: { get L() { return L; }, again, quota, tutorial, reh, waitMs, olderCap, typedCap, ahead, life, rate, waiting: waiting0, events, trips, ix, welcome, est, cost, targetOf } };
   }
   const current = (pid) => (cur && cur.t.pid === pid && !cur.e.done ? { from: cur.from, back: cur.back } : null);
-  M.wfwRound = Object.assign(M.wfwRound || {}, { params, create, weekLine: true, last: () => lastRound, current, clipOf, TYPED });
+  M.wfwRound = Object.assign(M.wfwRound || {}, { params, create, row, weekLine: true, last: () => lastRound, current, clipOf, TYPED });
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));
