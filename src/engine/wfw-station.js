@@ -3,15 +3,16 @@
 // a week · known cold · a month, then twice as long each time. One rule moves it (move() below); preview() and apply()
 // both use it, so the feedback on screen and the record never disagree. Also here: what "right" means, which phrases go
 // into the repair, the word Line! gives, and the totals other screens read.
-//  • A gap counts as met up to 6 hours early (a player who comes at eight instead of nine still has his "three days"),
-//    and "overnight" needs a later local day and at least 4 hours (a round across midnight is one evening).
+//  • A gap counts as met up to 6 hours early (a player who comes at eight instead of nine still has his "three days"), a
+//    day ends at four in the night, and "overnight" needs a later day and at least 4 hours (a round across midnight is one
+//    evening).
 //  • A right answer never lowers a line. After a miss on a later day the line earns its stations again from the real gaps
 //    (1, 3, 7, 7 days), which is the rule of CONTRACTS-6 §1 as written.
 //  • A record without `st` is one of v2.0: it enters at 6 when known cold, else at 3, with its next attempt.
 (function (M) { 'use strict';
   const MIN = 60000, HOUR = 3600000, DAY = 86400000;
   const W = () => M.wfw;
-  const params = { right: 0.9, five: 4 * MIN, early: 6 * HOUR, night: 4 * HOUR, farDays: 21, slipsKeep: 4, histKeep: 8, heldDays: 11, twinMaxDays: 25, heldDaysV20: 7 };
+  const params = { right: 0.9, five: 4 * MIN, early: 6 * HOUR, night: 4 * HOUR, farDays: 21, slipsKeep: 4, histKeep: 8, heldDays: 11, twinMaxDays: 25, heldDaysV20: 7, rest: 3 };
   // number, code, gap that earns it (ms; null: a later local day)
   const STATIONS = [
     { n: 0, code: null, gap: 0 }, { n: 1, code: 'minute', gap: 0 }, { n: 2, code: 'five', gap: params.five }, { n: 3, code: 'over', gap: null },
@@ -25,8 +26,10 @@
   let zone = 0; // the player's offset (Date.getTimezoneOffset) of the round that is running: preview() gets no tz
   const setZone = (tz) => { zone = tz || 0; };
   const tzOf = (o) => (o && typeof o.tz === 'number' ? o.tz : zone);
-  const dayOf = (t, tz) => Math.floor((t - (tz || 0) * MIN) / DAY);
-  const nextDay = (t, tz) => (dayOf(t, tz) + 1) * DAY + (tz || 0) * MIN;
+  // A player's day ends in the night, at four: what he does after midnight belongs to that evening, and the morning after it is
+  // "the next day".
+  const dayOf = (t, tz) => Math.floor((t - (tz || 0) * MIN - params.night) / DAY);
+  const nextDay = (t, tz) => (dayOf(t, tz) + 1) * DAY + (tz || 0) * MIN + params.night;
   const laterDay = (last, at, tz) => last != null && dayOf(at, tz) > dayOf(last, tz) && at - last >= params.night;
   // The highest station whose gap the real gap meets: 5 at most for moving, 7 for the best distance.
   function earned(last, at, tz, far) {
@@ -115,8 +118,10 @@
       const d = Math.max(Math.min(earned(last, from, tz, true), cap), st === 6 && known ? 6 : 0);
       if (d > best) { best = d; way = mode; }
     }
-    const due = right && !again.length ? dueAfter(st, fg, at, tz) : nextDay(at, tz);
-    return { st, st0, best, way, due, fg, rl, wk, known, gap: last == null ? null : Math.max(0, from - last), later, earned: e, again, right, up: right ? (st > st0 ? 1 : 0) : st < st0 ? -1 : 0, newBest: best > b0 };
+    // missed again and again without any station to lose: it rests for some days (3, 6, 12 …), so that shorter lines get room
+    const low = right ? 0 : (r.low || 0) + (later && !st0 ? 1 : 0), rests = low >= 2 ? params.rest * Math.pow(2, Math.min(4, low - 2)) * DAY : 0;
+    const due = right && !again.length ? dueAfter(st, fg, at, tz) : nextDay(at, tz) + rests;
+    return { st, st0, low, best, way, due, fg, rl, wk, known, gap: last == null ? null : Math.max(0, from - last), later, earned: e, again, right, up: right ? (st > st0 ? 1 : 0) : st < st0 ? -1 : 0, newBest: best > b0 };
   }
 
   // One attempt on a line of the rehearsal. o as move(), plus share, exact, total, sec, ctx.
@@ -124,7 +129,7 @@
   function applyLine(state, id, o) {
     const r = rec(state, id);
     if (!r) return null;
-    const tz = tzOf(o), at = o.at, m = move(r, Object.assign({}, o, { tz })), open = !!(r.ho && !r.ho.done);
+    const tz = tzOf(o), at = o.at, m = move(r, Object.assign({}, o, { tz })), open = !!(r.ho && !r.ho.done), age = heldDays(r);
     const share = o.idk ? 0 : o.share || 0, hints = nPrompts(o), step = o.step || '';
     m.grade = W().grade({ idk: o.idk, share, hints, cue: 4, mode: o.mode || 'type' });
     // the older schedule runs on underneath (it orders the lines that wait): the day's first attempt moves it
@@ -134,6 +139,7 @@
     if (m.fg) r.fg = m.fg; else delete r.fg;
     if (m.rl) r.rl = 1; else delete r.rl;
     if (m.wk) r.wk = m.wk; else delete r.wk;
+    if (m.low) r.low = m.low; else delete r.low;
     r.cold = Array.isArray(r.cold) ? r.cold : [];
     if (m.known) { r.known = at; r.cold = [[r.wk || at, 'week'], [at, 'cold']]; }
     r.cue = 4;
@@ -150,7 +156,7 @@
     }
     if (r.slips.length > params.slipsKeep) r.slips.splice(0, r.slips.length - params.slipsKeep);
     // held-out lines: one recall after a minute, then the unannounced check; their twins' check (typed, unaided)
-    const check = () => Object.assign({ at, share: Math.round(share * 100), free: (o.mode || 'type') === 'type' && !hints && !o.sugg ? 1 : 0 }, o.idk ? { idk: 1 } : {});
+    const check = () => Object.assign({ at, day: age, share: Math.round(share * 100), free: (o.mode || 'type') === 'type' && !hints && !o.sugg ? 1 : 0 }, o.idk ? { idk: 1 } : {});
     if (r.ho && step === 'held') r.ho.share = Math.round(share * 100);
     if (r.ho && step === 'held7') { r.ho.d7 = check(); r.ho.done = at; }
     if (!r.ho && step === 'twin7') { r.tw = check(); r.tw.done = at; }
@@ -163,7 +169,7 @@
     const x = Object.assign({}, o, { tz: tzOf(o) });
     if (typeof x.from !== 'number' && cur) x.from = cur.from;
     const m = move(r, x);
-    let back = m.right && !m.again.length ? (m.due <= nextDay(x.at, x.tz) ? 'tomorrow' : 'days') : 'tomorrow';
+    let back = m.right && !m.again.length ? (m.due <= nextDay(x.at, x.tz) ? 'tomorrow' : 'days') : m.due > nextDay(x.at, x.tz) ? 'days' : 'tomorrow';
     if (r.ho && !r.ho.done && x.step === 'held') back = null;
     else if (cur && cur.back) back = cur.back(m) || back;
     return { gapS: m.gap == null ? null : Math.round(m.gap / 1000), st: m.st, code: codeOf(m.st), up: m.up, best: m.newBest, known: m.known, again: m.again, back };
@@ -299,6 +305,6 @@
     return { kind: 'new', topic: null, field: null };
   }
 
-  M.wfw = Object.assign(M.wfw || {}, { STATIONS, stationParams: params, CAP, codeOf, stOf, bestOf, move, applyLine, preview, right, broken, promptAt, okToks, newLine, looked, earned, laterDay, nextDay, dueNow, stepFor, heldOpen,
+  M.wfw = Object.assign(M.wfw || {}, { STATIONS, stationParams: params, CAP, codeOf, stOf, bestOf, move, applyLine, preview, right, broken, promptAt, okToks, newLine, looked, earned, laterDay, nextDay, dayNo: dayOf, dueNow, stepFor, heldOpen,
     heldDueLine: heldDue, twinDueLine: twinOpen, records, totals, bests, nextUp, setZone, isV20 });
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

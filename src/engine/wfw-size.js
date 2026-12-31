@@ -99,9 +99,9 @@
     return { L: x.L, sd: x.sd, n: x.n };
   }
   // After a merge of two histories (h is the union by time): the estimate again
-  function refresh(x, key, state) {
+  function refresh(x) {
     if (!isObj(x) || !Array.isArray(x.h) || !x.h.length) return x;
-    const e = estimate(x.h, Array.isArray(x.p0) ? x.p0 : priorOf(state || null, key));
+    const e = estimate(x.h, Array.isArray(x.p0) ? x.p0 : [x.L, 4]);
     return Object.assign({}, x, { L: Math.round(e.L * 100) / 100, sd: Math.round(e.sd * 100) / 100, at: x.h[x.h.length - 1][0] });
   }
   // The size the next line should have: his line, a little above it while it is still uncertain (that finds it sooner)

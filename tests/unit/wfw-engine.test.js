@@ -1,58 +1,12 @@
-// Word for word engine and segment (src/engine/wfw.js, wfw-seg.js, wfw-quick.js): dealing, schedule, known cold,
-// held-out lines, difficulty rounds and the plateau rule, Spot-the-original lure sets against shortcut responders,
-// Quick lines blocks. Counts come from the content, never from literals.
-load('src/core/util.js');
-load('src/core/rng.js');
-load('src/engine/fsrs.js');
-load('src/engine/plan.js');
-load('src/content/wfw-lex.js');
-load('src/content/wfw-freq.js');
-load('src/engine/shelf-forms.js'); // English Zipf bands for Spot the original
-load('src/engine/wfw-score.js');
-load('src/content/wfw-lines.js');
-load('src/content/words.js');
-load('src/content/sents.js');
-load('src/content/stories.js');
-load('src/engine/wfw.js');
-load('src/engine/wfw-quick.js');
-load('src/engine/wfw-seg.js');
+// Word for word's shared engine (src/engine/wfw.js, wfw-seg.js, wfw-quick.js): the lines of v2.0 as content, Spot-the-original
+// lure sets against shortcut responders, Quick lines blocks, and the rules of v2.0 that the Shelf's word-for-word ideas keep
+// (cue levels, known cold on two days in two contexts). The rehearsal has its own suites: wfw-round, wfw-station, wfw-size.
+// Counts come from the content, never from literals.
+load('tests/sim/rehearsal-player.js');
+M.wfwPlayer.FILES.forEach((f) => load(f));
 const W = M.wfw, Q = M.wfwQuick, SEG = M.wfwSeg, C = M.content, DAY = 86400000;
 const T0 = Date.UTC(2027, 0, 4, 9, 0, 0);
 const fresh = () => ({ items: {}, log: [], sessions: [], profile: { id: 'p1', settings: {} }, game: {} });
-// Play one segment: answer(t) → out (for wfw), true/false (spot); returns the issued trials.
-function play(st, now, answer, opts) {
-  opts = opts || {};
-  let k = 0;
-  const seg = SEG.createSegment(Object.assign({ state: st, content: C, rng: M.rng.make('seg/' + now), now, tz: 0 }, opts.ctx || {}), opts.budget || 300000);
-  const out = [];
-  let ms = 0;
-  for (let guard = 0; guard < 80; guard++) {
-    const t = seg.next(now + ms, ms);
-    if (!t) break;
-    t.id = 's' + now + '-' + (++k);
-    const at = now + ms + 1000;
-    let res = { id: t.id, at, correct: false };
-    if (t.ex === 'wfw') { t.out = answer(t); res.correct = t.out.first.share === 1; }
-    else if (t.ex === 'wfw-spot') { res.correct = !!answer(t); }
-    else if (t.ex === 'wfw-quick' && t.step === 'line') { t.out = answer(t); }
-    seg.record(res);
-    out.push(t);
-    ms += t.ex === 'wfw-spot' ? 15000 : t.step === 'new' ? 50000 : 30000;
-  }
-  out.seg = seg;
-  return out;
-}
-const perfect = (mode) => (t) => {
-  if (t.ex === 'wfw-spot') return true;
-  if (t.ex === 'wfw-quick') return { share: 1, total: 6, exact: 6 };
-  const p = W.passage(C, t.pid), n = p.toks.length;
-  return { mode: t.force || mode || 'type', cue: t.cue, first: { share: 1, exact: n, total: n, extra: 0 }, hints: 0, sugg: false, exposed: false, ctx: t.frame.listener };
-};
-const atShare = (share, mode) => (t) => {
-  if (t.ex !== 'wfw') return true;
-  const p = W.passage(C, t.pid), n = p.toks.length, ex = Math.round(share * n);
-  return { mode: t.force || mode || 'type', cue: t.cue, first: { share: ex / n, exact: ex, total: n, extra: 0 }, hints: 0, sugg: false, exposed: false, ctx: t.frame.listener };
-};
 
 test('content: three length bands of English lines, every line parsed with chunks and units', () => {
   const ix = W.index(C);
@@ -69,95 +23,11 @@ test('content: three length bands of English lines, every line parsed with chunk
   // every English line has three close paraphrases for Spot the original
   ix.lines.forEach((p) => assert.ok(p.swaps.length >= 3, p.id));
 });
-test('first segment: new band-1 lines, each retried two or more trials later; no Japanese without known words', () => {
-  const st = fresh();
-  const tr = play(st, T0, perfect('type'));
-  const news = tr.filter((t) => t.step === 'new' || t.step === 'held');
-  assert.ok(news.length >= 1);
-  assert.equal(W.passage(C, tr[0].pid).band, 1);
-  tr.forEach((t, i) => { if (t.step === 'later') { const j = tr.findIndex((x) => x.pid === t.pid && x.step === 'new'); assert.ok(j >= 0 && i - j >= 3, 'retry gap ' + (i - j)); } });
-  assert.ok(tr.every((t) => t.lang !== 'ja'));
-  assert.ok(news.every((t) => t.exp === 2 && t.cue === 4), 'two reads, then the immediate try without cues');
-});
-test('schedule: yesterday’s lines come back as reviews, a week-old exposure as a cold check', () => {
-  const st = fresh();
-  play(st, T0, perfect('type'));
-  const met = SEG.vbRecords(st).length;
-  assert.ok(met >= 1);
-  const d1 = play(st, T0 + DAY, perfect('type'));
-  assert.ok(d1.some((t) => t.step === 'review'), 'a review on day 2');
-  assert.ok(d1.some((t) => t.ex === 'wfw-spot'), 'spot the original for a line met before today');
-  // a week with no practice: the next due attempt is a cold check, typed with no cues
-  const d8 = play(st, T0 + 9 * DAY, perfect('type'));
-  const colds = d8.filter((t) => t.step === 'cold');
-  assert.ok(colds.length >= 1, 'cold check after 7+ days');
-  assert.ok(colds.every((t) => t.force === 'type' && t.cue === 4 && t.exp === 0));
-});
-test('known cold: exact, cue-free on two days in two contexts; tiles and hints never count', () => {
-  const st = fresh(), tiles = fresh(), hinted = fresh();
-  for (let d = 0; d < 60; d += 1) {
-    play(st, T0 + d * DAY, perfect('type'));
-    play(tiles, T0 + d * DAY, (t) => Object.assign(perfect('tiles')(t), t.ex === 'wfw' ? { mode: 'tiles' } : {}));
-    play(hinted, T0 + d * DAY, (t) => Object.assign(perfect('type')(t), t.ex === 'wfw' ? { hints: 1 } : {}));
-  }
-  const known = SEG.vbRecords(st).filter((x) => x.r.known);
-  assert.ok(known.length >= 1, 'some lines known cold after 60 days of a perfect typist');
-  known.forEach((x) => {
-    const days = new Set(x.r.cold.map((c) => Math.floor(c[0] / DAY))), ctx = new Set(x.r.cold.map((c) => c[1]));
-    assert.ok(days.size >= 2 && ctx.size >= 2, x.id);
-    assert.ok(x.r.cold.every((c) => true));
-  });
-  assert.equal(SEG.vbRecords(tiles).filter((x) => x.r.known).length, 0, 'tiles never make a line known');
-  assert.equal(SEG.vbRecords(hinted).filter((x) => x.r.known).length, 0, 'hints never make a line known');
-});
-test('held-out lines: about one in six, met once, never trained, checked unannounced a week later with spot', () => {
+test('held-out lines: about one in six of every field, fixed for a player', () => {
   const ix = W.index(C), held = ix.lines.filter((p) => W.isHeld('p1', p.id)).length;
   assert.ok(held >= ix.lines.length / 12 && held <= ix.lines.length / 3, 'held ' + held);
-  const st = fresh();
-  for (let d = 0; d < 40; d++) play(st, T0 + d * DAY, perfect('type'));
-  const ho = SEG.vbRecords(st).filter((x) => x.r.ho);
-  assert.ok(ho.length >= 1, 'some held-out lines met');
-  ho.forEach((x) => {
-    const h = x.r.h;
-    if (x.r.ho.done) { assert.ok(x.r.ho.d7 && x.r.ho.done - x.r.ho.met >= 7 * DAY, x.id); }
-    const before = h.filter((e) => !x.r.ho.done || e[0] <= x.r.ho.done);
-    assert.ok(before.every((e) => /^held/.test(e[6])), 'no training before the check: ' + JSON.stringify(before));
-  });
-});
-test('difficulty: rounds step one dimension at a time toward 70–85 %, with a stated reason', () => {
-  const st = fresh();
-  for (let d = 0; d < 12; d++) play(st, T0 + d * DAY, perfect('type'));
-  const w = st.profile.wfw;
-  const ups = w.ev.filter((e) => e.kind === 'twist' && e.dir > 0);
-  assert.ok(ups.length >= 2, 'twists: ' + ups.length);
-  // plain words, never a threshold (release candidate): "Longer lines from now on: you got 97% of the words right on the first try."
-  ups.forEach((e) => {
-    assert.ok(e.label === W.DIM_UP[e.dim] + ' from now on' && /^you got (every word|\d+% of the words) right on the first try\.$/.test(e.reason), e.label + ': ' + e.reason);
-    assert.ok(!/above|below|Twist|85|70/.test(e.label + ' ' + e.reason) && (e.label + e.reason).toLowerCase().split(W.DIM_NAME[e.dim]).length <= 2, 'one label, no rule: ' + e.label + ': ' + e.reason);
-  });
-  assert.ok(new Set(ups.map((e) => e.dim)).size >= 2, 'more than one dimension stepped');
-  const low = fresh();
-  low.profile.wfw = { dims: { en: { len: 3, exp: 1, delay: 2 } } };
-  for (let d = 0; d < 6; d++) play(low, T0 + d * DAY, atShare(0.3));
-  assert.ok(low.profile.wfw.ev.some((e) => e.kind === 'twist' && e.dir < 0), 'steps back below 70 %');
-  const down = low.profile.wfw.ev.find((e) => e.kind === 'twist' && e.dir < 0);
-  assert.ok(down.label === W.DIM_DOWN[down.dim] + ' for now' && /^(only a few|about a third|about half|about two in three) (of )?the words were right on the first try\.$/.test(down.reason), down.label + ': ' + down.reason);
-  // the fields logged with the event stay as they were
-  assert.deepEqual(Object.keys(down).sort(), ['at', 'dim', 'dir', 'kind', 'label', 'lang', 'reason', 'to']);
-  // an event saved with the old wording is said the new way
-  const old = { kind: 'twist', dim: 'len', dir: 1, to: 2, lang: 'en', at: T0, label: 'Twist: longer lines', reason: '97% of words exact on the first try is above 85%, so longer lines.' };
-  assert.deepEqual(W.notice(old), { label: 'Longer lines from now on', reason: 'you got 97% of the words right on the first try.' });
-  assert.deepEqual(W.notice({ kind: 'twist', dim: 'exp', dir: -1, to: 0, lang: 'ja', at: T0, label: 'Easier: two reads again', reason: '50% of words exact on the first try is below 70%, so two reads again.' }),
-    { label: 'Two reads again for now', reason: 'about half the words were right on the first try.' });
-});
-test('plateau: three rounds without a gain change something and say why', () => {
-  const w = W.prof(fresh());
-  let ev = null;
-  for (let r = 0; r < 6 && !ev; r++) { w.win.en = [0.78, 0.78, 0.78, 0.78, 0.78]; const e = W.closeRound(w, 'en', T0 + r * DAY); if (e && e.kind === 'plateau') ev = e; }
-  assert.ok(ev, 'a plateau event');
-  assert.ok(/^three sessions brought no gain/.test(ev.reason) && ev.label && !/Something new/.test(ev.label), ev.label + ': ' + ev.reason);
-  assert.deepEqual(W.notice({ kind: 'plateau', act: 'shorten', lang: 'en', at: T0, label: 'Something new', reason: 'Three sessions without a gain: shorter lines for a while, so more of each line sticks.' }),
-    { label: 'Shorter lines for a while', reason: 'three sessions brought no gain, and shorter lines help more of each line stick.' });
+  assert.equal(W.isHeld('p1', ix.lines[0].id), W.isHeld('p1', ix.lines[0].id));
+  assert.ok(new Set(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map((u) => ix.lines.filter((p) => W.isHeld(u, p.id)).map((p) => p.id).join())).size > 6, 'another player, other lines');
 });
 test('spot the original: no shortcut finds the original (review2-items I1-I3), pooled and per line', () => {
   // the responders of review2-items: drop the centre (then at random, or the commonest-worded), the centre itself, the
@@ -240,45 +110,22 @@ test('quick lines: a block of 12–20 trials with two hidden repeats and a slope
   assert.ok(sumS / nB < 0.01 && sumG / nB < 0.01, 'warm-up reads ' + (sumS / nB).toFixed(3) + ' / ' + (sumG / nB).toFixed(3));
   // a whole block through the segment fits in five minutes at about 15 s a line
   const st = fresh();
-  play(st, T0, perfect('type'));
-  const tr = play(st, T0 + 4 * DAY, (t) => ({ share: t.rep ? 1 : 0.5, exact: 3, total: 6 }), { ctx: { wfwPart: 'quick' } });
+  const block = (now, answer) => { const seg = SEG.createSegment({ state: st, content: C, rng: M.rng.make('q/' + now), now, tz: 0, wfwPart: 'quick' }, 300000), out = []; let ms = 0, t; while ((t = seg.next(now + ms, ms)) && out.length < 60) { t.id = 'q' + now + '-' + out.length; if (t.step === 'line') t.out = answer(t); seg.record({ id: t.id, at: now + ms + 1000, correct: true }); out.push(t); ms += 15000; } return out; };
+  const tr = block(T0 + 4 * DAY, (t) => ({ share: t.rep ? 1 : 0.5, exact: 3, total: 6 }));
   const lines = tr.filter((t) => t.step === 'line');
   assert.ok(lines.length >= 12 && lines.length <= 20, 'lines ' + lines.length);
   assert.ok(lines.reduce((s, t) => s + t.readMs + 9000, 0) <= 300000, 'fits 5 minutes');
   const b = Q.lastBlock(st.profile.wfw);
   assert.ok(b.slope && typeof b.slope.slope === 'number');
   // the next block opens with the surprise recall of this one
-  const tr2 = play(st, T0 + 8 * DAY, () => ({ share: 1, exact: 6, total: 6 }), { ctx: { wfwPart: 'quick' } });
+  const tr2 = block(T0 + 8 * DAY, () => ({ share: 1, exact: 6, total: 6 }));
   assert.equal(tr2[0].step, 'recall');
-});
-test('japanese passages open once enough words are known, with at most 20 % unknown words', () => {
-  const st = fresh();
-  assert.equal(SEG.jaNext(st, C, W.prof(st), SEG.knownWords(st), new Set()).length, 0);
-  C.words.slice(0, 300).forEach((w) => { st.items[w.id + '#mean'] = { fsrs: { S: 5, D: 5, last: T0 - DAY, reps: 3, lapses: 0 } }; });
-  const known = SEG.knownWords(st), list = SEG.jaNext(st, C, W.prof(st), known, new Set());
-  assert.ok(list.length > 10, 'japanese candidates ' + list.length);
-  list.forEach((p) => { const ws = p.words || []; assert.ok(ws.filter((x) => !known.has(x)).length / ws.length <= W.params.jaUnknownMax + 1e-9); assert.ok(p.band <= W.prof(st).dims.ja.len); });
-  // and they are dealt (alternating with English lines)
-  let saw = false;
-  for (let d = 0; d < 3 && !saw; d++) saw = play(st, T0 + d * DAY, perfect('type')).some((t) => t.lang === 'ja');
-  assert.ok(saw, 'a Japanese passage was dealt');
 });
 test('japanese sessions stay untouched: the segment is a district step of its own track, never a Japanese module', () => {
   const d = M.plan.segments.wfw;
   assert.ok(d);
   assert.equal(d.role, 'district'); assert.equal(d.track, 'wfw');
   assert.ok(M.plan.list('free').some((x) => x.id === 'wfw'));
-});
-test('pieces: a Piece starts after a few lines, one new line of it a day, then recitals of its parts', () => {
-  const st = fresh();
-  for (let d = 0; d < 30; d++) play(st, T0 + d * DAY, perfect('type'));
-  const ix = W.index(C), pc = ix.pieces[0];
-  const lines = pc.lines.map((l) => st.items[l.id + '#vb']).filter(Boolean);
-  assert.ok(lines.length >= 3, 'piece lines met: ' + lines.length);
-  const days = lines.map((r) => Math.floor(r.first / DAY));
-  assert.equal(new Set(days).size, days.length, 'one new line of a Piece a day');
-  assert.ok(pc.recite.some((r) => st.items[r.id + '#vb']), 'a recital was dealt');
-  assert.ok(st.profile.wfw.pieces[pc.id], 'the Piece is in progress');
 });
 test('wouldKnow agrees with apply: the second cold success in another context makes a line known', () => {
   const st = fresh(), id = 'wfw/e101', now = T0 + 30 * DAY;
@@ -293,19 +140,13 @@ test('wouldKnow agrees with apply: the second cold success in another context ma
   const a = W.apply(st, id, o);
   assert.ok(a.known && st.items[id + '#vb'].known === now);
 });
-
-test('fix round 1, item 5: a tiles answer whose only slip is a near piece ("The trains") gets no empty second try', () => {
-  load('src/ex/wfw/inputs.js');
-  const ix = W.index(C), p = ix.lines.find((x) => x.local === 'e101');
-  assert.equal(p.text, 'The train is late again today.');
-  // the pieces as the fresh player tapped them: the almost-right "The trains", then "is late", "again today."
-  const res = M.wfwScore.score(p, 'The trains is late again today.', { lang: 'en' });
-  assert.ok(res.exact < res.total, 'not all exact: "trains" is close');
-  assert.ok(res.ops.some((o) => o.k === 'near' && o.a === 'trains'), 'trains is a near miss of train');
-  assert.deepEqual(Object.keys(M.exWfwIn.missTokens(p, res)), [], 'nothing to fill: the exercise goes to the complete line');
-  // a real miss still gets its gap, and only that one
-  const res2 = M.wfwScore.score(p, 'The bus is late again today.', { lang: 'en' });
-  const miss = Object.keys(M.exWfwIn.missTokens(p, res2)).map(Number);
-  assert.equal(miss.length, 1);
-  assert.equal(p.toks[miss[0]].n, 'train');
+test('the Shelf\u2019s ideas keep the rules of v2.0: known cold after two exact, cue-free checks a week apart in two contexts; tiles, letters and prompts never count', () => {
+  const doc = { id: 'd1', lang: 'en', title: 'A text' }, p = W.matPassage(doc, { id: 'i1', text: 'The harbour closes at nine, and the last boat waits for nobody.' });
+  const run = (mode, extra) => {
+    const st = fresh(); W.newRec(st, p.id, T0);
+    const go = (at, step, ctx) => { const t = SEG.passageTrial(st, p, step, { rng: M.rng.make('m' + at) }), n = p.toks.length; t.id = 'm' + at; t.out = Object.assign({ mode, first: { share: 1, exact: n, total: n, extra: 0 }, hints: 0, sugg: false, idk: false, ctx }, extra || {}); return SEG.recordAttempt(st, t, { id: t.id, at }, { now: at, tz: 0 }); };
+    go(T0, 'new', 'ken'); go(T0 + DAY, 'review', 'ken'); go(T0 + 9 * DAY, 'cold', 'mika'); const a = go(T0 + 17 * DAY, 'cold', 'ken'); return { a, r: st.items[p.id + '#vb'] };
+  };
+  const ok = run('type'); assert.ok(ok.a.known && ok.r.known === T0 + 17 * DAY); assert.equal(ok.r.st, undefined, 'no station'); assert.equal(ok.r.due, undefined); assert.equal(new Set(ok.r.cold.map((c) => c[1])).size, 2);
+  for (const [mode, extra] of [['tiles', null], ['letters', null], ['type', { hints: 1 }], ['type', { sugg: true }], ['type', { idk: true }]]) assert.ok(!run(mode, extra).r.known, mode + ' ' + JSON.stringify(extra));
 });

@@ -6,6 +6,7 @@ for (const f of ['src/core/util.js', 'src/core/rng.js', 'src/engine/fsrs.js', 's
 const PACKS = readJSON('src/manifest.d/packs21.json').content;
 PACKS.forEach((f) => load(f));
 const W = M.wfw, S = M.wfwScore, K = M.wfwPacks, C = M.content, ix = W.index(C);
+Object.keys(ix.packs).forEach((k) => { if (k !== 'jsent') ix.packs[k].lines; }); // a field's lines are made when first asked for
 const EN = Object.values(ix.byId).filter((p) => p.lang === 'en' && p.kind !== 'recital'), JA = Object.values(ix.byId).filter((p) => p.lang === 'ja');
 const U = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'], TT = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
 const two = (n) => (n < 20 ? U[n] : TT[Math.floor(n / 10)] + (n % 10 ? '-' + U[n % 10] : ''));
@@ -40,11 +41,12 @@ test('a wrong figure is a miss: never near, never spelling, and the line is not 
   for (const p of EN) p.words.forEach((w, d) => {
     const m = /\d+/.exec(w), b = w.toLowerCase().replace(/[^a-z-]/g, ''), old = m ? m[0] : N[b] != null && b !== 'one' ? b : null;
     if (!old) return;
-    const v = m ? +m[0] : N[b];
-    for (const v2 of [v + 1, v + 10, v >= 10 ? +String(v).split('').reverse().join('') : v + 2]) if (v2 !== v) for (const f of [String, v2 >= 1000 && v2 < 2100 ? year : words]) {
+    const v = m ? +m[0] : N[b], near = [d - 1, d + 1].map((i) => (p.words[i] || '').toLowerCase().replace(/[^a-z0-9-]/g, '')), big = near.some((x) => /^(hundred|thousand|million|billion|\d+)/.test(x) || N[x] != null) || /^point$/i.test(p.words[d - 1] || ''); // ("point 900" is "point nine")
+    // (five hundred for five, twenty one for twenty: the line's own words with one more is another figure, too)
+    for (const v2 of [v + 1, v + 10, v >= 10 ? +String(v).split('').reverse().join('') : v + 2, big ? v : v * 100, big ? v : v * 1000]) if (v2 !== v && v2 < 1e6) for (const f of [String, v2 >= 1000 && v2 < 2100 ? year : words, (x) => words(x).replace(/-/g, ' ')]) {
       const a = p.words.map((x, i) => (i === d ? x.replace(new RegExp(old, 'i'), f(v2)) : x)).join(' '), r = S.score(p, a), ops = r.ops.filter((o) => o.t >= 0 && p.toks[o.t].d === d);
       n++;
-      assert.ok(!W.right(p, r, { mode: 'type' }) && ops.some((o) => o.k === 'miss') && !ops.some((o) => o.k === 'near' || o.k === 'spell'), why(p, a));
+      assert.ok(!W.right(p, r, { mode: 'type' }) && r.ops.some((o) => o.k === 'miss' && Math.abs(p.toks[o.t].d - d) <= 3) && !ops.some((o) => o.k === 'near' || o.k === 'spell'), why(p, a));
     }
   });
   assert.ok(n > 1000, 'wrong figures tried ' + n);
@@ -116,6 +118,54 @@ test('homophones are spelling in a heard line only; apostrophes and missing apos
 test('the memory checks keep the rule of v2.0 (M.wfw.score)', () => {
   const r = M.wfw.score('The bread from the bakery', 'The bred from the bakey'), n = S.score('The bread from the bakery', 'The bred from the bakey');
   assert.equal(r.near, 1); assert.equal(r.exact, 3); assert.equal(r.spell, 0); assert.equal(n.spell, 1); assert.equal(n.exact, 4);
+});
+const line = (id) => ix.byId['wfw/' + id], said = (id, a, b) => { const p = line(id); assert.ok(p.text.indexOf(a) >= 0, id + ' has "' + a + '"'); return p.text.replace(a, b); };
+const good = (id, a, b) => { const p = line(id), x = said(id, a, b), r = full(p, x); assert.ok(r && !r.extra, why(p, x)); return r; };
+const bad = (id, a, b) => { const p = line(id), x = said(id, a, b), r = S.score(p, x); assert.ok(r.exact < r.total, why(p, x)); return r; };
+test('second line review E5: a word with hyphens typed apart, also in three parts, with a part that stands elsewhere in the line, or with "ed" for ’d', () => {
+  for (const b of ['Yo ho ho', 'yo ho-ho', 'Yohoho']) good('old06', 'Yo-ho-ho', b);
+  for (const b of ['off by one', 'off by 1', 'off-by one']) good('code03', 'off-by-one', b);
+  for (const b of ['south west', 'south-west']) good('sea01', 'southwest', b);
+  for (const b of ['cloud capped', 'cloud-capped', 'cloud capp’d', 'cloudcapped']) good('revels.5', 'cloud-capp’d', b);
+  for (const b of ['o’er brimmed', 'o’er brimm’d', 'oer-brimmed']) good('autumn.11', 'o’er-brimm’d', b);
+  // a part that the line needs elsewhere is not taken away, and words that only touch stay two words
+  assert.equal(bad('sea01', 'backing south', 'backing').exact, line('sea01').toks.length - 1); assert.equal(bad('sea01', 'southwest', 'south').exact, line('sea01').toks.length - 1);
+  assert.equal(S.score('put it a way off and far away', 'put it a way off and far').exact, 7); assert.equal(S.score('he may be late', 'he maybe late').exact, 4, 'v2.0 took "maybe" apart already');
+  // every word with a hyphen in every line, typed apart
+  let n = 0; for (const p of EN) for (const w of p.words) if (/[A-Za-z0-9’]-[A-Za-z0-9]/.test(w)) { n++; const a = p.text.replace(w, w.replace(/-/g, ' ')); assert.ok(full(p, a), why(p, a)); }
+  assert.ok(n >= 25, 'words with hyphens ' + n);
+});
+test('second line review E6: a decimal is right by value, in digits or in words; another one is a miss', () => {
+  for (const b of ['5.2 metres', '5 point 2 metres', '5.2 m', '5.20 metres']) good('sea09', 'five point two metres', b);
+  const d = EN.find((p) => /99\.8/.test(p.text)); for (const b of ['ninety-nine point eight', 'ninety nine point 8', '99 point 8']) assert.ok(full(d, d.text.replace('99.8', b)), why(d, d.text.replace('99.8', b)));
+  for (const b of ['5.3 metres', '5.02 metres', '52 metres', '2.5 metres', 'five metres']) assert.ok(!W.right(line('sea09'), bad('sea09', 'five point two metres', b), { mode: 'type' }), b);
+  for (const b of ['99.7', '98.8', '99.08', '9.98', '99']) { const r = S.score(d, d.text.replace('99.8', b)); assert.ok(!W.right(d, r, { mode: 'type' }) && r.exact < r.total, why(d, d.text.replace('99.8', b))); }
+  const t = Object.assign(W.enPassage('t', 'It weighs 3.05 grams.'), { hardToks: [2, 3] }); assert.ok(full(t, 'it weighs three point oh five grams') && full(t, 'It weighs 3.05 g')); assert.ok(!full(t, 'it weighs 3.5 grams') && !full(t, 'it weighs three point five grams'));
+});
+test('second line review E7: 1st, 2nd, 3rd for first, second, third, in both directions; another place is a miss', () => {
+  good('sea28', 'first Monday', '1st Monday'); good('odd25', 'second floor', '2nd floor'); good('odd19', 'third pigeon', '3rd pigeon');
+  for (const [id, a, b] of [['sea28', 'first Monday', '2nd Monday'], ['odd25', 'second floor', '3rd floor'], ['odd19', 'third pigeon', '4th pigeon']]) assert.ok(bad(id, a, b).ops.some((o) => o.k === 'miss'));
+  const O = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth', 'thirteenth', 'fourteenth', 'fifteenth', 'sixteenth', 'seventeenth', 'eighteenth', 'nineteenth', 'twentieth', 'twenty-first', 'twenty-second', 'twenty-third', 'twenty-fourth', 'twenty-fifth', 'twenty-sixth', 'twenty-seventh', 'twenty-eighth', 'twenty-ninth', 'thirtieth', 'thirty-first'];
+  O.forEach((w, i) => { const k = i + 1, d = k + (k % 10 === 1 && k !== 11 ? 'st' : k % 10 === 2 && k !== 12 ? 'nd' : k % 10 === 3 && k !== 13 ? 'rd' : 'th'); assert.equal(S.score('on the ' + w + ' of May', 'on the ' + d + ' of May').exact, 5, d); assert.equal(S.score('on the ' + d + ' of May', 'on the ' + w + ' of May').exact, 5, w); assert.equal(S.score('on the ' + w + ' of May', 'on the ' + (k + 1) + 'th of May').exact, 4); });
+});
+test('second line review E8: fractions in digits have the words of the line', () => {
+  good('code09', 'one tenth', '1/10'); good('craft19', 'twelve and a sixteenth', '12 1/16'); assert.ok(!full(line('code09'), said('code09', 'one tenth', '1/100'))); bad('craft19', 'twelve and a sixteenth', '12 1/6');
+  for (const [t, a] of [['a tenth of it', '1/10 of it'], ['an eighth of it', '1/8 of it'], ['half a cup', '1/2 a cup'], ['two thirds of it', '2/3 of it'], ['three quarters of it', '¾ of it'], ['two and a half cups', '2½ cups'], ['two-thirds of it', '2/3 of it']]) { const r = S.score(t, a); assert.equal(r.exact + '/' + r.total + '/' + r.extra, r.total + '/' + r.total + '/0', t + ' | ' + a); }
+});
+test('second line review E9: units may be typed short, with or without a space', () => {
+  for (const b of ['9 cm', '9cm', 'nine cm']) assert.equal(good('wild01', 'nine centimetres', b).spell, 1); for (const b of ['500 g', '500g']) good('craft08', '500 grams', b); for (const b of ['300 ml', '300ml']) good('craft25', '300 millilitres', b); for (const b of ['3 m', '3m']) good('sea34', 'three metres', b); for (const b of ['10 ms', '10ms']) good('code29', 'ten milliseconds', b);
+  for (const [id, a, b] of [['wild01', 'nine centimetres', '9 mm'], ['craft08', '500 grams', '500 kg'], ['sea34', 'three metres', '3 km']]) bad(id, a, b);
+});
+test('second line review E10: Spot the original never shows a copy that the scorer counts as the line itself', () => {
+  let n = 0; for (const p of EN) { const sp = W.spotSets(p); if (!sp) continue; sp.sets.forEach((x) => x.texts.slice(1).forEach((t) => { n++; const r = S.score(p, t); assert.ok(r.exact < r.total || r.extra, p.local + ': ' + t); })); }
+  assert.ok(n > 3000, 'copies ' + n);
+  // the three of the review, as they were marked: such an alternative is left out, and the line keeps its other sets
+  let kept = 0;
+  for (const [id, mk] of [['w16', 'Big {dragonflies|damselflies^} {hunt|feed^} [under water|underwater^] / for {a couple of|two or three^} years / as {wingless|flightless^} larvae.'], ['o14', 'There are {more|other^} things / than are [dreamt|dreamed^] of / in {your|any^} {philosophy|learning^}.'], ['m06', 'Add the odd numbers / from one [upward|upwards^] / and {every|each^} {running|partial^} {total|sum^} is a square.']]) {
+    const p = W.enPassage(id, mk), sw = p.swaps.find((x) => /^(underwater|dreamed|upwards)$/.test(x.alts[1])), copy = S.score(p, W.applySwaps(p, [{ sw, alt: sw.alts[1] }])); assert.equal(copy.exact, copy.total, 'the scorer takes it as the line');
+    const sp = W.spotSets(p); if (sp) { kept++; sp.sets.forEach((x) => x.texts.slice(1).forEach((t) => { const r = S.score(p, t); assert.ok((r.exact < r.total || r.extra) && !new RegExp('\\b' + sw.alts[1] + '\\b').test(t), t); })); }
+  }
+  assert.ok(kept >= 1, 'lines that keep their sets ' + kept);
 });
 test('Japanese: every line as written, in kana, with particles as they sound, and with figures in digits', () => {
   assert.ok(JA.length >= 96);

@@ -1,66 +1,25 @@
-// Word for word engine (CONTRACTS-4 §4; PLAN-v2 §3; R9 §4). Pure: time and randomness come in. Passages, their item
-// records (state.items['<id>#vb'], scheduling in rec.vb, never rec.fsrs: Word for word stays out of the word counts and due
-// piles), cue levels and the hint ladder, grades, known cold, held-out lines, Spot-the-original lure sets, the
-// meaning-first arm, and the player's difficulty profile (state.profile.wfw: dimensions stepped one at a time, a plateau
-// rule with a stated reason, the verbatim span). The segment lives in src/engine/wfw-seg.js, Quick lines in wfw-quick.js.
+// Word for word engine (CONTRACTS-4 §4, CONTRACTS-6; PLAN-v2.1). Pure: time and randomness come in. Here: passages and their
+// index, the item records of v2.0 (state.items['<id>#vb'], scheduling in rec.vb, never rec.fsrs: Word for word stays out of
+// the word counts and due piles) with their schedule and known-cold rule, held-out lines and their twins, Spot-the-original
+// lure sets, and the rows measurement reads. The rehearsal of v2.1 lives beside it: wfw-packs.js (fields of a passage),
+// wfw-station.js (how far a line has come), wfw-size.js (his line), wfw-pick.js (which line next), wfw-round.js (one
+// round), wfw-plateau.js, wfw-set.js (settings), wfw-seg.js (the plan segment, the Cup, the Shelf's calls), wfw-quick.js.
 //  • A passage: { id, track, lang, kind, text, words, toks, chunks: [[start, end)] over toks, units, swaps, band, who,
-//    place, cue, audioKey?, piece?: { id, line, n } }. English ids 'wfw/<line id>'; Japanese ids are the sentence or story
-//    line id (track ja).
-//  • Cue levels: 0 the full line, 1 tiles (every word shown), 2 first letters of every word, 3 first letter of each chunk,
-//    4 none. Only full typing at level 4 with no hint and no keyboard suggestion counts as cue-free.
-//  • Known cold: exact, cue-free reproduction at least 7 days after the last exposure, on two separate days in two
-//    contexts (listener or entry point); tiles and hints never count.
+//    place, cue, audioKey?, piece?: { id, line, n } } and the fields of wfw-packs.js. English ids 'wfw/<line id>', Japanese
+//    pack lines too; other Japanese ids are the sentence or story line id (track ja). Read the language from the passage.
+//  • The rules of v2.0 (apply with o.v1) serve the Shelf's word-for-word ideas and recitals: cue levels 0 to 4, known cold
+//    after two exact, cue-free attempts at least 7 days after the last exposure, on two days in two contexts.
 (function (M) { 'use strict';
   const DAY = 86400000;
   const SC = () => M.wfwScore;
   const params = {
     retention: 0.85, target: [0.7, 0.85], cueStart: 3, cueUp: 0.9, cueDown: 0.5, cueMin: 1, cueMax: 4,
     coldDays: 7, coldNeed: 2, coldCtx: 2, coldWindow: 60, twinMaxDays: 21, histKeep: 8, coldKeep: 6, roundMin: 4, roundMax: 8,
-    plateauN: 3, gainEps: 0.05, roundsKeep: 12, evKeep: 10, mfWeek: 7, reviewsKeep: 600,
+    reviewsKeep: 600,
     holdEvery: 6, jaWordsMin: 80, jaUnknownMax: 0.2, jaKana: [0, 12, 20, 99],
     softCap: { base: 4000, perWord: 650, min: 6000, max: 30000 },
-    rates: [1, 1.1, 1.2], delays: [0, 4000, 8000],
     listeners: ['yuki', 'mika', 'ken', 'hana']
   };
-  // Difficulty dimensions per language (min..max); stepped one at a time in this order.
-  // English passages gain the audio dimensions (listening without the text, another voice, faster audio) when the build
-  // carries English clips (src/audio/wfw-index.js); Japanese passages keep one clip each (no voice dimension).
-  const DIMS = {
-    en: { len: [1, 3], exp: [0, 1], delay: [0, 2], mod: [0, 1], voice: [0, 1], rate: [0, 2] },
-    ja: { len: [1, 3], exp: [0, 1], delay: [0, 2], mod: [0, 1], rate: [0, 2] }
-  };
-  const ORDER = ['len', 'exp', 'delay', 'mod', 'voice', 'rate'];
-  const AUDIO_DIMS = { mod: 1, voice: 1, rate: 1 };
-  const DIM_NAME = { len: 'longer lines', exp: 'one read instead of two', delay: 'a short pause before you answer', mod: 'listening without the text', voice: 'a new voice', rate: 'faster audio' };
-  const DIM_EASE = { len: 'shorter lines', exp: 'two reads again', delay: 'answering straight away', mod: 'the text with the audio again', voice: 'the same voice again', rate: 'slower audio again' };
-  // An adaptive change says what changes and why in plain words, never as a threshold (release candidate: the notice
-  // read "Twist: longer lines. 97% of words exact on the first try is above 85%, so longer lines."):
-  // "Longer lines from now on: you got 97% of the words right on the first try." / "Shorter lines for now: about half the
-  // words were right on the first try." The same for every dimension and for Japanese passages.
-  const DIM_UP = { len: 'Longer lines', exp: 'One read instead of two', delay: 'A short pause before you answer', mod: 'Listening without the text', voice: 'A new voice', rate: 'Faster audio' };
-  const DIM_DOWN = { len: 'Shorter lines', exp: 'Two reads again', delay: 'Answering straight away', mod: 'The text with the audio again', voice: 'The same voice again', rate: 'Slower audio again' };
-  function shareWords(pct, up) {
-    if (up) return pct >= 100 ? 'you got every word right on the first try.' : 'you got ' + pct + '% of the words right on the first try.';
-    return (pct < 20 ? 'only a few of the words were' : pct < 40 ? 'about a third of the words were' : pct < 58 ? 'about half the words were' : 'about two in three of the words were') + ' right on the first try.';
-  }
-  function changeNotice(dim, up, pct) { return { label: up ? DIM_UP[dim] + ' from now on' : DIM_DOWN[dim] + ' for now', reason: shareWords(pct, up) }; }
-  const PLATEAU_LABEL = { switch: 'A different change next', shorten: 'Shorter lines for a while', meaning: 'Meaning first for a week' };
-  // The notice a stored event shows (events saved before this wording are said the new way from their own fields)
-  function notice(ev) {
-    if (!ev) return null;
-    if (ev.kind === 'twist' && /^(Twist|Easier): /.test(ev.label || '')) { const m = /(\d+)%/.exec(ev.reason || ''); return changeNotice(ev.dim, ev.dir > 0, m ? +m[1] : (ev.dir > 0 ? 90 : 50)); }
-    if (ev.kind === 'plateau' && /^Three sessions/.test(ev.reason || '')) {
-      const m = /gain on (.+), so the next change comes from (.+)\.$/.exec(ev.reason);
-      return { label: PLATEAU_LABEL[ev.act] || 'Something new', reason: plateauReason(ev.act, m ? m[1] : null, m ? m[2] : null) };
-    }
-    return { label: ev.label, reason: ev.reason };
-  }
-  function plateauReason(act, cur, next) {
-    if (act === 'switch') return 'three sessions brought no gain' + (cur ? ' on ' + cur : '') + (next ? ', so the next change comes from ' + next : ', so the next change comes from another side') + '.';
-    if (act === 'shorten') return 'three sessions brought no gain, and shorter lines help more of each line stick.';
-    return 'three sessions brought no gain, so every new line starts with its meaning, which helps some people keep the exact words.';
-  }
-
   // ---------- passages ----------
   // Markup → display text, display words, chunk ranges (over display words), units and swaps (over display words).
   function parseMarkup(markup) {
@@ -138,8 +97,9 @@
     return M.wfwPacks ? M.wfwPacks.enrichMat(p) : p;
   }
   const ixCache = new WeakMap();
-  // index(content) → { lines (the 60 of v2.0), pieces, byId, over, packs: { <field>: { id, name, blurb, lang, lines } } }: every
-  // line of every field is in byId (Japanese sentences and story lines on demand through jaIndex).
+  // index(content) → { lines (the 60 of v2.0), pieces, byId, over, packs: { <field>: { id, name, blurb, lang, n, lines } } }.
+  // A field's lines (packs[id].lines, and with them their places in byId) are made when first asked for: use passage() to
+  // find a line by its id. Japanese sentences and story lines come through jaIndex.
   function index(content) {
     const W = content && content.wfw;
     if (!W) return { lines: [], pieces: [], byId: {}, quick: null, over: [], packs: {} };
@@ -175,12 +135,15 @@
       const p = enPassage(f[0], f.slice(4).join('|'), { kind: 'over', who: f[1], place: f[2], cue: f[3], band: 0 });
       ix.byId[p.id] = p; return p;
     });
-    if (M.wfwPacks) M.wfwPacks.extend(ix, content, { en: enPassage, jaPack: jaPackPassage, jaList: () => jaIndex(content).list });
-    // every word of every passage is a real word for the typo rule
-    const lex = SC().lexOf({});
-    if (lex && lex.add) for (const id in ix.byId) if (ix.byId[id].lang === 'en') for (const t of ix.byId[id].toks) lex.add(t.n.replace(/'s$/, ''));
+    if (M.wfwPacks) M.wfwPacks.extend(ix, content, { en: enPassage, jaPack: jaPackPassage, jaList: () => jaIndex(content).list, words: addWords });
     ixCache.set(W, ix);
+    addWords(Object.keys(ix.byId).map((id) => ix.byId[id]));
     return ix;
+  }
+  // every word of every passage is a real word for the typo rule
+  function addWords(ps) {
+    const lex = SC().lexOf({});
+    if (lex && lex.add) for (const p of ps) if (p.lang === 'en') for (const t of p.toks) lex.add(t.n.replace(/'s$/, ''));
   }
   const jaCache = new WeakMap();
   function jaIndex(content) {
@@ -197,21 +160,22 @@
     if (!id) return null;
     const ix = index(content);
     if (ix.byId[id]) return ix.byId[id];
+    // the lines of a field are made when somebody asks for one of them
+    const m = /^wfw\/([a-z]+)\d/.exec(id), pk = m && ix.packs[m[1]];
+    if (pk && pk.lines.length && ix.byId[id]) return ix.byId[id];
     if (id.indexOf('wfw/') === 0 || id.indexOf('mat/') === 0) return null; // never a Japanese sentence: that index is large
     return jaIndex(content).byId[id] || null;
   }
   const keyOf = (id) => id + '#vb';
 
   // ---------- the player's profile ----------
-  function dimsFor(lang) { const d = {}; for (const k in DIMS[lang]) d[k] = DIMS[lang][k][0]; return d; }
+  // state.profile.wfw: Pieces in progress, Quick lines, Overheard lines; the rehearsal's fields are made by prof2()
+  // (wfw-set.js). The difficulty fields of v2.0 (dims, rot, win, rounds, ev, plateau, span, arms) stay in old saves, unused.
   function prof(state) {
     const p = (state.profile = state.profile || {});
     if (!p.wfw || typeof p.wfw !== 'object') p.wfw = { v: 1, upd: 0 };
     const w = p.wfw;
-    w.dims = w.dims || {}; w.rot = w.rot || {}; w.win = w.win || {}; w.rounds = w.rounds || {}; w.ev = w.ev || [];
-    w.span = w.span || {}; w.pieces = w.pieces || {}; w.arms = w.arms || { mf: 0, pl: 0 }; w.quick = w.quick || { blocks: [] };
-    for (const lang of ['en', 'ja']) { w.dims[lang] = Object.assign(dimsFor(lang), w.dims[lang] || {}); if (typeof w.rot[lang] !== 'number') w.rot[lang] = 0; w.win[lang] = w.win[lang] || []; w.rounds[lang] = w.rounds[lang] || []; }
-    w.plateau = w.plateau || { n: 0, act: 0 };
+    w.pieces = w.pieces || {}; w.quick = w.quick || { blocks: [] };
     return w;
   }
   // English audio (src/audio/wfw-index.js, M.content.wfwAudio): a line's clips, its home voice first; null without clips
@@ -221,77 +185,14 @@
     if (!Array.isArray(vs) || !vs.length) return null;
     return { home: 'en:' + p.local, others: vs.slice(1).map((v) => 'en:' + p.local + '@' + v), voices: vs.slice() };
   }
-  const dimsOf = (lang) => ORDER.filter((k) => DIMS[lang][k] && (lang !== 'en' || !AUDIO_DIMS[k] || enAudioOn()));
-  // A round closes when enough first tries are in: the share decides one step on the current dimension (toward 70–85 %),
-  // then the rotation moves on. Returns the stated change or null.
-  function closeRound(w, lang, now) {
-    const win = w.win[lang];
-    if (win.length < params.roundMin) return null;
-    const share = win.reduce((s, x) => s + x, 0) / win.length, n = win.length;
-    w.win[lang] = [];
-    const list = dimsOf(lang), D = DIMS[lang], dims = w.dims[lang];
-    let ev = null, k = w.rot[lang] % list.length;
-    const lo = params.target[0], hi = params.target[1], pct = Math.round(share * 100);
-    if (share > hi || share < lo) {
-      const up = share > hi;
-      // the current dimension, or the next one that can still move this way
-      for (let t = 0; t < list.length; t++) {
-        const d = list[(k + t) % list.length], v = dims[d];
-        if (up ? v < D[d][1] : v > D[d][0]) {
-          dims[d] = v + (up ? 1 : -1);
-          const nt = changeNotice(d, up, pct);
-          ev = { kind: 'twist', dim: d, dir: up ? 1 : -1, to: dims[d], lang, at: now, label: nt.label, reason: nt.reason };
-          k = (k + t) % list.length;
-          break;
-        }
-      }
-    }
-    w.rot[lang] = (k + 1) % list.length;
-    const rounds = w.rounds[lang];
-    rounds.push({ at: now, n, share: Math.round(share * 1000) / 1000, step: ev ? ev.dir : 0 });
-    if (rounds.length > params.roundsKeep) rounds.splice(0, rounds.length - params.roundsKeep);
-    const pl = plateauCheck(w, lang, now);
-    if (ev) { w.ev.push(ev); }
-    if (pl) w.ev.push(pl);
-    if (w.ev.length > params.evKeep) w.ev.splice(0, w.ev.length - params.evKeep);
-    w.upd = now;
-    return pl || ev;
-  }
-  // Plateau: no step up and no gain of 5 points over three rounds → switch dimension, shorten, or meaning first (in turn).
-  function plateauCheck(w, lang, now) {
-    const r = w.rounds[lang], N = params.plateauN;
-    if (r.length < N + 1) return null;
-    const last = r.slice(-N), before = r[r.length - N - 1];
-    const gain = last.some((x) => x.step > 0) || last[last.length - 1].share - before.share >= params.gainEps;
-    if (gain || (w.plateau.last && now - w.plateau.last < 2 * DAY && w.plateau.lang === lang)) return null;
-    const list = dimsOf(lang), cur = list[(w.rot[lang] + list.length - 1) % list.length];
-    const acts = ['switch', 'shorten', 'meaning'], act = acts[w.plateau.act % acts.length];
-    w.plateau.act++; w.plateau.n++; w.plateau.last = now; w.plateau.lang = lang;
-    let reason;
-    if (act === 'switch') { w.rot[lang] = (w.rot[lang] + 1) % list.length; reason = plateauReason(act, DIM_NAME[cur], DIM_NAME[list[w.rot[lang]]]); }
-    else if (act === 'shorten') { w.dims[lang].len = Math.max(DIMS[lang].len[0], w.dims[lang].len - 1); reason = plateauReason(act); }
-    else { w.mfUntil = now + params.mfWeek * DAY; reason = plateauReason(act); }
-    r.length = 0; // the next plateau needs three new rounds
-    return { kind: 'plateau', act, lang, at: now, label: PLATEAU_LABEL[act], reason };
-  }
-
   // ---------- items ----------
   function rec(state, id) { return (state.items || {})[keyOf(id)] || null; }
-  // The meaning-first arm of a passage: randomised per player and passage (a hash), meaning first for everything during a
-  // plateau week (marked as forced), plain for held-out lines (their protocol is fixed).
-  function armOf(profileId, id, w, now, hold) {
-    if (hold) return { arm: 'pl', forced: false };
-    if (w && w.mfUntil && now < w.mfUntil) return { arm: 'mf', forced: true };
-    return { arm: hash((profileId || 'local') + '/arm/' + id) % 2 ? 'mf' : 'pl', forced: false };
-  }
+  // A record under the rules of v2.0 (the Shelf's ideas, recitals; armInfo and hold: records of v2.0's own rounds in tests)
   function newRec(state, id, now, armInfo, w, hold) {
     state.items = state.items || {};
-    const r = { first: now, seen: now, upd: now, vb: null, cue: params.cueStart, arm: armInfo.arm, h: [], cold: [], lastExp: null };
-    if (armInfo.forced) r.armForced = 1;
+    const r = { first: now, seen: now, upd: now, vb: null, cue: params.cueStart, arm: (armInfo && armInfo.arm) || null, h: [], cold: [], lastExp: null };
     if (hold) r.ho = { met: now };
-    if (w) w.arms[r.arm === 'mf' ? 'mf' : 'pl']++;
-    state.items[keyOf(id)] = r;
-    return r;
+    return (state.items[keyOf(id)] = r);
   }
   // Grade of an attempt for the schedule (FSRS grades 1–4): the first try's exact share, the cue level and any help.
   function grade(o) {
@@ -316,7 +217,8 @@
   // Twins (review2-science S2, the rule agreed with m2): trained passages first met on the same local day as a held-out
   // passage of their district. They are the trained arm of "kept", an unselected sample whatever their cue level; each
   // gets one unannounced cue-free typed check a week after its first meeting (step twin7, standing in for that day's
-  // review), dealt up to twinMaxDays after the meeting. → Set of passage ids
+  // review), dealt up to twinMaxDays after the meeting. A line of the rehearsal (v2.1) counts when it is of the held-out
+  // lines' kind: at his size (course m or l), no line of a Piece, not left out of the numbers. → Set of passage ids
   function twins(state, tz) {
     const items = (state && state.items) || {}, days = {}, out = new Set();
     const trk = (k) => (M.track && M.track.rowOf ? M.track.rowOf(k) : 'wfw');
@@ -324,6 +226,7 @@
     for (const k in items) {
       const r = items[k];
       if (k.slice(-3) !== '#vb' || k.indexOf('mat/') === 0 || !r || r.ho || typeof r.first !== 'number') continue;
+      if (r.cr ? r.out || (r.cr !== 'm' && r.cr !== 'l') || /^wfw\/[a-z]+\.\d/.test(k) : !r.tw && /\.r\d+#vb$/.test(k)) continue; // (a recital is no twin)
       if (days[trk(k)] && days[trk(k)].has(dayOf(r.first, tz))) out.add(k.slice(0, -3));
     }
     return out;
@@ -397,32 +300,12 @@
     return Math.max(c.min, Math.min(c.max, c.base + c.perWord * n));
   }
 
-  // ---------- cues and hints ----------
-  const firstChar = (s) => Array.from(String(s || '').replace(/^[^\p{L}\p{N}]+/u, ''))[0] || '';
-  // The cue line shown while typing at a cue level: an array of chunk strings ('' at level 4).
-  function cueLine(p, level) {
-    if (level >= 4) return [];
-    const W = chunkWordsOf(p);
-    if (level <= 0) return W.map((ws) => ws.join(' '));
-    if (level === 2) return W.map((ws) => ws.map((x) => firstChar(x) + '_').join(' '));
-    if (level === 3) return W.map((ws) => firstChar(ws[0]) + '…');
-    return W.map((ws) => ws.join(' '));
-  }
+  // ---------- phrase groups ----------
   // Display words grouped by chunk (Japanese: each chunk's kana).
   function chunkWordsOf(p) {
     if (p.lang === 'ja') return p.chunks.map((c) => p.toks.slice(c[0], c[1]).map((t) => t.kana));
     return (p.chunkWords || [[0, p.words.length]]).map((c) => p.words.slice(c[0], c[1]));
   }
-  // The hint ladder for one chunk: 1 first letter of the chunk, 2 first letters of its words, 3 the chunk with gaps, 4 the chunk.
-  function hintFor(p, chunk, level) {
-    const ws = chunkWordsOf(p)[chunk] || [];
-    const sep = p.lang === 'ja' ? '' : ' ';
-    if (level <= 1) return firstChar(ws[0]) + '…';
-    if (level === 2) return ws.map((x) => firstChar(x) + '…').join(sep);
-    if (level === 3) return ws.map((x) => Array.from(x).map((ch, i) => (i === 0 || i % 2 === 0 || !/[\p{L}\p{N}]/u.test(ch) ? ch : '_')).join('')).join(sep);
-    return ws.join(sep);
-  }
-
   // ---------- Spot the original ----------
   // Fix round 1 (review2-items I1-I3). The original O and three rewordings with no centre and no per-position majority:
   // either a square of two swaps (O, O+A, O+B, O+A+B: every option one change from two others, two from the third) or a
@@ -453,8 +336,11 @@
     if (p._spot !== undefined) return p._spot;
     const sw = (p.swaps || []).filter((s) => s.alts.length > 1), out = [];
     const meanZ = (t) => { const zs = SC().enNorm(t).map((w) => zipfOf(w)); return zs.some((z) => z == null) ? null : zs.reduce((a, b) => a + b, 0) / zs.length; };
+    // an alternative that scores 100 % ("upwards" for "upward", "isn't" for "is not") is no rewording: it would be a second
+    // right answer. (One that adds a word is: its extra word shows.)
+    const right = (sw, alt) => { const r = SC().score(p, applySwaps(p, [{ sw, alt }])); return r.exact === r.total && !r.extra; };
     const picks = [];
-    sw.forEach((s, i) => s.alts.slice(1).forEach((alt, k) => picks.push({ i, sw: s, alt, nat: !!(s.nat && s.nat[k + 1]) })));
+    sw.forEach((s, i) => s.alts.slice(1).forEach((alt, k) => { if (!right(s, alt)) picks.push({ i, sw: s, alt, nat: !!(s.nat && s.nat[k + 1]) }); }));
     const sets = [];
     for (let x = 0; x < picks.length; x++) for (let y = x + 1; y < picks.length; y++) {
       if (picks[x].i === picks[y].i) continue;
@@ -511,24 +397,6 @@
     return { options, answerIdx: options.indexOf(set[0]), pivot: options.indexOf(set[far]) };
   }
 
-  // ---------- meaning first ----------
-  // A quick gist tap before the words: the line's key words against two other lines' (English), or the meaning in English
-  // against two other sentences (Japanese).
-  function gistFor(p, pool, rng) {
-    const keyWords = (q) => (q.units || []).map((u) => u[0]).filter((x) => !/^[A-Z]/.test(x) || q.units.length < 4).slice(0, 3);
-    let right, others;
-    if (p.lang === 'ja') {
-      right = p.en; others = rng.shuffle(pool.filter((q) => q.id !== p.id && q.en && q.en !== p.en)).slice(0, 2).map((q) => q.en);
-    } else {
-      right = keyWords(p).join(' · ');
-      const used = new Set(keyWords(p));
-      others = rng.shuffle(pool.filter((q) => q.id !== p.id && (q.units || []).length >= 3 && !keyWords(q).some((x) => used.has(x)))).slice(0, 2).map((q) => keyWords(q).join(' · '));
-    }
-    if (!right || others.length < 2) return null;
-    const options = rng.shuffle([right].concat(others));
-    return { options, answerIdx: options.indexOf(right) };
-  }
-
   // ---------- held-out lines ----------
   function hash(s) { let h = 0x811c9dc5; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return h >>> 0; }
   // One English line in six is held out (fixed per player and line): met once, checked unannounced a week later.
@@ -536,11 +404,12 @@
 
   // ---------- measurement data (CONTRACTS-5 §3; m2's readouts read it; shape settled in REQUESTS.md) ----------
   // measureData(state, now, { tz, content }) → { track, items, firsts, reviews }, ids and numbers only:
-  //  • items: held-out lines (met once under the fixed protocol; the unannounced typed check a week later, ok = the first
-  //    try's exact share, then the spot-the-original check, ok 0/1) and trained passages with cold checks (typed a week or
-  //    more after the last exposure); day = the protocol's 7, gap = the actual days.
+  //  • items: held-out lines (met once under the fixed protocol; the unannounced typed check days later, ok = the first
+  //    try's exact share; v2.0 also spotted the original, ok 0/1) and trained passages with checks typed a week or more
+  //    after the last exposure (kind 'cold'); day = the protocol's age of the check: 11 for the lines of the rehearsal
+  //    (v2.1), 7 for those of v2.0; gap = the actual days.
   //  • firsts: each trained passage's first attempt on a later day than its first meeting (none when that attempt was
-  //    tiles or say-aloud, or when the log no longer reaches back to it); d = its length band.
+  //    tiles, marked by the player or said aloud, or when the log no longer reaches back to it); d = its length band.
   //  • reviews: attempts on a later day than the passage's previous exposure (held-out checks left out), with the gap and
   //    the schedule's stability just before the attempt (S, logged with the row; null for rows from before it was).
   // Held-out rows come from the records, the rest from the log (Weekly Cup rows carry no passage key). Pure.
@@ -557,7 +426,7 @@
       const id = k.slice(0, -3), checks = [], d7 = r.ho.d7, nf = info(id);
       if (d7 && typeof d7.at === 'number' && d7.at <= now) {
         const gap = Math.round(((d7.at - r.ho.met) / DAY) * 10) / 10;
-        if (d7.share != null) checks.push(Object.assign({ at: d7.at, day: params.coldDays, gap, ok: d7.idk ? 0 : d7.share / 100, form: 'type', cueFree: !!d7.free }, d7.idk ? { idk: true } : {}));
+        if (d7.share != null) checks.push(Object.assign({ at: d7.at, day: d7.day || params.coldDays, gap, ok: d7.idk ? 0 : d7.share / 100, form: 'type', cueFree: !!d7.free }, d7.idk ? { idk: true } : {}));
         if (d7.spot != null) checks.push({ at: d7.at, day: params.coldDays, gap, ok: d7.spot ? 1 : 0, form: 'spot', cueFree: true });
       }
       items.push({ id, track: rowTrack(k), held: true, firstMet: r.ho.met, checks, lang: nf.lang, kind: nf.kind });
@@ -567,7 +436,7 @@
     for (const id of Array.from(tw).sort()) {
       const r = recs[id + '#vb'], t = r && r.tw, checks = [];
       if (!r || r.first > now) continue;
-      if (t && typeof t.at === 'number' && t.at <= now) checks.push(Object.assign({ at: t.at, day: params.coldDays, gap: Math.round(((t.at - r.first) / DAY) * 10) / 10, ok: t.idk ? 0 : t.share / 100, form: 'type', cueFree: !!t.free }, t.idk ? { idk: true } : {}));
+      if (t && typeof t.at === 'number' && t.at <= now) checks.push(Object.assign({ at: t.at, day: t.day || params.coldDays, gap: Math.round(((t.at - r.first) / DAY) * 10) / 10, ok: t.idk ? 0 : t.share / 100, form: 'type', cueFree: !!t.free }, t.idk ? { idk: true } : {}));
       items.push({ id, track: rowTrack(id + '#vb'), held: false, kind: 'twin', firstMet: r.first, checks, lang: info(id).lang, passage: info(id).kind });
     }
     // the previous exposure: any row of the passage, or its first meeting when the log still holds every row of the
@@ -587,8 +456,8 @@
       if (e.ex !== 'wfw' || !x || typeof x.sh !== 'number') continue;
       const held = !!(r && r.ho) || x.st === 'held' || x.st === 'held7';
       // "I don't know" is a miss (share 0, idk) and never drops the check; cueFree says only whether help was used (S1)
-      const share = e.idk ? 0 : x.sh / 100, free = x.md === 'type' && x.cu >= params.cueMax && !x.hn && !x.sg, idk = e.idk ? { idk: true } : {};
-      const scored = x.md !== 'tiles' && x.md !== 'say', form = x.md || null;
+      const share = e.idk ? 0 : x.sh / 100, free = x.md === 'type' && x.cu >= params.cueMax && !x.hn && !x.pr && !x.sg, idk = e.idk ? { idk: true } : {};
+      const scored = x.md !== 'tiles' && x.md !== 'say' && x.md !== 'quick', form = x.md || null;
       const gap = prev == null ? null : r4((e.at - prev) / DAY);
       if (!held && known(r) && !firstDone[id] && dayOf(e.at, tz) > dayOf(r.first, tz)) {
         firstDone[id] = true;
@@ -599,7 +468,7 @@
       }
       // a trained passage's own cold check (a week or more after its last exposure): kind 'cold', a sample selected by cue
       // level, so it stays out of the held/trained contrast (m2 reads the twins for that); twins keep only their twin check
-      if (x.st === 'cold' && !held && !tw.has(id) && gap != null && gap >= params.coldDays) {
+      if ((x.st === 'cold' || ((x.st === 'week' || x.st === 'far') && x.md === 'type')) && !held && !tw.has(id) && gap != null && gap >= params.coldDays - (x.gp != null ? 0.25 : 0)) {
         const nf = info(id), row = trained[id] || (trained[id] = { id, track: rowTrack(e.key), held: false, kind: 'cold', firstMet: r && typeof r.first === 'number' ? r.first : null, checks: [], lang: nf.lang, passage: nf.kind });
         row.checks.push(Object.assign({ at: e.at, day: params.coldDays, gap: Math.round(gap * 10) / 10, ok: share, form, cueFree: free }, idk));
       }
@@ -615,7 +484,7 @@
     return { track: 'wfw', items, firsts, reviews: reviews.slice(-params.reviewsKeep), over };
   }
 
-  M.wfw = Object.assign(M.wfw || {}, { params, DIMS, ORDER, DIM_NAME, DIM_EASE, DIM_UP, DIM_DOWN, notice, changeNotice, parseMarkup, enPassage, jaPassage, jaPackPassage, jaChunks, index, jaIndex, passage, keyOf,
-    prof, closeRound, plateauCheck, rec, armOf, newRec, grade, recall, isDue, coldDue, heldDue, cueFree, apply, wouldKnow, listenerFor, softCapMs,
-    cueLine, chunkWordsOf, hintFor, applySwaps, lureSet, spotSets, twins, twinDue, gistFor, isHeld, hash, dayOf, measureData, enAudio, enAudioOn, dimsOf, AUDIO_DIMS, matPassage });
+  M.wfw = Object.assign(M.wfw || {}, { params, parseMarkup, enPassage, jaPassage, jaPackPassage, jaChunks, index, jaIndex, passage, keyOf,
+    prof, rec, newRec, grade, recall, isDue, coldDue, heldDue, cueFree, apply, wouldKnow, listenerFor, softCapMs,
+    chunkWordsOf, applySwaps, lureSet, spotSets, twins, twinDue, isHeld, hash, dayOf, measureData, enAudio, enAudioOn, matPassage });
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

@@ -154,11 +154,33 @@
     }
     return out;
   }
+  // A word with hyphens typed apart ("off by one" for "off-by-one", "south west", "cloud capped" for "cloud-capp’d"): two or
+  // three neighbours that make a word the answer still lacks, when one of them at least is not needed elsewhere in the line
+  function joinWords(Tn, A) {
+    const count = (l) => l.reduce((c, w) => { c[w] = (c[w] || 0) + 1; return c; }, Object.create(null)), ct = count(Tn), ca = count(A), n = (c, w) => c[w] || 0;
+    const words = Object.keys(ct).filter((t) => t.length > 3 && n(ca, t) < ct[t]), out = [];
+    if (!words.length) return A;
+    for (let j = 0; j < A.length; j++) {
+      let k = 0, t = null;
+      for (k = 3; k > 1 && !t; k--) {
+        const l = A.slice(j, j + k), w = l.join('');
+        if (l.length === k && l.some((x) => n(ca, x) > n(ct, x))) t = words.find((x) => n(ca, x) < ct[x] && (x === w || M.wfwSpell.same(x, w))) || null;
+        if (t) { out.push(w); l.forEach((x) => { ca[x]--; }); ca[t] = n(ca, t) + 1; j += k - 1; }
+      }
+      if (!t) out.push(A[j]);
+    }
+    return out;
+  }
   // The answer's scoring words under the rules of v2.1: figures by value, contractions without their apostrophe, "it's" for
   // "its" and the other way round, words run together or cut apart
   function answerWords(p, T, Tn, answer) {
     const SP = M.wfwSpell, tset = new Set(Tn), pair = (a, b) => Tn.some((w, i) => w === a && Tn[i + 1] === b), out = [];
-    for (const w of enNorm(SP.prep(answer))) { if (SP.NOAP[w] && !tset.has(w)) expand(SP.NOAP[w]).forEach((x) => out.push(x)); else out.push(w); }
+    for (const w of enNorm(SP.prep(answer, p.text))) {
+      const f = SP.fracWords(w, Tn, out[out.length - 1]), u = f || tset.has(w) ? null : /^(\d+)([a-z]+)$/.exec(w); // "1/10", "50m"
+      if (f) f.forEach((x) => out.push(x));
+      else if (u && u[2] in SP.SHORT) out.push(expand(u[1])[0], u[2]);
+      else if (SP.NOAP[w] && !tset.has(w)) expand(SP.NOAP[w]).forEach((x) => out.push(x)); else out.push(w);
+    }
     const A = [];
     for (let j = 0; j < out.length; j++) {
       const a = out[j], b = out[j + 1], c = a === 'it' && b === 'is' ? ['its', "it's"] : a === 'you' && b === 'are' ? ['your', "you're"] : a === 'they' && b === 'are' ? [tset.has('their') ? 'their' : 'there', "they're"] : a === 'who' && b === 'is' ? ['whose', "who's"] : null;
@@ -166,7 +188,7 @@
       if (a === 'its' && !tset.has('its') && pair('it', 'is')) { A.push('it', 'is'); continue; }
       A.push(a);
     }
-    return SP.fitFigures(T, p.words || String(p.text || '').split(/\s+/).filter(Boolean), repair(Tn, A));
+    return SP.fitFigures(T, p.words || String(p.text || '').split(/\s+/).filter(Boolean), repair(Tn, joinWords(Tn, A)));
   }
   // Token alignment: ops in order, { k: 'exact'|'near'|'miss'|'extra', t: target index (-1 for extra), a: answer word, why }.
   // How an answer word relates to word i of the line under the rules of v2.1: { k: 'exact'|'spell'|'near', why } or null

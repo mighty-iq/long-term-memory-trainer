@@ -1,20 +1,11 @@
-// Word for word hooks for other owners (CONTRACTS-5 §3): the Weekly Cup's fixed round (the same lines for everyone for a
-// seed, whatever the save; never a training line; no audio; marks for the share grid) and the measurement rows m2 reads
-// (held-out lines, trained passages' cold checks, training rows with their gaps). Counts come from the content and params.
-load('src/core/util.js');
-load('src/core/rng.js');
-load('src/engine/fsrs.js');
-load('src/engine/plan.js');
-load('src/content/wfw-lex.js');
-load('src/engine/wfw-score.js');
-load('src/content/wfw-lines.js');
-load('src/content/words.js');
-load('src/content/sents.js');
-load('src/content/stories.js');
-load('src/engine/wfw.js');
-load('src/engine/wfw-quick.js');
-load('src/engine/wfw-seg.js');
-const W = M.wfw, SEG = M.wfwSeg, C = M.content, DAY = 86400000;
+// Word for word hooks for other owners (CONTRACTS-5 §3, CONTRACTS-6 §5): the Weekly Cup's fixed round (the same lines for
+// everyone for a seed, whatever the save; never a training line; no audio; marks for the share grid), the measurement rows
+// (held-out lines and their twins at the protocol's age: 11 days, 7 for those of v2.0; checks a week or more apart;
+// training rows with their gaps), the game's event for a Piece, and the Shelf's ideas left to the Shelf. Counts come from
+// the content and params.
+load('tests/sim/rehearsal-player.js');
+M.wfwPlayer.FILES.forEach((f) => load(f)); readJSON('src/manifest.d/packs21.json').content.forEach((f) => load(f));
+const W = M.wfw, SEG = M.wfwSeg, C = M.content, DAY = 86400000, MIN = 60000;
 const T0 = Date.UTC(2027, 0, 4, 9, 0, 0);
 const fresh = () => ({ items: {}, log: [], sessions: [], profile: { id: 'p1', settings: {} }, game: {} });
 const cupCtx = (st, seed, n, rng) => ({ state: st, content: C, rng: M.rng.make(rng || 'r'), now: T0, tz: 0, fixed: { week: '2027-W01', seed: 'cup/2027-W01/x/1', part: { id: 'wfw', ms: 120000, fixed: { seed, n } } } });
@@ -132,40 +123,6 @@ test('measureData: held-out lines with their week-later checks, trained lines wi
   assert.equal(W.measureData(st, T0 + DAY, { content: C }).items.find((x) => x.id === ct.id), undefined);
 });
 
-test('the segment logs the schedule’s stability before each attempt (res.x.S)', () => {
-  const st = fresh();
-  const seg = SEG.createSegment({ state: st, content: C, rng: M.rng.make('s'), now: T0, tz: 0 }, 300000);
-  const t = seg.next(T0, 0); t.id = 'x-1';
-  t.out = { mode: 'type', cue: 4, first: { share: 1, exact: 4, total: 4, extra: 0 } };
-  const res = { id: 'x-1', at: T0 + 1000, correct: true, x: { sh: 100 } };
-  seg.record(res);
-  assert.equal(res.x.S, null, 'no schedule before the first attempt');
-});
-
-test('twins (S2): lines first met on a held line’s day get one unannounced cue-free typed check a week later, standing in for that day’s review', () => {
-  const st = fresh(), ix = W.index(C), held = ix.lines[0], tw = ix.lines[1], other = ix.lines[2];
-  W.newRec(st, held.id, T0, { arm: 'pl' }, null, true);
-  W.apply(st, held.id, { at: T0, tz: 0, step: 'held', mode: 'type', cue: 4, share: 0.5, exact: 3, total: 6 });
-  W.newRec(st, tw.id, T0 + 3600000, { arm: 'pl' }, null, false);
-  W.apply(st, tw.id, { at: T0 + 3600000, tz: 0, step: 'new', mode: 'type', cue: 4, share: 1, exact: 6, total: 6 });
-  W.newRec(st, other.id, T0 + DAY, { arm: 'pl' }, null, false);
-  W.apply(st, other.id, { at: T0 + DAY, tz: 0, step: 'new', mode: 'type', cue: 4, share: 1, exact: 6, total: 6 });
-  assert.deepEqual(Array.from(W.twins(st, 0)), [tw.id]);
-  const seg = SEG.createSegment({ state: st, content: C, rng: M.rng.make('tw'), now: T0 + 7 * DAY + 7200000, tz: 0 }, 600000);
-  const steps = [];
-  for (let k = 0; k < 30; k++) { const t = seg.next(T0 + 7 * DAY + 7200000, k * 30000); if (!t) break; t.id = 'tw' + k; steps.push([t.pid, t.step, t.force, t.cue]); t.out = { first: { share: 1, exact: 6, total: 6 }, mode: 'type' }; seg.record({ id: t.id, at: T0 + 7 * DAY + 7200000 + k * 30000, correct: true }); }
-  const twinTrials = steps.filter((x) => x[1] === 'twin7');
-  assert.deepEqual(twinTrials.map((x) => x[0]), [tw.id], 'one twin check ' + JSON.stringify(steps));
-  assert.equal(twinTrials[0][2], 'type'); assert.equal(twinTrials[0][3], 4);
-  // no other told-back attempt of the line that day (a Spot the original may follow the check: it never comes before it)
-  const mine = steps.filter((x) => x[0] === tw.id);
-  assert.ok(mine[0][1] === 'twin7' && !mine.some((x) => x[1] !== 'twin7' && x[1] !== 'spot'), 'the twin check stands in for the review ' + JSON.stringify(mine));
-  assert.ok(st.items[tw.id + '#vb'].tw && st.items[tw.id + '#vb'].tw.done, 'recorded');
-  // done once: the next week deals no second twin check
-  const seg2 = SEG.createSegment({ state: st, content: C, rng: M.rng.make('tw2'), now: T0 + 14 * DAY, tz: 0 }, 600000);
-  for (let k = 0; k < 30; k++) { const t = seg2.next(T0 + 14 * DAY, k * 30000); if (!t) break; t.id = 'tx' + k; assert.notEqual(t.step, 'twin7'); t.out = { first: { share: 1, exact: 6, total: 6 }, mode: 'type' }; seg2.record({ id: t.id, at: T0 + 14 * DAY + k * 30000, correct: true }); }
-});
-
 test('known cold (S11): a miss between two cold successes starts the count again; the two successes fall within 60 days', () => {
   const ix = W.index(C), p = ix.lines[5];
   const cold = (st, at, ok, ctx) => W.apply(st, p.id, { at, tz: 0, step: 'cold', mode: 'type', cue: 4, share: ok ? 1 : 0.5, exact: ok ? 6 : 3, total: 6, ctx });
@@ -181,4 +138,60 @@ test('known cold (S11): a miss between two cold successes starts the count again
   cold(st, T0 + 8 * DAY, true, 'a'); const r2 = cold(st, T0 + 78 * DAY, true, 'b');
   assert.ok(!r2.known, 'outside the window');
   assert.ok(cold(st, T0 + 90 * DAY, true, 'c').known, 'within the window');
+});
+
+test('the round logs the schedule\u2019s stability before each attempt (x.S), null before the first', () => {
+  const p = M.wfwPlayer.make({ seed: 'S', always: 'right' }), a = p.round(T0), b = p.round(T0 + DAY), c = p.round(T0 + 4 * DAY);
+  assert.ok(a.filter((t) => t.step === 'minute').every((t) => t._res.x.S === null)); const over = b.filter((t) => t.step === 'over'); assert.ok(over.length >= 1);
+  const t3 = c.filter((t) => t.step === 'three'); assert.ok(t3.length >= 1); t3.forEach((t) => assert.ok(t._res.x.S > 0 && Math.abs(t._res.x.S - t._r0.vb.S) < 0.01));
+});
+
+test('a save of v2.0 with open checks: held-out lines and their twins are asked after seven days, and the rows say 7', () => {
+  const st = fresh(), ix = W.index(C), held = ix.lines[0], tw = ix.lines[1], other = ix.lines[2];
+  W.newRec(st, held.id, T0, null, null, true); W.apply(st, held.id, { at: T0, tz: 0, step: 'held', mode: 'type', cue: 4, share: 0.5, exact: 3, total: 6 });
+  W.newRec(st, tw.id, T0 + 3600000); W.apply(st, tw.id, { at: T0 + 3600000, tz: 0, step: 'new', mode: 'type', cue: 4, share: 1, exact: 6, total: 6 });
+  W.newRec(st, other.id, T0 + DAY); W.apply(st, other.id, { at: T0 + DAY, tz: 0, step: 'new', mode: 'type', cue: 4, share: 1, exact: 6, total: 6 });
+  assert.deepEqual(Array.from(W.twins(st, 0)), [tw.id]);
+  const p = M.wfwPlayer.make({ state: st, seed: 'tw', always: 'right' }), now = T0 + 7 * DAY + 7200000, tr = p.round(now), step = (id) => tr.filter((t) => t.pid === id && t.step !== 'spot').map((t) => t.step);
+  assert.deepEqual(step(held.id), ['held7']); assert.deepEqual(step(tw.id), ['twin7'], 'the check stands in for the review'); assert.ok(tr.filter((t) => t.pid === held.id || t.pid === tw.id).every((t) => t.fmt !== 'wfw' || t.ask === 'type'));
+  const md = W.measureData(st, now + DAY, { content: C, tz: 0 }), a = md.items.find((x) => x.id === held.id), b = md.items.find((x) => x.id === tw.id);
+  assert.equal(a.checks[0].day, 7); assert.equal(b.kind, 'twin'); assert.equal(b.checks[0].day, 7); assert.equal(b.checks[0].ok, 1); assert.ok(a.checks[0].gap >= 7 && a.checks[0].cueFree);
+  assert.ok(!p.round(now + 7 * DAY).some((t) => t.step === 'twin7' && t.pid === tw.id), 'once');
+});
+
+test('measureData for the rehearsal: checks at day 11 with their twins, letters and marks by the player kept apart, prompts are no free recall, nothing that is left out of the numbers', () => {
+  let held = 0, twins = 0, cold = 0;
+  for (const seed of ['m1', 'm2', 'm3', 'm4', 'm5']) {
+    const p = M.wfwPlayer.make({ seed, id: seed, s: 0.7 }); let now = T0; for (let d = 0; d < 34; d++) { now = T0 + d * DAY + (d * 37 % 90) * MIN; p.round(now); }
+    const md = W.measureData(p.st, now + DAY, { content: C, tz: 0 }), log = {}; p.st.log.forEach((e) => { if (e.key) (log[e.key] = log[e.key] || []).push(e); });
+    md.items.forEach((x) => {
+      const r = p.st.items[x.id + '#vb']; assert.ok(!r.out || x.kind === 'cold', x.id + ' is left out of the numbers');
+      if (x.held) { x.checks.forEach((c) => { held++; assert.equal(c.day, 11); assert.ok(c.gap >= 10.7); }); } else if (x.kind === 'twin') { assert.ok(!r.ho && (r.cr === 'm' || r.cr === 'l') && !W.passage(C, x.id).piece, x.id + ' ' + r.cr); x.checks.forEach((c) => { twins++; assert.equal(c.day, 11); assert.ok(c.gap >= 10.7 && c.gap <= 25.1); }); } else { assert.equal(x.kind, 'cold'); x.checks.forEach((c) => { cold++; assert.ok(c.gap >= 6.7 && c.form === 'type'); }); }
+    });
+    md.firsts.concat(md.reviews).forEach((x) => { assert.ok(x.form === 'type' || x.form === 'letters', x.form); const e = log[x.id + '#vb'].find((y) => y.at === x.at); assert.equal(x.cueFree, x.form === 'type' && !e.x.pr && !e.x.sg); });
+    assert.ok(md.reviews.length > 20 && md.firsts.length > 10); assert.ok(p.st.log.some((e) => e.x && e.x.md === 'quick' && !md.reviews.some((y) => y.at === e.at)), 'the player\u2019s own marks are no score');
+  }
+  assert.ok(held >= 4 && twins >= 4 && cold >= 30, [held, twins, cold].join());
+});
+
+test('piece-known: once, when every line of a Piece is known cold, and the Piece is done', () => {
+  const st = fresh(), events = [], ix = W.index(C), pc = ix.pieces[0], w = W.prof2(st), last = pc.lines[pc.lines.length - 1];
+  w.pieces[pc.id] = { at: T0 - 60 * DAY }; w.reh = 9;
+  pc.lines.forEach((l) => { const r = W.newLine(st, l, T0 - 60 * DAY, { tz: 0, cr: 'm' }); Object.assign(r, { lastExp: T0 - 8 * DAY, look: T0 - 60 * DAY, lk: 1, st: l === last ? 5 : 6, best: 5, due: l === last ? T0 - DAY : T0 + 20 * DAY, vb: { S: 20, D: 5, last: T0 - 8 * DAY, reps: 4, lapses: 0 } }); if (l === last) r.wk = T0 - 8 * DAY; else r.known = T0 - DAY; r.h = [[T0 - 8 * DAY, 100, 'type', 4, 'week', 0, 'week', 1]]; });
+  M.game = { event: (e) => events.push(e) };
+  try { const p = M.wfwPlayer.make({ state: st, seed: 'pk', always: 'right' }), tr = p.round(T0); const t = tr.find((x) => x.pid === last.id); assert.equal(t.step, 'cold'); assert.ok(st.items[last.id + '#vb'].known); } finally { delete M.game; }
+  assert.deepEqual(events.filter((e) => e.type === 'piece-known').map((e) => [e.track, e.id]), [['wfw', pc.id]]); assert.deepEqual(events.filter((e) => e.type === 'vb-cold').map((e) => e.id), [last.id]);
+  assert.ok(w.pieces[pc.id].known && w.pieces[pc.id].done, 'known by heart: done, which the game reads');
+});
+
+test('a Piece the player starts himself comes first, a line every other round; one that is done cannot be started', () => {
+  const p = M.wfwPlayer.make({ seed: 'mine', always: 'right' }); for (let d = 0; d < 4; d++) p.round(T0 + d * DAY);
+  assert.equal(W.startPiece(p.st, 'knee', T0 + 4 * DAY), true); const seen = []; for (let d = 4; d < 16; d++) p.round(T0 + d * DAY).forEach((t) => { if (t.step === 'look' && W.passage(C, t.pid).piece) seen.push([d, W.passage(C, t.pid).piece.id]); });
+  assert.ok(seen.filter((x) => x[1] === 'knee').length >= 4, JSON.stringify(seen)); const first = seen.findIndex((x) => x[1] === 'knee'); assert.ok(first >= 0 && first <= 1); assert.ok(seen.slice(first).slice(0, 4).every((x) => x[1] === 'knee')); for (let i = 1; i < seen.length; i++) assert.ok(seen[i][0] - seen[i - 1][0] >= 2);
+  p.st.profile.wfw.pieces.knee.done = T0; assert.equal(W.startPiece(p.st, 'knee', T0), false);
+});
+
+test('the Shelf\u2019s word-for-word ideas (track mat) are never dealt by Word for word\u2019s own segment', () => {
+  const st = fresh(); st.items['mat/d1.i1#vb'] = { first: T0 - 3 * DAY, seen: T0 - 3 * DAY, upd: T0, vb: M.fsrs.review(null, 3, T0 - 3 * DAY), cue: 3, arm: 'pl', h: [], cold: [], lastExp: T0 - 3 * DAY };
+  assert.equal(SEG.vbRecords(st).length, 0); assert.equal(W.records(st).length, 0); const p = M.wfwPlayer.make({ state: st, seed: 'mat' }); for (let d = 0; d < 3; d++) assert.ok(p.round(T0 + d * DAY).every((t) => t.pid !== 'mat/d1.i1'));
 });

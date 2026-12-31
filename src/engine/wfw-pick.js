@@ -49,30 +49,29 @@
     const f = fields[rng.int(fields.length)], l = use.filter((p) => p.pack === f);
     return real(l[rng.int(l.length)]);
   }
-  // pair(state, content, { lang, aim, L, away, set, known, rng, heavy, one, skip, not }) → { a, b, heavy, widened } (a null: nothing left)
+  // pair(state, content, { lang, aim, L, away, set, known, rng, heavy, one, skip, not }) → { a, b, heavy } (a null: nothing left)
   //  away: passages that must stay unlike; heavy: b is 3 to 6 above his size L; one: only a; skip(p): lines to leave out now;
   //  not: fields to avoid if others have something
   function pair(state, content, o) {
     const P = pool(state, content, o.lang, o.set, o.aim, o.known), rng = o.rng, keep = (l) => (o.skip ? l.filter((p) => !o.skip(real(p))) : l);
     const his = keep(P.picked), all = keep(P.all), elsewhere = his.length !== all.length && rng.next() < params.elsewhere ? all.filter((p) => his.indexOf(p) < 0) : null;
-    let widened = false;
     // his fields at his size, then a little wider, then every field, then wider still; never far above him
     const near = (not, away) => {
       const at = (l, d) => (l && l.length ? draw(l, o.aim - d, o.aim + Math.min(d, params.wide[0]), away, not, rng) : null);
       const tries = [[elsewhere, params.span], [his, params.span], [his, params.wide[0]], [all, params.span]].concat(params.wide.map((d) => [all, d]));
-      for (let i = 0; i < tries.length; i++) { const p = at(tries[i][0], tries[i][1]); if (p) { widened = i > 2; return p; } }
-      widened = true;
-      return draw(all, 0, 99, away, not, rng); // the last ones, whatever their size
+      for (let i = 0; i < tries.length; i++) { const p = at(tries[i][0], tries[i][1]); if (p) return p; }
+      return null;
     };
-    const a = (o.not && o.not.size && near(o.not, o.away || [])) || near(null, o.away || []);
-    if (!a || o.one) return { a, b: null, heavy: false, widened };
+    // the last ones: the shortest lines that are left above him
+    const least = (away) => { const l = all.map((p) => p.size).sort((x, y) => x - y); for (const s of new Set(l)) { const p = draw(all, s, s + 1, away, null, rng); if (p) return p; } return null; };
+    const a = (o.not && o.not.size && near(o.not, o.away || [])) || near(null, o.away || []) || least(o.away || []);
+    if (!a || o.one) return { a, b: null, heavy: false };
     const away = (o.away || []).concat([a]), not = new Set([a.pack]);
-    const base = widened;
     let b = null, heavy = false;
     if (o.heavy) { b = draw(his, o.L + params.heavy[0], o.L + params.heavy[1], away, not, rng) || draw(all, o.L + params.heavy[0], o.L + params.heavy[1], away, not, rng); heavy = !!b; }
-    if (!b) b = near(not, away);
+    if (!b) b = near(not, away) || near(null, away);
     if (b && !heavy && b.size > o.L + params.heavy[0]) heavy = true;
-    return { a, b, heavy, widened: base };
+    return { a, b, heavy };
   }
   // His fields with nothing left within reach of his size
   function usedFields(state, content, lang, set, L) {
@@ -81,25 +80,22 @@
   }
 
   // ---------- Pieces ----------
-  // The next line of the Piece in progress: the line before it was met on an earlier day and told back at least once.
+  // The next line of the Piece in progress ({ p, mine: he started it himself }): the line before it was met on an earlier day and told back at least once.
   // A new Piece starts by itself once enough lines were met (the next one in order).
   function pieceLine(state, content, w, now, tz) {
-    const ix = W().index(content), it = items(state);
-    for (const pc of ix.pieces) {
-      const pr = w.pieces[pc.id];
-      if (!pr || pr.done) continue;
+    const ix = W().index(content), it = items(state), mine = (pc) => w.pieces[pc.id].mine || 0;
+    for (const pc of ix.pieces.filter((x) => w.pieces[x.id] && !w.pieces[x.id].done).sort((a, b) => mine(b) - mine(a))) {
       const k = pc.lines.findIndex((l) => !it[l.id + '#vb']);
       if (k < 0) continue;
       const before = k > 0 ? it[pc.lines[k - 1].id + '#vb'] : null;
-      if (before && (W().dayOf(before.first, tz) >= W().dayOf(now, tz) || (W().stOf(before) < 1 && !(before.h || []).length))) return null;
-      return pc.lines[k];
+      if (before && (W().dayNo(before.first, tz) >= W().dayNo(now, tz) || (W().stOf(before) < 1 && !(before.h || []).length))) return null;
+      return { p: pc.lines[k], mine: !!mine(pc) };
     }
-    if (ix.pieces.some((pc) => w.pieces[pc.id] && !w.pieces[pc.id].done && pc.lines.some((l) => !it[l.id + '#vb']))) return null;
     if (w.reh < params.pieceReh || W().records(state).length < params.pieceAfter) return null;
     const nx = ix.pieces.find((x) => !w.pieces[x.id]);
     if (!nx) return null;
     w.pieces[nx.id] = { at: now }; w.upd = Math.max(w.upd || 0, now);
-    return nx.lines[0];
+    return { p: nx.lines[0], mine: false };
   }
   // A part of a Piece to say in one go: every line of it has come back after three days or more
   function pieceRecital(state, content, w) {

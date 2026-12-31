@@ -15,9 +15,9 @@
   const W = () => M.wfw, PK = () => M.wfwPick, Z = () => M.wfwSize;
   const params = {
     ripe: 48, early: 40, late: 100, againGap: 45, againMax: 3, missGap: 20, tutGap: 20, // seconds: when a first recall and a missed line come back
-    olderShare: 0.6, stopAt: 1.5, noLastUnder: 5 * MIN, recallsADay: 4, typedSoft: 2, typedPer: 2 * MIN,
-    maxNew: [[4 * MIN, 1], [7 * MIN, 2], [11 * MIN, 3], [99 * MIN, 5]], onceMore: 20 * MIN, warm: 2, drawFrom: 3, holdFrom: 2, heavyEvery: 0.6, knocks: 2, breakDays: 4,
-    est: { cards: 5000, pocket: 8000, knock: 10000, spot: 15000, ask: 32000, hear: 12000, setup: 15000, recital: 90000 },
+    olderShare: 0.6, stopAt: 1.5, noLastUnder: 5 * MIN, recallsADay: 4, fiveMin: 4 * MIN, typedSoft: 2, typedPer: 2 * MIN,
+    maxNew: [[4 * MIN, 1], [7 * MIN, 2], [11 * MIN, 3], [99 * MIN, 5]], onceMore: 20 * MIN, warm: 2, drawFrom: 3, holdFrom: 2, heavyEvery: 0.4, knocks: 2, breakDays: 4,
+    est: { cards: 5000, pocket: 8000, knock: 10000, spot: 15000, ask: 32000, hear: 12000, setup: 15000 },
     // seconds a word and seconds a step, start values (his own pace replaces them); feedback is inside
     pace: { look: [1.6, 6], type: [2.6, 8], letters: [1, 8], quick: [0.5, 5], tiles: [1.6, 8] }, paceKeep: 0.8 };
   // steps that are typed in full whatever his way of answering
@@ -26,7 +26,11 @@
   let cur = null, lastRound = null;
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   const r1 = (x) => Math.round(x * 10) / 10;
+  // every bit of a hash mixed (murmur3's finaliser): FNV's low bits follow the letters alone, so two draws on the same line,
+  // its course and its way in, would always fall together
+  const mixed = (h) => { h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); return (h ^ (h >>> 16)) >>> 0; };
 
+  // ctx: what the plan gives a segment; ctx.wfwPart 'rehearsal' | 'long' | 'hear'; ctx.dry: a trial run on a copied state.
   // The clip of a line, home voice first (src/audio/wfw-index.js); null without one
   function clipOf(p) {
     if (!p) return null;
@@ -37,27 +41,32 @@
 
   function create(ctx, budgetMs, o) {
     o = o || {};
-    const st = ctx.state, C = ctx.content, rng = ctx.rng, tz = ctx.tz || 0, sid = ctx.sid || null, part = ctx.wfwPart === 'long' || ctx.wfwPart === 'hear' ? ctx.wfwPart : 'rehearsal';
+    const st = ctx.state, C = ctx.content, rng = ctx.rng, tz = ctx.tz || 0, sid = ctx.sid || null, dry = !!ctx.dry, part = ctx.wfwPart === 'long' || ctx.wfwPart === 'hear' ? ctx.wfwPart : 'rehearsal';
     W().setZone(tz);
-    const w = W().prof2(st), ix = W().index(C), me = (st.profile && st.profile.id) || 'local', split = o.split && o.split.bMs > 0 ? o.split : null;
-    const items = () => st.items || {}, recOf = (id) => items()[id + '#vb'] || null, P = (id) => W().passage(C, id), day = (t) => W().dayOf(t, tz);
-    const has = (clip) => !!clip && (!ctx.has || ctx.has(clip)), flip = (what, id, n) => W().hash(me + '/' + what + '/' + id) % n;
+    let w = W().prof2(st); // looked up again at every step: another tab's save may put a new block in its place
+    const ix = W().index(C), me = (st.profile && st.profile.id) || 'local', split = o.split && o.split.bMs > 0 ? o.split : null;
+    const items = () => st.items || {}, recOf = (id) => items()[id + '#vb'] || null, P = (id) => W().passage(C, id), day = (t) => W().dayNo(t, tz);
+    const has = (clip) => !!clip && (!ctx.has || ctx.has(clip)), flip = (what, id, n) => mixed(W().hash(me + '/' + what + '/' + id)) % n;
     let set = W().setOf(st);
 
     // ---------- what this round knows ----------
     const now0 = ctx.now, total = budgetMs + (split ? split.bMs : 0);
+    // under five minutes in one go: a line that was right after a minute is left for tomorrow
+    const brief = !split && total < params.noLastUnder;
     let budget = budgetMs, phase = split ? 'a' : 'one', today = day(now0), ev = 0, ended = false;
     // a round soon after the last one goes on with the rehearsal before it (a reload, "End session", part b)
     const goesOn = typeof w.at === 'number' && now0 >= w.at && now0 - w.at < params.onceMore && w.reh > 0;
     const reh = goesOn ? w.reh - 1 : w.reh;
     let counted = goesOn;
     const known = PK().knownWords(st), langs = PK().langsOn(st, set, known);
-    const issued = [], trips = [], events = [], stats = { n: 0, ok: 0, back: 0 };
+    const issued = [];   // { t (the trial), at (when it came), pair (its two cards), done }
+    const trips = [], events = [], stats = { n: 0, ok: 0, back: 0 };
     let L = [];          // the lines of today: { pid, p, cr, exp, ev, first, last, right, miss, tells, heavy, by }
     const again = [];    // missed lines that come back: { pid, p, at, ev, own (a line of today) }
     const doneToday = new Set(); // older lines asked in this round
     const offered = new Set();   // lines shown on a card today
-    let newN = 0, typedRow = false, typedN = 0, olderMs = 0, knocks = 0, spots = 0, asks = 0, heard = false, pocketed = false, note = null, forced = null, pairN = 0, lastCall = false, usedKnocks = new Set(), readInstead = w.ri || 0;
+    let left0 = budgetMs; // milliseconds left of this part when the step on its way was chosen
+    let newN = 0, typedRow = false, typedN = 0, olderMs = 0, knocks = 0, spots = 0, asks = 0, heard = false, pocketed = false, note = null, forced = null, pairN = 0, lastCall = false, usedKnocks = new Set(), readInstead = w.ri || 0, pairNow = null;
     const veteran = W().records(st).some((x) => W().isV20(x.r));
     const bests0 = W().bests(st, C);
 
@@ -111,16 +120,19 @@
         const held = W().heldDueLine(r, now), twin = !held && tw.has(x.id) && W().twinDueLine(r, now);
         if (!held && !twin && !W().dueNow(r, now, tz)) continue;
         const p = P(x.id); if (!p) continue;
-        if (p.kind === 'recital') { const t = recitalTrial(p, r, now); if (t) out.push(Object.assign({ p, r, s: params.est.recital, typed: true, pri: 0.2 + 0.3 * (1 - (W().recall(r, now) || 0.6)) }, t)); continue; }
+        if (p.kind === 'recital') { out.push(recital(p, r, now)); continue; }
         const step = held ? 'held7' : twin ? 'twin7' : W().stepFor(r, now, tz), ask = TYPED[step] || part === 'hear' ? 'type' : step === 'three' && quickOk(p, r) ? 'quick' : 'own';
         const due = held ? r.ho.met + W().stationParams.heldDays * DAY : twin ? r.first + W().stationParams.heldDays * DAY : typeof r.due === 'number' ? r.due : now, planned = Math.max(DAY, due - (r.lastExp || r.first || due));
         const late = Math.max(0, (now - due) / planned), R = W().recall(r, now);
         const cls = held ? 0.3 : twin ? 0.45 : step === 'over' ? 0.4 : step === 'three' ? 0.15 : step === 'far' ? 0.2 : 0.35;
         out.push({ p, r, step, ask, typed: !!TYPED[step], s: cost(p, ask), pri: late + cls + 0.3 * (1 - (R == null ? 0.6 : R)), R });
       }
+      // a part of a Piece whose lines have all come back after three days: said in one go for the first time (one a round)
+      const rr = !tutorial && !brief && !out.some((x) => x.recital) && !Array.from(doneToday).some((id) => (P(id) || {}).kind === 'recital') ? PK().pieceRecital(st, C, w) : null;
+      if (rr) out.push(recital(rr, null, now));
       return out.sort((a, b) => b.pri - a.pri || (a.p.id < b.p.id ? -1 : 1));
     }
-    function recitalTrial(p, r, now) { return { step: W().coldDue(r, now) && !r.known ? 'cold' : 'review', recital: true }; }
+    function recital(p, r, now) { const cold = !!r && W().coldDue(r, now) && !r.known, ask = cold || part === 'hear' ? 'type' : 'own', R = r ? W().recall(r, now) : null; return { p, r, recital: true, step: cold ? 'cold' : 'review', ask, typed: cold, s: cost(p, ask), pri: 0.2 + 0.3 * (1 - (R == null ? 0.6 : R)), R }; }
     const waiting0 = olderList(now0), waitMs = waiting0.reduce((s, x) => s + x.s, 0), typedWait = waiting0.filter((x) => x.typed).length;
     const olderCap = params.olderShare * total, typedCap = typedWait > params.typedSoft ? Math.max(params.typedSoft, Math.floor(total / params.typedPer)) : params.typedSoft;
     // welcome back after the district's own break: the first line is one he most likely still has
@@ -140,8 +152,9 @@
       const fit = clamp(Math.floor(room / one + 0.35), 0, cap);
       if (veteran && reh < 3) return Math.max(Math.min(2, cap), fit); // the first three rehearsals after the update keep two places
       if (waitMs > params.stopAt * olderCap) return 0;
-      const steady = olderCap / life, bear = steady + (olderCap * (1 + 7 * rate) - ahead) / (5 * life), frac = bear - Math.floor(bear), n = Math.floor(bear) + (flip('new/' + today, reh, 1000) / 1000 < frac ? 1 : 0);
-      // a line needs something else between its look and its recall: alone it would come back at once
+      // rounded up on a light day and down on a full one, so that every round is used; and a line needs something else
+      // between its look and its recall, so a round without older lines holds two
+      const bear = olderCap / life + (olderCap * (1 + 7 * rate) - ahead) / (5 * life), n = Math.floor(bear + clamp(1.6 - 1.2 * waitMs / olderCap, 0, 1.6));
       return clamp(Math.min(n, fit), waitMs > olderCap ? 0 : !recsN && !openS ? 2 : 0, cap);
     })();
     let openTodo = !tutorial && !!openS, soundTodo = !tutorial && reh === 2 && !set.asked.sound && !!clipsAny() && langs.length > 0;
@@ -181,7 +194,7 @@
     const heardCap = (lang) => targetOf(lang, 'heard').L;
     function langFor(k) { if (langs.length < 2) return langs[0] || null; return langs[(reh + k) % 2]; }
     // a change for a week when his line stands still (src/engine/wfw-plateau.js), said above the first step
-    if (!tutorial && langs.length && M.wfwPlateau) { const e = M.wfwPlateau.check(st, now0, { lang: langs[0], way: way(langs[0]), content: C, set }); if (e) { events.push(e); note = { label: e.label + '.', reason: e.reason }; } }
+    if (!tutorial && !welcome && langs.length && M.wfwPlateau) { const e = M.wfwPlateau.check(st, now0, { lang: langs[0], way: way(langs[0]), content: C, set }); if (e) { events.push(e); note = { label: e.label + '.', reason: e.reason }; } }
     const plat = () => (w.pl && w.pl.until && now0 < w.pl.until ? w.pl.act : null);
     // How the next line comes: read, or heard up to the size he carries by ear. { by, drawn, aim, L }
     function wayIn(lang, k) {
@@ -189,21 +202,31 @@
       if (part === 'hear' && can) return { by: 'heard', aim: ear.aim, L: ear.L };
       const mode = reh < 2 ? 'read' : set.by[lang];
       if (mode === 'heard' && can) return { by: 'heard', aim: ear.aim, L: ear.L };
-      if (mode === 'mixed' && can && k % 2 === 1) return { by: 'mixed', aim: Math.min(read.aim, ear.aim), L: Math.min(read.L, ear.L) };
+      // mixed: every other line is drawn between reading and hearing at a size he can hear (every line once his ear is as good)
+      if (mode === 'mixed' && can && (ear.L > read.L - 1.5 || flip('mix/' + reh, k, 2))) return { by: 'mixed', aim: Math.min(read.aim, ear.L), L: Math.min(read.L, ear.L) };
       return { by: 'read', aim: plat() === 'smaller' ? read.aim - 2 : read.aim, L: read.L };
     }
     // A new line: { p, heavy, by, byDrawn, piece } or a pair for the cards { a, b, heavy }
-    function nextNew(now) {
+    // lim: milliseconds until a first recall is due; a heavy line's two looks must fit in front of it
+    function nextNew(now, lim) {
       const re = relook.shift();
       if (re) return { p: re.p, heavy: re.r.cr === 'h', by: re.r.by, again: true };
       const k = newN, out = L.map((l) => l.p).concat(again.map((a) => a.p), Array.from(doneToday).slice(-6).map(P)).filter(Boolean);
-      if (!tutorial && !(L.some((l) => l.p.kind === 'piece')) && reh % 2 === 1 && k >= 1 && k === quota - 1) { const p = PK().pieceLine(st, C, w, now, tz); if (p && !out.some((q) => M.wfwPacks.alike(q, p))) return { p, heavy: p.size > targetOf('en', 'read').L + 3, by: 'read', piece: true }; }
+      // a line of the Piece in progress: the last new line of every other round when he started it himself or the round holds
+      // three, of every fourth otherwise (the second new line is the one the two courses are compared on)
+      const since = reh - (typeof w.pr === 'number' ? w.pr : -9);
+      // a held-out line is compared with the lines met beside it: at least one of its kind, and never the only new line
+      const out1 = L.some((l) => l.cr === 'o'), alone = out1 && !L.some((l) => (l.cr === 'm' || l.cr === 'l') && l.p.kind !== 'piece'), noHold = reh < params.holdFrom || brief || quota < 2 || out1;
+      if (!tutorial && !alone && langs.indexOf('en') >= 0 && k === quota - 1 && since >= 2) {
+        const x = PK().pieceLine(st, C, w, now, tz), p = x && (since >= 4 || quota > 2 || (x.mine && quota > 1)) ? x.p : null;
+        if (p && !out.some((q) => M.wfwPacks.alike(q, p))) { w.pr = reh; return { p, heavy: p.size > targetOf('en', 'read').L + 3, by: 'read', piece: true }; }
+      }
       const lang = langFor(k);
       if (!lang) return null;
       for (const lg of [lang].concat(langs.filter((x) => x !== lang))) {
         const wi = wayIn(lg, k), seed = M.rng.make('pick/' + me + '/' + today + '/' + W().records(st).length + '/' + lg);
-        const skip = (p) => offered.has(p.id) || (reh < params.holdFrom && lg === 'en' && W().isHeld(me, p.id)) || (tutorial && (k === 1 ? p.nWords < 10 || p.nWords > 12 : p.nWords < 8 || p.nWords > 10));
-        const one = tutorial || reh === 0 || set.cards === 'auto', heavy = !one && pairN > 0 && seed.next() < params.heavyEvery;
+        const skip = (p) => offered.has(p.id) || (noHold && lg === 'en' && W().isHeld(me, p.id)) || (tutorial && (k === 1 ? p.nWords < 10 || p.nWords > 12 : p.nWords < 8 || p.nWords > 10));
+        const one = tutorial || reh === 0 || set.cards === 'auto', heavy = !one && !alone && pairN > 0 && seed.next() < params.heavyEvery && !(lim < params.est.cards + 1.8 * est({ nWords: wi.L * 0.85 + 5, hard: [], lang: lg }, 'look'));
         const x = PK().pair(st, C, { lang: lg, aim: tutorial ? 10 : wi.aim, L: wi.L, away: out, set: plat() === 'field' && w.pl.field ? Object.assign({}, set, { fields: Object.assign({}, set.fields, { [lg]: [w.pl.field] }) }) : set, known, rng: seed.fork('l'), heavy, one, skip, not: tutorial ? new Set(out.map((p) => p.pack)) : null });
         if (!x.a) continue;
         sayUsed(lg, wi.L, now);
@@ -225,9 +248,11 @@
       if (by === 'heard' && !has(clip)) by = 'read';
       let r = r0;
       if (!r) {
-        const held = !tutorial && !x.heavy && !x.piece && reh >= params.holdFrom && p.lang === 'en' && total >= params.noLastUnder && W().isHeld(me, p.id);
-        const second = newN >= 1 && reh >= params.drawFrom && !x.heavy && !x.piece && !held && total >= params.noLastUnder && plat() !== 'smaller';
-        const cr = tutorial ? 'f' : held ? 'o' : x.heavy ? 'h' : second ? (flip('course', p.id, 2) ? 'm' : 'l') : total < 4 * MIN || (plat() === 'smaller' && newN >= 1) ? 'l' : 'm';
+        const held = !tutorial && !x.heavy && !x.piece && reh >= params.holdFrom && p.lang === 'en' && !brief && quota > 1 && !L.some((l) => l.cr === 'o') && W().isHeld(me, p.id);
+        // a line that comes too late for both recalls with five minutes in between gets the last call only, and no draw
+        const late = !split && newN >= 1 && left0 < est(p, 'look') + 55000 + cost(p, 'own') + params.fiveMin + est(p, 'quick') + params.est.pocket;
+        const second = newN >= 1 && !late && reh >= params.drawFrom && !x.heavy && !x.piece && !held && !brief && plat() !== 'smaller';
+        const cr = tutorial ? 'f' : held ? 'o' : x.heavy ? 'h' : second ? (flip('course', p.id, 2) ? 'm' : 'l') : late || (!split && total < 4 * MIN) || (plat() === 'smaller' && newN >= 1) ? 'l' : 'm';
         r = W().newLine(st, p, now, { tz, cr, drawn: second, by, byDrawn: drawn, hold: held, warm: reh < params.warm });
       } else if (r.ho && !r.ho.done) r.ho.met = now;
       const heavy = r.cr === 'h', twice = heavy || plat() === 'look2' || lowest(p.lang);
@@ -251,7 +276,7 @@
     // ---------- what waits ----------
     const owedFirst = () => L.filter((l) => !l.first && !l.looking && l.cr !== 'l').sort((a, b) => a.exp - b.exp);
     const hasLast = () => phase !== 'a';
-    const needLast = (l) => !l.last && !l.looking && l.cr !== 'o' && l.tells < params.recallsADay && !(total < params.noLastUnder && l.first && l.right);
+    const needLast = (l) => !l.last && !l.looking && l.cr !== 'o' && l.tells < params.recallsADay && !(brief && l.first && l.right);
     const lastAsk = (l) => (l.first && l.right && (tutorial || flip('full/' + today, l.pid, 4) !== 0) ? 'quick' : 'own');
     const pocketOk = () => !pocketed && !w.pocket && w.pkd !== today && L.filter((l) => l.cr !== 'o' && !l.looking).length >= 2;
     // milliseconds the end of this part still needs
@@ -270,9 +295,12 @@
       const ask = lastAsk(l);
       return tell(l.p, 'last', ask, now, { lastFirst: lf, tut: tut || (lf ? coach('last') : ask === 'quick' ? coach('quick') : null) });
     }
+    // The order of the last call: lines that have waited four minutes, the longest wait first; then the shortest wait first,
+    // so that the ones close to their five minutes still get there
     function nextLast(now) {
+      if (heard) return null;
       const l = L.filter(needLast).sort((a, b) => a.exp - b.exp).filter(other).filter((x) => !x.first || now - x.exp >= (x.right ? params.early : params.missGap) * 1000);
-      return l[0] || null;
+      return l.length && now - l[0].exp < params.fiveMin ? l[l.length - 1] : l[0] || null;
     }
     // An older line for now: the most pressing one that fits; quick checks between typed ones
     function pickOlder(now, limMs, f0g) {
@@ -285,7 +313,10 @@
     }
     function olderTrial(x, now) {
       doneToday.add(x.p.id); if (x.typed) typedN++;
-      if (x.recital) return line(x.p, x.step, { fmt: 'wfw', v1: true, recital: true, cue: x.step === 'cold' ? 4 : 3, ask: 'type', force: 'type', gap: gapS(x.p.id, now), audio: null, play: false, lastFirst: false, strip: [], softCapMs: W().softCapMs(x.p) });
+      if (x.recital) {
+        if (!recOf(x.p.id)) W().newRec(st, x.p.id, now);
+        return line(x.p, x.step, { fmt: 'wfw', v1: true, recital: true, fresh: !x.r, cue: x.step === 'cold' ? 4 : 3, ask: x.ask, force: x.ask === 'type' ? 'type' : null, gap: gapS(x.p.id, now), audio: null, play: false, lastFirst: false, strip: [], softCapMs: W().softCapMs(x.p) });
+      }
       return tell(x.p, x.step, x.ask, now);
     }
     // Spot the original: only a line told back in this round (it shows close rewordings, which would harm one that still waits)
@@ -339,10 +370,10 @@
       return tell(p, 'open', 'type', now, { call: pk.call || null, days: Math.max(1, day(now) - day(pk.at)) });
     }
     // a new line: its two cards first (the look follows them), or the look at once
-    function newTrial(now) {
-      const x = nextNew(now);
+    function newTrial(now, lim) {
+      const x = nextNew(now, lim);
       if (!x) return null;
-      if (x.a) { offered.add(x.a.id); offered.add(x.b.id); pairN++; const flipIt = flip('side', x.a.id, 2); const c = [card(x.a, false), card(x.b, x.heavy)]; const t = plain('cards', { lang: x.a.lang, cards: flipIt ? [c[1], c[0]] : c }); t._pair = x; return t; }
+      if (x.a) { offered.add(x.a.id); offered.add(x.b.id); pairN++; const flipIt = flip('side', x.a.id, 2); const c = [card(x.a, false), card(x.b, x.heavy)]; const t = plain('cards', { lang: x.a.lang, cards: flipIt ? [c[1], c[0]] : c }); pairNow = x; return t; }
       return lookAt(x, now);
     }
 
@@ -365,16 +396,17 @@
 
     function decide(now, ms) {
       if (day(now) !== today && now - (w.at || now0) > 4 * 3600000) { today = day(now); again.length = 0; doneToday.clear(); restore(now); } // left open overnight: a new day
+      left0 = budget - ms;
       if (forced) { const x = forced; forced = null; const t = lookAt(x, now); if (t) return t; }
       if (tutorial) return tutorialStep(now);
-      const left = budget - ms, fs = owedFirst(), f0 = fs[0] || null, g = f0 ? (now - f0.exp) / 1000 : 0, can = !!f0 && other(f0);
+      const left = left0, fs = owedFirst(), f0 = fs[0] || null, g = f0 ? (now - f0.exp) / 1000 : 0, can = !!f0 && other(f0);
       if (phase !== 'b') {
         if (soundTodo) return soundTrial();
         if (openTodo) { const t = openTrial(now); if (t) return t; }
       }
       if (can && g >= params.ripe) return first1(f0, now, coach('tell1'));
       if (lastCall) for (let i = again.length - 1; i >= 0; i--) if (again[i].own) again.splice(i, 1); // the last call is their second chance
-      const ag = again.filter((a) => other(a) && now - a.at >= params.againGap * 1000)[0] || null;
+      const back = (a) => other(a) && (now - a.at >= params.againGap * 1000 || ev - a.ev >= params.againMax), ag = again.filter(back)[0] || null; // after one to three others
       if (ag && ev - ag.ev >= params.againMax && left > -20000) return back1(ag, now);
       const room = left - endMs() - again.reduce((s, a) => s + cost(a.p, 'own'), 0), lim = f0 ? Math.max(0, params.late - g) * 1000 : Infinity;
       if (room > 0) for (const f of fillers(now, lim, room, f0 ? g : null)) {
@@ -383,32 +415,30 @@
       }
       if (can && g >= params.early) return first1(f0, now, coach('tell1'));
       if (ag && left > -20000) return back1(ag, now);
-      if (f0 && !(can && g >= 25)) { // nothing planned fits before its first minute: something short, and never the same line again at once
+      if (f0 && !(can && g >= params.early)) { // nothing planned fits before its first minute: something short, and never the same line again at once
         const s = pickOlder(now, Math.max(16000, lim), g), t = (s && left > -10000 ? olderTrial(s, now) : null) || spotTrial() || knockTrial() || (fs.length < 3 && left > 0 && newN < quota + 1 ? newTrial(now) : null);
         if (t) return t;
       }
       if (can) return first1(f0, now, coach('tell1'));
       if (hasLast()) {
         const l = nextLast(now); if (l && left > (l.first ? -30000 : -55000)) return last1(l, now);
-        const x = again.filter((a) => other(a) && !a.own && now - a.at >= params.againGap * 1000)[0]; if (x && left > 0) return back1(x, now);
+        const x = again.filter((a) => back(a) && !a.own)[0]; if (x && left > 0) return back1(x, now);
         if (left > -45000) { const t = pocketTrial(); if (t) return t; }
-        if (left > -20000) { const t = hearTrial(now); if (t) return t; }
+        if (left > -20000 && !L.some((x) => needLast(x) && !x.right)) { const t = hearTrial(now); if (t) return t; } // after it no line is asked
         return setupTrial();
       }
       return null;
     }
     // What can fill the time now, best first: [{ s: milliseconds it takes, make() → trial or null }]
     function fillers(now, lim, room, g) {
-      const out = [], older = pickOlder(now, Math.min(lim, room + 12000), g), open = owedFirst().length, cap = params.maxNew.find((x) => total <= x[0] + 30000)[1];
+      const out = [], older = pickOlder(now, Math.min(lim, room + 12000), g), open = owedFirst().length;
       const k = { nWords: Math.max(4, targetOf(langFor(newN) || 'en', 'read').aim * 0.85), hard: { length: 4 }, lang: 'en' }, lookS = params.est.cards + est(k, 'look');
       const chain = lookS + est(k, way('en')) + (hasLast() ? est(k, 'quick') : 0), looks = phase !== 'b' && langs.length > 0 && (lookS <= lim || !open);
-      const old = older ? { s: older.s, make: () => olderTrial(older, now) } : null, isNew = { s: lookS, make: () => newTrial(now) };
+      const old = older ? { s: older.s, make: () => olderTrial(older, now) } : null, isNew = { s: lookS, make: () => newTrial(now, lim) };
       if (looks && newN < quota && open <= (older ? 1 : 2) && chain <= room + 15000) out.push(isNew);
       if (old && !(olderMs >= olderCap && newN < quota)) out.push(old);
       if (params.est.ask <= Math.min(lim, room)) out.push({ s: params.est.ask, make: () => askTrial(now) });
       if (old && out.indexOf(old) < 0) out.push(old);
-      // older lines are done and there is time: one more new line, or a Spot
-      if (looks && total >= params.noLastUnder && newN >= quota && newN <= quota && newN < cap && open <= 2 && chain <= room) out.push(isNew);
       if (params.est.spot <= Math.min(lim, room)) out.push({ s: params.est.spot, make: spotTrial });
       return out;
     }
@@ -416,28 +446,30 @@
     function next(now, ms) {
       if (ended && phase !== 'a') return null;
       now = typeof now === 'number' ? now : now0; ms = ms == null ? 0 : ms;
+      w = W().prof2(st); set = W().setOf(st);
       const t = decide(now, ms);
-      if (!t) { ended = true; cur = null; keepLast(now); return null; }
+      if (!t) { ended = true; if (!dry) cur = null; keepLast(now); return null; }
       if (note && t.ex === 'wfw') { t.note = note; if (note.lang && !t.lang) t.lang = note.lang; note = null; }
       if (welcome && !issued.length) t.note = t.note || { label: 'Welcome back.', reason: 'First a line you most likely still have.', undo: null };
-      t._at = now; t._ms = ms;
-      issued.push(t);
-      cur = { t, from: now, back: (m, at) => backWord(t, m, ms + Math.max(0, (at || now) - now)) };
+      const e = { t, at: now, pair: pairNow, done: false }; pairNow = null;
+      issued.push(e);
+      if (!dry) cur = { t, e, from: now, back: (m, at) => backWord(t, m, ms + Math.max(0, (at || now) - now)) };
       return t;
     }
     // When a line comes back, for its feedback: in a moment, later today, or by its station (null)
     function backWord(t, m, ms) {
       const l = lineOf(t.pid), left = budget - ms, tells = l ? l.tells + 1 : 1;
       if (!m.right) return t.step !== 'held' && !tutorial && tells < params.recallsADay && left > cost(P(t.pid), 'own') + 30000 && (!l || !l.last) && t.step !== 'last' ? 'soon' : l && !l.last && t.step !== 'last' && t.step !== 'held' ? 'later today' : 'tomorrow';
-      return l && l.cr !== 'o' && !l.last && t.step !== 'last' && !(total < params.noLastUnder) ? 'later today' : null;
+      return l && l.cr !== 'o' && !l.last && t.step !== 'last' && !brief ? 'later today' : null;
     }
 
     // ---------- what happened ----------
     function record(res) {
-      const t = issued.find((x) => x.id === res.id) || issued.find((x) => !x.done);
-      if (!t || t.done) return null;
-      t.done = true;
-      const u = t.out || {}, at = typeof res.at === 'number' ? res.at : t._at, sc = r1(Math.max(0, (at - t._at) / 1000)), r = t.pid && t.ex !== 'wfw-over' ? recOf(t.pid) : null;
+      const e = issued.find((x) => x.t.id === res.id) || issued.find((x) => !x.done), t = e && e.t;
+      if (!e || e.done) return null;
+      e.done = true;
+      w = W().prof2(st);
+      const u = t.out || {}, at = typeof res.at === 'number' ? res.at : e.at, sc = r1(Math.max(0, (at - e.at) / 1000)), r = t.pid && t.ex !== 'wfw-over' ? recOf(t.pid) : null;
       const real = t.step === 'look' || t.fmt === 'wfw' || t.step === 'knock' || t.step === 'spot' || t.step === 'hear';
       if (real) ev++;
       w.at = at; w.upd = Math.max(w.upd || 0, at);
@@ -448,7 +480,7 @@
       }
       if (t.ex === 'wfw-spot') { if (r) { r.spot = r.spot || [0, 0]; r.spot[0]++; if (res.correct) r.spot[1]++; r.lastExp = at; r.upd = at; } typedRow = false; return null; }
       if (t.step === 'cards') {
-        const x = t._pair, b = u.pick === x.b.id; forced = { p: b ? x.b : x.a, heavy: b && x.heavy, by: x.by };
+        const x = e.pair, b = u.pick === x.b.id; forced = { p: b ? x.b : x.a, heavy: b && x.heavy, by: x.by };
         if (u.auto) set = W().setCards(st, 'auto', at);
         return null;
       }
@@ -461,7 +493,7 @@
         return null;
       }
       if (t.step === 'look') return looked(t, u, res, at, sc, r);
-      return told(t, u, res, at, sc, r);
+      return told(t, u, res, at, sc, r, e.at);
     }
     function looked(t, u, res, at, sc, r) {
       const l = lineOf(t.pid), by = u.by === 'heard' || u.by === 'read' ? u.by : t.by;
@@ -478,12 +510,12 @@
       return null;
     }
     const VERBATIM = { minute: 1, held: 1 };
-    function told(t, u, res, at, sc, r) {
+    function told(t, u, res, at, sc, r, from) {
       const p = P(t.pid) || t.passage, f = u.first || {}, mode = u.mode || 'type', l = lineOf(t.pid), S = r && r.vb && typeof r.vb.S === 'number' ? Math.round(r.vb.S * 100) / 100 : null;
       typedRow = mode === 'type' && way(p.lang) !== 'type';
       if (t.recital) { // a Piece said in one go keeps v2.0's rules
         res.x = { st: t.step, md: mode, cu: t.cue, ok: u.right ? 1 : 0, sh: Math.round(100 * share(u, f, p)), of: f.total || p.toks.length, sc, lg: t.lang, S };
-        const a = W().apply(st, t.pid, { v1: true, at, tz, step: t.step, mode, cue: 4, share: share(u, f, p), exact: f.exact, total: f.total, extra: f.extra || 0, hints: (u.prompts || []).length, sugg: !!u.sugg, idk: !!u.idk, exposed: false, ctx: t.step + '/' + today % 2 });
+        const a = W().apply(st, t.pid, { v1: true, at, tz, step: t.step, mode, cue: 4, share: share(u, f, p), exact: f.exact, total: f.total, extra: f.extra || 0, hints: (u.prompts || []).length, sugg: !!u.sugg, idk: !!u.idk, exposed: false, ctx: t.step + '/' + ((r && r.cold) || []).length });
         olderMs += sc * 1000; tally(t, p, a && a.known ? 6 : 3, !!u.right, !!(a && a.known), mode);
         if (a && a.known) knownCold(t, p, at);
         return a && a.known ? { event: { kind: 'known', id: t.pid } } : null;
@@ -491,7 +523,7 @@
       if (!r) return null;
       if (!counted) { counted = true; w.reh = reh + 1; }
       const sh = share(u, f, p), prompts = Array.isArray(u.prompts) ? u.prompts : [], bestB = W().bestOf(r, tz);
-      const m = W().applyLine(st, t.pid, { at, from: t._at, tz, step: t.step, mode, right: !!u.right, prompts, sugg: !!u.sugg, idk: !!u.idk, slips: u.slips, share: sh, exact: f.exact, total: f.total, sec: sc });
+      const m = W().applyLine(st, t.pid, { at, from, tz, step: t.step, mode, right: !!u.right, prompts, sugg: !!u.sugg, idk: !!u.idk, slips: u.slips, share: sh, exact: f.exact, total: f.total, sec: sc });
       if (t.step === 'open') w.pocket = null;
       const hd = hardOf(u, f, p);
       res.x = { st: t.step, md: mode, cu: 4, ok: m.right ? 1 : 0, sh: Math.round(100 * sh), of: f.total || p.toks.length, hw: hd[0], ht: hd[1], pr: prompts.length, gp: t.gap, sc, by: r.by || 'read', cr: r.cr || null, sz: r.sz || p.size, lg: t.lang, sg: u.sugg ? 1 : 0, S, pz: typeof u.pause === 'number' ? r1(u.pause) : null };
@@ -543,7 +575,7 @@
       else if (p.nWords > bests0[code]) events.push({ kind: 'best', code, words: p.nWords, was: bests0[code], pid: t.pid, topic: p.topic, field: p.pack });
       for (const s of W().STATIONS) if (s.n >= 3 && s.n <= m.best && s.n !== 6 && p.nWords > (bests0[s.code] || 0)) bests0[s.code] = p.nWords;
     }
-    function gameEvent(e) { if (M.game && typeof M.game.event === 'function') { try { M.game.event(e); } catch (x) { /* the game layer reports its own */ } } }
+    function gameEvent(e) { if (!dry && M.game && typeof M.game.event === 'function') { try { M.game.event(e); } catch (x) { /* the game layer reports its own */ } } }
     function knownCold(t, p, at) {
       events.push({ kind: 'known', pid: t.pid, topic: p.topic, words: p.nWords, field: p.pack });
       gameEvent({ type: 'vb-cold', track: t.track, id: t.pid });
@@ -572,12 +604,22 @@
       events.slice().sort((a, b) => order[a.kind] - order[b.kind]).forEach((e) => { const s = eventLine(e); if (s && l.length < 6 && l.indexOf(s) < 0) l.push(s); });
       return { title: 'Word for word', lines: l, n: stats.n, correct: stats.ok };
     }
-    function keepLast(now) { lastRound = Object.assign({ sid, at: now, trips: trips.map((x) => { const y = Object.assign({}, x); delete y.ev; return y; }), events: events.slice() }, summary()); }
+    // (a dry run, src/engine/wfw-seg.js audio(), plays on a copy of the state and leaves no trace here or in the game)
+    function keepLast(now) { if (!dry) lastRound = Object.assign({ sid, at: now, trips: trips.map((x) => { const y = Object.assign({}, x); delete y.ev; return y; }), events: events.slice() }, summary()); }
 
     return { next, record, summary,
-      part(name, bMs) { if (name !== 'b' || phase !== 'a') return; phase = 'b'; budget = bMs; ended = false; },
-      _s: { get L() { return L; }, again, quota, tutorial, reh, waitMs, olderCap, typedCap, ahead, life, rate, waiting: waiting0, events, trips, w, ix, welcome, est, cost, targetOf } };
+      // the last call is the second chance of a line of today that was missed in the first part
+      part(name, bMs) { if (name !== 'b' || phase !== 'a') return; phase = 'b'; budget = bMs; ended = false; for (let i = again.length - 1; i >= 0; i--) if (again[i].own) again.splice(i, 1); },
+      // what the second part of a split round still needs: the last calls, the pocket and older lines (0: nothing)
+      wants() {
+        const l = L.filter(needLast), now = w.at || now0, older = olderList(now).reduce((s, x) => s + x.s, 0) + again.filter((a) => !a.own).reduce((s, a) => s + cost(a.p, 'own'), 0);
+        if (tutorial || (!l.length && !older)) return 0;
+        return l.reduce((s, x) => s + cost(x.p, lastAsk(x)), 0) + Math.min(older, split ? split.bMs : 0) + params.est.pocket + 10000;
+      },
+      // the first rehearsal is not cut by a short budget: it is the tutorial, and it ends by itself within about five minutes
+      hold: () => tutorial && !ended,
+      _s: { get L() { return L; }, again, quota, tutorial, reh, waitMs, olderCap, typedCap, ahead, life, rate, waiting: waiting0, events, trips, ix, welcome, est, cost, targetOf } };
   }
-  const current = (pid) => (cur && cur.t.pid === pid && !cur.t.done ? { from: cur.from, back: cur.back } : null);
+  const current = (pid) => (cur && cur.t.pid === pid && !cur.e.done ? { from: cur.from, back: cur.back } : null);
   M.wfwRound = Object.assign(M.wfwRound || {}, { params, create, last: () => lastRound, current, clipOf, TYPED });
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

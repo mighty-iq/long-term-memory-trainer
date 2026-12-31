@@ -36,6 +36,14 @@
   const setCards = (state, v, now) => change(state, now, (s) => { s.cards = v === 'auto' ? 'auto' : 'choose'; });
   const setAsked = (state, what, now) => change(state, now, (s) => { s.asked[what] = 1; });
 
+  // A Piece the player starts himself: it comes before one that started by itself, and a line of it every other round
+  function startPiece(state, id, now) {
+    const w = prof2(state), x = w.pieces[id];
+    if (x && x.done) return false;
+    w.pieces[id] = Object.assign({ at: now }, x, { mine: now }); w.upd = Math.max(w.upd || 0, now);
+    return true;
+  }
+
   // The line shown on a field's card: one the player has met, else one of its short lines (dealt last, see the round)
   const sampleOf = (pk) => { const l = pk.lines.filter((p) => p.nWords <= 12); const a = l.length ? l : pk.lines; return a.length ? a[a.length - 1] : null; };
   function fieldsOf(state, lang, content) {
@@ -58,5 +66,5 @@
     }
     return out;
   }
-  M.wfw = Object.assign(M.wfw || {}, { setOf, prof2, setFields, setLangs, setBy, setCards, setAsked, fieldsOf, sampleOf });
+  M.wfw = Object.assign(M.wfw || {}, { setOf, prof2, setFields, setLangs, setBy, setCards, setAsked, startPiece, fieldsOf, sampleOf });
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

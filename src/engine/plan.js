@@ -11,6 +11,10 @@
 // (its segment, role 'district', after Japanese's steps; see compose); segments of other districts are never drawn as
 // Japanese openers, modules or closers; a player who follows Japanese alone gets the v1.1 plan exactly. Memory checks are
 // person-level (CONTRACTS-5 §3): with Japanese resting, a due check opens the session before the district steps.
+// A district may split its step (v2.1, CONTRACTS-6 §5; def.split = { first, fromMs }): part a opens the session, part b
+// closes it, and the rest of the session is the long gap in between. Both parts are one source (src.wants(): what part b
+// still needs; src.part('b', ms)) and one row of the summary; part b also runs when the middle took too long, and no review
+// tail follows it.
 (function (M) { 'use strict';
   const segments = {}, inlines = {};
   function register(id, def) {
@@ -30,7 +34,7 @@
     openerShare: 0.15, openersMax: 0.45, closerShare: 0.06, closersMax: 0.2, coreMinShare: 0.35, coreMinMs: 90000, closeMinMs: 30000,
     tailMinMs: 45000, hardGraceMs: 120000, closerLateMs: 30000, storiesIntake: 0.5, storiesSlots: 2, storiesShareMin: 0.25, calmIntake: 0.5,
     lpGain: 2, lpNovel: 0.25, lpMinTrials: 3, repeatDamp: 0.6, examRetention: 0.95, examGapShare: 0.2, logMax: 2000,
-    breakDays: 4, breakPile: 60, morningFrom: 5, morningTo: 12, calmMinMs: 60000, xKeys: 20
+    breakDays: 4, breakPile: 60, morningFrom: 5, morningTo: 12, calmMinMs: 60000, partMinMs: 45000, xKeys: 20
   };
   // Days since the last finished session (null before the first): the welcome-back round starts at params.breakDays.
   function awayDays(state, now) {
@@ -163,10 +167,23 @@
       for (let i = 1; i < picked.length; i++) if ((picked[i].last == null ? -Infinity : picked[i].last) > (picked[k].last == null ? -Infinity : picked[k].last)) k = i;
       picked.splice(k, 1);
     }
-    const share = T / (picked.length + (jaOn ? 1 : 0));
-    const steps = picked.map((x) => ({ kind: 'seg', id: x.c.id, role: 'district', plan: bound(x.c.def, share), def: x.c.def, track: x.t, extra: x.extra }));
-    const used = steps.reduce((s, x) => s + x.plan, 0);
-    return pre.concat(jaOn ? composeOne(mode, Math.max(jaMin, T - used), ctxFor, opts, rng, base) : [], steps);
+    const share = T / (picked.length + (jaOn ? 1 : 0)), alone = picked.length === 1 && !jaOn;
+    const step = (x, ms, more) => Object.assign({ kind: 'seg', id: x.c.id, role: 'district', plan: ms, def: x.c.def, track: x.t, extra: x.extra }, more || {});
+    const steps = [], opens = [], closes = [];
+    let used = 0;
+    for (const x of picked) {
+      const d = x.c.def, ms = alone && d.aloneMaxMs ? Math.min(d.aloneMaxMs, Math.max(d.minMs, T)) : bound(d, share);
+      used += ms;
+      if (!alone && d.split && ms >= d.split.fromMs) {
+        const a = step(x, ms * d.split.first, { split: 'a' }), b = step(x, ms - a.plan, { split: 'b', of: a });
+        a.bMs = b.plan; opens.push(a); closes.unshift(b);
+      } else steps.push(step(x, ms, alone && d.aloneMaxMs ? { max: d.aloneMaxMs } : null));
+    }
+    const ja = jaOn ? composeOne(mode, Math.max(jaMin, T - used), ctxFor, opts, rng, base) : [];
+    // a memory check comes first, then the first parts
+    let k = 0;
+    while (k < ja.length && ja[k].kind === 'seg' && ja[k].role === 'opener' && ja[k].id.indexOf('probe-') === 0) k++;
+    return pre.concat(ja.slice(0, k), opens, ja.slice(k), steps, closes);
   }
 
   // The steps of one district-free session (v1.1): [{ kind:'seg'|'core', id, role, plan (ms), part }].
@@ -180,7 +197,8 @@
     if (mode === 'free' && opts.pick && segments[opts.pick]) {
       const d = segments[opts.pick];
       // a district's own block picked in Play (opts.part, e.g. Word for word's Quick lines) reaches its segment as ctx.wfwPart
-      steps.push(seg(opts.pick, d.role === 'opener' || d.role === 'closer' ? d.role : 'module', Math.min(T, d.maxMs), typeof opts.part === 'string' && opts.part ? { wfwPart: opts.part } : null));
+      const max = d.aloneMaxMs || d.maxMs;
+      steps.push(seg(opts.pick, d.role === 'opener' || d.role === 'closer' ? d.role : 'module', Math.min(T, max), Object.assign({ max }, typeof opts.part === 'string' && opts.part ? { wfwPart: opts.part } : null)));
       return steps;
     }
     let used = 0;
@@ -327,15 +345,23 @@
           core = M.session.create(state, content, now, rng.fork('core'), Object.assign({ minutes: total / 60000, retention, tz, holdClose: !!closeStep, sid, nextId, has: base.has }, coreOpts));
           st.budget = mainMs;
         } else if (st.part === 'close') { st.budget = Math.max(params.closeMinMs, avail); core.releaseClose(); core.setBudget(coreMs + st.budget); }
-        else { st.budget = Math.max(0, T - a); core.reopen(); core.setBudget(coreMs + st.budget); }
+        else { st.budget = Math.max(0, T - a - plannedAfter(cur)); core.reopen(); core.setBudget(coreMs + st.budget); }
         return true;
       }
       const d = st.def;
-      st.budget = st.fixed ? st.plan : Math.min(d.maxMs, Math.max(st.plan, avail));
+      if (st.split === 'b') { // the second part of a step that began earlier: at least its last calls, whatever the middle took
+        st.src = st.of.src; st.grace = d.grace || 0;
+        if (!st.src || typeof st.src.part !== 'function') return false;
+        st.budget = Math.max(params.partMinMs, avail);
+        guard(() => st.src.part('b', st.budget), null, st.id + '.part', err);
+        return true;
+      }
+      st.budget = st.fixed ? st.plan : Math.min(st.max || d.maxMs, Math.max(st.plan, avail));
       if (!st.fixed && st.budget < d.minMs * 0.5 && st.role !== 'main') return false; // no room left: skip it
       st.grace = d.grace || 0;
       let extra = st.fixed ? { fixed: Object.assign({}, opts.cup, { part: st.part }) } : districtExtra(st, nowMs);
       if (st.wfwPart) extra = Object.assign({}, extra || {}, { wfwPart: st.wfwPart });
+      if (st.split === 'a') extra = Object.assign({}, extra || {}, { split: { bMs: st.bMs } });
       st.src = guard(() => d.create(ctxFor(st.id + ':' + cur, extra), st.budget), null, st.id + '.create', err);
       return !!st.src;
     }
@@ -352,8 +378,17 @@
       if (owner === 'seg') tr.phase = st.role;
       else if (owner === 'inline' && !tr.phase) tr.phase = core && core.phase ? core.phase() : 'review';
       open[tr.id] = { tr, st, owner, x };
-      lastStep = st; lastTrial = tr;
+      lastStep = st; lastTrial = tr; st.dealt = (st.dealt || 0) + 1;
       return tr;
+    }
+    // a source that must not be cut now (Word for word's first rehearsal, the tutorial) says so
+    const holds = (st) => !!(st && st.src && typeof st.src.hold === 'function' && guard(() => st.src.hold(), false, st.id + '.hold', err));
+    // The first part of a split step is over: the second one keeps the time it still needs (src.wants(), 0: nothing is left
+    // to do), and the rest of the session gets the difference.
+    function settle(st) {
+      const b = st.split === 'a' && st.src && typeof st.src.wants === 'function' ? steps.find((x) => x.of === st && !x.started) : null, ms = b ? guard(() => st.src.wants(), null, st.id + '.wants', err) : null;
+      if (typeof ms !== 'number') return;
+      if (ms <= 0) { b.plan = 0; b.done = true; } else b.plan = Math.min(b.plan, Math.max(params.partMinMs, ms));
     }
     function pull(st, nowMs) {
       if (st.kind === 'core') {
@@ -368,7 +403,7 @@
         for (const x of inl) if (x.def.decorate) { try { x.def.decorate(tr, x.st); } catch (e) { err(x.id + '.decorate', e); } }
         return issue(tr, st, 'core');
       }
-      if (st.ms >= st.budget + (st.grace || 0)) return null; // hard stop past the grace
+      if (st.ms >= st.budget + (st.grace || 0) && st.split !== 'b' && !holds(st)) return null; // hard stop past the grace
       let tr = null;
       try { tr = st.src.next(nowMs, st.ms); } catch (e) { err(st.id + '.next', e); }
       return tr ? issue(tr, st, 'seg') : null;
@@ -378,19 +413,22 @@
       const a = activeMs != null ? activeMs : nowMs - now;
       if (lastA != null && lastStep) { const dt = Math.max(0, a - lastA); lastStep.ms += dt; if (lastStep.kind === 'core') coreMs += dt; }
       lastA = a;
-      if (a >= T + params.hardGraceMs) { ended = true; return null; }
+      if (a >= T + params.hardGraceMs && !holds(steps[cur])) { ended = true; return null; }
       for (let guard = 0; guard < 64; guard++) {
         if (cur >= steps.length) {
           // time left after every step: a review-only tail on the core, once
-          if (!tailAdded && core && T - a >= params.tailMinMs && mode !== 'cup' && mode !== 'free') { tailAdded = true; steps.push({ kind: 'core', id: 'core', role: 'core', part: 'tail', plan: T - a }); continue; }
+          if (!tailAdded && core && T - a >= params.tailMinMs && mode !== 'cup' && mode !== 'free' && !steps.some((x) => x.split === 'b' && x.dealt)) { tailAdded = true; steps.push({ kind: 'core', id: 'core', role: 'core', part: 'tail', plan: T - a }); continue; }
           ended = true; return null;
         }
         const st = steps[cur];
+        if (st.done) { cur++; continue; }
+        // the middle of the session ended early: the review tail comes before the part that closes the session, not after it
+        if (st.split === 'b' && !st.started && !tailAdded && core && T - a - st.plan >= params.tailMinMs) { tailAdded = true; steps.splice(cur, 0, { kind: 'core', id: 'core', role: 'core', part: 'tail', plan: T - a - st.plan }); continue; }
         if (!st.started && !startStep(st, a, nowMs)) { st.done = true; cur++; continue; }
-        if (st.kind !== 'core' && a >= T + (st.role === 'closer' ? params.closerLateMs : st.grace || 0)) { st.done = true; cur++; continue; }
-        const tr = st.done ? null : pull(st, nowMs);
+        if (st.kind !== 'core' && st.split !== 'b' && a >= T + (st.role === 'closer' ? params.closerLateMs : st.grace || 0) && !holds(st)) { st.done = true; cur++; settle(st); continue; }
+        const tr = pull(st, nowMs);
         if (tr) return tr;
-        st.done = true; cur++;
+        st.done = true; cur++; settle(st);
       }
       ended = true; return null;
     }
@@ -434,9 +472,9 @@
       const cs = core ? core.summary() : { n: 0, correct: 0, newN: 0, newKana: 0, newWords: 0, newGrammar: 0, phases: {}, retest: { n: 0, correct: 0 }, due0: 0, dueLeft: 0, quota: 0, events: [], newKeys: [] };
       const segs = [];
       for (const st of steps) {
-        if (st.kind !== 'seg' || !st.src) continue;
+        if (st.kind !== 'seg' || !st.src || st.split === 'b') continue; // both parts of a split step are one row
         const s = guard(() => (st.src.summary ? st.src.summary() : null), null, st.id + '.summary', err) || {};
-        const row = { id: st.id, role: st.role, title: s.title || st.def.title || st.id, lines: Array.isArray(s.lines) ? s.lines.slice(0, 6) : [], n: s.n || 0, correct: s.correct || 0, ms: st.ms || 0 };
+        const row = { id: st.id, role: st.role, title: s.title || st.def.title || st.id, lines: Array.isArray(s.lines) ? s.lines.slice(0, 6) : [], n: s.n || 0, correct: s.correct || 0, ms: (st.ms || 0) + (st.split === 'a' ? steps.filter((x) => x.of === st).reduce((m, x) => m + (x.ms || 0), 0) : 0) };
         // per-answer marks (1 right, 0 wrong, 2 "I don't know", in order: the Weekly Cup's share grid) and the planned count, when given
         if (Array.isArray(s.marks)) row.marks = s.marks.slice(0, 200).map((m) => (m === 2 ? 2 : m ? 1 : 0));
         if (typeof s.of === 'number') row.of = s.of;
@@ -456,8 +494,8 @@
     function audioKeys() {
       const out = [];
       for (const st of steps) {
-        if (st.kind !== 'seg' || !st.def || typeof st.def.audio !== 'function') continue;
-        const k = guard(() => st.def.audio(ctxFor('audio:' + st.id, st.fixed ? { fixed: Object.assign({}, opts.cup, { part: st.part }) } : null)), null, st.id + '.audio', err);
+        if (st.kind !== 'seg' || !st.def || typeof st.def.audio !== 'function' || st.split === 'b') continue;
+        const k = guard(() => st.def.audio(ctxFor('audio:' + st.id, st.fixed ? { fixed: Object.assign({}, opts.cup, { part: st.part }) } : st.wfwPart ? { wfwPart: st.wfwPart } : null)), null, st.id + '.audio', err);
         if (Array.isArray(k)) k.forEach((x) => out.push(x));
       }
       return out;

@@ -83,29 +83,32 @@
   function extend(ix, content, make) {
     const H = content.wfwHard || null, packs = ix.packs = {};
     ix.lines.forEach((p) => enrich(p, { pack: 'town', topic: p.cue }, H));
-    packs.town = Object.assign({}, TOWN, { lines: ix.lines });
+    packs.town = Object.assign({}, TOWN, { n: ix.lines.length, lines: ix.lines });
+    const later = (o, n, build) => { let l = null; o.n = n; Object.defineProperty(o, 'lines', { enumerable: false, configurable: true, get: () => l || (l = build()) }); return o; };
     for (const pk of content.wfwPacks || []) {
       if (!pk || !pk.id || packs[pk.id]) continue;
-      const lines = [];
-      for (const row of pk.lines || []) {
-        let p;
-        if (pk.lang === 'ja') {
-          p = make.jaPack(row);
-          p.fresh = Array.isArray(row.new) ? row.new.slice() : [];
-          enrich(p, { pack: pk.id, topic: row.cue, gist: row.en, src: row.src }, H);
-        } else {
-          const f = String(row).split('|');
-          p = make.en(f[0], f.slice(4).join('|'), { band: 0 });
-          p.band = p.nWords <= 8 ? 1 : p.nWords <= 13 ? 2 : 3;
-          p.cue = f[1];
-          enrich(p, { pack: pk.id, topic: f[1], gist: f[2], say: f[3], src: pk.src && pk.src[f[0]] }, H);
-        }
-        lines.push(p); ix.byId[p.id] = p;
-      }
-      packs[pk.id] = { id: pk.id, name: pk.name, blurb: pk.blurb, lang: pk.lang || 'en', lines };
+      packs[pk.id] = later({ id: pk.id, name: pk.name, blurb: pk.blurb, lang: pk.lang || 'en' }, (pk.lines || []).length, () => {
+        const lines = (pk.lines || []).map((row) => {
+          let p;
+          if (pk.lang === 'ja') {
+            p = make.jaPack(row);
+            p.fresh = Array.isArray(row.new) ? row.new.slice() : [];
+            enrich(p, { pack: pk.id, topic: row.cue, gist: row.en, src: row.src }, H);
+          } else {
+            const f = String(row).split('|');
+            p = make.en(f[0], f.slice(4).join('|'), { band: 0 });
+            p.band = p.nWords <= 8 ? 1 : p.nWords <= 13 ? 2 : 3;
+            p.cue = f[1];
+            enrich(p, { pack: pk.id, topic: f[1], gist: f[2], say: f[3], src: pk.src && pk.src[f[0]] }, H);
+          }
+          ix.byId[p.id] = p;
+          return p;
+        });
+        make.words(lines);
+        return lines;
+      });
     }
-    const js = packs.jsent = Object.assign({}, JSENT);
-    Object.defineProperty(js, 'lines', { enumerable: false, get: () => make.jaList() });
+    packs.jsent = later(Object.assign({}, JSENT), null, () => make.jaList());
     ix.pieces.forEach((pc) => pc.lines.concat(pc.recite || []).forEach((p) => enrich(p, { pack: 'pieces', topic: pc.title }, H)));
     return ix;
   }

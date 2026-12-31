@@ -4,16 +4,17 @@
 // at the last call. Never "keep trying". Pure; writes only profile.wfw.pl = { at, until, act, n, field? }.
 (function (M) { 'use strict';
   const DAY = 86400000;
-  const params = { lines: 15, days: 21, gain: 0.5, week: 8, drop: 0.25, lasts: 7 * DAY, rest: 21 * DAY };
+  const params = { lines: 15, days: 21, met: 6, idle: 5 * DAY, gain: 0.5, week: 8, drop: 0.25, lasts: 7 * DAY, rest: 21 * DAY };
   const Z = () => M.wfwSize;
-  // Growth of a series over the last three weeks (or more, until 15 lines are in): null while there is too little
+  // Growth of a series over the last three weeks (or more, until 15 lines are in): null while there is too little, and
+  // after days away (time without practice is no stall)
   function growth(state, key, now, since) {
     const w = state && state.profile && state.profile.wfw, x = w && w.size && w.size[key], h = x && Array.isArray(x.h) ? x.h : [];
     if (!x || x.n < Z().params.ready + 5) return null;
     const cut = now - params.days * DAY;
     let i = -1;
     for (let k = 0; k < h.length; k++) if (h[k][0] <= cut && h.length - 1 - k >= params.lines) i = k;
-    if (i < 5 || h[i][0] < (since || 0)) return null;
+    if (i < 5 || h[i][0] < (since || 0) || now - h[h.length - 1][0] > params.idle || new Set(h.slice(i + 1).map((r) => Math.floor(r[0] / DAY))).size < params.met) return null;
     const p0 = Array.isArray(x.p0) ? x.p0 : Z().priorOf(state, key);
     return { from: Z().estimate(h.slice(0, i + 1), p0).L, to: x.L, days: Math.round((now - h[i][0]) / DAY), lines: h.length - 1 - i };
   }

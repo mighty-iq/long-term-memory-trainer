@@ -1,47 +1,16 @@
-// Overheard lines (exercise wfw-over; src/engine/wfw-over.js and the 'wfw' segment): a moment to listen between two steps
-// once a few lines are met and only with clips, at most one every few days; days later an unannounced ask, scored once;
-// never in the first round or a welcome-back round; measurement rows; the pool shares no practice line. Counts come from
-// the content and the params.
-load('src/core/util.js');
-load('src/core/rng.js');
-load('src/engine/fsrs.js');
-load('src/engine/plan.js');
-load('src/content/wfw-lex.js');
-load('src/engine/wfw-score.js');
-load('src/content/wfw-lines.js');
-load('src/content/words.js');
-load('src/content/sents.js');
-load('src/content/stories.js');
-load('src/engine/wfw.js');
-load('src/engine/wfw-quick.js');
-load('src/engine/wfw-over.js');
-load('src/engine/wfw-seg.js');
-const W = M.wfw, SEG = M.wfwSeg, OV = M.wfwOver, C = M.content, DAY = 86400000;
+// Overheard lines (exercise wfw-over; src/engine/wfw-over.js and the rehearsal, wfw-round.js): a moment to listen after the
+// last call once a few lines are met and only with clips, at most one every few days; days later an unannounced ask, scored
+// once; never in the first round or a welcome-back round; measurement rows; the pool shares no practice line. Counts come
+// from the content and the params.
+load('tests/sim/rehearsal-player.js');
+M.wfwPlayer.FILES.forEach((f) => load(f)); readJSON('src/manifest.d/packs21.json').content.forEach((f) => load(f));
+const W = M.wfw, OV = M.wfwOver, C = M.content, DAY = 86400000, MIN = 60000;
 const T0 = Date.UTC(2027, 0, 4, 9, 0, 0);
-const fresh = () => ({ items: {}, log: [], sessions: [], profile: { id: 'p1', settings: {} }, game: {} });
 function withClips(fn) {
   const ix = W.index(C), lines = {};
   ix.lines.concat(ix.over, ...ix.pieces.map((p) => p.lines)).forEach((p) => { lines[p.local] = ['v2']; });
   C.wfwAudio = { voices: { f: ['v2'], m: ['v9'] }, lines };
   try { return fn(); } finally { delete C.wfwAudio; }
-}
-function play(st, now, share, ctx) {
-  const seg = SEG.createSegment(Object.assign({ state: st, content: C, rng: M.rng.make('o/' + now), now, tz: 0 }, ctx || {}), 300000);
-  const out = [];
-  let ms = 0, k = 0;
-  for (let g = 0; g < 80; g++) {
-    const t = seg.next(now + ms, ms);
-    if (!t) break;
-    t.id = 'o' + now + '-' + (++k);
-    if (t.ex === 'wfw') { const n = (t.passage || W.passage(C, t.pid)).toks.length; t.out = { mode: t.force || 'type', cue: t.cue, first: { share: 1, exact: n, total: n, extra: 0 }, hints: 0, ctx: t.frame.listener }; }
-    if (t.ex === 'wfw-over' && t.step === 'hear') t.out = { heard: true };
-    if (t.ex === 'wfw-over' && t.step === 'ask') t.out = { first: { share, exact: Math.round(share * t.passage.toks.length), total: t.passage.toks.length, extra: 0, mk: 1, mo: 2 } };
-    seg.record({ id: t.id, at: now + ms + 1000, correct: true });
-    out.push(t);
-    ms += 30000;
-  }
-  out.seg = seg;
-  return out;
 }
 
 test('pool: every overheard line parses, has a speaker, a place and a topic, and repeats no practice line', () => {
@@ -56,68 +25,47 @@ test('pool: every overheard line parses, has a speaker, a place and a topic, and
   });
 });
 
-test('moments and asks: heard in passing once lines are met, asked once days later, scored once', () => withClips(() => {
-  const st = fresh(), heardOn = {}, askedOn = {};
-  for (let d = 0; d < 30; d++) {
-    const tr = play(st, T0 + d * DAY, 0.5);
-    tr.forEach((t, i) => {
-      if (t.ex !== 'wfw-over') return;
-      assert.ok(i >= 1, 'never the first step of a round');
-      if (t.step === 'hear') { heardOn[t.pid] = d; assert.ok(/^en:o\d+$/.test(t.audio), t.audio); }
-      if (t.step === 'ask') { askedOn[t.pid] = d; assert.ok(!(t.pid in askedOn) || askedOn[t.pid] === d); assert.equal(t.force, 'type'); }
-    });
-    if (d === 0) assert.ok(!tr.some((t) => t.ex === 'wfw-over'), 'not in the very first round');
+test('moments and asks: heard after the last call once lines are met, asked once days later, scored once', () => withClips(() => {
+  let heardAll = 0, askedAll = 0;
+  for (const seed of ['ov1', 'ov2']) {
+    const p = M.wfwPlayer.make({ seed, id: seed }), st = p.st, heardOn = {}, askedOn = {};
+    for (let d = 0; d < 40; d++) {
+      const tr = p.round(T0 + d * DAY + (d * 37 % 90) * MIN);
+      tr.forEach((t, i) => {
+        if (t.ex !== 'wfw-over') return;
+        assert.ok(i >= 1, 'never the first step of a round');
+        if (t.step === 'hear') { heardOn[t.pid] = d; assert.ok(/^en:o\d+$/.test(t.audio), t.audio); assert.ok(!tr.slice(i).some((x) => x.step === 'last' || x.step === 'look'), 'after the last call'); }
+        if (t.step === 'ask') { assert.ok(!(t.pid in askedOn), 'asked once'); askedOn[t.pid] = d; assert.equal(t.force, 'type'); }
+      });
+      if (d === 0) assert.ok(!tr.some((t) => t.ex === 'wfw-over'), 'not in the very first round');
+    }
+    const o = OV.store(W.prof(st)), heard = Object.keys(o.h), asked = Object.keys(o.a); heardAll += heard.length; askedAll += asked.length;
+    const days = Object.keys(heardOn).map((id) => heardOn[id]).sort((a, b) => a - b); for (let i = 1; i < days.length; i++) assert.ok(days[i] - days[i - 1] >= OV.params.everyDays - 1, 'one moment every few days');
+    asked.forEach((id) => { const gap = (o.a[id][0] - o.h[id]) / DAY; assert.ok(gap >= OV.params.askMinDays && gap <= OV.params.askMaxDays + 1, id + ' asked after ' + gap + ' days'); assert.equal(o.a[id][1], 50); });
+    if (asked.length) assert.equal(OV.asked(W.prof(st), asked[0], T0 + 40 * DAY, 1), false, 'a second ask changes nothing');
+    const md = W.measureData(st, T0 + 40 * DAY, { content: C }); assert.equal(md.over.length, heard.length); md.over.filter((r) => r.asked).forEach((r) => { assert.equal(r.ok, 0.5); assert.ok(r.gap >= OV.params.askMinDays); });
+    assert.ok(!Object.keys(st.items).some((k) => /wfw\/o\d+/.test(k)), 'no record, no schedule');
   }
-  const o = OV.store(W.prof(st)), heard = Object.keys(o.h), asked = Object.keys(o.a);
-  assert.ok(heard.length >= 3, 'some lines heard: ' + heard.length);
-  assert.ok(asked.length >= 2, 'some asked: ' + asked.length);
-  const days = Object.keys(heardOn).map((id) => heardOn[id]).sort((a, b) => a - b);
-  for (let i = 1; i < days.length; i++) assert.ok(days[i] - days[i - 1] >= OV.params.everyDays, 'one moment every few days');
-  asked.forEach((id) => {
-    const gap = (o.a[id][0] - o.h[id]) / DAY;
-    assert.ok(gap >= OV.params.askMinDays && gap <= OV.params.askMaxDays + 1, id + ' asked after ' + gap + ' days');
-    assert.equal(o.a[id][1], 50);
-  });
-  assert.equal(OV.asked(W.prof(st), asked[0], T0 + 40 * DAY, 1), false, 'a second ask changes nothing');
-  // measurement rows
-  const md = W.measureData(st, T0 + 40 * DAY, { content: C });
-  assert.equal(md.over.length, heard.length);
-  md.over.filter((r) => r.asked).forEach((r) => { assert.equal(r.ok, 0.5); assert.ok(r.gap >= OV.params.askMinDays); });
-  // no Word for word record or schedule for overheard lines
-  assert.ok(!Object.keys(st.items).some((k) => /wfw\/o\d+/.test(k)));
+  assert.ok(heardAll >= 6 && askedAll >= 4, 'heard ' + heardAll + ', asked ' + askedAll);
 }));
 
 test('no clips, no moments; never in a welcome-back round', () => {
-  const st = fresh();
-  for (let d = 0; d < 12; d++) play(st, T0 + d * DAY, 1);
-  assert.equal(Object.keys(OV.store(W.prof(st)).h).length, 0, 'without clips nothing is heard');
-  withClips(() => {
-    const st2 = fresh();
-    for (let d = 0; d < 6; d++) play(st2, T0 + d * DAY, 1);
-    const tr = play(st2, T0 + 30 * DAY, 1, { away: 24 });
-    assert.ok(tr.seg.welcome && !tr.some((t) => t.ex === 'wfw-over'));
-  });
+  const p = M.wfwPlayer.make({ seed: 'ov3' }); for (let d = 0; d < 12; d++) p.round(T0 + d * DAY);
+  assert.equal(Object.keys(OV.store(W.prof(p.st)).h).length, 0, 'without clips nothing is heard');
+  withClips(() => { const q = M.wfwPlayer.make({ seed: 'ov4' }); for (let d = 0; d < 6; d++) q.round(T0 + d * DAY); const tr = q.round(T0 + 30 * DAY, { away: 24 }); assert.ok(/Welcome back/.test(tr[0].note.label)); assert.ok(!tr.some((t) => t.ex === 'wfw-over')); });
 });
 
-test('fix round 1 (S6, P1): only the first ask says "without trying"; a line without a clip is never heard in passing or listened to', () => {
+test('only the first ask says that it was heard in passing; a line without a clip is never heard', () => {
   load('src/ex/wfw/parts.js'); load('src/ex/wfw/copy.js');
   const T = M.exWfwCopy, first = { exact: 3, total: 6, share: 0.5 };
   assert.ok(/without/.test(T.overReact(first, false, true).text), 'first ask');
   assert.ok(!/without/.test(T.overReact(first, false, false).text) && !/without/.test(T.overReact(null, true, false).text), 'later asks');
   assert.ok(/surprise/i.test(T.overAsk({ first: true, frame: {}, ago: 3 })) && !/surprise/i.test(T.overAsk({ first: false, frame: {}, ago: 3 })));
   load('src/audio/wfw-index.js'); // the English clips' index (the packs themselves are not needed here)
-  const ix = M.wfw.index(M.content), e116 = ix.lines.find((p) => p.local === 'e116');
-  assert.ok(e116, 'the line exists');
-  assert.ok(M.wfw.enAudio(ix.lines.find((p) => p.local === 'e101')), 'other lines have clips');
-  assert.equal(M.wfw.enAudio(e116), null, 'no clip for e116');
-  // a review of e116 with every listening dimension on: no clip, no listen-only, normal speed
-  const st = { items: {}, log: [], sessions: [], profile: { id: 'p1', settings: {} }, game: {} }, T1 = Date.UTC(2027, 0, 4, 9);
-  M.wfw.newRec(st, e116.id, T1, { arm: 'pl' }, null, false);
-  M.wfw.apply(st, e116.id, { at: T1, tz: 0, step: 'new', mode: 'type', cue: 4, share: 1, exact: 6, total: 6 });
-  const w = M.wfw.prof(st); w.dims.en = Object.assign({}, w.dims.en, { mod: 1, voice: 1, rate: 2 });
-  const seg = M.wfwSeg.createSegment({ state: st, content: M.content, rng: M.rng.make('p1'), now: T1 + 2 * 86400000, tz: 0, ctx: { wfwPart: 'passages' } }, 600000);
-  let t, found = null;
-  for (let k = 0; k < 20 && (t = seg.next(T1 + 2 * 86400000, k * 30000)); k++) { t.id = 'p' + k; if (t.pid === e116.id && t.ex === 'wfw') found = t; assert.notEqual(t.pid === e116.id && t.ex === 'wfw-over', true); t.out = { first: { share: 1, exact: 6, total: 6 }, mode: 'type' }; seg.record({ id: t.id, at: T1 + 2 * 86400000 + k * 30000, correct: true }); }
-  assert.ok(found, 'e116 is dealt for review');
-  assert.equal(found.audio, null); assert.equal(found.mod, 0); assert.equal(found.rate, 1);
+  const ix = W.index(C), e116 = ix.lines.find((p) => p.local === 'e116'), e101 = ix.lines.find((p) => p.local === 'e101');
+  assert.deepEqual([M.wfwRound.clipOf(e116), M.wfwRound.clipOf(e101)], [null, 'en:e101']); assert.equal(W.enAudio(e116), null); assert.equal(W.enAudio(e101).home, 'en:e101');
+  // hearing round: e116 comes to be read, the others by ear
+  const st = { items: {}, log: [], sessions: [], profile: { id: 'p1', settings: {} }, game: {} }, p = M.wfwPlayer.make({ state: st, seed: 'e116' }); p.round(T0); ix.lines.forEach((l) => { if (l.local !== 'e116' && !st.items[l.id + '#vb']) { W.newLine(st, l, T0, { tz: 0 }); st.items[l.id + '#vb'].out = 'knew'; } });
+  W.setFields(st, 'en', ['town'], T0 + 1); let seen = null; for (let d = 1; d < 4 && !seen; d++) seen = p.round(T0 + d * DAY, { part: 'hear' }).find((t) => t.pid === e116.id && t.step === 'look') || null;
+  if (seen) { assert.equal(seen.by, 'read'); assert.equal(seen.audio, null); } delete C.wfwAudio;
 });

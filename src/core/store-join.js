@@ -125,7 +125,7 @@
     if (num(L.best, null) != null || num(O.best, null) != null) { var w = (num(O.best, -1) > num(L.best, -1) ? O : L).bestWay; if (w !== undefined) out.bestWay = w; else delete out.bestWay; }
     if (typeof L.st !== 'number' && typeof O.st !== 'number') return;
     var at = function (r) { return typeof r.st === 'number' ? r.st : r.known ? 6 : 3; }, T = at(O) > at(L) ? O : L, B = T === L ? O : L;
-    ['st', 'due', 'fg', 'rl', 'wk'].forEach(function (k) { if (T[k] !== undefined) out[k] = T[k]; else delete out[k]; });
+    ['st', 'due', 'fg', 'rl', 'wk', 'low'].forEach(function (k) { if (T[k] !== undefined) out[k] = T[k]; else delete out[k]; });
     if (typeof T.st !== 'number') return;
     if (B.rl && num(B.lastExp, 0) > num(T.lastExp, 0) + SEC) { out.st = Math.max(num(B.st, 0), T.st - 1); out.rl = 1; out.due = B.due; delete out.fg; delete out.wk; } else if (num(B.due, 0) > num(T.due, 0)) out.due = B.due;
   }
@@ -160,8 +160,8 @@
     cue: 'max', h: rows(8), cold: joinCold, lastExp: 'max', known: 'min', ho: function (L, O, k, key) { return joinHeld(L, O, key); }, tw: joinTwin, spot: more0,
     mx: 'own', mf: 'own', nv: 'max', nw: 'max', wd: list(12), fs: words, pl: 'own', sp: 'own', spNo: 'own', split: 'fill', br: 'max', ak: 'max', held: 'own', from: 'fill', fl: list(0),
     // Word for word v2.1 (CONTRACTS-6 §3): the course belongs to the first meeting; the best station and the time spent only grow
-    cr: 'met', drawn: 'met', by: 'met', byDrawn: 'met', sz: 'met', out: 'met', best: 'max', bestWay: 'with best (joinStation)', sec: 'max', lk: 'max', slips: 'fill',
-    st: 'together from the side that is further (joinStation)', due: 'with st', fg: 'with st', rl: 'with st', wk: 'with st'
+    cr: 'met', drawn: 'met', by: 'met', byDrawn: 'met', sz: 'met', out: 'met', best: 'max', bestWay: 'with best (joinStation)', sec: 'max', lk: 'max', look: 'max', ag: 'max', two: 'max', slips: 'fill',
+    st: 'together from the side that is further (joinStation)', due: 'with st', fg: 'with st', rl: 'with st', wk: 'with st', low: 'with st'
   };
   function joinRec(a, b, key) {
     if (holds(a, b)) return holds(b, a) && reps(b) > reps(a) ? b : a;
@@ -292,8 +292,11 @@
     evSeen: maxOf, rounds: 'language', win: 'fill', rot: 'fill', ev: 'fill', plateau: 'fill', mfUntil: 'own', v: maxOf, upd: maxOf,
     // v2.1 (CONTRACTS-6 §3): rehearsals and what was asked or shown never go back; the size of a line he manages per way of
     // answering from the side with more tells, its history from both; the player's choices from the newer ones
-    reh: maxOf, habits: namesOf, pace: fill, pocket: 'fill',
-    size: function (l, o) { return byKey(l, o, function (p, q) { if (!isObj(p) || !isObj(q)) return isObj(p) ? p : q; var out = copy(num(q.n, 0) > num(p.n, 0) ? q : p); out.h = rowsOf(p.h, q.h, 40); return out; }); },
+    reh: maxOf, habits: namesOf, pace: fill, pocket: 'fill', mode: fill,
+    // when the last step was, today's pocket offer, a change for a week (wfw-plateau.js), knocks heard, fields that were used up,
+    // lines read instead of heard in a row, a second look because the shortest lines slipped
+    at: maxOf, pkd: maxOf, pl: function (l, o) { return num(o && o.at, 0) > num(l && l.at, 0) ? o : l; }, kn: namesOf, used: function (l, o) { return mapOf(l, o, minOf); }, ri: 'own', low: 'own', pr: maxOf,
+    size: function (l, o) { return byKey(l, o, function (p, q) { if (!isObj(p) || !isObj(q)) return isObj(p) ? p : q; var out = copy(num(q.n, 0) > num(p.n, 0) ? q : p); out.h = rowsOf(p.h, q.h, 40); out.top = maxOf(p.top, q.top); if (out.top === undefined) delete out.top; return M.wfwSize && M.wfwSize.refresh ? M.wfwSize.refresh(out) : out; }); },
     set: function (l, o) { var out = copy(num(o.upd, 0) > num(l.upd, 0) ? o : l); out.asked = byKey(l.asked, o.asked, function (p, q) { return p || q; }); return out; }
   };
   function joinWfw(x, y, A, B) {

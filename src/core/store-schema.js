@@ -339,6 +339,14 @@
       var x = a[k], y = b[k];
       if (isObj(x) && isObj(y) && typeof x.upd === 'number' && typeof y.upd === 'number' && x.upd !== y.upd) out[k] = y.upd > x.upd ? y : x;
     }
+    // Word for word's settings have an upd of their own (CONTRACTS-6 §3): fields picked in one tab stay when a round goes on
+    // in the other; a question that was asked stays asked
+    var p = isObj(a.wfw) && isObj(a.wfw.set) ? a.wfw.set : null, q = isObj(b.wfw) && isObj(b.wfw.set) ? b.wfw.set : null;
+    if (isObj(out.wfw) && p && q && p !== q) {
+      var w = num(q.upd, 0) > num(p.upd, 0) ? q : p, asked = Object.assign({}, p.asked, q.asked);
+      for (k in asked) asked[k] = (p.asked && p.asked[k]) || (q.asked && q.asked[k]) ? 1 : 0;
+      out.wfw = Object.assign({}, out.wfw, { set: Object.assign({}, w, { asked: asked }) });
+    }
     return out;
   }
 
@@ -440,7 +448,7 @@
   var RULES = {
     schema: 'current schema (both sides are migrated first)', writer: 'higher version', rev: 'max + 1',
     created: 'min', updated: 'max', profile: 'newer profile.upd (settings: newer settingsUpd; id: older install; tracks: see profile.tracks)',
-    'profile.elo': 'per skill, the entry with more answers (n)', 'profile.tracks': 'by track id, the entry with the newer upd (Japanese always present)', 'profile.*': 'other profile fields (ladder…): from the state with the newer updated; a block with its own numeric upd on both sides: the newer upd',
+    'profile.elo': 'per skill, the entry with more answers (n)', 'profile.tracks': 'by track id, the entry with the newer upd (Japanese always present)', 'profile.*': 'other profile fields (ladder…): from the state with the newer updated; a block with its own numeric upd on both sides: the newer upd (Word for word\'s set: its own upd; what was asked stays asked)',
     items: 'by key, newest upd wins (tie: more reps)', sessions: 'union by id (same id: more answers)',
     log: 'union by session id + trial id, by time; each track keeps its last 2,000 (an "I don\'t know" answer: correct false, idk 1)', game: 'by key, newest upd wins (v11: its own rules, game.v11.*)',
     'game.v11.pts': 'by session id, the larger points; base (folded oldest rows): the later fold, rows at or before it dropped', 'game.v11.got|tw|rare|cards.revealed': 'union, the earlier time',
