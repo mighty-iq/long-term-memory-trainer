@@ -2,125 +2,151 @@
 // Learner packs: written for Machi, CC BY-SA 4.0. Classics: public domain, each row with its source above it.
 
 # jtrip | Signs and travel | What the signs, the station staff and the front desk tell you, to the minute.
-jtrip01 | the last train | The last train leaves at five past twelve. | N4 | 終電[しゅうでん]は / 十二時[じゅうにじ]五分[ごふん]に / 出[で]ます。
-jtrip02 | your shoes | Please put your shoes in the box on the right. | N4 | 靴[くつ]は / 右[みぎ]の箱[はこ]に / 入[い]れてください。
-jtrip03 | a platform change | The limited express has moved to platform five. | N4 | 特急[とっきゅう]は / 五番線[ごばんせん]に / 変[か]わりました。
+jtrip01 | the last train home | The last train leaves at five past twelve. | N4 | 終電[しゅうでん]は / 十二時[じゅうにじ]五分[ごふん]に / 出[で]ます。
+jtrip02 | hot spring manners | In a hot spring you do not put your towel in the water. | N4 | 温泉[おんせん]では、 / タオルを / お湯[ゆ]に入[い]れません。 | タオル: towel
+jtrip03 | a new platform | The limited express has moved to platform five. | N4 | 特急[とっきゅう]は / 五番線[ごばんせん]に / 変[か]わりました。 | 番線: platform (number)
 jtrip04 | your ticket | Please keep your ticket with you as far as the exit. | N4 | 切符[きっぷ]は / 出口[でぐち]まで / 持[も]っていてください。
 jtrip05 | paying the fare | You pay the fare when you get off. | N4 | 料金[りょうきん]は / 降[お]りるときに / 払[はら]います。
-jtrip06 | the art museum | The art museum is closed on Mondays. | N4 | 美術館[びじゅつかん]は / 月曜日[げつようび]が / 休[やす]みです。
+jtrip06 | tipping | In Japan you do not need to leave a tip. | N4 | 日本[にほん]では、 / チップは / 要[い]りません。 | チップ: tip (money for service)
 jtrip07 | my reserved seat | The seat I reserved is number seven in car three. | N4 | 予約[よやく]した席[せき]は / 三号車[さんごうしゃ]の / 七番[ななばん]です。 | 号車: car (number) of a train
 jtrip08 | changing trains | We change to the underground at the second station. | N4 | 二[ふた]つ目[め]の駅[えき]で / 地下鉄[ちかてつ]に / 乗[の]り換[か]えます。
-jtrip09 | the first bus | The first bus leaves from in front of the station at half past five in the morning. | N4 | 始発[しはつ]のバスは / 朝[あさ]五時半[ごじはん]に / 駅前[えきまえ]を出[で]ます。 | 駅前: the square in front of the station
-jtrip10 | the bath | You can use the bath until eleven at night. | N4 | お風呂[ふろ]は / 夜[よる]十一時[じゅういちじ]まで / 入[はい]れます。
+jtrip09 | the first bus | The first bus leaves from in front of the station at half past five in the morning. | N4 | 始発[しはつ]のバスは / 朝[あさ]五時半[ごじはん]に / 駅前[えきまえ]を出[で]ます。 | 駅前: the area in front of the station; 始発: first departure of the day
+jtrip10 | the bath | You can use the bath until eleven at night. | N4 | お風呂[ふろ]は / 夜[よる]十一時[じゅういちじ]まで / 使[つか]えます。
 jtrip11 | luggage | Each person can check in up to two pieces of luggage free of charge. | N3 | 荷物[にもつ]は / 一人[ひとり]二[ふた]つまで / 無料[むりょう]で預[あず]けられます。
 jtrip12 | the room key | Please return the key to the front desk by ten o'clock. | N4 | 鍵[かぎ]は / 十時[じゅうじ]までに / 受付[うけつけ]に / 返[かえ]してください。
 jtrip13 | a return ticket | Bought as a return, it is two hundred yen cheaper than two single tickets. | N3 | 往復[おうふく]で買[か]うと、 / 片道[かたみち]二枚[にまい]より / 二百円[にひゃくえん]安[やす]いです。
-jtrip14 | children's fare | Up to the age of eleven, the child fare is half the adult fare. | N3 | 子供[こども]の料金[りょうきん]は、 / 十一歳[じゅういっさい]まで / 大人[おとな]の半分[はんぶん]です。
-jtrip15 | a missed train | Even if you miss your train, you can sit in a non-reserved seat on a limited express of the same day. | N3 | 乗[の]り遅[おく]れても、 / 同[おな]じ日[ひ]の特急[とっきゅう]なら / 自由席[じゆうせき]に座[すわ]れます。 | 乗り遅れる: to miss (a train); 自由席: non-reserved seat
-jtrip16 | a forgotten umbrella | If you left an umbrella behind, please come to the station counter within three days. | N3 | 傘[かさ]を忘[わす]れた人[ひと]は、 / 三日[みっか]以内[いない]に / 駅[えき]の窓口[まどぐち]へ来[き]てください。 | 以内: within
+jtrip14 | children's fare | Children up to the age of eleven pay half the adult fare. | N3 | 十一歳[じゅういっさい]までの子供[こども]は、 / 料金[りょうきん]が / 大人[おとな]の半分[はんぶん]です。
+jtrip15 | a missed train | Even if you miss your train, you can ride in the non-reserved cars of a limited express on the same day. | N3 | 乗[の]り遅[おく]れて·も、 / 同[おな]じ·日[ひ]·の·特急[とっきゅう]·なら / 自由席[じゆうせき]·に·乗[の]れます。 | 乗り遅れる: to miss (a train); 自由席: non-reserved seat
+jtrip16 | a forgotten umbrella | If you left an umbrella behind, please come to the station counter within three days. | N3 | 傘[かさ]を忘[わす]れた方[かた]は、 / 三日[みっか]以内[いない]に / 駅[えき]の窓口[まどぐち]へ来[き]てください。 | 以内: within; 方: person (polite)
 
 # jsky | Weather and nature | Rain, tides and the moon, with the numbers the forecast leaves out.
-jsky01 | typhoon season | Typhoons come mostly from summer to autumn. | N4 | 台風[たいふう]は / 夏[なつ]から秋[あき]に / 多[おお]く来[き]ます。
-jsky02 | the rainy season | The rainy season begins around June. | N4 | 梅雨[つゆ]は / 六月[ろくがつ]ごろに / 始[はじ]まります。 | ごろ: around (a time)
-jsky03 | a rainbow | A rainbow appears on the side opposite the sun. | N4 | 虹[にじ]は / 太陽[たいよう]の反対[はんたい]に / 出[で]ます。 | 虹: rainbow; 反対: the opposite side
-jsky04 | cherry blossom | The cherry trees start to bloom from the south. | N4 | 桜[さくら]は / 南[みなみ]から / 咲[さ]き始[はじ]めます。
+jsky01 | inside a typhoon | It is quiet inside the eye of a typhoon. | N4 | 台風[たいふう]の / 目[め]の中[なか]は / 静[しず]かです。
+jsky02 | a town under snow | When snow settles, the town goes quiet. | N4 | 雪[ゆき]が積[つ]もると、 / 町[まち]が / 静[しず]かになります。 | 積もる: to settle, to pile up (snow)
+jsky03 | a rainbow | A rainbow appears in the direction opposite the sun. | N4 | 虹[にじ]は / 太陽[たいよう]と反対[はんたい]の方向[ほうこう]に / 出[で]ます。 | 虹: rainbow; 反対: opposite
+jsky04 | cherry blossom | The cherry trees start to bloom from the south. | N4 | 桜[さくら]·は / 南[みなみ]·から / 咲[さ]き始[はじ]めます。
 jsky05 | autumn leaves | The autumn colours move from north to south. | N4 | 紅葉[こうよう]は / 北[きた]から南[みなみ]へ / 進[すす]みます。
 jsky06 | moonrise | The moon rises a little later every day. | N4 | 月[つき]は / 毎日[まいにち]少[すこ]しずつ / 遅[おそ]く出[で]ます。
 jsky07 | naming winds | A wind is called by the name of the direction it blows from. | N3 | 風[かぜ]は、 / 吹[ふ]いてくる方向[ほうこう]の / 名前[なまえ]で呼[よ]びます。
 jsky08 | the tide | The sea water rises about twice a day. | N4 | 海[うみ]の水[みず]は / 一日[いちにち]に大体[だいたい]二回[にかい] / 上[あ]がります。
 jsky09 | a clear winter morning | A clear winter morning gets colder than a cloudy one. | N4 | 晴[は]れた冬[ふゆ]の朝[あさ]は、 / 曇[くも]った朝[あさ]より / 寒[さむ]くなります。
-jsky10 | snow's shape | Every snow crystal has six corners. | N4 | 雪[ゆき]の形[かたち]は / どれも / 六[むっ]つの角[かど]を持[も]っています。
-jsky11 | measuring rain | The amount of rain is measured as a depth of water, in millimetres. | N3 | 雨[あめ]の量[りょう]は / 水[みず]の深[ふか]さで、 / ミリで計[はか]ります。 | ミリ: millimetre; 深さ: depth
+jsky10 | snow in the warm | Snow can fall even when it is two degrees. | N4 | 雪[ゆき]は、 / 気温[きおん]が二度[にど]でも / 降[ふ]ることがあります。
+jsky11 | measuring rain | Rain is measured by the depth of the water, in millimetres. | N3 | 雨[あめ]の量[りょう]は、 / 水[みず]の深[ふか]さを / ミリで / 計[はか]ります。 | ミリ: millimetre; 深さ: depth
 jsky12 | the longest day | In Japan the daytime is longest in June. | N4 | 日本[にほん]では、 / 六月[ろくがつ]に / 昼[ひる]が一番[いちばん]長[なが]くなります。
 jsky13 | colder higher up | When you climb a thousand metres, the temperature drops by about six degrees. | N3 | 千[せん]メートル登[のぼ]ると、 / 気温[きおん]は / 六度[ろくど]ぐらい / 下[さ]がります。 | メートル: metre
-jsky14 | a tree's age | You can tell a tree's age by counting the lines where it was cut. | N3 | 木[き]の年[とし]は、 / 切[き]ったところの線[せん]を / 数[かぞ]えると / 分[わ]かります。
-jsky15 | how far the thunder | If the sound comes three seconds after the flash, the thunder is one kilometre away. | N3 | 光[ひか]って三秒後[さんびょうご]に / 音[おと]がしたら、 / 雷[かみなり]は / 一[いち]キロ先[さき]です。 | キロ: kilometre; 先: ahead, away
+jsky14 | a tree's age | You can tell a tree's age by counting the lines where it was cut. | N3 | 木[き]の年齢[ねんれい]は、 / 切[き]ったところの線[せん]を / 数[かぞ]えると / 分[わ]かります。 | 年齢: age; 線: line
+jsky15 | the thunder's distance | If the sound comes three seconds after the flash, the thunder is one kilometre away. | N3 | 光[ひか]って三秒後[さんびょうご]に / 音[おと]がしたら、 / 雷[かみなり]は / 一[いち]キロ先[さき]です。 | キロ: kilometre; 先: ahead, away
 jsky16 | where river water goes | River water enters the sea, becomes cloud and falls on the mountains again. | N3 | 川[かわ]の水[みず]は / 海[うみ]に入[はい]り、 / 雲[くも]になって、 / また山[やま]に降[ふ]ります。
 
 # jkit | Kitchen | Rules of the kitchen where the order and the minutes matter.
 jkit01 | washing hands | Wash your hands with soap for twenty seconds. | N4 | 手[て]は / 石鹸[せっけん]で / 二十秒[にじゅうびょう]洗[あら]います。
-jkit02 | sugar and salt | Sugar goes in before the salt. | N4 | 砂糖[さとう]は / 塩[しお]より前[まえ]に / 入[い]れます。
-jkit03 | miso | Once the miso is in, do not boil the soup any more. | N4 | 味噌[みそ]を / 入[い]れたら、 / もう沸[わ]かしません。 | 味噌: miso (soybean paste)
-jkit04 | an old egg | An old egg floats in water. | N4 | 古[ふる]い卵[たまご]は / 水[みず]に / 浮[う]かびます。
-jkit05 | green tea | Green tea is not made with water that is too hot. | N4 | 緑茶[りょくちゃ]は / 熱[あつ]すぎるお湯[ゆ]で / 入[い]れません。
+jkit02 | sugar and salt | Sugar goes in before the salt. | N4 | 砂糖[さとう]は / 塩[しお]より先[さき]に / 入[い]れます。 | 先に: first, before
+jkit03 | miso | The miso goes in after you have turned off the heat. | N4 | 味噌[みそ]は / 火[ひ]を止[と]めてから / 入[い]れます。 | 味噌: miso (soybean paste)
+jkit04 | an old egg | An old egg floats in water. | N4 | 古[ふる]い卵[たまご]は / 水[みず]に / 浮[う]きます。 | 浮く: to float
+jkit05 | green tea | Green tea is not made with water that is too hot. | N4 | 緑茶[りょくちゃ]·は / 熱[あつ]すぎる·お湯[ゆ]·で / 入[い]れません。
 jkit06 | chopsticks | You must not stand your chopsticks up in the rice. | N4 | 箸[はし]を / ご飯[はん]に / 立[た]ててはいけません。 | 立てる: to stand (something) up
-jkit07 | tempura oil | Tempura is made in oil at a hundred and eighty degrees. | N4 | 天[てん]ぷらは、 / 百八十度[ひゃくはちじゅうど]の油[あぶら]で / 作[つく]ります。
+jkit07 | tempura oil | Tempura is fried in oil at a hundred and eighty degrees. | N4 | 天[てん]ぷらは、 / 百八十度[ひゃくはちじゅうど]の油[あぶら]で / 揚[あ]げます。 | 揚げる: to deep-fry
 jkit08 | choosing a fish | A fish with clear eyes is fresh. | N4 | 魚[さかな]は、 / 目[め]がきれいな物[もの]が / 新鮮[しんせん]です。
-jkit09 | cooked soba | After boiling, soba noodles are washed in cold water. | N4 | そばは、 / ゆでた後[あと]で / 冷[つめ]たい水[みず]で洗[あら]います。 | ゆでる: to boil (food in water)
-jkit10 | washing the dishes | Wash the dishes starting with the least oily ones. | N4 | 皿[さら]は、 / 油[あぶら]の少[すく]ない物[もの]から / 洗[あら]います。
+jkit09 | cooked soba | After boiling, soba noodles are washed in cold water. | N4 | そばは、 / ゆでた後[あと]、 / 冷[つめ]たい水[みず]で洗[あら]います。 | ゆでる: to boil (food in water)
+jkit10 | cutting onions | An onion brings fewer tears if you chill it before cutting it. | N3 | 玉[たま]ねぎは、 / 冷[ひ]やしてから切[き]ると / 涙[なみだ]が出[で]にくいです。 | 玉ねぎ: onion
 jkit11 | the two spoons | One tablespoon is the same amount as three teaspoons. | N3 | 大[おお]さじ一[いち]は / 小[こ]さじ三[さん]と / 同[おな]じ量[りょう]です。 | 大さじ: tablespoon; 小さじ: teaspoon
-jkit12 | hot dishes | Hot food goes into the fridge only after it has cooled. | N3 | 熱[あつ]い料理[りょうり]は、 / 冷[さ]めてから / 冷蔵庫[れいぞうこ]に入[い]れます。
-jkit13 | meat before cooking | Take meat out of the fridge thirty minutes before you fry it. | N3 | 肉[にく]は、 / 焼[や]く三十分[さんじゅっぷん]前[まえ]に / 冷蔵庫[れいぞうこ]から / 出[だ]しておきます。
-jkit14 | a cut apple | A cut apple does not turn brown if you put it in salt water. | N3 | 切[き]ったりんごは、 / 塩水[しおみず]に入[い]れると / 茶色[ちゃいろ]になりません。 | 塩水: salt water
+jkit12 | hot dishes | Cool hot food down quickly, then put it in the fridge. | N3 | 熱[あつ]い料理[りょうり]は、 / 早[はや]く冷[さ]まして / 冷蔵庫[れいぞうこ]に入[い]れます。 | 冷ます: to cool (something) down
+jkit13 | meat before cooking | Take meat out of the fridge thirty minutes before you grill it. | N3 | 肉[にく]は、 / 焼[や]く三十分[さんじゅっぷん]前[まえ]に / 冷蔵庫[れいぞうこ]から / 出[だ]しておきます。
+jkit14 | a cut apple | A cut apple is slower to turn brown if you put it in salt water. | N3 | 切[き]ったりんごは、 / 塩水[しおみず]に入[い]れると / 茶色[ちゃいろ]になりにくいです。 | 塩水: salt water
 jkit15 | one chopping board | Cut the vegetables first, and the meat and fish after that. | N3 | 野菜[やさい]を先[さき]に切[き]って、 / 肉[にく]や魚[さかな]は / その後[あと]で / 切[き]ります。 | 先に: first, before the rest
-jkit16 | leftover rice | If rice is left over, wrap it while it is warm and freeze it. | N3 | ご飯[はん]が残[のこ]ったら、 / 温[あたた]かい間[あいだ]に包[つつ]んで、 / 凍[こお]らせます。 | 残る: to be left over
+jkit16 | leftover rice | Rice that you will not eat right away is wrapped while it is warm, and frozen. | N3 | すぐに食[た]べないご飯[はん]は、 / 温[あたた]かいうちに包[つつ]んで、 / 凍[こお]らせます。 | うちに: while (it is still …)
 
 # jland | Places and history | Japan in numbers: islands, rivers, coins and a few centuries.
-jland01 | Tokyo's old name | Tokyo was once called Edo. | N4 | 東京[とうきょう]は / 昔[むかし]、 / 江戸[えど]と呼[よ]ばれました。 | 江戸: Edo (the old name of Tokyo)
-jland02 | the main islands | Japan has four big islands. | N4 | 日本[にほん]の / 大[おお]きい島[しま]は / 四[よっ]つです。
-jland03 | Kyoto | Kyoto was the capital for more than a thousand years. | N4 | 京都[きょうと]は / 千年[せんねん]以上[いじょう] / 首都[しゅと]でした。 | 京都: Kyoto
+jland01 | Tokyo's old name | Tokyo was once called Edo. | N4 | 東京[とうきょう]は / 昔[むかし]、 / 江戸[えど]と呼[よ]ばれていました。 | 江戸: Edo (the old name of Tokyo)
+jland02 | Tokyo's islands | Tokyo, too, has more than a hundred islands. | N4 | 東京[とうきょう]にも / 島[しま]が / 百[ひゃく]以上[いじょう]あります。
+jland03 | Kyoto | Kyoto was the capital for more than a thousand years. | N4 | 京都[きょうと]は / 千年[せんねん]以上[いじょう]、 / 都[みやこ]でした。 | 京都: Kyoto; 都: the capital (in old times)
 jland04 | cars on the road | In Japan cars drive on the left. | N4 | 車[くるま]は / 日本[にほん]では / 左[ひだり]を走[はし]ります。
 jland05 | Hokkaido's weather | Hokkaido has no rainy season. | N4 | 北海道[ほっかいどう]には / 梅雨[つゆ]が / ありません。 | 北海道: Hokkaido (the northern island)
-jland06 | taxes long ago | Long ago, taxes were paid in rice. | N4 | 税金[ぜいきん]は / 昔[むかし]、 / 米[こめ]で払[はら]いました。
+jland06 | taxes long ago | Long ago, taxes were paid in rice. | N4 | 税金[ぜいきん]は / 昔[むかし]、 / 米[こめ]で払[はら]っていました。
 jland07 | Lake Biwa | Lake Biwa is the largest lake in Japan. | N4 | 琵琶湖[びわこ]は / 日本[にほん]で一番[いちばん] / 広[ひろ]い湖[みずうみ]です。 | 琵琶湖: Lake Biwa; 湖: lake
-jland08 | Nara Park | More than a thousand deer live in the park in Nara. | N3 | 奈良[なら]の公園[こうえん]には / 鹿[しか]が / 千頭[せんとう]以上[いじょう]います。 | 奈良: Nara; 鹿: deer
-jland09 | blossom in Okinawa | The cherry trees of Okinawa start to bloom in January. | N4 | 沖縄[おきなわ]の桜[さくら]は / 一月[いちがつ]に / 咲[さ]き始[はじ]めます。 | 沖縄: Okinawa (the southern islands)
+jland08 | Nara Park | More than a thousand deer still live in Nara Park. | N3 | 奈良公園[ならこうえん]には、 / 今[いま]も鹿[しか]が / 千頭[せんとう]以上[いじょう]います。 | 奈良公園: Nara Park; 鹿: deer
+jland09 | blossom in Okinawa | The cherry trees of Okinawa start to bloom in January. | N4 | 沖縄[おきなわ]·の·桜[さくら]·は / 一月[いちがつ]·に / 咲[さ]き始[はじ]めます。 | 沖縄: Okinawa (the southern islands)
 jland10 | the longest river | The longest river in Japan is the Shinano. | N4 | 日本[にほん]で / 一番[いちばん]長[なが]い川[かわ]は / 信濃川[しなのがわ]です。 | 信濃川: the Shinano River
-jland11 | Japan end to end | From north to south, Japan measures three thousand kilometres. | N3 | 北[きた]から南[みなみ]まで、 / 日本[にほん]は / 三千[さんぜん]キロあります。 | キロ: kilometre
+jland11 | Japan end to end | From north to south, Japan measures about three thousand kilometres. | N3 | 日本[にほん]は、 / 北[きた]から南[みなみ]まで / 三千[さんぜん]キロぐらい / あります。 | キロ: kilometre
 jland12 | volcanoes | Japan has more than a hundred volcanoes. | N4 | 日本[にほん]には / 火山[かざん]が / 百[ひゃく]以上[いじょう]あります。 | 火山: volcano
 jland13 | Mount Fuji | Mount Fuji is 3,776 metres high. | N3 | 富士山[ふじさん]の / 高[たか]さは / 三千七百七十六[さんぜんななひゃくななじゅうろく]メートルです。 | 富士山: Mount Fuji; メートル: metre
-jland14 | the Edo period | The Edo period lasted about two hundred and sixty years. | N3 | 江戸時代[えどじだい]は / 二百六十年[にひゃくろくじゅうねん]ぐらい / 続[つづ]きました。 | 江戸: Edo (the old name of Tokyo)
-jland15 | Horyu-ji | Horyu-ji is the oldest wooden building in the world. | N3 | 法隆寺[ほうりゅうじ]は、 / 世界[せかい]で一番[いちばん]古[ふる]い / 木[き]の建物[たてもの]です。 | 法隆寺: Horyu-ji (a temple in Nara)
-jland16 | two coins | The five-yen and the fifty-yen coins have a round hole in them. | N3 | 五円[ごえん]と / 五十円[ごじゅうえん]のお金[かね]には / 丸[まる]い穴[あな]が / 開[あ]いています。 | 穴: hole
+jland14 | the Edo period | The Edo period lasted about two hundred and sixty years. | N3 | 江戸時代[えどじだい]は / 二百六十年[にひゃくろくじゅうねん]ぐらい / 続[つづ]きました。 | 江戸時代: the Edo period (1603 to 1868)
+jland15 | Horyu-ji | In Horyu-ji stands the oldest wooden building in the world. | N3 | 法隆寺[ほうりゅうじ]には、 / 世界[せかい]で一番[いちばん]古[ふる]い / 木[き]の建物[たてもの]が / あります。 | 法隆寺: Horyu-ji (a temple in Nara)
+jland16 | two coins | The five-yen and the fifty-yen coins have a round hole in them. | N3 | 五円[ごえん]と五十円[ごじゅうえん]の / 硬貨[こうか]には、 / 丸[まる]い穴[あな]が / 開[あ]いています。 | 硬貨: coin; 穴: hole
 
-# jbasic | Science basics | Light, blood and boiling water: small facts with exact numbers.
-jbasic01 | ice and water | Ice is a little lighter than water. | N4 | 氷[こおり]は / 水[みず]より / 少[すこ]し軽[かる]いです。
+# jbasic | Science basics | Light, bones and boiling water: small facts with exact numbers.
+jbasic01 | the heaviest water | Water is heaviest at four degrees. | N4 | 水[みず]は / 四度[よんど]のとき / 一番[いちばん]重[おも]いです。
 jbasic02 | moonlight | The moon gives no light of its own. | N4 | 月[つき]は / 自分[じぶん]では / 光[ひか]りません。
-jbasic03 | sound in water | Sound gets faster in water. | N4 | 音[おと]は / 水[みず]の中[なか]で / 速[はや]くなります。
+jbasic03 | sound in water | Sound gets faster in water. | N4 | 音[おと]は / 水[みず]の中[なか]では / 速[はや]くなります。
 jbasic04 | our bones | The number of bones goes down as we grow up. | N4 | 骨[ほね]の数[かず]は / 大人[おとな]になると / 減[へ]ります。
 jbasic05 | air | Air, too, really has weight. | N4 | 空気[くうき]にも / ちゃんと / 重[おも]さがあります。
 jbasic06 | the stars | The stars are out in the sky in the daytime too. | N4 | 星[ほし]は / 昼[ひる]も / 空[そら]に出[で]ています。
-jbasic07 | sunlight's trip | The light of the sun reaches the Earth in eight minutes. | N4 | 太陽[たいよう]の光[ひかり]は / 八分[はっぷん]で / 地球[ちきゅう]に着[つ]きます。
-jbasic08 | the heart | The heart beats a hundred thousand times a day. | N4 | 心臓[しんぞう]は / 一日[いちにち]に / 十万回[じゅうまんかい]動[うご]きます。
-jbasic09 | the body's makeup | More than half of the body is made of water. | N3 | 体[からだ]の / 半分[はんぶん]以上[いじょう]は / 水[みず]でできています。
+jbasic07 | sunlight's trip | The light of the sun reaches the Earth in eight minutes. | N4 | 太陽[たいよう]の光[ひかり]は / 八分[はっぷん]で / 地球[ちきゅう]に届[とど]きます。
+jbasic08 | the heart | The heart beats about a hundred thousand times a day. | N4 | 心臓[しんぞう]は / 一日[いちにち]に / 十万回[じゅうまんかい]ぐらい動[うご]きます。
+jbasic09 | an iron bridge | An iron bridge gets a little longer in summer. | N3 | 鉄[てつ]の橋[はし]は、 / 夏[なつ]になると / 少[すこ]し長[なが]くなります。 | 鉄: iron
 jbasic10 | the speed of light | In one second light goes round the Earth seven and a half times. | N3 | 光[ひかり]は / 一秒[いちびょう]に / 地球[ちきゅう]を七回半[ななかいはん]回[まわ]ります。 | 回る: to go round
 jbasic11 | salt water | Salt water does not freeze even at zero degrees. | N3 | 塩水[しおみず]は / 零度[れいど]になっても / 凍[こお]りません。 | 塩水: salt water; 零度: zero degrees
-jbasic12 | body temperature | Body temperature is higher in the early evening than in the morning. | N3 | 体温[たいおん]は / 朝[あさ]より / 夕方[ゆうがた]に高[たか]くなります。 | 体温: body temperature
-jbasic13 | warm and cold air | Hot air moves up and cold air moves down. | N3 | 熱[あつ]い空気[くうき]は / 上[うえ]に、 / 冷[つめ]たい空気[くうき]は / 下[した]に動[うご]きます。
+jbasic12 | body temperature | Body temperature is higher in the early evening than in the morning. | N3 | 体温[たいおん]は、 / 朝[あさ]より / 夕方[ゆうがた]のほうが / 高[たか]いです。 | 体温: body temperature
+jbasic13 | warm and cold air | Warm air moves up and cold air moves down. | N3 | 暖[あたた]かい空気[くうき]は / 上[うえ]に、 / 冷[つめ]たい空気[くうき]は / 下[した]に動[うご]きます。
 jbasic14 | a year's length | A year is 365 days and about six hours. | N3 | 一年[いちねん]は / 三百六十五日[さんびゃくろくじゅうごにち]と / 六時間[ろくじかん]ぐらいです。
-jbasic15 | hot water up high | On a high mountain, water boils at a temperature lower than a hundred degrees. | N3 | 高[たか]い山[やま]の / 上[うえ]では、 / お湯[ゆ]は / 百度[ひゃくど]より低[ひく]い温度[おんど]で / 沸[わ]きます。 | 沸く: to come to the boil
-jbasic16 | a leaf at work | Using light, leaves make sugar from air and water. | N3 | 葉[は]は、 / 光[ひかり]を使[つか]って、 / 空気[くうき]と水[みず]から / 砂糖[さとう]を作[つく]ります。
+jbasic15 | hot water up high | On a high mountain, water boils at a temperature lower than a hundred degrees. | N3 | 高[たか]い山[やま]の上[うえ]では、 / お湯[ゆ]は / 百度[ひゃくど]より低[ひく]い温度[おんど]で / 沸[わ]きます。 | 沸く: to come to the boil
+jbasic16 | a leaf at work | Using light, leaves make starch from air and water. | N3 | 葉[は]は、 / 光[ひかり]を使[つか]って、 / 空気[くうき]と水[みず]から / でんぷんを作[つく]ります。 | でんぷん: starch
 
-# jold | Classics | Openings and old poems, in the wording that has lasted for centuries.
+# jold | Classics | Famous openings and old poems, from the court ladies to a nameless cat.
 // src jold01 清少納言『枕草子』第一段. Text as printed on a page a search returned (kyoukasyo.com, "spring-is-dawn.pdf"); punctuation differs between editions.
+// by jold01 清少納言『枕草子』 (about 1000)
+// say jold01 なつはよる。つきのころはさらなり。やみもなお、ほたるのおおくとびちがいたる。
 jold01 | summer nights | In summer, the night. With a moon, of course; and the dark too, when fireflies cross in great numbers. | read | 夏[なつ]·は·夜[よる]。 / 月[つき]·の·頃[ころ]·は / さらなり。 / 闇[やみ]·も·なほ、 / 蛍[ほたる]·の·多[おお]く / 飛[と]びちがひたる。
 // src jold02 兼好法師『徒然草』第百三十七段, second sentence. Text from ja.wikibooks.org, 高等学校国語総合/徒然草 (no edition named).
+// by jold02 兼好法師『徒然草』 (about 1330)
+// say jold02 あめにむかいてつきをこい、たれこめてはるのゆくえしらぬも、なおあわれになさけふかし。
 jold02 | the moon behind rain | To long for the moon while facing the rain, or to stay shut in and not know how spring is passing, moves us even more deeply. | read | 雨[あめ]·に·向[む]かひて / 月[つき]·を·恋[こ]ひ、 / 垂[た]れ込[こ]めて / 春[はる]·の·行方[ゆくえ] / 知[し]らぬ·も、 / なほ·あはれ·に / 情[なさ]け·深[ふか]し。
 // src jold03 鴨長明『方丈記』 opening. Aozora Bunko card 975 (底本「國文大觀 日記草子部」明文社, 1906; 流布本).
+// by jold03 鴨長明『方丈記』 (1212)
 jold03 | the river | The flow of the running river never stops, and yet it is not the water that was there before. | read | 行[ゆ]く·川[かわ]·の / ながれ·は / 絶[た]えずして、 / しかも·本[もと]·の·水[みず]·に / あらず。
 // src jold04 『平家物語』巻第一「祇園精舎」 opening. Text from ja.wikibooks.org, 平家物語 祇園精舎 (no edition named; 舍 written 舎).
-jold04 | the temple bell | The bell of the Gion temple sounds the passing of all things. | read | 祇園精舎[ぎおんしょうじゃ]·の / 鐘[かね]·の·声[こえ]、 / 諸行無常[しょぎょうむじょう]·の / 響[ひび]き·あり。
+// by jold04 『平家物語』 (13th century)
+jold04 | the temple bell | The bell of the Jetavana monastery in India sounds the passing of all things. | read | 祇園精舎[ぎおんしょうじゃ]·の / 鐘[かね]·の·声[こえ]、 / 諸行無常[しょぎょうむじょう]·の / 響[ひび]き·あり。
 // src jold05 松尾芭蕉『おくのほそ道』 opening. Text from ja.wikibooks.org, 小学校国語/おくの細道 (no edition named).
+// by jold05 松尾芭蕉『おくのほそ道』 (printed 1702)
+// say jold05 つきひははくたいのかかくにして、ゆきこうとしもまたたびびとなり。
 jold05 | months and days | The months and days are travellers of a hundred generations, and the years that come and go are wanderers too. | read | 月日[つきひ]·は / 百代[はくたい]·の / 過客[かかく]·に·して、 / 行[ゆき]かふ·年[とし]·も / また·旅人[たびびと]·なり。
 // src jold06 紫式部『源氏物語』「桐壺」 opening, first half. Japanese Text Initiative, University of Virginia Library (Teika manuscript line).
+// by jold06 紫式部『源氏物語』 (about 1010)
+// say jold06 いずれのおおんときにか、にょうご、こういあまたさぶらいたまいけるなかに、
 jold06 | an emperor's court | In whose reign was it? Among the many consorts and ladies of the wardrobe who served at court, | read | いづれ·の / 御時[おおんとき]·に·か、 / 女御[にょうご]、·更衣[こうい] / あまた / さぶらひ·たまひける / なか·に、
 // src jold07 紫式部『源氏物語』「桐壺」 opening, second half. Same source as jold06.
+// by jold07 紫式部『源氏物語』 (about 1010)
+// say jold07 いとやんごとなききわにはあらぬが、すぐれてときめきたもうありけり。
 jold07 | the favoured lady | there was one who was not of the very highest rank and yet was loved above all the others. | read | いと / やむごとなき / 際[きわ]·に·は / あらぬ·が、 / すぐれて / 時[とき]めき·たまふ / ありけり。
 // src jold08 『竹取物語』 opening. Text from a page a search returned (asahi-net.or.jp/~tu3s-uehr/take-txt.htm: 新井信之旧蔵本 校訂本文).
+// by jold08 『竹取物語』 (about 900)
+// say jold08 いまはむかし、たけとりのおきなというものありけり。
 jold08 | the bamboo cutter | Once upon a time there was a man known as the old bamboo cutter. | read | いま·は·むかし、 / 竹取[たけとり]·の·翁[おきな]·と / いふ·もの / ありけり。
 // src jold09 持統天皇, 『小倉百人一首』 2. Wording checked against the Yomei Bunko karuta text and a kana list (see notes); usual school orthography.
+// by jold09 持統天皇,『小倉百人一首』 (13th century)
+// say jold09 はるすぎてなつきにけらししろたえのころもほすちょうあまのかぐやま
 jold09 | robes on the hill | Spring is over and summer seems to have come: white robes, they say, are aired on heavenly Mount Kagu. | read | 春[はる]·過[す]ぎて / 夏[なつ]·来[き]に·けらし / 白妙[しろたえ]·の / 衣[ころも]·ほす·てふ / 天[あま]·の·香具山[かぐやま]
 // src jold10 小野小町, 『小倉百人一首』 9. Sources as jold09.
-jold10 | faded blossom | The colour of the blossom has faded, in vain, while I watched the long rains and my life went by. | read | 花[はな]·の·色[いろ]·は / うつりに·けり·な / いたづら·に / わが·身[み]·世[よ]·に·ふる / ながめ·せし·ま·に
+// by jold10 小野小町,『小倉百人一首』 (13th century)
+// say jold10 はなのいろはうつりにけりないたずらにわがみよにふるながめせしまに
+jold10 | faded blossom | The colour of the blossom has faded, in vain, while I watched the long rains and my life went by. | read | 花[はな]·の·色[いろ]·は / うつりにけり·な / いたづら·に / わが·身[み]·世[よ]·に·ふる / ながめ·せし·ま·に
 // src jold11 在原業平朝臣, 『小倉百人一首』 17. Sources as jold09.
+// by jold11 在原業平,『小倉百人一首』 (13th century)
+// say jold11 ちはやぶるかみよもきかずたつたがわからくれないにみずくくるとは
 jold11 | the red river | Unheard of even in the age of the mighty gods: the Tatsuta River tie-dyeing its water in deep red. | read | ちはやぶる / 神代[かみよ]·も·きかず / 竜田川[たつたがわ] / からくれなゐ·に / 水[みず]·くくる·と·は
 // src jold12 紀友則, 『小倉百人一首』 33. Sources as jold09.
+// by jold12 紀友則,『小倉百人一首』 (13th century)
+// say jold12 ひさかたのひかりのどけきはるのひにしずごころなくはなのちるらん
 jold12 | a calm spring day | On a spring day of such gentle light, why do the blossoms fall with so restless a heart? | read | ひさかた·の / 光[ひかり]·のどけき / 春[はる]·の·日[ひ]·に / しづ心[ごころ]·なく / 花[はな]·の·散[ち]る·らむ
 // src jold13 夏目漱石『吾輩は猫である』 (1905) opening. Aozora Bunko card 789 (底本「夏目漱石全集1」ちくま文庫).
+// by jold13 夏目漱石『吾輩は猫である』 (1905)
 jold13 | a nameless cat | I am a cat. I have no name yet. I have not the faintest idea where I was born. | read | 吾輩[わがはい]·は / 猫[ねこ]·である。 / 名前[なまえ]·は / まだ·無[な]い。 / どこ·で·生[うま]れた·か / とんと·見当[けんとう]·が / つかぬ。
 // src jold14 夏目漱石『草枕』 (1906), second paragraph. Aozora Bunko card 776 (底本「夏目漱石全集3」ちくま文庫).
+// by jold14 夏目漱石『草枕』 (1906)
 jold14 | getting along with people | Work by reason and you make enemies. Pole along on feeling and you are swept away. Insist on your will and you are cramped. | read | 智[ち]に働[はたら]けば / 角[かど]が立[た]つ。 / 情[じょう]に棹[さお]させば / 流[なが]される。 / 意地[いじ]を通[とお]せば / 窮屈[きゅうくつ]だ。
 // src jold15 芥川龍之介『羅生門』 (1915) opening. Aozora Bunko card 127 (底本「芥川龍之介全集1」ちくま文庫).
-jold15 | under the gate | It happened one day at dusk. A servant was waiting under the Rashomon gate for the rain to stop. | read | ある日[ひ]の / 暮方[くれがた]の事[こと]である。 / 一人[ひとり]の下人[げにん]が、 / 羅生門[らしょうもん]の下[した]で / 雨[あま]やみを / 待[ま]っていた。
+// by jold15 芥川龍之介『羅生門』 (1915)
+jold15 | under the gate | It happened one day at dusk. A servant was waiting under the Rashomon gate for the rain to stop. | read | ある·日[ひ]·の / 暮方[くれがた]·の·事[こと]·である。 / 一人[ひとり]·の·下人[げにん]·が、 / 羅生門[らしょうもん]·の·下[した]·で / 雨[あま]やみ·を / 待[ま]っていた。
 // src jold16 宮沢賢治『やまなし』 (1923) opening. Aozora Bunko card 46605 (底本「新編風の又三郎」新潮文庫).
-jold16 | the mountain stream | These are two blue magic-lantern slides showing the bed of a small mountain stream. | read | 小[ちい]さな谷川[たにがわ]の / 底[そこ]を写[うつ]した / 二枚[にまい]の / 青[あお]い幻燈[げんとう]です。
+// by jold16 宮沢賢治『やまなし』 (1923)
+jold16 | wind and morning light | We can eat the clear, clear wind and drink the lovely peach-coloured sunlight of the morning. | read | きれいに·すきとおった·風[かぜ]·を / たべ、 / 桃[もも]いろ·の·うつくしい / 朝[あさ]·の·日光[にっこう]·を / のむ·こと·が·できます。

@@ -16,6 +16,9 @@ Every reading is compared with the analyser's (SudachiPy, core dictionary); diff
 Content words are linked to the app's own word list (src/content/words.js, 1,500 words): `known` on a line lists those ids, `new`
 the dictionary forms that are not in it. A learner pack may have at most two new words a line, and each needs a gloss: a seventh
 field 'word: meaning; word: meaning' after the line. Lines of level 'read' are free of both.
+Comment lines right above a row: '// by <id> author『work』 (year)' becomes `src`, '// say <id> <kana>' the spoken reading `say` where the old
+spelling would mislead a voice; '// src …' says where the text was taken from and stays in the source.
+A part written in kana whose usual kanji spelling differs carries it as `k` (several joined by '|'), so that 時 for とき or 下さい for ください is a spelling, not a miss.
 """
 import json
 import os
@@ -124,8 +127,22 @@ def word_list():
 
 
 # grammar the app teaches as patterns, not as words
-PATTERN = {"くださる", "下さる", "する", "いる", "居る", "ある", "有る", "なる", "成る", "できる", "出来る", "しまう", "おく", "置く", "みる", "ない", "無い", "よう", "こと", "もの", "ため", "とき", "ところ", "まま", "つもり", "はず", "ほう", "これ", "それ", "あれ", "この", "その", "あの"}
+PATTERN = {"すぎる", "過ぎる", "いける", "行ける", "うち", "内", "かける", "掛ける", "くださる", "下さる", "する", "いる", "居る", "ある", "有る", "なる", "成る", "できる", "出来る", "しまう", "おく", "置く", "みる", "ない", "無い", "よう", "こと", "もの", "ため", "とき", "ところ", "まま", "つもり", "はず", "ほう", "これ", "それ", "あれ", "この", "その", "あの"}
 FUNCTION = {"助詞", "助動詞", "補助記号", "空白", "接頭辞", "接尾辞", "記号"}
+
+
+def kanji_form(m, surf):
+    """the usual kanji spelling of a word written in kana: ください -> 下さい, とき -> 時; None when there is none"""
+    d, n = m.dictionary_form(), m.normalized_form()
+    if not re.search("[%s]" % KANJI, n) or re.search("[%s]" % KANJI, d):
+        return None
+    i = 0
+    while i < min(len(d), len(n)) and d[-1 - i] == n[-1 - i]:
+        i += 1
+    stem, kan = d[:len(d) - i], n[:len(n) - i]
+    if not stem or not surf.startswith(stem):
+        return None
+    return "|".join(k + surf[len(stem):] for k in {"奇麗": ["綺麗", "奇麗"]}.get(kan, [kan]))
 
 
 def build_line(row, tok, mode, warns, words_app=None):
@@ -139,6 +156,7 @@ def build_line(row, tok, mode, warns, words_app=None):
     parts, words, n = [], [], 0
     prev = None  # the content word an ending belongs to
     joins = False  # the last part was a prefix
+    forms = {} if marks else {m.begin(): kanji_form(m, m.surface()) for m in tok.tokenize(plain, mode)}
     for s, e, pos, rd in toks:
         surf = plain[s:e]
         if all(c in PUNCT for c in surf) or pos[0] in ("補助記号", "空白"):
@@ -167,6 +185,8 @@ def build_line(row, tok, mode, warns, words_app=None):
             prev = "%s.%d" % (lid, n)
             p["w"] = prev
         joins = pos[0] == "接頭辞" and p.get("w") == prev and "g" not in p
+        if forms.get(s) and p.get("w") and not re.search("[%s]" % KANJI, surf):
+            p["k"] = forms[s]
         p["_s"] = s
         parts.append(p)
     # scoring words as src/engine/wfw-score.js groups them, and the phrase groups over them
@@ -229,9 +249,13 @@ def main():
     mode = tokenizer.Tokenizer.SplitMode.C
     packs, warns, bad = [], [], []
     words_app = word_list()
-    seen, opens = {}, {}
+    seen, opens, notes = {}, {}, {}
     for row in open(SRC, encoding="utf-8"):
         row = row.rstrip("\n")
+        m = re.match(r"// (by|say) (\w+) (.+)", row)
+        if m:
+            notes.setdefault(m.group(2), {})["src" if m.group(1) == "by" else "say"] = m.group(3).strip()
+            continue
         if not row.strip() or row.startswith("//"):
             continue
         if row.startswith("# "):
@@ -243,6 +267,7 @@ def main():
         except ValueError as e:
             bad.append(str(e))
             continue
+        line.update(notes.get(line["id"], {}))
         pk = packs[-1]
         want = "%s%02d" % (pk["id"], len(pk["lines"]) + 1)
         if line["id"] != want:
