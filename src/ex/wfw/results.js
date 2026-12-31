@@ -8,11 +8,7 @@
   function nextWords(st) {
     var n = null; try { n = M.wfw.nextUp(st, Date.now(), new Date().getTimezoneOffset()); } catch (e) { n = null; }
     if (!n) return null;
-    var about = n.topic ? (n.field ? M.exWfwStrip.fieldName(n.field) + ', ' : '') + n.topic : null;
-    if (n.kind === 'open') return 'What comes next: the line you took along' + (about ? ' (' + about + ')' : '') + ' opens your next rehearsal.';
-    if (n.kind === 'due') return 'What comes next: ' + (about ? '“' + about + '” comes back first.' : 'the lines of the last days come back.');
-    if (n.kind === 'new') return 'What comes next: today’s lines come back from tomorrow, and there are new ones to take in.';
-    return 'What comes next: your lines rest and come back from tomorrow.';
+    return T().resNext(n.kind, n.topic ? (n.field ? M.exWfwStrip.fieldName(n.field) + ', ' : '') + n.topic : null);
   }
   function trips(h, last) {
     var S = M.exWfwStrip, box = h('div.wf-trips');
@@ -36,10 +32,10 @@
     // a round from the first-run door: one tap keeps the lines coming back in every session (the district is followed)
     var T2 = M.track;
     if (st && T2 && T2.follows && T2.setFollow && T2.get && T2.get('wfw') && !T2.follows(st, 'wfw')) {
-      var row = h('div.wf-follow', { data: { act: 'wfw-follow-offer' } }, h('p', h('b', 'Keep these lines coming back? '), 'Follow Word for word and it gets a few minutes of every session. You can rest it any time in You › Districts.'));
-      row.appendChild(M.ui.button('Follow Word for word', function () {
+      var row = h('div.wf-follow', { data: { act: 'wfw-follow-offer' } }, h('p', h('b', T().followAsk), T().followWhat));
+      row.appendChild(M.ui.button(T().follow, function () {
         try { T2.setFollow(st, 'wfw', true, Date.now()); M.store.save('district-follow'); } catch (e) { if (M.errors) M.errors.add('wfw.follow', e.message); }
-        M.ui.clear(row); row.appendChild(h('p', { role: 'status' }, '✓ Following Word for word. Your lines come back from tomorrow.'));
+        M.ui.clear(row); row.appendChild(h('p', { role: 'status' }, T().followed));
       }, { cls: 'primary', data: { act: 'wfw-follow' } }));
       box.appendChild(row);
     }

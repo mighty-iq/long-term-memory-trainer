@@ -262,11 +262,10 @@ WF_SCREEN = """() => {
   o.quick = M.exWfwQuick && M.exWfwQuick._cur ? Object.assign({}, M.exWfwQuick._cur) : null;
   o.knock = t && t.step === 'knock' ? t.q.answer : null;
   const s = (c) => !!(F && F.classList.contains(c));
-  o.kind = q('.pt-rate') ? 'rate' : s('s-look') ? 'read' : s('s-between') ? 'between' : s('s-hear') ? 'listen' : s('s-cards') ? (o.step === 'pocket' ? 'pocket' : 'cards') : s('s-call') ? 'call'
+  o.kind = q('.pt-rate') ? 'rate' : F && F.dataset.wf === 'over' ? 'overhear' : s('s-look') ? 'read' : s('s-between') ? 'between' : s('s-hear') ? 'listen' : s('s-cards') ? (o.step === 'pocket' ? 'pocket' : 'cards') : s('s-call') ? 'call'
     : s('s-setup') ? 'setup' : s('s-knock') ? 'knock' : s('s-type') ? 'type' : s('s-letters') ? 'letters' : s('s-tiles') ? 'tiles' : s('s-quick') ? 'quick' : s('s-mark') ? 'mark'
-    : s('s-done') ? 'final' : s('s-fix') ? 'fix' : s('s-fixed') ? 'fixed'
-    : q('.wf-intro') ? 'card' : q('[data-wf="over"]') ? 'overhear' : q('[data-wf="done"]') ? 'final' : q('textarea.wf-in') ? 'type' : q('input.wf-letter') ? 'letters'
-    : q('.wf-spot-opts') ? (q('.wf-spot-end') ? 'spotend' : 'spot') : q('.wf-reveal') ? 'reveal' : q('.wf-card.wf-quick') ? 'qread' : 'other';
+    : s('s-done') ? 'final' : s('s-fix') ? 'fix' : s('s-fixed') ? 'fixed' : s('s-intro') ? 'card' : s('s-spot') ? (q('.wf-spot-end') ? 'spotend' : 'spot')
+    : s('s-reveal') ? 'reveal' : s('s-flash') ? 'qread' : 'other';
   o.main = q('.wf-mainbtn') ? { act: q('.wf-mainbtn').dataset.act, off: q('.wf-mainbtn').disabled, text: q('.wf-mainbtn').innerText } : null;
   o.text = (q('.trial') || {}).innerText || '';
   return o;
@@ -320,7 +319,7 @@ async def wf_act(page, s, hu=None, right=True, shots=None, tag="", fix=True, pre
             await page.click(f'.pt-rate .pt-pt[data-k="{key}"][data-v="4"]')
         await page.click('#pt-save-rating')
     elif k == "card":
-        hu.read(s["text"]); hu.tap(); await page.click('.wf-intro [data-prac="continue"], .wf-intro [data-act]')
+        hu.read(s["text"]); hu.tap(); await page.click(main)
     elif k == "read":
         hu.read(s["text"], 2.0); hu.tap(); await page.click('[data-act="hide"]')
     elif k in ("between", "fixed"):
@@ -384,7 +383,7 @@ async def wf_act(page, s, hu=None, right=True, shots=None, tag="", fix=True, pre
     elif k == "spot":
         hu.read(s["text"]); hu.tap(); await page.click(f'.wf-spot-opts .opt[data-i="{s["spot"]["answerIdx"]}"]')
     elif k == "qread":
-        await page.wait_for_function("() => !document.querySelector('.wf-card.wf-quick:not(.is-done)')", timeout=15000)
+        await page.wait_for_function("() => !document.querySelector('.s-flash')", timeout=15000)
     else:
         return None
     await page.wait_for_timeout(40)

@@ -16,6 +16,9 @@
   function pref(lang) { return stored(lang) || fallback(lang); }
   function setPref(lang, m) { var st = M.store && M.store.state; if (!st || !M.wfw) return; var w = M.wfw.prof(st); w.mode = w.mode || {}; w.mode[lang] = m; w.upd = Date.now(); }
 
+  // rehearsals so far (the explaining line above the slots goes after a few)
+  function rehearsals() { return profW().reh || 0; }
+
   function render(t, host) {
     var F = null, p = null, ended = false;
     function end(out, res) {
@@ -59,7 +62,7 @@
     }
     host.restamp();
   }
-  M.exWfw = { pref: pref, setPref: setPref, MODES: MODES, _cur: null, rehearsal: true,
+  M.exWfw = { rehearsals: rehearsals, pref: pref, setPref: setPref, MODES: MODES, _cur: null, rehearsal: true,
     start: function () { if (M.app && M.app.runner) M.app.runner.start({ mode: 'free', pick: 'wfw' }); } };
   M.ex.register('wfw', { title: 'Word for word', tag: 'verbatim memory: lines told back after other lines, over growing distances', render: render });
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

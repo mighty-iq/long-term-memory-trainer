@@ -71,7 +71,9 @@
     }
     function letters(hd, coach, showMe) {
       var hard = {}, cup = t.step === 'cup'; if (!cup) (p.hard || []).forEach(function (i) { hard[i] = 1; });
-      var lb = M.exWfwIn.lettersBox({ p: p, hard: hard, ask: coach && t.tut ? null : cup ? T().lettersCup : T().lettersAsk, onKey: beat.key, onMove: function () { if (ui) { ui.main.disabled = !lb.started(); F.keepSeen(); } },
+      // first rehearsal: the one sentence of coaching changes when a word is to be typed whole
+      function say(k) { if (t.tut && ui && ui.coach) ui.coach.textContent = hard[k] ? T().tut.whole : coach || T().lettersCup; }
+      var lb = M.exWfwIn.lettersBox({ p: p, hard: hard, ask: coach && t.tut ? null : cup ? T().lettersCup : M.exWfw.rehearsals() < 4 ? T().lettersAsk : null, onKey: beat.key, onMove: function (k) { if (ui) { ui.main.disabled = !lb.started(); say(k); F.keepSeen(); } },
         onDone: function (r) {
           r.given.forEach(function (d) { p.toks.forEach(function (tk, i) { if (tk.d === d) prompts.push(i); }); });
           if (r.idk) { idk(null); return; }
@@ -81,6 +83,7 @@
         side: cup ? null : { label: T().line, act: 'line', aria: T().lineAria, cls: 'wf-linebtn', onClick: function () { lb.give(); if (lb.input.isConnected) lb.focus(); } },
         main: { label: T().done, act: 'check', disabled: true, onClick: function () { lb.end(false); } }, quiet: [aboutBtn(hd), showMe] });
       lb.input.addEventListener('input', function () { if (ui.main.isConnected) ui.main.disabled = !lb.started(); });
+      say(lb.k());
     }
     function tiles(hd, coach, showMe) {
       var ui = null, tb = M.exWfwIn.tilesBox({ p: p, pieces: M.exWfwIn.pieces(p, M.rng.make('wf/' + (t.id || 'p') + '/' + p.id + '/tiles')), onChange: function () { if (ui) { ui.main.disabled = !tb.n(); ui.side.disabled = !tb.n(); } } });

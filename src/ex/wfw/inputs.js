@@ -1,47 +1,11 @@
 // Word for word: the answer widgets (src/ex/wfw/*). typeField (the whole line, typed; Line! writes the next word in),
 // lettersBox (first letters, hard words whole), tilesBox (chunk tiles with almost-right pieces: endings, articles, particles),
-// typeBox (a typed answer with its own buttons, for Overheard and Quick lines), piece builders.
+// piece builders. Their buttons live in the foot of the frame (frame.js).
 // Keyboard-suggestion fills are noticed (a jump of 3+ characters in one input, a replacement or a paste) and reported.
 (function (M) { 'use strict';
   function h() { return M.ui.h.apply(null, arguments); }
   function T() { return M.exWfwCopy; }
   var BIG_JUMP = 3;
-
-  // ---------- full typing ----------
-  // typeBox({ lang, cue: Node|null, onSubmit(text, info), onIdk }) → { el, focus, lock, info }
-  function typeBox(o) {
-    var ja = o.lang === 'ja', composing = false, lastCompEnd = -1e9, locked = false, prev = 0, sugg = false, first = null;
-    var ta = h('textarea.wf-in', { rows: ja ? 2 : 3, autocomplete: 'off', autocorrect: 'off', autocapitalize: ja ? 'off' : 'sentences', spellcheck: 'false', enterkeyhint: 'done',
-      'aria-label': ja ? 'Type it in romaji (or kana)' : 'Type the line', placeholder: ja ? 'romaji, e.g. yuki wa…' : 'Type it here' });
-    var preview = ja ? h('p.wf-kana', { lang: 'ja', 'aria-hidden': 'true' }, ' ') : null;
-    var ok = M.ui.button(T().check, function (ev) { submit(ev); }, { cls: 'primary big wf-check', data: { act: 'check' } });
-    var idk = o.onIdk ? M.ui.idkButton({ onIdk: function () { if (locked) return; locked = true; o.onIdk(); } }) : null;
-    var el = h('div.wf-type', o.cue || null, preview, ta, h('div.wf-actions', ok, idk ? idk.el : null));
-    function value() {
-      var raw = ta.value.trim();
-      return ja && M.match && M.match.romajiToKana ? M.match.romajiToKana(raw.replace(/\s+/g, '')) : raw;
-    }
-    function render() { if (preview) { var v = value(); preview.textContent = v || ' '; } ok.disabled = !ta.value.trim(); }
-    function submit(ev) { if (locked || !ta.value.trim()) return; locked = true; if (idk) idk.destroy(); o.onSubmit(value(), { sugg: sugg, firstAt: first, raw: ta.value, ev: ev }); }
-    ta.addEventListener('compositionstart', function () { composing = true; });
-    ta.addEventListener('compositionend', function () { composing = false; lastCompEnd = performance.now(); render(); });
-    ta.addEventListener('input', function (ev) {
-      if (first == null) first = performance.now();
-      var it = ev.inputType || '', grow = ta.value.length - prev;
-      if (/insertReplacementText|insertFromPaste|insertFromDrop|insertFromYank/.test(it)) sugg = true;
-      else if (!ja && grow >= BIG_JUMP) sugg = true;
-      prev = ta.value.length;
-      render();
-    });
-    ta.addEventListener('keydown', function (ev) {
-      if (ev.key !== 'Enter' || ev.shiftKey) return;
-      ev.preventDefault();
-      if (ev.isComposing || ev.keyCode === 229 || composing || performance.now() - lastCompEnd < 50) return;
-      submit(ev);
-    });
-    render();
-    return { el: el, input: ta, focus: function () { M.ui.focus(ta); }, lock: function () { locked = true; ta.readOnly = true; ok.disabled = true; }, info: function () { return { sugg: sugg, firstAt: first }; } };
-  }
 
   // ---------- tiles ----------
   // Look-alike pieces: another ending, article or preposition (English); another particle or verb ending (Japanese).
@@ -253,5 +217,5 @@
     p.toks.forEach(function (_, i) { if (!hit[i]) miss[i] = 1; });
     return miss;
   }
-  M.exWfwIn = { missTokens: missTokens, typeBox: typeBox, typeField: typeField, tilesBox: tilesBox, lettersBox: lettersBox, pieces: pieces, enVariant: enVariant, jaVariant: jaVariant, firstOf: firstOf };
+  M.exWfwIn = { missTokens: missTokens, typeField: typeField, tilesBox: tilesBox, lettersBox: lettersBox, pieces: pieces, enVariant: enVariant, jaVariant: jaVariant, firstOf: firstOf };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

@@ -3,9 +3,8 @@
    nothing moves while a line is shown, heard or told back. Generous when he is right: the line's lantern lights once.
    One frame for every step (frame.js): cord, body, and a foot whose main button never changes its place. No red, no
    strikethrough of the player's words. */
-.trial[data-ex^="wfw"] { gap: 12px; }
-.stage:has(> .trial[data-ex="wfw"]) { justify-content: flex-start; padding-top: 0; }
-.stage > .trial[data-ex="wfw"] { display: block; margin-block: 0; padding: 0; }
+.stage:has(> .trial[data-ex^="wfw"]) { justify-content: flex-start; padding-top: 0; }
+.stage > .trial[data-ex^="wfw"] { display: block; margin-block: 0; padding: 0; }
 .wf-frame2 { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
 .wf-strip { position: relative; flex: 0 0 44px; height: 44px; overflow: hidden; }
 .wf-cord { position: absolute; left: 0; top: 0; width: 100%; height: 9px; }
@@ -26,8 +25,8 @@
 .wf-lan-c.is-now::after { content: ""; position: absolute; left: 4px; right: 4px; bottom: 0; height: 3px; border-radius: 2px; background: var(--tide); }
 @keyframes wf-lit { 0% { transform: scale(0.86); filter: brightness(0.6); } 45% { transform: scale(1.14); filter: brightness(1.35) drop-shadow(0 0 7px var(--glow)); } 100% { transform: none; filter: none; } }
 @media (prefers-reduced-motion: no-preference) { .wf-lan-c.is-lighting .wf-lan { transform-origin: 50% 0; animation: wf-lit 560ms ease-out 1; } }
-.wf-top { flex: none; display: flex; flex-direction: column; gap: 6px; }
-.wf-top:empty { display: none; }
+.wf-upper { flex: none; display: flex; flex-direction: column; gap: 6px; }
+.wf-upper:empty { display: none; }
 .wf-coach { margin: 0; font-size: 16px; line-height: 1.35; font-weight: 600; color: var(--glow-ink); }
 .wf-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 10px; padding: 3px; margin: 0 -3px; }
 .wf-body > * { flex: 0 0 auto; }
@@ -56,17 +55,15 @@
 .wf-prev { margin: 0; font-size: 16px; line-height: 1.4; color: var(--ink-2); font-style: italic; }
 .wf-prev .label { font-style: normal; }
 /* the line on its lamplit sheet */
-.wf-paper, .wf-card { margin: 0; padding: 16px 16px 18px; background: var(--paper-2); border: 1.5px solid var(--rule); border-radius: 14px; display: flex; flex-direction: column; gap: 6px; }
+.wf-paper { margin: 0; padding: 16px 16px 18px; background: var(--paper-2); border: 1.5px solid var(--rule); border-radius: 14px; display: flex; flex-direction: column; gap: 6px; }
 /* the sheet takes the room there is, so the line stands where the eye rests and stays put from the look to the lit line */
-.s-look .wf-paper, .s-done .wf-paper, .s-mark .wf-paper, .s-fixed .wf-paper { flex: 1 0 auto; justify-content: center; }
-.s-look .wf-paper { border-color: color-mix(in srgb, var(--glow) 55%, var(--rule)); }
-.wf-who { font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 600; color: var(--tide-ink); }
+.s-look .wf-paper, .s-flash .wf-paper, .s-done .wf-paper, .s-mark .wf-paper, .s-fixed .wf-paper { flex: 1 0 auto; justify-content: center; }
+.s-look .wf-paper, .s-flash .wf-paper { border-color: color-mix(in srgb, var(--glow) 55%, var(--rule)); }
 .wf-line { margin: 0; font-size: clamp(22px, 6.6vw, 31px); line-height: 1.42; font-weight: 500; color: var(--ink); overflow-wrap: anywhere; }
 .wf-line.is-long, .wf-final.is-long, .wf-marks.is-long { font-size: clamp(18px, 4.9vw, 23px); }
 .wf-line .wf-grp { margin-right: 0.5em; }
 .wf-line.ja, .wf-final.ja { font-family: var(--ja); font-size: clamp(22px, 6vw, 30px); line-height: 1.9; }
 .wf-line rt, .wf-final rt { font-size: 0.45em; }
-.wf-card.wf-quick .wf-line { text-align: center; }
 .wf-hear { display: flex; justify-content: center; }
 .wf-mid { flex: 1 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 8px 0; }
 .wf-speaker { width: 96px; height: 72px; }
@@ -78,7 +75,7 @@
 .wf-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; }
 .wf-ask { margin: 0; font-size: 16px; color: var(--ink); }
 /* the answer, typed: a copy of the text behind the field sets its height and carries the colour of given words */
-.wf-answer, .wf-type, .wf-tilebox, .wf-letters { display: flex; flex-direction: column; gap: 8px; }
+.wf-type, .wf-tilebox, .wf-letters { display: flex; flex-direction: column; gap: 8px; }
 .wf-in { width: 100%; font: 500 19px/1.45 var(--font); color: var(--ink); background: var(--paper); border: 1.5px solid var(--ink); border-radius: var(--r); padding: 10px 12px; resize: none; }
 .wf-in:focus, .wf-letter:focus { outline: 2px solid var(--tide); outline-offset: 1px; }
 .wf-grow { display: grid; }
@@ -89,10 +86,6 @@
 .wf-grow:has(> .has-gave) > .wf-ghost { color: var(--ink); }
 .wf-gave { color: var(--tide-ink); }
 .wf-kana { margin: 0; min-height: 1.5em; font-size: 20px; color: var(--ink); }
-.wf-actions { display: flex; gap: 10px; align-items: stretch; }
-.wf-actions > .btn.wf-check, .wf-actions > .btn.primary { flex: 1.4; }
-.wf-actions > .opt-idk-row { flex: 1; }
-.wf-actions > .opt-idk-row > .btn.opt-idk { min-height: var(--tap); }
 /* tiles */
 .wf-tline { margin: 0; min-height: 2.4em; padding: 6px 2px; border-bottom: 1.5px dashed var(--rule); font-size: 19px; line-height: 1.4; }
 .wf-tline.ja { font-family: var(--ja); font-size: 22px; }
@@ -108,7 +101,7 @@
 .wf-slots.is-long { font-size: 17px; line-height: 1.85; }
 .wf-sgrp { margin-right: 0.45em; }
 .wf-slot { display: inline-block; min-width: 1.35em; text-align: center; color: transparent; border-bottom: 2px solid var(--ink-3); line-height: 1.25; vertical-align: baseline; }
-.wf-slot.is-hard { min-width: 5.2em; }
+.wf-slot.is-hard { min-width: 4em; }
 .wf-slot > i { font-style: normal; font-size: 12px; color: var(--ink-2); }
 .wf-slot.is-open { color: var(--ink); text-align: left; }
 .wf-slot.is-next { border-bottom: 3px solid var(--tide); background: var(--tide-wash); border-radius: 5px 5px 0 0; }
@@ -147,6 +140,7 @@
 .wf-w.is-mended { border-bottom: 3px solid var(--tide); color: var(--ink); border-radius: 0; }
 .wf-wrote { margin-left: 4px; font-size: 14px; color: var(--ink); font-weight: 600; white-space: nowrap; background: var(--tide-wash); border-radius: 6px; padding: 1px 6px; vertical-align: 0.1em; }
 .wf-wrote.is-quiet { background: transparent; color: var(--ink-3); font-weight: 400; padding: 0; }
+.wf-youwrote { margin: 0; font-size: 16px; line-height: 1.45; color: var(--ink); overflow-wrap: anywhere; }
 .wf-notes { display: flex; flex-direction: column; gap: 6px; }
 .wf-notes:empty, .wf-explain:empty { display: none; }
 .wf-bestmark { margin: 0; font-weight: 600; color: var(--glow-ink); }
@@ -203,30 +197,27 @@
 .wf-talk .wf-say { font-size: 17px; line-height: 1.35; }
 .choice.wf-knock-opts, .choice.n3.wf-knock-opts { grid-template-columns: 1fr; gap: 8px; }
 .wf-react { display: flex; align-items: center; gap: 10px; }
+.wf-fig { flex: none; }
 .wf-fig svg { width: 46px; height: 46px; display: block; }
 .wf-say { margin: 0; padding: 6px 12px; border: 1.5px solid var(--rule); border-radius: 12px 12px 12px 2px; background: var(--paper-2); font-size: 15px; }
 .wf-intro { display: flex; flex-direction: column; gap: 10px; }
 .wf-intro p { margin: 0; }
-/* Overheard and Quick lines keep their own screens */
-.wf-screen { display: flex; flex-direction: column; gap: 12px; }
-.wf-frame { margin: 0; font-size: 15px; line-height: 1.4; color: var(--ink-2); border-left: 3px solid var(--tide); padding: 2px 0 2px 10px; }
-.wf-over-card .wf-over-ear { margin: 0; font-size: 28px; letter-spacing: 0.3em; color: var(--ink-3); }
+/* cards of text (Quick lines, the first Spot the original) and what a Quick lines block hid */
+.wf-prompt.is-text { align-items: flex-start; }
+.wf-prompt.is-text .wf-ico { margin-top: 1px; }
+.s-intro .wf-intro { margin-block: auto; gap: 14px; font-size: 17px; line-height: 1.45; }
 /* spot the original */
 .choice.wf-spot-opts { grid-template-columns: 1fr; gap: 8px; }
-.wf-spot-opts .opt { align-items: flex-start; text-align: left; font-size: 16px; min-height: 48px; padding: 8px 12px; }
+.wf-spot-opts .opt { align-items: flex-start; text-align: left; font-size: 17px; min-height: 52px; padding: 9px 12px; }
 .wf-spot-opts.is-done .opt:not(.is-right):not(.is-picked) { display: none; }
 .wf-spot-opts .opt.is-picked { background: var(--paper); color: var(--ink); border-style: dashed; }
-.wf-spot-diff { display: inline; }
-.wf-spot-end { display: flex; flex-direction: column; gap: 8px; }
 .wf-spot-end p { margin: 0; }
 .wf-verdict { font-weight: 600; }
-.wf-spot-orig { font-size: 17px; padding: 6px 10px; border-radius: 8px; background: color-mix(in srgb, var(--glow) 22%, transparent); }
-.wf-spot-diff { margin: 0; font-size: 16px; color: var(--ink-2); }
+.wf-spot-diff { display: inline; margin: 0; font-size: 17px; color: var(--ink-2); }
 .wf-chg { color: var(--ink); background: var(--tide-wash); border-bottom: 2px solid var(--tide); border-radius: 4px; padding: 0 2px; }
-.wf-card-mini { margin: 0; color: var(--ink-2); }
-.wf-reveal { display: flex; flex-direction: column; gap: 8px; }
+.wf-reveal { display: flex; flex-direction: column; gap: 10px; font-size: 17px; line-height: 1.45; }
 .wf-reveal p, .wf-reps { margin: 0; }
-.wf-reps { padding-left: 18px; }
+.wf-reps { padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-weight: 500; }
 /* the results sheet's Word for word block */
 .wf-res { display: flex; flex-direction: column; gap: 8px; }
 .wf-res p { margin: 0; }
@@ -243,7 +234,7 @@
 .wf-trip-b { color: var(--glow-ink); font-weight: 600; font-size: 14px; }
 
 /* wide screens: the frame hangs a little lower and never grows past a hand's reach (frame.js caps its height) */
-@media (min-width: 700px) and (min-height: 600px) { .stage > .trial[data-ex="wfw"] { padding-top: clamp(4px, 4vh, 40px); } .wf-slots { font-size: 22px; } .wf-slot > i { font-size: 13px; } }
+@media (min-width: 700px) and (min-height: 600px) { .stage > .trial[data-ex^="wfw"] { padding-top: clamp(4px, 4vh, 40px); } .wf-slots { font-size: 22px; } .wf-slot > i { font-size: 13px; } }
 /* the keyboard is open, or little room: the string becomes a row of dots, everything tightens */
 .wf-frame2.is-low { gap: 6px; }
 .is-kb .wf-strip, .is-low .wf-strip { flex-basis: 14px; height: 14px; }
@@ -268,14 +259,12 @@
 .is-low .wf-slots { line-height: 1.75; font-size: 18px; }
 .is-tiny .wf-strip, .is-tiny .wf-quiet, .is-tiny .wf-letter-cap, .is-tiny .wf-sub, .is-tiny .wf-coach { display: none; }
 @media (max-height: 700px) {
-  .wf-paper, .wf-card { padding: 12px 14px 14px; }
+  .wf-paper { padding: 12px 14px 14px; }
   .wf-pick { min-height: 180px; }
   .wf-field { min-height: 44px; }
 }
 /* sideways phones: the foot is one row (quiet left, main right), the string stays, two columns where it helps */
 @media (orientation: landscape) and (max-height: 520px) {
-  .trial[data-ex="wfw-quick"], .trial[data-ex="wfw-spot"], .trial[data-ex="wfw-over"] { display: flex; flex-direction: column; align-items: stretch; }
-  .ex-prac-head > p { margin: 0; }
   .wf-foot { flex-direction: row-reverse; align-items: center; gap: 8px; }
   .wf-foot > .wf-main { flex: 0 1 320px; min-height: 48px; }
   .wf-main > .btn.big { min-height: 48px; }
@@ -283,7 +272,7 @@
   .wf-quiet .btn { padding-inline: 8px; font-size: 14px; }
   .wf-line { font-size: 21px; line-height: 1.35; } .wf-line.is-long, .wf-final.is-long, .wf-marks.is-long { font-size: 17px; }
   .wf-final { font-size: 19px; line-height: 1.55; }
-  .wf-paper, .wf-card { padding: 8px 14px 10px; }
+  .wf-paper { padding: 8px 14px 10px; }
   .wf-body { gap: 6px; }
   .wf-pick { min-height: 112px; display: grid; grid-template-columns: auto 1fr; gap: 0 12px; align-content: center; }
   .wf-pick-ico { grid-row: 1 / span 3; }
@@ -297,5 +286,7 @@
   .wf-fig svg { width: 36px; height: 36px; }
   .choice.wf-spot-opts { grid-template-columns: 1fr 1fr; }
   .wf-spot-opts .opt { font-size: 15px; min-height: var(--tap); padding: 6px 10px; } /* every control 44 px at least */
-  .wf-screen, .wf-answer, .wf-type, .wf-tilebox, .wf-letters { gap: 6px; }
+  .wf-spot-diff { font-size: 15px; }
+  .wf-reveal, .s-intro .wf-intro { font-size: 16px; gap: 7px; }
+  .wf-type, .wf-tilebox, .wf-letters { gap: 6px; }
 }

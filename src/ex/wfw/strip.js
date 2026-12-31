@@ -21,6 +21,8 @@
     code: ['M8 6L2.5 12L8 18M16 6L21.5 12L16 18M13.5 4.500L10.5 19.5'],
     old: ['M12 7C9.5 5 6 4.8 3 5.500V18.500C6 17.8 9.5 18 12 20C14.5 18 18 17.8 21 18.500V5.500C18 4.8 14.5 5 12 7ZM12 7V20'],
     odd: ['M12 12C12 10.5 14.5 10.5 14.5 12.500C14.5 15.5 9 15.5 9 12C9 7.5 17.5 7.5 17.5 13C17.5 19 6 19.5 6 11.500C6 7 9 4 13 4'],
+    ear: ['M7.5 13.5C5.5 11.5 5.5 4 12 4S18.5 10 15.5 13C13.5 15 14.5 19.5 11 19.5C9 19.5 8 18 8 16.5M9.5 10C9.5 7.5 14 7.5 14 10C14 11.5 12 11.5 12 13'],
+    spot: ['M4 7H14M4 12H11M4 17H9', [16, 15, 3.6], 'M18.7 17.7L21.5 20.5'],
     town: ['M3 11L12 4L21 11M5.5 10V20H18.500V10M10 20V14H14V20'],
     pieces: ['M5 21L7 15L18 3.500L20.5 6L9.5 17L5 21M7 15L9.5 17M12 20.500H20'],
     shelf: ['M4 4H8V18H4ZM9.5 6H13V18H9.500ZM15 6.500L18.5 5.500L21 17L17.5 18ZM3 20.500H21'],
@@ -71,10 +73,17 @@
     return { el: el,
       light: function (pid, lit) {
         var c = cells[pid]; if (!c) return null;
-        var n = cell(Object.assign({}, c.s, { lit: Math.max(c.s.lit | 0, lit | 0) }));
+        c.s.lit = Math.max(c.s.lit | 0, lit | 0); // the list keeps it for the next step
+        var n = cell(c.s);
         n.classList.add('is-lighting'); c.el.replaceWith(n); c.el = n;
         return n;
       } };
   }
-  M.exWfwStrip = { strip: strip, icon: icon, fieldName: fieldName, ICONS: ICONS };
+  // The string of the running round, for steps that carry none of their own (an Overheard line, Spot the original): the same
+  // lanterns, none marked, so that nothing jumps between two steps. Forgotten when another session starts.
+  var kept = { run: null, list: null };
+  function run() { try { return M.app.runner.engine(); } catch (e) { return null; } }
+  function keep(list) { kept = { run: run(), list: list }; }
+  function recall() { return kept.list && kept.run && kept.run === run() ? kept.list.map(function (s) { return Object.assign({}, s, { now: 0 }); }) : null; }
+  M.exWfwStrip = { keep: keep, recall: recall, strip: strip, icon: icon, fieldName: fieldName, ICONS: ICONS };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

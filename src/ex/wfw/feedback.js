@@ -8,6 +8,8 @@
   function litOf(st) { return st >= 3 ? 3 : st === 2 ? 2 : st >= 1 ? 1 : 0; }
   // the words that count: exact and not given
   function counts(vs) { var ok = vs.filter(function (v) { return v.how === 'ok' || v.how === 'spell'; }).length; return { ok: ok, of: vs.length }; }
+  // how a cold open went, in the words of the player's call
+  function went(out, vs) { var c = counts(vs); return out.idk || out.prompts.length || c.ok < 0.6 * c.of ? 'help' : c.ok === c.of ? 'every' : 'slip'; }
   function badge(out, vs, pre) {
     var c = counts(vs), dist = pre && pre.gapS != null ? T().gapWords(pre.gapS) : null, bits;
     if (out.idk) return { cls: 'is-here', word: T().here, rest: '' };
@@ -28,17 +30,17 @@
     var b = badge(out, vs, pre), clip = t.audio && host.audio && host.audio.has(t.audio) ? t.audio : null;
     var tag = h('p.wf-badge.' + b.cls, { data: { wf: 'badge', right: out.right ? 1 : 0 } }, h('b', (out.right ? '✓ ' : '') + b.word), b.rest ? ' · ' + b.rest : '');
     var broken = o.repair && !out.right && !out.idk && (out.mode === 'type' || out.mode === 'letters') ? (M.wfw.broken(p, a.score, out.prompts) || []).slice(0, 2) : [];
-    var notes = [];
+    var notes = [], whole = a.text != null && !out.idk && !P().pairs(vs);
     if (known) notes.push(h('p.wf-note.is-known', { role: 'status' }, T().known));
     else if (cold) notes.push(h('p.wf-note', T().coldOne));
     else if (pre && pre.best && out.right) notes.push(h('p.wf-bestmark', '★ ' + T().best));
-    if (t.step === 'open' && t.call) notes.push(h('p.wf-callback', { data: { wf: 'call' } }, T().callLine(t.call, out.right, counts(vs).ok / Math.max(1, vs.length), out.idk)));
+    if (t.step === 'open' && t.call) notes.push(h('p.wf-callback', { data: { wf: 'call' } }, T().callLine(t.call, went(out, vs))));
     if (pre && pre.again && pre.again.length && !out.right) { var ag = pre.again[0]; notes.push(h('p.wf-note', T().again(ag[1], wordAt(p, ag[0])))); }
     if (out.first.extra && !out.idk) notes.push(h('p.wf-sub', T().extra(out.first.extra)));
     if (out.sugg && (t.ask === 'type' || o.v1 && t.step === 'cold')) notes.push(h('p.wf-sub', T().suggNote));
     if (t.step === 'held') notes.push(h('p.wf-sub', T().heldNote));
     if (!broken.length && !out.right && pre && pre.back && T().comes[pre.back]) notes.push(h('p.wf-sub.wf-comes', T().comes[pre.back]));
-    var lineBox = h('figure.wf-paper.is-done', { data: { wf: 'done' } }, P().litLine(p, vs), p.lang === 'ja' && (p.en || p.gist) ? h('figcaption.wf-en', p.en || p.gist) : null);
+    var lineBox = h('figure.wf-paper.is-done', { data: { wf: 'done' } }, P().litLine(p, vs, whole), whole ? P().wroteLine(p, a.text) : null, p.lang === 'ja' && (p.en || p.gist) ? h('figcaption.wf-en', p.en || p.gist) : null);
     var xb = h('div.wf-explain', { data: { wf: 'explain' } });
     function next() { xb.stop && xb.stop(); if (M.audio && clip) M.audio.stop(); onEnd(); }
     function toFix() { xb.stop && xb.stop(); if (M.audio && clip) M.audio.stop(); M.exWfwRepair.repair(F, t, p, broken, { back: pre && pre.back, heard: t.by === 'heard' }, function (done) { out.repaired = done; onEnd(); }); }
@@ -46,7 +48,7 @@
     if (clip) quiet.push({ label: T().hear, act: 'hear-final', onClick: function () { host.audio.play(clip, { rate: 1 }); } });
     if (canExplain(a, out, t)) quiet.push({ label: T().explain, act: 'explain', onClick: function (ev) { ev.currentTarget.disabled = true; explain(xb, p, a); F.fit(); } });
     M.exWfw._cur.right = out.right; M.exWfw._cur.stage = 'done';
-    var ui = F.show({ step: t.step, cls: 's-done' + (out.right ? ' is-right' : ''), body: [P().head(t, p, { noPrev: true }), tag, lineBox, h('div.wf-notes', notes), xb],
+    var ui = F.show({ step: t.step, cls: 's-done' + (out.right ? ' is-right' : ''), coach: t.tut === 'tell1' ? (out.right ? T().tut.done1 : broken.length ? T().tut.miss1 : null) : null, body: [P().head(t, p, { noPrev: true }), tag, lineBox, h('div.wf-notes', notes), xb],
       main: broken.length ? { label: T().fix, act: 'fix', onClick: toFix } : { label: T().next, act: 'next', cls: 'wf-next', onClick: next },
       side: broken.length ? { label: T().next, act: 'next', cls: 'wf-next', onClick: next } : null, quiet: quiet });
     if (M.ui.announce) M.ui.announce(b.word + (b.rest ? '. ' + b.rest : '') + '. ' + p.text);

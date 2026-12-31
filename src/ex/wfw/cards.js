@@ -44,7 +44,7 @@
   }
   function pocket(F, t, host, o, onEnd) {
     var pr = pair((t.options || []).map(function (x) { return Object.assign({ heavy: false }, x); }), host.content, T().pocketTitle, call);
-    F.show({ step: 'pocket', cls: 's-cards', note: M.exWfwFrame.note(t), coach: o.coach, body: [h('p.wf-big', T().pocketTitle), h('p.wf-sub', T().pocketSub), pr.el],
+    F.show({ step: 'pocket', cls: 's-cards', note: M.exWfwFrame.note(t), body: [h('p.wf-big', T().pocketTitle), h('p.wf-sub', o.coach || T().pocketSub), pr.el],
       main: { label: T().notToday, act: 'not-today', plain: true, onClick: function () { pr.stop(); onEnd({ pid: null, call: null }); } }, focus: pr.buttons[0] });
     function call(c) {
       var S = M.exWfwStrip, row = h('div.wf-calls', { role: 'group', 'aria-label': T().callAsk }, T().calls.map(function (x) {

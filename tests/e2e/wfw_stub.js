@@ -32,6 +32,8 @@
     o = o || {}; api.outs.length = 0;
     const seg = M.plan.segments.wfw; api.create = api.create || seg.create;
     const list = trials.map((t, i) => { const p = t.pid ? M.wfw.passage(M.content, t.pid) : null; return Object.assign({ id: 'st' + i, ex: 'wfw', fmt: ['cards', 'look', 'pocket', 'knock', 'setup'].indexOf(t.step) >= 0 ? 'study' : 'wfw', track: 'wfw', tut: null, key: p ? p.id + '#vb' : 'wfw/~', lang: p ? p.lang : 'en', strip: p ? api.strip(t.pid, t.lit, o.more) : [] }, t); });
+    // the older steps carry their passage or their four versions with them (wfw-over, wfw-spot)
+    list.forEach((t) => { if (t.ex === 'wfw-over') t.passage = M.wfw.passage(M.content, t.pid); if (t.ex === 'wfw-spot' && !t.options) Object.assign(t, M.wfw.lureSet(M.wfw.passage(M.content, t.pid), M.rng.make('stub'))); });
     let k = 0;
     seg.create = () => ({ next: () => (k < list.length ? list[k++] : null), record: (res) => { const t = list[k - 1]; api.outs.push(JSON.parse(JSON.stringify({ step: t.step, out: t.out || null, res }))); return null; }, summary: () => ({ title: 'Word for word', lines: ['stub'], n: k, correct: 0 }) });
     M.app.runner.start({ mode: 'free', pick: 'wfw', minutes: 30 });

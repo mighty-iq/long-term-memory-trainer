@@ -28,6 +28,9 @@ async def open_stub(b, vp, scheme="dark", touch=None, init=None, reduced=False):
     if await page.locator('#welcome-go').count(): await page.click('#welcome-go')
     await page.evaluate("t => { M.store.setSettings({ theme: t }); if (M.app.applyTheme) M.app.applyTheme(t); }", "night" if scheme == "dark" else "day")
     await page.add_script_tag(path=str(STUB)); await page.evaluate("() => M.exWfw.setPref('en', 'letters')")
+    # a clip that "plays" 80 ms, the tutorial cards of the older steps seen, a last block of Quick lines to be asked about
+    await page.evaluate("""() => { const has = M.audio.has; M.audio.has = k => k === 'fake' || has(k); const play = M.audio.play; M.audio.play = (k, o) => k === 'fake' ? new Promise(r => setTimeout(() => r(true), 80)) : play(k, o);
+      ['wfw-spot', 'wfw-quick'].forEach(x => M.exu.mark(x)); M.wfw.prof(M.store.state).quick = { blocks: [{ id: 'q9', at: Date.now() - 3 * 86400000, lines: ['The old baker opened his shop early.', 'Mika painted the wooden fence green.', 'x y'], sh: [1] }] }; }""")
     return ctx, page, errors
 
 async def deal(page, trials, more=None):
@@ -35,6 +38,9 @@ async def deal(page, trials, more=None):
     await page.evaluate("([t, m]) => window.__wfw.deal(t, { more: m })", [trials, more or []])
     await page.wait_for_selector('.wf-frame2')
 
+OVER = {"ex": "wfw-over", "fmt": "study", "step": "hear", "audio": "fake", "first": True, "frame": {"speaker": "ken", "place": "station", "cue": "the rain"}}
+SPOT = {"ex": "wfw-spot", "fmt": "spot", "step": "spot", "frame": {"speaker": "ken", "place": "station"}}
+QLINE = {"ex": "wfw-quick", "fmt": "quick", "step": "line", "text": "Taro carried two heavy baskets home.", "readMs": 150, "mode": "letters"}
 MORE = [["wfw/law01", 1], ["wfw/med03", 3], ["wfw/sea04", 2]]
 CARDS = [{"pid": "wfw/law08", "field": "law", "name": "Law and rules", "topic": "lease: money held back", "words": 18, "marks": 2, "heavy": False},
          {"pid": "wfw/sea10", "field": "sea", "name": "Weather, sea and timetables", "topic": "the night ferry in fog", "words": 24, "marks": 4, "heavy": True}]
@@ -61,8 +67,8 @@ async def states(page):
     """(name, trials, drive): drive walks from the first trial's first screen to the state."""
     long = await longest(page); fields = await page.evaluate(FIELDS_JS); L = "wfw/law08"
     async def none(): pass
-    async def click(*sel):
-        for x in sel: await page.click(x)
+    async def click(*sel, noclick=False):
+        for x in sel: await (page.wait_for_selector(x) if noclick else page.click(x))
     async def typ(text): await page.locator('textarea.wf-in').press_sequentially(text)
     async def word(sel, text): await page.locator(sel).press_sequentially(text)
     text = await page.evaluate("p => M.wfw.passage(M.content, p).text", L)
@@ -76,6 +82,12 @@ async def states(page):
     async def lines3():
         await typ("The deposit "); await click('[data-act="line"]', '[data-act="line"]')
     ja = "wfw/jtrip04"
+    over, spot = await page.evaluate("() => { const ix = M.wfw.index(M.content); return [ix.over[0].id, ix.lines.find(p => M.wfw.lureSet(p, M.rng.make('stub'))).id]; }")
+    async def overdone(): await typ("they said the last bus"); await click('[data-act="check"]')
+    async def spotted(ok):
+        a = await page.evaluate("() => M.exWfwSpot._cur.answerIdx"); await click(f'.wf-spot-opts .opt[data-i="{a if ok else (a + 1) % 4}"]')
+    async def qdone(): await page.wait_for_selector('input.wf-letter'); await word('input.wf-letter', 'tcthxxh')
+    async def qreveal(): await typ("The old baker opened his shop"); await click('[data-act="check"]')
     return [
         ("cards", [{"step": "cards", "cards": CARDS}], none),
         ("look", [{"step": "look", "pid": L, "by": "read", "looks": 1, "habit": "sayback", "gist": True}], none),
@@ -102,10 +114,16 @@ async def states(page):
         ("fields", [{"step": "setup", "q": "fields", "fields": fields}], lambda: click('.wf-field[data-id="law"]', '.wf-field[data-id="sea"]')),
         ("sound", [{"step": "setup", "q": "sound"}], none),
         ("piece", [{"step": "look", "pid": "wfw/daffodils.2", "by": "read", "looks": 1, "gist": False, "prev": "I wandered lonely as a cloud", "frame": {"piece": {"id": "daffodils", "title": "Daffodils", "by": "William Wordsworth", "line": 1, "n": 6}}}], none),
+        ("over-hear", [dict(OVER, pid=over)], lambda: click('[data-act="next"]:not([disabled])', noclick=True)),
+        ("over-ask", [dict(OVER, pid=over, step="ask", fmt="wfw", ago=4)], none), ("over-done", [dict(OVER, pid=over, step="ask", fmt="wfw", ago=4)], overdone),
+        ("spot", [dict(SPOT, pid=spot)], none), ("spot-right", [dict(SPOT, pid=spot)], lambda: spotted(True)), ("spot-wrong", [dict(SPOT, pid=spot)], lambda: spotted(False)),
+        ("quick-intro", [{"ex": "wfw-quick", "fmt": "study", "step": "intro", "n": 14}], none), ("quick-read", [dict(QLINE, readMs=5000)], none), ("quick-letters", [QLINE], lambda: page.wait_for_selector('.s-letters')),
+        ("quick-type", [dict(QLINE, mode="type")], lambda: page.wait_for_selector('.s-type')), ("quick-done", [QLINE], qdone), ("quick-recall", [{"ex": "wfw-quick", "fmt": "quick", "step": "recall", "qb": "q9", "ago": 3}], none),
+        ("quick-reveal", [{"ex": "wfw-quick", "fmt": "quick", "step": "recall", "qb": "q9", "ago": 3}], qreveal), ("quick-end", [{"ex": "wfw-quick", "fmt": "study", "step": "end", "block": {"sh": [1, 0.8, 1, 0.6, 1, 1]}}], none),
         ("cup", [{"step": "cup", "pid": "wfw/e101", "force": "letters", "strip": [], "cup": {"k": 2, "of": 5}, "frame": {}}], none),
     ]
 
-THINK = ("look", "type", "letters", "quick", "mark", "tiles", "open", "piece", "between", "tut", "cup")
+THINK = ("look", "type", "letters", "quick", "mark", "tiles", "open", "piece", "between", "tut", "cup", "over", "spot")
 
 async def sheet(b, c, vp, scheme):
     ctx, page, errors = await open_stub(b, vp, scheme)

@@ -35,11 +35,12 @@
 
   // ---------- the frame ----------
   // frame(host, t) → { el, strip, show(spec), light(pid, lit), destroy() }
-  // spec: { step, coach, note, body: node | [nodes], main: { label, act, onClick, disabled, cls, aria }, side: { … }, quiet: [{ label, act, onClick, aria }],
+  // spec: { step, mark (data-wf of the frame, for tests), coach, note, body: node | [nodes], main: { label, act, onClick, disabled, cls, aria, data }, side: { … }, quiet: [{ label, act, onClick, aria }],
   //   entry: the text field of the step (its foot moves above the keyboard), focus: node (default: the main button), cls }
   function frame(host, t) {
-    var trial = host.el, content = host.content, str = Array.isArray(t.strip) && !t.v1 && (t.strip.length || STRUNG[t.step]) ? M.exWfwStrip.strip(t.strip, content) : null;
-    var top = h('div.wf-top'), body = h('div.wf-body'), foot = h('div.wf-foot'), entry = null, ro = null, seenKb = false, born = 0, dead = false;
+    var trial = host.el, content = host.content, own = Array.isArray(t.strip) && !t.v1 && (t.strip.length || STRUNG[t.step]) ? t.strip : null, list = own || (t.ex === 'wfw-over' || t.ex === 'wfw-spot' ? M.exWfwStrip.recall() : null), str = list ? M.exWfwStrip.strip(list, content) : null;
+    if (own) M.exWfwStrip.keep(own);
+    var top = h('div.wf-upper'), body = h('div.wf-body'), foot = h('div.wf-foot'), entry = null, ro = null, seenKb = false, born = 0, dead = false;
     var el = h('div.wf-frame2' + (str ? '' : '.no-strip'), str ? str.el : null, top, body, foot);
     M.ui.clear(trial); trial.appendChild(el);
 
@@ -81,7 +82,7 @@
         // the second half of a double tap must not answer the next screen (buttons share one place)
         if (ev && ev.pointerType === 'touch' && performance.now() - born < GUARD) return;
         o.onClick(ev);
-      }, { cls: cls + (o.cls ? ' ' + o.cls : ''), aria: o.aria || null, data: { act: o.act } });
+      }, { cls: cls + (o.cls ? ' ' + o.cls : ''), aria: o.aria || null, data: Object.assign({ act: o.act }, o.data || {}) });
       if (o.disabled) b.disabled = true;
       // a tap on a button must not close the keyboard while the player is typing
       b.addEventListener('mousedown', function (ev) { if (entry && document.activeElement === entry && o.keep !== false) ev.preventDefault(); });
@@ -91,12 +92,12 @@
       var old = document.activeElement, had = el.contains(old);
       entry = s.entry || null; born = performance.now();
       M.ui.clear(top); M.ui.clear(body); M.ui.clear(foot);
-      el.className = 'wf-frame2' + (str ? '' : ' no-strip') + (s.cls ? ' ' + s.cls : ''); el.setAttribute('data-step', s.step || t.step || '');
+      el.className = 'wf-frame2' + (str ? '' : ' no-strip') + (s.cls ? ' ' + s.cls : ''); el.setAttribute('data-step', s.step || t.step || ''); if (s.mark) el.setAttribute('data-wf', s.mark); else el.removeAttribute('data-wf');
       if (s.note) top.appendChild(s.note);
       if (s.coach) top.appendChild(h('p.wf-coach', { data: { wf: 'coach' } }, s.coach));
       (Array.isArray(s.body) ? s.body : [s.body]).forEach(function (n) { if (n) body.appendChild(n); });
       body.scrollTop = 0;
-      var out = { main: null, side: null, quiet: [] };
+      var out = { main: null, side: null, quiet: [], coach: top.querySelector('.wf-coach') };
       var row = h('div.wf-main');
       if (s.side) { out.side = btn(s.side, 'big wf-sidebtn'); row.appendChild(out.side); }
       if (s.main) { out.main = btn(s.main, (s.main.plain ? '' : 'primary ') + 'big wf-mainbtn'); row.appendChild(out.main); }
@@ -121,7 +122,9 @@
 
   // the note of a trial (one line above the step, once), with Undo when it says so
   function note(t) {
-    var n = t.note; if (!n || !n.label) return null;
+    var n = t.note;
+    if (!n && t.welcome) return h('p.wf-note.wf-welcome', { role: 'note', data: { wf: 'note' } }, M.exWfwCopy.welcome(t.welcome.days));
+    if (!n || !n.label) return null;
     var box = h('p.wf-note.wf-notice', { role: 'note', data: { wf: 'note' } }, h('b', n.label + (n.reason ? ' ' : '')), n.reason || null);
     if (n.undo === 'by') {
       var b = M.ui.button(M.exWfwCopy.undo, function () {
