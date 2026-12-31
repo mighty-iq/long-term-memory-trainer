@@ -17,7 +17,7 @@
     else bits = [c.ok + ' of ' + c.of];
     return { cls: out.right ? 'is-right' : 'is-almost', word: out.right ? T().right : c.ok >= 0.6 * c.of ? T().almost : T().notYet, rest: bits.join(' · ') };
   }
-  // feedback(F, t, p, host, o, a, onEnd()) — a: { out, text: what was typed or null }
+  // feedback(F, t, p, host, o, a, onEnd()) — a: { out, score, heard, text: what was typed or null }
   function feedback(F, t, p, host, o, a, onEnd) {
     var out = a.out, vs = P().verdicts(p, a.score, out.prompts), at = Date.now(), pre = null, known = false, cold = false, st = M.store && M.store.state;
     if (o.preview && st) {
@@ -44,7 +44,7 @@
     var lineBox = h('figure.wf-paper.is-done', { data: { wf: 'done' } }, P().litLine(p, vs, whole), whole ? P().wroteLine(p, a.text) : null, p.lang === 'ja' && (p.en || p.gist) ? h('figcaption.wf-en', p.en || p.gist) : null);
     var xb = h('div.wf-explain', { data: { wf: 'explain' } });
     function next() { xb.stop && xb.stop(); if (M.audio && clip) M.audio.stop(); onEnd(); }
-    function toFix() { xb.stop && xb.stop(); if (M.audio && clip) M.audio.stop(); M.exWfwRepair.repair(F, t, p, broken, { back: pre && pre.back, heard: t.by === 'heard' }, function (done) { out.repaired = done; onEnd(); }); }
+    function toFix() { xb.stop && xb.stop(); if (M.audio && clip) M.audio.stop(); M.exWfwRepair.repair(F, t, p, broken, { back: pre && pre.back, heard: a.heard, mode: out.mode, vs: vs }, function (done) { out.repaired = done; onEnd(); }); }
     var quiet = [];
     if (clip) quiet.push({ label: T().hear, act: 'hear-final', onClick: function () { host.audio.play(clip, { rate: 1 }); } });
     if (canExplain(a, out, t)) quiet.push({ label: T().explain, act: 'explain', onClick: function (ev) { ev.currentTarget.disabled = true; explain(xb, p, a); F.fit(); } });

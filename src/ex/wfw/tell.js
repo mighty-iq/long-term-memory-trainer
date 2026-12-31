@@ -13,7 +13,7 @@
   }
   // tell(F, t, p, host, o, onEnd(out)) — o: { v1, repair, preview, tz, coach }
   function tell(F, t, p, host, o, onEnd) {
-    var J = M.exWfwJudge, S = M.exWfwFrame, watch = S.stopwatch(), beat = S.rhythm(watch), mode = modeOf(t, p), prompts = [], gistSeen = false, over = false, note = S.note(t);
+    var J = M.exWfwJudge, S = M.exWfwFrame, watch = S.stopwatch(), beat = S.rhythm(watch), mode = modeOf(t, p), prompts = [], gistSeen = false, over = false, note = S.note(t), heard = J.heardOf(t, p);
     var free = !t.force && (t.ask === 'own' || t.ask == null) && !t.tut && mode !== 'quick', cur = M.exWfw._cur;
     cur.ask = t.ask || null; F.own(watch.stop);
 
@@ -42,7 +42,7 @@
       if (over) return; over = true;
       a = Object.assign({ mode: mode, prompts: prompts, ms: watch.stop(), pause: mode === 'type' || mode === 'letters' ? beat.pause() : null, gistSeen: gistSeen, ctx: t.frame && t.frame.listener }, a);
       var out = J.outcome(p, a);
-      M.exWfwFeedback.feedback(F, t, p, host, o, { out: out, score: a.score, text: a.text == null ? null : a.text }, function () { onEnd(out); });
+      M.exWfwFeedback.feedback(F, t, p, host, o, { out: out, heard: heard, score: a.score, text: a.text == null ? null : a.text }, function () { onEnd(out); });
     }
     function idk(text) { finish({ score: J.typed(p, ''), idk: true, text: text }); }
 
@@ -67,7 +67,7 @@
         ui.main.disabled = !f.raw().trim(); ui.side.disabled = !M.wfw.promptAt(p, f.value()); F.keepSeen();
       }
       function give() { var n = M.wfw.promptAt(p, f.value()); if (!n) return; if (prompts.indexOf(n.tok) < 0) prompts.push(n.tok); f.give(p.lang === 'ja' ? n.kana || n.word : n.word, n.cut || 0); f.focus(); }
-      function send() { if (!f.raw().trim()) return; f.lock(); finish({ score: J.typed(p, f.value(), t.by === 'heard'), text: f.value(), sugg: f.sugg() }); }
+      function send() { if (!f.raw().trim()) return; f.lock(); finish({ score: J.typed(p, f.value(), heard), text: f.value(), sugg: f.sugg() }); }
     }
     function letters(hd, coach, showMe) {
       var hard = {}, cup = t.step === 'cup'; if (!cup) (p.hard || []).forEach(function (i) { hard[i] = 1; });
@@ -77,7 +77,7 @@
         onDone: function (r) {
           r.given.forEach(function (d) { p.toks.forEach(function (tk, i) { if (tk.d === d) prompts.push(i); }); });
           if (r.idk) { idk(null); return; }
-          finish({ score: J.letters(p, r, t.by === 'heard'), sugg: r.sugg });
+          finish({ score: J.letters(p, r, heard), sugg: r.sugg });
         } });
       var ui = F.show({ step: t.step, cls: 's-letters', note: note, coach: coach, entry: lb.input, body: [hd.el, lb.el],
         side: cup ? null : { label: T().line, act: 'line', aria: T().lineAria, cls: 'wf-linebtn', onClick: function () { lb.give(); if (lb.input.isConnected) lb.focus(); } },

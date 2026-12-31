@@ -109,6 +109,9 @@ async def act(pf, s, right=True, kb=False):
         return await reproduce(pf, s, kb)
     if s.get("phase") != "trial":
         return "wait"
+    if (s.get("ex") or "").startswith("wfw"):
+        # Word for word has screens of its own: one player for all suites (wf_act below)
+        return await wf_act(pf, await pf.evaluate(WF_SCREEN), right=right) or "wait"
     if s.get("pracEnd"):
         if kb:
             await press_enter_on(pf, "continue")
@@ -297,9 +300,9 @@ class WfHuman:
     """Human time: reading at 4 words a second (at least 1.5 s a screen), typing 3 characters a second, 0.8 s a tap. The
     test acts fast and adds up what a person would need; it also counts taps and typed characters."""
     CPS = 3.0
-    def __init__(self): self.ms = 0; self.taps = 0; self.chars = 0
+    def __init__(self): self.ms = 0; self.taps = 0; self.chars = 0; self.by = {}; self.kind = None
     def read(self, text, min_s=1.5): self.ms += max(min_s, len(wf_words(text)) / 4.0) * 1000
-    def type(self, s): self.ms += len(s) / self.CPS * 1000; self.chars += len(s)
+    def type(self, s): self.ms += len(s) / self.CPS * 1000; self.chars += len(s); self.by[self.kind] = self.by.get(self.kind, 0) + len(s)
     def tap(self, n=1): self.ms += 800 * n; self.taps += n
 
 def wf_wrongish(text):
@@ -310,7 +313,7 @@ async def wf_act(page, s, hu=None, right=True, shots=None, tag="", fix=True, pre
     """One action on the current Word for word screen (s: WF_SCREEN); returns the kind of screen it acted on, None when it
     does not know the screen. right: answer rightly; fix: take Fix it when it is offered; prefer: a card index."""
     hu = hu or WfHuman()
-    k = s["kind"]
+    k = s["kind"]; hu.kind = k
     if shots is not None and k not in shots:
         shots.add(k); await page.screenshot(path=str(OUT / f"wfw-{tag}-{k}.png"))
     main = '.wf-mainbtn:not([disabled])'
@@ -368,9 +371,13 @@ async def wf_act(page, s, hu=None, right=True, shots=None, tag="", fix=True, pre
             for i in (0, 1): await page.click(f'.wf-mw[data-i="{i}"]'); hu.tap()
         await page.click('[data-act="every"]')
     elif k == "fix":
-        txt = s["cur"]["fixText"] if right or s["n"] % 2 else "something else"
-        hu.read("the line again", 1.5); hu.type(txt); hu.tap()
-        await page.locator('textarea.wf-in').press_sequentially(txt); await page.click('[data-act="fix-done"]')
+        ok = right or s["n"] % 2; hu.read("the line again", 1.5)
+        if s["cur"].get("fixWords"):  # in the way he answered: letters, the words that broke whole
+            txt = wf_letters({"words": s["cur"]["fixWords"], "hard": s["cur"]["fixHard"]}, ok); hu.type(txt)
+            await page.locator('input.wf-letter').press_sequentially(txt)
+        else:
+            txt = s["cur"]["fixText"] if ok else "something else"; hu.type(txt); hu.tap()
+            await page.locator('textarea.wf-in').press_sequentially(txt); await page.click('[data-act="fix-done"]')
     elif k == "overhear":
         hu.ms += 3000; hu.tap(); await page.click('[data-act="next"]:not([disabled])', timeout=15000)
     elif k == "final" and s.get("ex") == "wfw-quick" and s.get("step") == "line":

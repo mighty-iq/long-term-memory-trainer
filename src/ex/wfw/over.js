@@ -20,6 +20,7 @@
     setTimeout(function () {
       if (!ui.main.isConnected || host.isDone()) return;
       Promise.resolve(host.audio.play(clip, { rate: 1 })).then(function (ok) { if (ok) t.out = { heard: true }; clearTimeout(guard); open(); }, function () { clearTimeout(guard); open(); });
+      if (M.ui.captions && !M.store.settings().captions) M.ui.captions.clear(); // heard, not read (test builds show captions by themselves)
     }, 300);
   }
   function ask(t, host) {

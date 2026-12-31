@@ -137,7 +137,8 @@
 
   // ---------- first letters ----------
   function firstOf(w) { var m = /[\p{L}\p{N}]/u.exec(w); return m ? m[0].toLowerCase() : ''; }
-  // lettersBox({ p, hard: { word index: 1 }, ask, onDone(result), onKey(), onMove() }) → { el, input, focus(), give(), end(idk), k() }
+  // lettersBox({ p, hard: { word index: 1 }, ask, before, after, lead, onDone(result), onKey(), onMove() }) → { el, input, focus(), give(), end(idk), k() }
+  // before, after: nodes of the line around the slots (Fix it asks one phrase in its place); lead: read out before the first slot
   // English only. An ordinary word takes its first letter (a wrong one gets one more chance, the second gives the word); a
   // hard word or figure is typed whole into its slot and goes on with space or the keyboard's Next key, right or wrong.
   // result: { byWord: ['ok' first letter | 'near' second try | 'given' | 'typed' | 'left'], typed: { word index: text }, given: [word index from give()], idk, sugg }
@@ -153,6 +154,8 @@
       var s = h('span.wf-slot' + (hard[i] ? '.is-hard' : ''), { data: { i: i } }, hard[i] ? h('i', /\d/.test(w) ? T().wholeNo : T().whole) : '·');
       grp.appendChild(s); return s;
     });
+    if (o.before) line.insertBefore(o.before, line.firstChild);
+    if (o.after) line.appendChild(o.after);
     var inp = h('input.wf-letter', { type: 'text', autocomplete: 'off', autocorrect: 'off', autocapitalize: 'none', spellcheck: 'false', enterkeyhint: 'next', inputmode: 'text' });
     var live = h('span.sr', { 'aria-live': 'polite' }), tap = h('p.wf-tap', T().tapHere);
     var el = h('div.wf-letters', o.ask ? h('p.wf-letter-cap', o.ask) : null, h('div.wf-slotbox', line, inp, tap), live);
@@ -204,7 +207,7 @@
     // the keyboard may put the caret anywhere: always read on at the end
     inp.addEventListener('focus', function () { el.classList.add('has-focus'); try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e) { /* fine */ } });
     inp.addEventListener('blur', function () { el.classList.remove('has-focus'); });
-    skip(); mark(); label('');
+    skip(); mark(); label(o.lead || '');
     return { el: el, input: inp, k: function () { return k; }, focus: function () { return M.ui.focus(inp); }, started: function () { return k > 0 || !!cur; },
       // Line!: the word he is at is written in
       give: function () { if (done || k >= N) return; res.given.push(k); go('given'); base = pos = inp.value.length; seen = inp.value; if (k >= N) finish(); },

@@ -64,7 +64,7 @@
     call: { every: 'every word', slip: 'a slip', help: 'some help' }, callLine: function (call, went) { return 'You said: ' + (T.call[call] || T.call.slip) + '. It went: ' + T.call[went] + '.'; },
     heldNote: 'This one rests now. Machi asks once more later, to compare with the lines you practise.',
 
-    fix: 'Fix it', fixAsk: 'Only the part that broke.', fixLabel: 'Type the missing part', fixOk: 'That is it.', fixNo: 'Now it is whole again.', blank: 'the missing part',
+    fix: 'Fix it', fixAsk: 'Only the part that broke.', fixLabel: function (lead) { return 'Type the missing part' + (lead ? ', after “' + lead + '”' : ''); }, fixOk: 'That is it.', fixNo: 'Now it is whole again.', blank: 'the missing part',
 
     pocketTitle: 'One for next time', pocketSub: 'Pick a line to take along. Run it in your head once before you come back.', notToday: 'Not today',
     callAsk: 'How will it go?', calls: [['every', 'Every word'], ['slip', 'A slip or two'], ['help', 'I will need help']],

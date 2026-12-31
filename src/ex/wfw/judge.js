@@ -14,6 +14,11 @@
       chunks: (p.chunks || []).map(function (c) { var e = 0; ops.forEach(function (o) { if (o.t >= c[0] && o.t < c[1] && (o.k === 'exact' || o.k === 'spell')) e++; }); return { s: c[0], e: c[1], exact: e, near: 0, of: c[1] - c[0], ok: e === c[1] - c[0] }; }) };
   }
   function toksOf(p, d) { var out = []; p.toks.forEach(function (t, i) { if (t.d === d) out.push(i); }); return out; }
+  // Was this line taken in by ear? Then words that sound the same are spelling (the trial says it, else the line's record).
+  function heardOf(t, p) {
+    if (t.by) return t.by === 'heard';
+    try { var r = M.wfw.rec(M.store.state, p.id); return !!(r && r.by === 'heard'); } catch (e) { return false; }
+  }
   function typed(p, text, heard) { return M.wfwScore.score(p, text, { lang: p.lang, heard: !!heard }); }
   // r: the result of lettersBox
   function letters(p, r, heard) {
@@ -47,5 +52,5 @@
       // read by the v2.0 path of the engine (the Shelf, recitals, the Cup)
       cue: 4, hints: prompts.length, exposed: a.mode === 'quick', ctx: a.ctx || '' };
   }
-  M.exWfwJudge = { typed: typed, letters: letters, marked: marked, outcome: outcome, tally: tally };
+  M.exWfwJudge = { heardOf: heardOf, typed: typed, letters: letters, marked: marked, outcome: outcome, tally: tally };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

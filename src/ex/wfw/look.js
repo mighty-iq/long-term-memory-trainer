@@ -57,6 +57,8 @@
         var id = ++n; playing = true;
         ui.main.disabled = true; ui.main.textContent = T().playing; ui.quiet[0].disabled = true;
         Promise.resolve(host.audio.play(clip, { rate: t.rate || 1 })).then(done, function () { done(false); });
+        // a test build shows captions by itself: this line is to be heard (a player who switched captions on keeps them)
+        if (M.ui.captions && !M.store.settings().captions) M.ui.captions.clear();
         function done(ok) {
           if (id !== n || !ui.main.isConnected) return;
           playing = false;

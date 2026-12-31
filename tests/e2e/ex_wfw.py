@@ -1,16 +1,16 @@
 """Word for word in the browser with the real engine (src/engine/wfw-round.js, src/ex/wfw/*). first: from an empty save to the
 first real answer within two minutes of a person's time, then the whole first rehearsal and its results. ways: whole
 rounds by the shared player (ex_common.wf_act) in each way of answering, at four sizes, night and day, over three days,
-with the taps and typed characters of a round. leave: Back, End session and coming back the same day. blocked: a page
+with the taps and typed characters of a round. keys: the keyboard alone. leave: Back, End session and coming back the same day. blocked: a page
 without storage. quick: a Quick lines block. ja: Japanese lines in tiles. cold: a v2.0 record told cold.
 Every step by itself: ex_wfw_screens.py.
-Run: timeout 1800 tools/with-browser.sh python3 tests/e2e/ex_wfw.py [first|ways|leave|blocked|quick|ja|cold ...]
+Run: timeout 1800 tools/with-browser.sh python3 tests/e2e/ex_wfw.py [first|ways|keys|leave|blocked|quick|ja|cold ...]
 (needs dist/machi-test.html: node tools/build.mjs --test)"""
 import asyncio, sys, pathlib, time
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from lib import async_playwright, OUT, VIEWPORTS, app_url
 from shell_common import Checks
-from ex_common import SHIFT, WF_SCREEN as SCREEN, WfHuman as Human, wf_act as act, wf_words as words_of
+from ex_common import SHIFT, WF_SCREEN as SCREEN, WfHuman as Human, wf_act as act, wf_words as words_of, wf_letters
 
 DAY = 86400000
 
@@ -104,13 +104,63 @@ async def ways(b, c, way, vp, scheme):
         hu = Human(); await start(page)
         kinds = await play_on(page, c, hu, f"{way}-{vp}-{scheme}-d{day}", right_every=4, fit_small=True); seen |= set(kinds)
         c.ok(await page.evaluate("() => M.app.current()") == "results", f"ways {way} {vp} day {day}: ends on the results")
-        print(f"ways {way} {vp} {scheme} day {day}: {hu.taps} taps, {hu.chars} characters, {hu.ms / 60000:.1f} min, {len(kinds)} screens: {' '.join(kinds)}")
+        print(f"ways {way} {vp} {scheme} day {day}: {hu.taps} taps, {hu.chars} characters {hu.by}, {hu.ms / 60000:.1f} min, {len(kinds)} screens: {' '.join(kinds)}")
         if await page.locator('[data-act="wfw-follow"]').count(): await page.click('[data-act="wfw-follow"]')
         await page.evaluate("ms => window.__machiShift(ms)", DAY)
     c.ok("read" in seen and "final" in seen and way in seen, f"ways {way} {vp}: {way} was played ({sorted(seen)})")
     st = await page.evaluate("() => (M.store.state.log || []).filter(e => e.seg === 'wfw' || (e.key || '').startsWith('wfw/')).map(e => e.x && e.x.st).filter(Boolean)")
     c.ok("minute" in st and "last" in st and "look" in st, f"ways {way} {vp}: the log has the steps ({sorted(set(st))})")
     c.ok(not errors, f"ways {way} {vp}: errors {errors[:3]}")
+    await ctx.close()
+
+async def keys(b, c):
+    """The first rehearsal and the next day's with the keyboard alone: the focus is always on the next thing to do."""
+    ctx, page, errors = await open_app(b, "desktop")
+    if await page.locator('#welcome-go').count(): await page.click('#welcome-go')
+    ACTIVE = "() => { const a = document.activeElement; return !a || a === document.body ? '' : a.classList.contains('wf-mainbtn') ? 'main:' + a.dataset.act : a.classList.contains('wf-pick') ? 'card' : a.classList.contains('wf-field') ? 'field' : a.classList.contains('opt') ? 'opt' : a.tagName.toLowerCase() + '.' + (a.className || '') + ':' + (a.dataset.act || ''); }"
+    for day in range(2):
+        await start(page); lost = []
+        for i in range(120):
+            s = await page.evaluate(SCREEN)
+            if s["scr"] != "session": break
+            k, at = s["kind"], await page.evaluate(ACTIVE)
+            if k == "rate": await act(page, s, Human()); continue
+            if k in ("type", "fix"):
+                if not at.startswith(("textarea", "input")): lost.append((k, at))
+                if k == "fix" and s["cur"].get("fixWords"): await page.keyboard.type(wf_letters({"words": s["cur"]["fixWords"], "hard": s["cur"]["fixHard"]}))
+                else: await page.keyboard.type(s["cur"]["fixText"] if k == "fix" else s["cur"]["text"] if i % 4 else "the wrong line"); await page.keyboard.press("Enter")
+            elif k == "letters":
+                if not at.startswith("input"): lost.append((k, at))
+                await page.keyboard.type(wf_letters(s["cur"]))
+            elif k in ("cards", "pocket"):
+                if at != "card": lost.append((k, at))
+                await page.keyboard.press("1"); await page.wait_for_timeout(300)
+            elif k in ("knock", "spot"):
+                if at != "opt": lost.append((k, at))
+                await page.keyboard.press("1"); await page.keyboard.press("Enter")
+            elif k == "setup" and s["text"].count("Surprise"):
+                if at != "field": lost.append((k, at))
+                for _ in range(40):
+                    if (await page.evaluate(ACTIVE)).startswith("main"): break
+                    await page.keyboard.press("Tab")
+                await page.keyboard.press("Enter")
+            elif k in ("overhear", "listen", "qread"):
+                if not at.startswith(("main", "div.wf-body")): lost.append((k, at))
+                if k == "qread": await page.wait_for_function("() => !document.querySelector('.s-flash')", timeout=15000); continue
+                await page.wait_for_function("() => { const m = document.querySelector('.wf-mainbtn'); return m && !m.disabled && document.activeElement === m; }", timeout=20000)
+                await page.keyboard.press("Enter")
+            elif k == "call":
+                if "call" not in at: lost.append((k, at))
+                await page.keyboard.press("Enter")
+            else:
+                if not at.startswith("main"): lost.append((k, at))
+                await page.keyboard.press("Enter")
+            await page.wait_for_timeout(30)
+        if lost: await page.screenshot(path=str(OUT / f"wfw-keys-{day}.png"))
+        c.ok(not lost, f"keys day {day}: the focus was on the next thing to do every time ({lost[:4]})")
+        c.ok(await page.evaluate("() => M.app.current()") == "results", f"keys day {day}: played through to the results")
+        await page.evaluate("ms => window.__machiShift(ms)", DAY)
+    c.ok(not errors, f"keys: errors {errors[:3]}")
     await ctx.close()
 
 async def leave(b, c):
@@ -187,13 +237,14 @@ async def quick(b, c, vp="desktop", scheme="dark"):
 
 async def main():
     c = Checks("ex_wfw")
-    want = set(a for a in sys.argv[1:]) or {"first", "ways", "leave", "blocked", "quick", "ja", "cold"}
+    want = set(a for a in sys.argv[1:]) or {"first", "ways", "keys", "leave", "blocked", "quick", "ja", "cold"}
     async with async_playwright() as p:
         b = await p.chromium.launch()
         if "first" in want:
             for vp, th in (("phone", "dark"), ("narrow", "light"), ("sideways", "dark"), ("desktop", "light")): await first_run(b, c, vp, th)
         if "ways" in want:
             for way, vp, th in (("letters", "phone", "dark"), ("letters", "narrow", "light"), ("letters", "sideways", "dark"), ("type", "phone", "light"), ("type", "narrow", "dark"), ("type", "desktop", "light"), ("letters", "desktop", "dark"), ("type", "sideways", "light")): await ways(b, c, way, vp, th)
+        if "keys" in want: await keys(b, c)
         if "leave" in want: await leave(b, c)
         if "blocked" in want: await blocked(b, c)
         if "quick" in want: await quick(b, c, "desktop", "dark"); await quick(b, c, "phone", "light")

@@ -77,6 +77,10 @@ async def states(page):
     async def fix(): await wrong(); await click('[data-act="fix"]')
     async def fixed():
         await fix(); await typ(await page.evaluate("() => M.exWfw._cur.fixText")); await click('[data-act="fix-done"]')
+    async def fixletters():
+        c = await page.evaluate("() => M.exWfw._cur"); await word('input.wf-letter', wf_letters(c, False))
+        if await page.locator('[data-act="check"]').count(): await click('[data-act="check"]')
+        await click('[data-act="fix"]')
     async def lett():
         c = await page.evaluate("() => M.exWfw._cur"); await word('input.wf-letter', wf_letters(c)[:9])
     async def lines3():
@@ -107,7 +111,7 @@ async def states(page):
         ("tiles", [tell(ja, "over", "tiles", gap=90000)], none), ("type-ja", [tell(ja, "week", "type", gap=7 * 86400)], lambda: typ("kippu ha deguchi")),
         ("done-right", [tell(L, "last", gap=320)], right), ("done-wrong", [tell(L, "over", gap=90000)], wrong), ("done-idk", [tell(L)], lambda: click('[data-act="idk"]')),
         ("done-long", [tell(long)], lambda: click('[data-act="idk"]')),
-        ("known", [tell(L, "cold", gap=7 * 86400)], right), ("fix", [tell(L)], fix), ("fixed", [tell(L)], fixed),
+        ("known", [tell(L, "cold", gap=7 * 86400)], right), ("fix", [tell(L)], fix), ("fixed", [tell(L)], fixed), ("fix-letters", [tell(L, ask="letters")], fixletters), ("fix-long", [tell(long, ask="letters")], fixletters),
         ("knock", [{"step": "knock", "q": {"who": "mari", "text": "Which of these can you see from the bridge at noon?", "options": ["The moon", "The river", "Your own back"], "answer": 1}}], none),
         ("knock-done", [{"step": "knock", "q": {"who": "ken", "text": "What do you put on before your shoes?", "options": ["A hat", "Socks", "A scarf"], "answer": 1}}], lambda: click('.wf-knock-opts .opt[data-i="0"]')),
         ("pocket", [{"step": "pocket", "options": CARDS}], none), ("call", [{"step": "pocket", "options": CARDS}], lambda: click('.wf-pick[data-i="1"]', '.s-call .wf-head, .s-call .wf-prompt')),
@@ -367,6 +371,25 @@ async def sound(b, c):
     await page.evaluate("() => { window.__plays = 0; }"); await deal(page, [tell(L, play=True, audio="fake")]); await page.locator('textarea.wf-in').press_sequentially(text); await page.click('[data-act="check"]')
     c.ok(await page.evaluate("() => window.__plays") == 0, "sound: silent while he answers"); await page.wait_for_function("() => window.__plays > 0"); c.ok(True, "sound: the clip belongs to the feedback")
     c.ok(not errors, f"sound: errors {errors[:3]}")
+    await ctx.close()
+
+@suite
+async def double(b, c):
+    """A double tap or a double click on the main button answers one step, never the next one (all main buttons share one
+    place); the keyboard's Enter is never held back."""
+    ctx, page, errors = await open_stub(b, "phone"); L = "wfw/law08"; look = {"step": "look", "pid": L, "by": "read", "looks": 1}
+    nxt = {"step": "look", "pid": "wfw/law01", "by": "read", "looks": 1}
+    async def where(sel): r = await page.locator(sel).bounding_box(); return r["x"] + r["width"] / 2, r["y"] + r["height"] / 2
+    await deal(page, [look, nxt, nxt]); x, y = await where('[data-act="hide"]'); await page.wait_for_timeout(350)
+    await page.touchscreen.tap(x, y); await page.touchscreen.tap(x, y); await page.wait_for_timeout(80)
+    n = await page.evaluate("() => window.__wfw.outs.length"); c.ok(n == 1, f"double: two quick taps answer one step ({n})")
+    await page.wait_for_timeout(350); await page.touchscreen.tap(x, y); await page.wait_for_timeout(60)
+    n = await page.evaluate("() => window.__wfw.outs.length"); c.ok(n == 2, f"double: a calm tap answers the next ({n})")
+    await deal(page, [look, nxt, nxt]); await page.mouse.dblclick(x, y); await page.wait_for_timeout(80)
+    n = await page.evaluate("() => window.__wfw.outs.length"); c.ok(n == 1, f"double: a double click answers one step ({n})")
+    await deal(page, [look, nxt, nxt]); await page.keyboard.press("Enter"); await page.keyboard.press("Enter"); await page.wait_for_timeout(60)
+    n = await page.evaluate("() => window.__wfw.outs.length"); c.ok(n == 2, f"double: Enter twice answers two steps ({n})")
+    c.ok(not errors, f"double: errors {errors[:3]}")
     await ctx.close()
 
 async def main():

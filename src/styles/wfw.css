@@ -30,6 +30,7 @@
 .wf-coach { margin: 0; font-size: 16px; line-height: 1.35; font-weight: 600; color: var(--glow-ink); text-wrap: balance; }
 .wf-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 10px; padding: 3px; margin: 0 -3px; }
 .wf-body > * { flex: 0 0 auto; }
+.wf-body[tabindex="-1"]:focus { outline: none; }
 .wf-foot { flex: none; display: flex; flex-direction: column; gap: 4px; }
 .wf-main { display: flex; gap: 10px; min-height: 56px; }
 .wf-main > .btn.big { flex: 1.9; width: auto; min-width: 0; min-height: 56px; padding-block: 8px; }
@@ -153,8 +154,9 @@
 .btn.wf-next { align-self: stretch; }
 /* fix it */
 .wf-blankline { font-size: clamp(18px, 5vw, 23px); line-height: 1.6; }
-.wf-blankline .wf-far { color: var(--ink-3); }
-.wf-blankline .wf-lead { color: var(--ink); font-weight: 600; }
+.wf-far { color: var(--ink-3); }
+.wf-lead { color: var(--ink); font-weight: 600; }
+.s-fix .wf-slots .wf-sgrp { margin-right: 0; }
 .wf-blank { display: inline-block; min-width: 5.5em; border-bottom: 3px solid var(--tide); background: var(--tide-wash); border-radius: 5px 5px 0 0; line-height: 1.25; }
 .s-fix .wf-grow > .wf-in { min-height: 50px; }
 .s-fix .wf-blankline { padding: 0 2px; }
