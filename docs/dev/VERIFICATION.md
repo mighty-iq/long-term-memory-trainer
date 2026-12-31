@@ -42,7 +42,7 @@ Checked on the release candidate (branch `build`), 2026-12-04 UTC. "How checked"
 | Train long-term memory through learning Japanese, covering its parts, and say what is left out | Pass | PLAN §2 table; guide chapter 9 (trained, partly trained, measured only, left out with reasons) |
 | Non-language exercises only where language cannot train an aspect, and say so | Pass | Wayfinding (spatial), probes on non-Japanese material on purpose, Moments for one's own day; stated in the guide |
 | Japanese from English for v1 | Pass | 1,500 words, kana, kanji, 46 grammar points, 62 stories |
-| Strong progression mechanics, interleaving and variability, mechanics for transfer and fast learning | Pass | interleaving for lookalikes and choices; variability as Scene shift during retrieval (research decided the form; DECISIONS) |
+| Progression, mixed practice and varied conditions, with mechanisms for transfer and speed | Pass | interleaving for lookalikes and choices; variability as Scene shift during retrieval (research decided the form; DECISIONS) |
 | Ask the player's level, then keep gauging it | Pass | full placement (self-report prior, adaptive and skippable), continuous Elo and ladders |
 | Good game elements | Pass | survey-plan town, readouts that never reset, milestones, Weekly Cup with share card |
 | No offloading techniques (memory palace and the like); memory that works when relaxed | Pass | no mnemonic devices anywhere; Calm mode and Drift; organic criterion |

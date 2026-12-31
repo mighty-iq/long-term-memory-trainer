@@ -45,7 +45,7 @@ Status: complete (2026-12-16 10:46 UTC). Web budget used: 25 of 25 searches, 35 
 - Historical source: Goldstine's book (1972, p. 167), quoted in Princeton Alumni Weekly. Von Neumann had "instant recall": after reading a book or article once, he could quote it back word for word, even years later. Asked how *A Tale of Two Cities* began, he recited the first chapter without pause until stopped after 10–15 minutes (A1).
 - The account does not say how often von Neumann had read the novel, and it describes no training. It is one colleague's anecdote.
 - Modern use of the name: none found. Searches covered English ("von Neumann" memory training technique; train memory like von Neumann, 2025) and Russian (a "von Neumann method" of memory training with word-for-word retelling). The hits were generic mnemonics pages, a 2025 mnemonics podcast that never mentions him (A22) and a Russian mnemonics digest (A26).
-- What the owner describes, reproducing information word for word right after hearing or reading it, matches these established paradigms:
+- The method in question, exact reproduction straight after a text was heard or read, matches these established paradigms:
   - immediate serial recall (lists);
   - sentence repetition, called elicited imitation in L2 research (A2, A5);
   - dictation, i.e. typed reproduction of heard text (A7);
