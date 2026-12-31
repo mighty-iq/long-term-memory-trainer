@@ -194,3 +194,10 @@ All times are design except the 3 s gap and the typing allowance. Drop step 4 on
 - **Bordag et al. 2021 (BLC 24:599)** [full text via fetch model]: 22 L1 / 23 L2 German readers; on a second reading L2 readers react to changed wording (syntax: 2,961 vs 2,329 ms, p = .046), L1 readers hardly. Eye movements, not recall.
 - **Katz, Ando & Wiseheart 2021 (CRPI; PMC8665960)** [full text via fetch model]: 87 analysed, a two-verse song learned to 95%, relearned after 10 min / 2 d / 1 wk, tested 3 weeks later: about 41 vs 69 and 72 of 92 syllables exact. Real verse wording; spacing evidence for R14.
 - PubMed pages 21989771 and 19966244 returned no abstract. PMC12857621 is off topic (colour–shape binding).
+
+## Added 2026-12-31
+
+- **Fritz, Morris, Reid, Aghdassi & Naven (2015)**, Failure of further learning: activities, structure, and meaning, British Journal of Psychology 106(1), 22-45, https://doi.org/10.1111/bjop.12060. Read level: abstract only (repository page https://nectar.northampton.ac.uk/id/eprint/7140/; the manuscript there is closed). With one session a week, recall of a passage gained little
+  after the first recall, whatever people did in the session; the authors put this down to a model of the gist that forms at the first reading and takes over once the exact wording is gone. When the readings and the tests stood in one session, so that the exact wording was still available, recall grew from test to test. For this design: put look, answer and full line close together on the
+  first day, and do not leave a line half right overnight. Numbers are not in the abstract.
+- Fritz et al. (2000): still abstract only; no open copy found on 2026-12-31.
