@@ -54,7 +54,8 @@
     }
     function fit() {
       if (dead || !el.isConnected) return;
-      var v = visible(), y = trial.getBoundingClientRect().top + (window.scrollY || 0), pad = v.kb ? 8 : 16;
+      // below the frame: the screen's own edge (on a phone without buttons the strip of the home gesture is in it)
+      var v = visible(), y = trial.getBoundingClientRect().top + (window.scrollY || 0), pad = v.kb ? 8 : 6 + (scr ? parseFloat(getComputedStyle(scr).paddingBottom) || 10 : 10);
       var room = Math.floor(v.h - y - pad), wide = window.innerWidth >= 700 && window.innerHeight >= 600;
       if (wide && !v.kb) room = Math.min(room, 580);
       el.style.setProperty('height', Math.max(96, room) + 'px');
@@ -77,7 +78,7 @@
     window.addEventListener('resize', later);
     if (window.visualViewport) window.visualViewport.addEventListener('resize', later);
     // a line that appears above the step (a caption, a notice) takes its room from the body, never from the page
-    var ro = null, sess = trial.closest('.session');
+    var ro = null, sess = trial.closest('.session'), scr = trial.closest('.screen');
     if (sess && typeof ResizeObserver === 'function') { ro = new ResizeObserver(function () { if (!el.isConnected) destroy(); else fit(); }); ro.observe(sess); }
     // after the pause sheet (or any other sheet) the step goes on where it stopped: the field, else what had the focus
     var un = M.ui.dialog && M.ui.dialog.onChange ? M.ui.dialog.onChange(function (n) {

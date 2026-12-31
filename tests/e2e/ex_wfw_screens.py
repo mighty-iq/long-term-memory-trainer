@@ -3,8 +3,9 @@ sheet: each step and state at 390x844, 360x640, 640x360 and 1366x768, night and 
 control 44 px and named, axe clean, nothing animated while a line is shown, heard or told back, one main-button place;
 screenshots and contact sheets in out/. out: what each step returns. line: Line! at every position. slots: first letters
 with composing keyboards, corrections, backspace, two wrong letters, a wrong whole word. pause: pause, resume, rotation and
-Back in each step, typed text kept. keyboard: the foot above a phone keyboard. sound: no clip, no sound, a failed clip.
-Run: timeout 1800 tools/with-browser.sh python3 tests/e2e/ex_wfw_screens.py [sheet|out|line|slots|pause|keyboard|sound ...] [--quick]
+Back in each step, typed text kept. keyboard: the foot above a phone keyboard. safe: the system's own strips on a phone without buttons. double: a double
+tap answers one step. motion: the lantern lights once, nothing moves otherwise. sound: no clip, no sound, a failed clip.
+Run: timeout 1800 tools/with-browser.sh python3 tests/e2e/ex_wfw_screens.py [sheet|out|line|slots|pause|keyboard|safe|motion|sound|double ...] [--quick]
 (needs dist/machi-test.html: node tools/build.mjs --test)"""
 import asyncio, json, pathlib, sys
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
@@ -87,6 +88,7 @@ async def states(page):
         await typ("The deposit "); await click('[data-act="line"]', '[data-act="line"]')
     ja = "wfw/jtrip04"
     over, spot = await page.evaluate("() => { const ix = M.wfw.index(M.content); return [ix.over[0].id, ix.lines.find(p => M.wfw.lureSet(p, M.rng.make('stub'))).id]; }")
+    piece = await page.evaluate("() => { const pc = M.wfw.index(M.content).pieces[0], l = pc.lines[1]; return { pid: l.id, prev: pc.lines[0].text, p: { id: pc.id, title: pc.title, by: pc.by, line: 1, n: pc.lines.length } }; }")
     async def overdone(): await typ("they said the last bus"); await click('[data-act="check"]')
     async def spotted(ok):
         a = await page.evaluate("() => M.exWfwSpot._cur.answerIdx"); await click(f'.wf-spot-opts .opt[data-i="{a if ok else (a + 1) % 4}"]')
@@ -117,7 +119,8 @@ async def states(page):
         ("pocket", [{"step": "pocket", "options": CARDS}], none), ("call", [{"step": "pocket", "options": CARDS}], lambda: click('.wf-pick[data-i="1"]', '.s-call .wf-head, .s-call .wf-prompt')),
         ("fields", [{"step": "setup", "q": "fields", "fields": fields}], lambda: click('.wf-field[data-id="law"]', '.wf-field[data-id="sea"]')),
         ("sound", [{"step": "setup", "q": "sound"}], none),
-        ("piece", [{"step": "look", "pid": "wfw/daffodils.2", "by": "read", "looks": 1, "gist": False, "prev": "I wandered lonely as a cloud", "frame": {"piece": {"id": "daffodils", "title": "Daffodils", "by": "William Wordsworth", "line": 1, "n": 6}}}], none),
+        ("piece", [{"step": "look", "pid": piece["pid"], "by": "read", "looks": 1, "gist": False, "prev": piece["prev"], "frame": {"piece": piece["p"]}}], none),
+        ("piece-ask", [dict(tell(piece["pid"], "over", "own", gap=90000), frame={"piece": piece["p"], "prev": piece["prev"]})], none),
         ("over-hear", [dict(OVER, pid=over)], lambda: click('[data-act="next"]:not([disabled])', noclick=True)),
         ("over-ask", [dict(OVER, pid=over, step="ask", fmt="wfw", ago=4)], none), ("over-done", [dict(OVER, pid=over, step="ask", fmt="wfw", ago=4)], overdone),
         ("spot", [dict(SPOT, pid=spot)], none), ("spot-right", [dict(SPOT, pid=spot)], lambda: spotted(True)), ("spot-wrong", [dict(SPOT, pid=spot)], lambda: spotted(False)),
@@ -136,8 +139,6 @@ async def sheet(b, c, vp, scheme):
     only = [a[5:] for a in sys.argv if a.startswith("only=")]
     for name, trials, drive in await states(page):
         if only and name not in only[0].split(","): continue
-        if name == "piece" and not await page.evaluate("p => !!M.wfw.passage(M.content, p)", trials[0]["pid"]):
-            trials[0]["pid"] = await page.evaluate("() => M.wfw.index(M.content).pieces[0].lines[1].id")
         await deal(page, trials, MORE)
         await drive()
         await page.wait_for_timeout(30)
@@ -344,6 +345,39 @@ async def keyboard(b, c):
             z = await page.evaluate(bot); c.ok(min(z) > max(x) + 60, f"keyboard {vp} {name}: closed, the room is back ({z})")
             await page.evaluate("() => { delete window.visualViewport.height; }")
         c.ok(not errors, f"keyboard {vp}: errors {errors[:3]}")
+        await ctx.close()
+
+@suite
+async def safe(b, c):
+    """On a phone without buttons (47 px above, 34 px below belong to the system) the foot stands clear of the home gesture."""
+    ctx, page, errors = await open_stub(b, "phone"); cdp = await ctx.new_cdp_session(page)
+    await cdp.send("Emulation.setSafeAreaInsetsOverride", {"insets": {"top": 47, "topMax": 47, "bottom": 34, "bottomMax": 34}})
+    for t in ({"step": "look", "pid": "wfw/law08", "by": "read", "looks": 1}, {"step": "cards", "cards": CARDS}, tell("wfw/law08", "last", "quick")):
+        await deal(page, [t], MORE); r = await page.evaluate("() => { const f = document.querySelector('.wf-frame2').getBoundingClientRect(); return [Math.round(f.top), Math.round(f.bottom + scrollY)]; }")
+        c.ok(r[1] <= 844 - 34 and r[0] >= 47 + 44, f"safe {t['step']}: the frame stands between the system's strips ({r})")
+    c.ok(not errors, f"safe: errors {errors[:3]}")
+    await ctx.close()
+
+@suite
+async def motion(b, c):
+    """After a right answer the line's lantern lights once, under 600 ms, with one soft sound of the existing set; a miss moves
+    nothing and makes no sound. With reduced motion nothing moves at all, and a taken card goes on at once."""
+    L = "wfw/law08"; ANIM = "() => document.getAnimations().map(a => [a.animationName || a.transitionProperty, a.effect.getComputedTiming().duration, a.effect.getComputedTiming().iterations, a.effect.target.closest('.wf-lan-c') ? 1 : 0])"
+    for reduced in (False, True):
+        ctx, page, errors = await open_stub(b, "phone", reduced=reduced); text = await page.evaluate("() => M.wfw.passage(M.content, 'wfw/law08').text")
+        for right in (True, False):
+            await deal(page, [tell(L, "last", gap=320)], MORE); n0 = await page.evaluate("() => M.sfx.log.length")
+            await page.locator('textarea.wf-in').press_sequentially(text if right else "The deposit was gone"); await page.click('[data-act="check"]')
+            a = await page.evaluate(ANIM); snd = await page.evaluate("n => M.sfx.log.slice(n).filter(x => x.kind !== 'buzz').map(x => x.kind)", n0)
+            lit = await page.evaluate("() => document.querySelector('.wf-lan-c.is-now').className")
+            c.ok(len(snd) == (1 if right else 0), f"motion {reduced} right={right}: one soft sound for a right answer only ({snd})")
+            c.ok("lit2" in lit if right else "lit1" not in lit and "lit2" not in lit, f"motion {reduced} right={right}: the lantern shows the new distance ({lit})")
+            if right and not reduced: c.ok(len(a) == 1 and a[0][1] <= 600 and a[0][2] == 1 and a[0][3] == 1, f"motion: the lantern lights once, under 600 ms ({a})")
+            else: c.ok(not a, f"motion {reduced} right={right}: nothing moves ({a})")
+        await deal(page, [{"step": "cards", "cards": CARDS}]); await page.click('.wf-pick[data-i="0"]')
+        now = await page.evaluate("() => window.__wfw.outs.length"); c.ok((now == 1) == reduced, f"motion {reduced}: a taken card {'goes on at once' if reduced else 'slides first'} ({now})")
+        o = await last_out(page); c.ok(o["out"]["pick"] == CARDS[0]["pid"], f"motion {reduced}: the card was taken")
+        c.ok(not errors, f"motion: errors {errors[:3]}")
         await ctx.close()
 
 @suite
