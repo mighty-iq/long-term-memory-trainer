@@ -137,21 +137,33 @@
 
   // ---------- first letters ----------
   function firstOf(w) { var m = /[\p{L}\p{N}]/u.exec(w); return m ? m[0].toLowerCase() : ''; }
+  function bare(w) { return String(w).toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''); }
+  function partsOf(w) { return w.split(/[-–]/).map(bare).filter(Boolean); }
+  // a figure without letters is asked for in digits, any other marked word whole
+  function asDigits(w) { return /\d/.test(w) && !/\p{L}/u.test(w); }
+  // Does the space after this much still belong to the word? One with hyphens may be typed apart ("two thirds"), until about
+  // all of its letters are there; digits for a number word ("25") and a second space end it.
+  function goesOn(w, typed) {
+    var ps = partsOf(w), t = bare(typed), n = typed.split(/[\s\-–]+/).filter(Boolean).length;
+    if (ps.length < 2 || n >= ps.length || /\s$/.test(typed) || (/^\d+$/.test(t) && !/\d/.test(w))) return false;
+    return t.length <= ps.join('').length - ps[ps.length - 1].length / 2;
+  }
   // lettersBox({ p, hard: { word index: 1 }, ask, before, after, lead, onDone(result), onKey(), onMove() }) → { el, input, focus(), give(), end(idk), k() }
   // before, after: nodes of the line around the slots (Fix it asks one phrase in its place); lead: read out before the first slot
-  // English only. An ordinary word takes its first letter (a wrong one gets one more chance, the second gives the word); a
-  // hard word or figure is typed whole into its slot and goes on with space or the keyboard's Next key, right or wrong.
+  // English only. An ordinary word takes its first letter (a wrong one gets one more chance, the second gives the word; a letter
+  // for each part of "off-by-one" is let pass); a hard word is typed whole into its slot, a figure in digits, and goes on
+  // with space or the keyboard's Next key, right or wrong.
   // result: { byWord: ['ok' first letter | 'near' second try | 'given' | 'typed' | 'left'], typed: { word index: text }, given: [word index from give()], idk, sugg }
   // The field itself is invisible and lies over the slots: what it holds is only read forward, so a keyboard that composes
   // or corrects cannot answer twice.
   function lettersBox(o) {
-    var p = o.p, words = p.words, hard = o.hard || {}, N = words.length, k = 0, slips = 0, done = false, base = 0, seen = '', cur = '', sugg = false;
+    var p = o.p, words = p.words, hard = o.hard || {}, N = words.length, k = 0, slips = 0, done = false, base = 0, seen = '', cur = '', sugg = false, extra = [], till = -1;
     var res = { byWord: [], typed: {}, given: [], idk: false, sugg: false };
     var line = h('p.wf-slots' + (N > 26 ? '.is-long' : ''), { 'aria-hidden': 'true' }), grp = null;
     var starts = {}; (p.chunkWords || []).forEach(function (c) { starts[c[0]] = 1; });
     var slots = words.map(function (w, i) {
       if (!grp || starts[i]) { grp = h('span.wf-sgrp'); if (i) line.appendChild(document.createTextNode(' ')); line.appendChild(grp); } else grp.appendChild(document.createTextNode(' '));
-      var s = h('span.wf-slot' + (hard[i] ? '.is-hard' : ''), { data: { i: i } }, hard[i] ? h('i', /\d/.test(w) ? T().wholeNo : T().whole) : '·');
+      var s = h('span.wf-slot' + (hard[i] ? '.is-hard' : ''), { data: { i: i } }, hard[i] ? h('i', asDigits(w) ? T().wholeNo : T().whole) : '·');
       grp.appendChild(s); return s;
     });
     if (o.before) line.insertBefore(o.before, line.firstChild);
@@ -160,25 +172,31 @@
     var live = h('span.sr', { 'aria-live': 'polite' }), tap = h('p.wf-tap', T().tapHere);
     var el = h('div.wf-letters', o.ask ? h('p.wf-letter-cap', o.ask) : null, h('div.wf-slotbox', line, inp, tap), live);
     function label(said) {
-      var t = k < N ? T().slot(k + 1, N, !!hard[k]) : '';
+      var t = k < N ? T().slot(k + 1, N, !hard[k] ? 0 : asDigits(words[k]) ? 2 : 1) : '';
       inp.setAttribute('aria-label', t || T().typeLabel); live.textContent = (said ? said + '. ' : '') + t;
     }
     function mark() { slots.forEach(function (s) { s.classList.remove('is-next'); }); if (slots[k]) slots[k].classList.add('is-next'); if (o.onMove) o.onMove(k); }
     function put(i, how, text) { slots[i].textContent = text == null ? words[i] : text; slots[i].className = 'wf-slot is-' + how; res.byWord[i] = how; }
-    function go(how, text) { var i = k; put(i, how, text); k++; slips = 0; cur = ''; skip(); mark(); label(text == null ? words[i] : text); }
+    function go(how, text) { var i = k, ps = how === 'typed' ? [] : partsOf(words[i]); put(i, how, text); if (ps.length > 1) { extra = ps.slice(1).map(firstOf); till = i + 2; } k++; slips = 0; cur = ''; skip(); mark(); label(text == null ? words[i] : text); }
     function skip() { while (k < N && !firstOf(words[k])) { put(k, 'ok'); k++; } }
-    function commit() { if (k < N && hard[k] && cur) { res.typed[k] = cur; go('typed', cur); return true; } return false; }
-    function drawCur() { slots[k].textContent = cur; slots[k].classList.toggle('is-open', !!cur); if (!cur) slots[k].appendChild(h('i', /\d/.test(words[k]) ? T().wholeNo : T().whole)); }
+    function commit() { var t = own(cur.trim()); if (k < N && hard[k] && t) { res.typed[k] = t; go('typed', t); return true; } return false; }
+    // letters for the parts of the word before ("off-by-one") that ran into this slot are not part of its word
+    function own(t) {
+      for (var n = k <= till ? extra.length : 0; n && firstOf(t) !== firstOf(words[k]); n--) if (t.indexOf(extra.slice(0, n).join('')) === 0 && firstOf(t.slice(n)) === firstOf(words[k])) return t.slice(n);
+      return t;
+    }
+    function drawCur() { slots[k].textContent = cur; slots[k].classList.toggle('is-open', !!cur); if (!cur) slots[k].appendChild(h('i', asDigits(words[k]) ? T().wholeNo : T().whole)); }
     function finish() { if (done) return; done = true; inp.readOnly = true; for (var i = 0; i < N; i++) if (!res.byWord[i]) res.byWord[i] = 'left'; res.sugg = sugg; o.onDone(res); }
     function take(ch) {
       if (k >= N) return;
       if (hard[k]) {
-        if (/\s/.test(ch)) { if (cur) { commit(); base = pos; } else base = pos; return; }
+        if (/\s/.test(ch)) { if (cur && goesOn(words[k], cur)) { cur += ' '; drawCur(); return; } if (cur) commit(); base = pos; return; }
         cur += ch; drawCur(); return;
       }
       base = pos;
       var c = ch.toLowerCase(); if (!/[\p{L}\p{N}]/u.test(c)) return;
       if (c === firstOf(words[k])) go(slips ? 'near' : 'ok');
+      else if (k <= till && extra[0] === c) extra.shift();
       else if (++slips >= 2) go('given'); else slots[k].classList.add('is-nudge');
     }
     var pos = 0; // how much of the field has been read
@@ -213,5 +231,5 @@
       give: function () { if (done || k >= N) return; res.given.push(k); go('given'); base = pos = inp.value.length; seen = inp.value; if (k >= N) finish(); },
       end: function (idk) { if (done) return; res.idk = !!idk; if (!idk) commit(); finish(); } };
   }
-  M.exWfwIn = { typeField: typeField, tilesBox: tilesBox, lettersBox: lettersBox, pieces: pieces, enVariant: enVariant, jaVariant: jaVariant, firstOf: firstOf };
+  M.exWfwIn = { typeField: typeField, tilesBox: tilesBox, lettersBox: lettersBox, pieces: pieces, enVariant: enVariant, jaVariant: jaVariant, firstOf: firstOf, goesOn: goesOn, asDigits: asDigits };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

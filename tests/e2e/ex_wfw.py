@@ -177,6 +177,8 @@ async def leave(b, c):
     n0 = await page.evaluate("() => Object.keys(M.store.state.items).filter(k => k.slice(-3) === '#vb').length")
     await page.evaluate("() => history.back()"); await page.wait_for_selector('.dialog, [role=dialog]')
     await page.get_by_role("button", name="End session").click(); await page.wait_for_function("() => M.app.current() === 'results'")
+    hung = await page.evaluate("() => [document.querySelectorAll('.wf-trips .wf-lan-c').length, document.querySelectorAll('.wf-triplist li').length]")
+    c.ok(hung[0] >= 1 and hung[0] == hung[1], f"leave: a round that was ended early shows its lines on the results too ({hung})")
     await start(page); kinds = await play_on(page, c, hu, "leave")
     c.ok(n0 >= 2 and "final" in kinds and await page.evaluate("() => M.app.current()") == "results", f"leave: lines met before leaving ({n0}), the next round plays through ({kinds[:8]})")
     c.ok(not errors, f"leave: errors {errors[:3]}")

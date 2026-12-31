@@ -49,8 +49,8 @@
     line: 'Line!', lineAria: 'Line! Give me the next word', about: 'What was it about?', show: 'Show me', back1: '⌫', back1Aria: 'Take back the last piece',
     typeLabel: 'Type the line, word for word', typeHint: 'Type it here', jaLabel: 'Type the line in romaji or kana', jaHint: 'romaji, e.g. yuki wa…',
     tilesAsk: 'Tap the pieces in order. A few are almost right.', lettersAsk: 'First letters. Marked words whole, then space.', lettersCup: 'First letter of each word.',
-    whole: 'whole word', wholeNo: 'whole number', tapHere: 'Tap here to type',
-    slot: function (k, n, hard) { return 'word ' + k + ' of ' + n + (hard ? ', hard word, type it whole' : ''); },
+    whole: 'whole word', wholeNo: 'in digits', tapHere: 'Tap here to type',
+    slot: function (k, n, kind) { return 'word ' + k + ' of ' + n + (kind === 2 ? ', a number, type it in digits' : kind ? ', hard word, type it whole' : ''); }, // kind: 1 a hard word, 2 a figure
     ways: { letters: 'First letters', type: 'In full', tiles: 'Tiles' }, way: function (cur, next) { return 'Answering: ' + T.ways[cur] + '. Switch to: ' + T.ways[next]; },
 
     sayAsk: 'Say it aloud or in your head.', checkIt: 'Check it', tapMissed: 'Tap what you missed.', every: 'Every word', missedWords: 'The words of the line: tap the ones you missed',
@@ -80,6 +80,7 @@
       look2: 'One more. The first line waits in its lantern up there.',
       tell1: { letters: 'The first line, from memory: type the first letter of each word.', type: 'The first line, from memory: type it word for word.', tiles: 'The first line, from memory: tap its pieces in order.' },
       whole: 'This word is typed whole. Then space.',
+      digits: 'This number is typed in digits. Then space.',
       done1: 'Your score: how many words, and how long the line had been away.',
       miss1: 'Lit words were exact. Fix it asks only for the part that broke.',
       tell2: 'Now the second one. If you are stuck, Line! gives the next word.',
@@ -92,7 +93,7 @@
 
     explain: 'Explain', explainWait: 'Asking the AI helper…', explainTag: 'AI-made', explainFail: 'The AI helper could not explain this one. Your result is kept as it is.',
     pieceOf: function (f) { return '“' + f.piece.title + '” by ' + f.piece.by + (f.piece.recital ? ' · lines ' + (f.piece.from + 1) + '–' + f.piece.to : ' · line ' + (f.piece.line + 1) + ' of ' + f.piece.n); },
-    recite: 'Recite these lines from memory, in order.', pieceNext: 'What comes next?',
+    recite: 'Recite these lines from memory, in order.', reciteFirst: 'For the first time in one go: these lines from memory, in order.', pieceNext: 'What comes next?',
     cup: function (t) { var c = t.cup || { k: 1, of: 1 }; return 'Weekly Cup · line ' + c.k + ' of ' + c.of; },
     fromText: function (f) { return 'From “' + f.mat.title + '”' + (f.mat.part && f.mat.part !== f.mat.title ? ', ' + f.mat.part : ''); },
     matStart: function (f) { return 'It starts “' + f.mat.first + '…”'; },

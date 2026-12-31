@@ -94,7 +94,7 @@ async def states(page):
     over, spot = await page.evaluate("() => { const ix = M.wfw.index(M.content); return [ix.over[0].id, ix.lines.find(p => M.wfw.lureSet(p, M.rng.make('stub'))).id]; }")
     piece = await page.evaluate("() => { const pc = M.wfw.index(M.content).pieces[0], l = pc.lines[1]; return { pid: l.id, prev: pc.lines[0].text, p: { id: pc.id, title: pc.title, by: pc.by, line: 1, n: pc.lines.length } }; }")
     rp = await page.evaluate("() => { let b = null; for (const pc of M.wfw.index(M.content).pieces) for (const r of pc.recite) if (!b || r.words.length > b.n) b = { pid: r.id, n: r.words.length, text: r.text, p: { id: pc.id, title: pc.title, by: pc.by, recital: true, from: r.piece.from, to: r.piece.to, n: pc.lines.length } }; return b; }")
-    recital = {"step": "review", "recital": True, "v1": True, "strip": [], "pid": rp["pid"], "force": "letters", "frame": {"piece": rp["p"]}}
+    recital = {"step": "review", "recital": True, "v1": True, "strip": [], "pid": rp["pid"], "force": "letters", "fresh": True, "frame": {"piece": rp["p"]}}
     async def recited():
         ms = await page.evaluate("""t => { const f = document.querySelector('textarea.wf-in'), t0 = performance.now(); for (let i = 1; i <= t.length; i++) { f.value = t.slice(0, i); f.dispatchEvent(new InputEvent('input', { inputType: 'insertText', data: t[i - 1], bubbles: true })); f.getBoundingClientRect(); } return (performance.now() - t0) / t.length; }""", rp["text"])
         TYPING.append(ms)
@@ -308,6 +308,15 @@ async def slots(b, c):
     await page.keyboard.type("zq"); s = await page.evaluate(SLOTS); c.ok("is-given" in s[h0 + 1][0] and s[h0 + 1][1] == cur["words"][h0 + 1], f"slots: two wrong letters give the word ({s[h0 + 1]})")
     await page.click('[data-act="check"]')
     t = await page.inner_text('[data-wf="final"]'); c.ok("you: zebra" in t, f"slots: the wrong word shows beside the right one ({t[:80]})")
+    # a word with hyphens may be typed apart when it is asked whole, or answered with a letter for each of its parts; a figure says "in digits"
+    for q, word, typed in (("wfw/law14", "two-thirds", "two thirds "), ("wfw/law14", "two-thirds", "2/3 "), ("wfw/code03", "off-by-one", "obo"), ("wfw/code03", "off-by-one", "o")):
+        cur = await page.evaluate("p => { const q = M.wfw.passage(M.content, p); return { words: q.words, hard: q.hard }; }", q); at = cur["words"].index(word)
+        keys = "".join(typed if i == at else wf_letters({"words": [w], "hard": [0] if i in cur["hard"] else []}) for i, w in enumerate(cur["words"]))
+        await deal(page, [tell(q, ask="letters")]); await page.locator('input.wf-letter').press_sequentially(keys)
+        await page.click('[data-act="next"]:not([disabled])'); o = (await last_out(page))["out"]
+        c.ok(o["right"] and o["first"]["exact"] == o["first"]["total"], f"slots: {word} as {typed!r} ({o['first']['exact']} of {o['first']['total']}, {o['slips']})")
+    fig = await page.evaluate("() => { const l = Object.values(M.wfw.index(M.content).packs).filter(p => p.lang === 'en').flatMap(p => p.lines).find(p => p.hard.some(d => /^[0-9]+[,.;:]?$/.test(p.words[d]))); return { pid: l.id, at: l.hard.find(d => /^[0-9]+[,.;:]?$/.test(l.words[d])) }; }")
+    await deal(page, [tell(fig["pid"], ask="letters")]); s = await page.evaluate(SLOTS); c.ok(s[fig["at"]][1] == "in digits", f"slots: a figure is asked for in digits ({s[fig['at']]})")
     c.ok(not errors, f"slots: errors {errors[:3]}")
     await ctx.close()
 

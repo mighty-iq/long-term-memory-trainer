@@ -5,7 +5,7 @@ load('src/content/wfw-lex.js'); load('src/content/wfw-lines.js');
 for (const f of ['law', 'med', 'sea', 'ja']) load('src/content/packs/' + f + '.js');
 const E = readJSON('src/manifest.d/e21.json').engine;
 for (const f of ['src/engine/fsrs.js', 'src/engine/wfw-score.js', 'src/engine/wfw.js'].concat(E)) load(f);
-for (const f of ['copy', 'parts', 'judge', 'feedback']) load('src/ex/wfw/' + f + '.js');
+for (const f of ['copy', 'parts', 'inputs', 'judge', 'feedback']) load('src/ex/wfw/' + f + '.js');
 const W = M.wfw, J = M.exWfwJudge, T = M.exWfwCopy, P = M.exWfwParts, F = M.exWfwFeedback;
 const pass = (id) => W.passage(M.content, id);
 const all = (ix) => Object.values(ix.packs).flatMap((p) => p.lines);
@@ -29,6 +29,22 @@ test('first letters: an op for every scoring word, in every line of the packs; a
     const o = J.outcome(p, { mode: 'letters', score: s }); assert.ok(o.right, p.id); assert.deepEqual([o.hard.ok, o.hard.of], [p.hard.length, p.hard.length]); n++;
   }
   assert.ok(n > 150, n + ' lines');
+});
+
+test('a word with hyphens may be typed apart: a space ends it once its letters are there', () => {
+  const on = M.exWfwIn.goesOn, go = [['two-thirds', 'two'], ['thirty-eight', 'thirty'], ['carbon-14', 'carbon'], ['32-bit', '32'], ['off-by-one', 'off'], ['off-by-one', 'off by'], ['yo-ho-ho', 'yo ho'], ['a-fishing', 'a'], ['cloud-capp’d', 'cloud']];
+  const end = [['two-thirds', 'two thirds'], ['two-thirds', 'two-thirds'], ['two-thirds', 'twothirds'], ['two-thirds', '2/3'], ['two-thirds', 'two '], ['thirty-eight', '38'], ['thirty-eight', 'thirtyeigt'], ['carbon-14', 'carbon14'], ['carbon-14', 'carbon15'], ['32-bit', '32bit'], ['a-fishing', 'fishing'], ['tenant', 'ten'], ['1896,', '18'], ['notice', 'no']];
+  for (const [w, t] of go) assert.equal(on(w, t), true, w + ' after "' + t + '"');
+  for (const [w, t] of end) assert.equal(on(w, t), false, w + ' after "' + t + '"');
+  // typed in full, together or apart, every such word of the packs ends with its last space and is exact
+  let n = 0;
+  for (const p of all(W.index(M.content))) p.words.forEach((w, d) => {
+    if (p.lang !== 'en' || !/[\p{L}\p{N}]-[\p{L}\p{N}]/u.test(w)) return;
+    const plain = w.replace(/[^\p{L}\p{N}’'-]+$/u, ''), ps = plain.split('-'); n++;
+    ps.slice(1).forEach((x, i) => assert.equal(on(w, ps.slice(0, i + 1).join(' ')), true, w)); assert.equal(on(w, ps.join(' ')), false, w); assert.equal(on(w, plain), false, w); assert.equal(on(w, ps.join('')), false, w);
+    for (const t of [plain, ps.join(' '), ps.join('')]) { const s = J.letters(p, { byWord: p.words.map((x, i) => (i === d ? 'typed' : 'ok')), typed: { [d]: t }, given: [] }); assert.equal(s.exact, s.total, w + ' typed "' + t + '"'); }
+  });
+  assert.ok(n > 5, n + ' words');
 });
 
 test('first letters: second try is near, given and left words are misses, a wrong whole word stands beside the right one', () => {

@@ -20,7 +20,7 @@
     function headNode() {
       var big = t.step === 'open' ? T().openAsk : null, sub = h('p.wf-sub.wf-about', { data: { wf: 'about' } });
       var el = P().head(t, p, { big: big, ask: true });
-      var says = [t.recital ? T().recite : t.frame && t.frame.piece ? T().pieceNext : null, T().word, t.step === 'cup' ? null : T().ago(t.gap)].filter(Boolean).join(' ');
+      var says = [t.recital ? (t.fresh ? T().reciteFirst : T().recite) : t.frame && t.frame.piece ? T().pieceNext : null, T().word, t.step === 'cup' ? null : T().ago(t.gap)].filter(Boolean).join(' ');
       sub.textContent = gistSeen ? meaningOf(p) : says;
       if (t.recital || t.frame && t.frame.piece) sub.classList.add('is-task'); // says what to do: stays when the keyboard takes the room
       el.appendChild(sub);
@@ -72,7 +72,7 @@
     function letters(hd, coach, showMe) {
       var hard = {}, cup = t.step === 'cup'; if (!cup) (p.hard || []).forEach(function (i) { hard[i] = 1; });
       // first rehearsal: the one sentence of coaching changes when a word is to be typed whole
-      function say(k) { if (t.tut && ui && ui.coach) ui.coach.textContent = hard[k] ? T().tut.whole : coach || T().lettersCup; }
+      function say(k) { if (t.tut && ui && ui.coach) ui.coach.textContent = !hard[k] ? coach || T().lettersCup : M.exWfwIn.asDigits(p.words[k]) ? T().tut.digits : T().tut.whole; }
       var lb = M.exWfwIn.lettersBox({ p: p, hard: hard, ask: coach && t.tut ? null : cup ? T().lettersCup : M.exWfw.rehearsals() < 4 ? T().lettersAsk : null, onKey: beat.key, onMove: function (k) { if (ui) { ui.main.disabled = !lb.started(); say(k); F.keepSeen(); } },
         onDone: function (r) {
           r.given.forEach(function (d) { p.toks.forEach(function (tk, i) { if (tk.d === d) prompts.push(i); }); });
