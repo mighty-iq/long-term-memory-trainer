@@ -51,7 +51,8 @@
     for (var i = 0; i < segs.length; i++) {
       var d = segs[i];
       if (d.role === 'district' && M.plan.trackOfSeg(d) === t.id && d.modes && d.modes.free > 0 && (!M.plan.canRun || M.plan.canRun(M.store.state, M.content, now(), tzNow(), d.id, 'free'))) {
-        return { label: 'Try a short round (2 minutes)', run: (function (id) { return function () { if (M.app.round) M.app.round(id, { minutes: 2, len: '2 minutes' }); else M.app.runner.start({ mode: 'free', pick: id, minutes: 2 }); }; })(d.id) };
+        const o = d.id === 'wfw' ? { minutes: 5, len: '4 minutes' } : { minutes: 2, len: '2 minutes' };   // a whole first rehearsal needs about four
+        return { label: 'Try a short round (' + o.len + ')', run: (function (id, o) { return function () { if (M.app.round) M.app.round(id, o); else M.app.runner.start({ mode: 'free', pick: id, minutes: o.minutes }); }; })(d.id, o) };
       }
     }
     return null;

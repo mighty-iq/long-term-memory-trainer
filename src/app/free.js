@@ -86,7 +86,9 @@
     return out;
   }
   // a district not in the player's sessions: a 2-minute round, as Districts' "Try a short round"
-  function tryGo(seg) { return function () { round(seg, { minutes: 2, len: '2 minutes' }); }; }
+  // a first try: two minutes, or a whole first rehearsal of Word for word (three lines and their last call, about four)
+  function tryLen(seg) { return seg === 'wfw' ? { minutes: 5, len: '4 minutes' } : { minutes: 2, len: '2 minutes' }; }
+  function tryGo(seg) { return function () { round(seg, tryLen(seg)); }; }
   function playGo(seg) { return function () { round(seg); }; }
   // ready: { <track>: true } for the followed districts with something ready to come back (Today's helper)
   function districtRows(rows, byId, now, set, go, P, ready) {
@@ -104,10 +106,10 @@
       var rv = on && can && ready && ready[t.id];
       if (rv) row.state = t.id === 'mat' ? 'Ready now: ideas from your texts that are ready come first.' : 'Ready now: lines that are ready to tell back come first.';
       if (t.id === 'mat') {
-        if (can) { row.onGo = on ? playGo(seg) : tryGo(seg); row.label = rv ? 'Review' : on ? 'Play' : 'Try a round'; if (!on) row.len = '2 minutes'; }
+        if (can) { row.onGo = on ? playGo(seg) : tryGo(seg); row.label = rv ? 'Review' : on ? 'Play' : 'Try a round'; if (!on) row.len = tryLen(seg).len; }
         else { row.onGo = function () { M.app.go('shelf'); }; row.label = 'Open the Shelf'; row.len = shelfHasDocs(st) ? 'Nothing to review right now: read a new part or add a text on the Shelf.' : 'Add a text, or start with a short one from the starter shelf.'; }
       } else {
-        if (can) { row.onGo = on ? playGo(seg) : tryGo(seg); row.label = rv ? 'Review' : on ? 'Play' : 'Try a round'; if (!on) row.len = '2 minutes'; }
+        if (can) { row.onGo = on ? playGo(seg) : tryGo(seg); row.label = rv ? 'Review' : on ? 'Play' : 'Try a round'; if (!on) row.len = tryLen(seg).len; }
         else { row.notYet = true; row.why = 'Nothing ready right now: your lines come back on a later day.'; }
         try { row.parts = wfwParts(st, now, go); } catch (e) { if (M.errors) M.errors.add('play.wfwParts', e.message); }
       }
