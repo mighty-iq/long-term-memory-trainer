@@ -18,6 +18,13 @@ const stem = (w) => w.replace(/(ings?|ed|es|s|ly)$/, '');
 const cw = (t) => new Set(M.wfwScore.enNorm(t).filter((w) => !STOP.has(w) && w.length > 2).map(stem));
 const syl = (t) => M.wfwScore.enNorm(t).reduce((n, w) => { if (/^\d+$/.test(w)) return n + Math.min(8, 1 + w.length); let x = w.replace(/e$/, '').match(/[aeiouy]+/g); let k = x ? x.length : 1; if (/[^aeiouy]le$/.test(w)) k++; return n + Math.max(1, k); }, 0);
 const jac = (a, b) => { let k = 0; for (const x of a) if (b.has(x)) k++; return k / Math.max(1, a.size + b.size - k); };
+// the line with one marked word or phrase replaced (capital and closing punctuation kept)
+function swapText(p, sw, alt) {
+  const w = p.words.slice(), last = w[sw.w[1] - 1], tail = (/[^\p{L}\p{N}’']+$/u.exec(last) || [''])[0];
+  const a = /^\p{Lu}/u.test(w[sw.w[0]]) ? alt.charAt(0).toUpperCase() + alt.slice(1) : alt;
+  w.splice(sw.w[0], sw.w[1] - sw.w[0], a + tail);
+  return w.join(' ');
+}
 let bad = 0; const err = (id, m) => { bad++; console.log('ERROR ' + id + ': ' + m); }, warn = (id, m) => console.log('warn  ' + id + ': ' + m);
 const packs = (M.content.wfwPacks || []).filter((p) => !only.length || only.includes(p.id));
 const old = (M.content.wfw.lines || []).map((r) => M.wfw.parseMarkup ? M.wfw.enPassage(r.split('|')[0], r.split('|').slice(5).join('|'), {}) : null).filter(Boolean);
@@ -46,6 +53,12 @@ for (const pk of packs) {
     if (share > 1) warn(id, 'cue shares ' + share + ' content words with the line');
     if (gist.split(/\s+/).length > 18) warn(id, 'meaning over 18 words');
     if (jac(cw(gist), C) > 0.34) warn(id, 'the meaning repeats the line');
+    // every marked paraphrase put into the line: broken grammar would give the original away in Spot the original
+    for (const sw of p.swaps) sw.alts.slice(1).forEach((alt) => {
+      const v = swapText(p, sw, alt); if (!v) return;
+      const m = /\b(a) (?!one\b|uni|use|usu|eu|once\b)([aeiou]\w*)/i.exec(v) || /\b(an) (?!hour|honest|honou?r|heir)([^aeiou\s\d]\w*)/i.exec(v) || /\b(\w+) \1\b/i.exec(v.replace(/\bhad had\b/gi, '')) || /[’']s[’']s/.exec(v) || /,,|\.\.|  /.exec(v);
+      if (m && !new RegExp(m[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i').test(p.text)) err(id, 'with "' + alt + '" the line reads "' + m[0] + '"');
+    });
     const op = M.wfwScore.enNorm(p.text).slice(0, 2).join(' ');
     if (opens[op]) err(id, 'opens like ' + opens[op] + ' ("' + op + '")'); opens[op] = id;
     rows.forEach((q) => { const j = jac(C, q.C); if (j > 0.25) err(id, 'shares content words with ' + q.id + ' (' + j.toFixed(2) + ')'); });
