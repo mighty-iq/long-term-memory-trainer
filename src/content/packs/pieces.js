@@ -17,7 +17,7 @@
       'that some of its {noisiest|loudest^} {authorities} / {insisted} on its being {received},',
       'for {good} or for {evil|ill^}, / in the {superlative} {degree} / of {comparison} {only|alone^}.'] },
     { id: 'bank', kind: 'prose', title: 'The entangled bank', by: 'Charles Darwin', year: 1859, source: 'On the Origin of Species (London, 1859), first edition, the last paragraph; text of Project Gutenberg no. 1228', recite: [[0, 6], [6, 12], [12, 15], [15, 20], [0, 20]], lines: [
-      'It is {interesting|fascinating} to {contemplate|consider^} / an {entangled|tangled^} {bank}, / {clothed|covered^} with many {plants} / of many {kinds|sorts^},',
+      'It is {interesting|fascinating} to {contemplate|consider^} / {an entangled|a tangled^} {bank}, / {clothed|covered^} with many {plants} / of many {kinds|sorts^},',
       'with {birds} {singing} / on the {bushes|shrubs}, / with {various} {insects} / {flitting|darting^} about,',
       'and with {worms} {crawling|creeping^} / through the {damp|moist^} {earth|soil},',
       'and to {reflect|consider} that these / {elaborately} {constructed|built} {forms}, / so {different} from each other,',

@@ -19,3 +19,4 @@ second reviewer of the same version did not have.
 | Contracts check of CONTRACTS-6 | Fable | max | 253,765 | all interfaces, one round trial by trial | 13 serious, 25 smaller | 13 | one reviewer |
 | Lines c-ja: five learner packs, one of classics (96) | Fable | high | 196,585 | 6 packs | - | - | - |
 | First line review r-en-a: law, med, phys, math, phil, hist (240 lines) | Opus | max | 535,813 | 6 fields | 102 (10 serious, 36 medium, 55 small) and 1 serious for the scorer | 11 | one reviewer |
+| First line review r-en-b: wild, sea, craft, code, old, odd (240 lines) and 72 Piece lines | Opus | max | 642,060 | 6 fields, 6 Pieces | 99 (18 serious, 24 medium, 57 small) and 3 serious for the scorer | 21 | one reviewer |
