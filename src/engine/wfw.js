@@ -197,6 +197,7 @@
     if (!id) return null;
     const ix = index(content);
     if (ix.byId[id]) return ix.byId[id];
+    if (id.indexOf('wfw/') === 0 || id.indexOf('mat/') === 0) return null; // never a Japanese sentence: that index is large
     return jaIndex(content).byId[id] || null;
   }
   const keyOf = (id) => id + '#vb';

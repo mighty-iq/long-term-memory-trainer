@@ -142,7 +142,7 @@
   function createSegment(ctx, budgetMs) {
     if (ctx && ctx.fixed) return cupSegment(ctx);
     // v2.1: every round except Quick lines and the Cup is a rehearsal (src/engine/wfw-round.js)
-    if (M.wfwRound && M.wfwRound.on() && ctx.wfwPart !== 'quick') return M.wfwRound.create(ctx, budgetMs, { split: ctx.split || null });
+    if (M.wfwRound && ctx.wfwPart !== 'quick') return M.wfwRound.create(ctx, budgetMs, { split: ctx.split || null });
     const st = ctx.state, C = ctx.content, rng = ctx.rng, now = ctx.now, tz = ctx.tz || 0;
     const w = W().prof(st), ix = W().index(C), issued = [], queue = [], stats = { n: 0, words: 0, exact: 0, lines: 0, cold: 0, known: 0, spot: 0, spotOk: 0, quick: 0 };
     const events = [];

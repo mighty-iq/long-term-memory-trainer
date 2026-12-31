@@ -78,7 +78,9 @@
     const r = rec(state, id);
     if (!r) return null;
     r.lastExp = o.at; r.seen = o.at; r.upd = o.at;
-    r.lk = (r.lk || 0) + 1;
+    r.lk = (r.lk || 0) + 1; r.look = o.at;
+    if (o.again) r.ag = 1;         // heard more than once
+    if (o.looks > 1) r.two = 1;    // two looks
     if (typeof o.sec === 'number') r.sec = Math.round(((r.sec || 0) + o.sec) * 10) / 10;
     if (o.by && r.by !== o.by && !r.h.length) { r.by = o.by; delete r.byDrawn; }
     if (o.knew) r.out = 'knew';
@@ -127,7 +129,6 @@
     m.grade = W().grade({ idk: o.idk, share, hints, cue: 4, mode: o.mode || 'type' });
     // the older schedule runs on underneath (it orders the lines that wait): the day's first attempt moves it
     if (!open && step !== 'held' && (!r.vb || dayOf(r.vb.last, tz) !== dayOf(at, tz)) && (r.vb || m.later)) r.vb = M.fsrs.review(r.vb, m.grade, at);
-    if (m.later || !r.first0) { /* nothing: `first` stays the first meeting */ }
     r.st = m.st; r.best = m.best; if (m.way) r.bestWay = m.way;
     r.due = open && step === 'held' ? r.ho.met + params.heldDays * DAY : m.due;
     if (m.fg) r.fg = m.fg; else delete r.fg;
