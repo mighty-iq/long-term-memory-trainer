@@ -89,7 +89,7 @@ test('texts: plain words only, no code, no percent, no count of what waits', () 
   const texts = [], walk = (v) => { if (typeof v === 'string') texts.push(v); else if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') Object.values(v).forEach(walk); };
   walk(T);
   const f = { mat: { title: 'A text', part: 'One', first: 'The sky' }, piece: { title: 'A piece', by: 'Somebody', line: 1, n: 5 }, speaker: 'ken', place: 'station', cue: 'the rain' };
-  texts.push(T.strip.out(3), T.words(1), T.words(4), T.weight(2), T.slot(3, 14, true), T.way('letters', 'type'), T.again('late', 'after'), T.extra(1), T.extra(3), T.callLine('every', 'slip'), T.knockNo('The river'), T.knock('Mari'), T.fieldsGo(0), T.fieldsGo(2),
+  texts.push(T.strip.out(3), T.words(1), T.words(4), T.weight(2), T.slot(3, 14, true), T.way('letters', 'type'), T.again('late', 'after'), T.extra(1), T.extra(3), T.gave(1), T.gave(2), T.callLine('every', 'slip'), T.knockNo('The river'), T.knock('Mari'), T.fieldsGo(0), T.fieldsGo(2),
     T.pieceOf(f), T.fromText(f), T.matStart(f), T.cup({ cup: { k: 2, of: 5 } }), T.resNext('open', 'Law, the lease'), T.resNext('due', null), T.resNext('new'), T.resNext('rest'), T.quickWhat(14), T.quickCount(14), T.quickAsk(1), T.quickSum(14, 93), T.quickSum(14, 100), T.overHear({ frame: f }), T.overAsk({ frame: f, ago: 3 }), T.overWho({ frame: f }), T.fixLabel('of the keys'), T.resMore(1), T.resMore(4), T.welcome(20), T.ofWords(5, 6));
   assert.ok(texts.length > 150);
   for (const t of texts) {

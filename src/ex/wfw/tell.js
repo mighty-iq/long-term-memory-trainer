@@ -22,6 +22,7 @@
       var el = P().head(t, p, { big: big, ask: true });
       var says = [t.recital ? T().recite : t.frame && t.frame.piece ? T().pieceNext : null, T().word, t.step === 'cup' ? null : T().ago(t.gap)].filter(Boolean).join(' ');
       sub.textContent = gistSeen ? meaningOf(p) : says;
+      if (t.recital || t.frame && t.frame.piece) sub.classList.add('is-task'); // says what to do: stays when the keyboard takes the room
       el.appendChild(sub);
       var ways = M.exWfw.MODES[p.lang] || M.exWfw.MODES.en;
       if (free && ways.length > 1) {
@@ -62,10 +63,9 @@
       var f = M.exWfwIn.typeField({ p: p, onInput: function () { beat.key(); sync(); }, onSubmit: send });
       var ui = F.show({ step: t.step, cls: 's-type', note: note, coach: coach, entry: f.input, body: [hd.el, f.el],
         side: { label: T().line, act: 'line', aria: T().lineAria, cls: 'wf-linebtn', onClick: give }, main: { label: T().done, act: 'check', disabled: true, onClick: send }, quiet: [aboutBtn(hd), showMe] });
-      function sync() {
-        ui.main.disabled = !f.raw().trim(); ui.side.disabled = !M.wfw.promptAt(p, f.value()); F.keepSeen();
-      }
-      function give() { var n = M.wfw.promptAt(p, f.value()); if (!n) return; if (prompts.indexOf(n.tok) < 0) prompts.push(n.tok); f.give(p.lang === 'ja' ? n.kana || n.word : n.word, n.cut || 0); f.focus(); }
+      // which word comes next is worked out only when he asks for it: on every key it would slow down the typing of a recital
+      function sync() { ui.main.disabled = !f.raw().trim(); ui.side.disabled = false; F.keepSeen(); }
+      function give() { var n = M.wfw.promptAt(p, f.value()); if (!n) { ui.side.disabled = true; f.focus(); return; } if (prompts.indexOf(n.tok) < 0) prompts.push(n.tok); f.give(p.lang === 'ja' ? n.kana || n.word : n.word, n.cut || 0); if (n.tok >= p.toks.length - 1) ui.side.disabled = true; f.focus(); }
       function send() { if (!f.raw().trim()) return false; f.lock(); finish({ score: J.typed(p, f.value(), heard), text: f.value(), sugg: f.sugg() }); return true; }
       return send;
     }

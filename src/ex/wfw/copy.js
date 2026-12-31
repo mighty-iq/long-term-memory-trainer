@@ -60,6 +60,7 @@
     again: function (wrote, want) { return 'You wrote “' + wrote + '” here before too. The line says “' + want + '”.'; },
     comes: { soon: 'It comes back in a moment.', 'later today': 'It comes back later today.', tomorrow: 'It comes back tomorrow.', days: 'It comes back in a few days.' },
     extra: function (n) { return n === 1 ? 'One word was not in the line.' : n + ' words were not in the line.'; },
+    gave: function (n) { return n === 1 ? 'One word was given, so this one is practice.' : n + ' words were given, so this one is practice.'; },
     suggNote: 'Your keyboard filled in some words, so this one does not count as proof.',
     call: { every: 'every word', slip: 'a slip', help: 'some help' }, callLine: function (call, went) { return 'You said: ' + (T.call[call] || T.call.slip) + '. It went: ' + T.call[went] + '.'; },
     heldNote: 'This one rests now. Machi asks once more later, to compare with the lines you practise.',

@@ -62,6 +62,8 @@ MEASURE = """() => { const H = innerHeight, W = innerWidth, out = [], b = docume
 AXE_RUN = """async () => { const r = await axe.run(document.querySelector('.session'), { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] }, resultTypes: ['violations'] });
   return r.violations.map(v => v.id + ' ' + v.impact + ' ' + (v.nodes[0] && v.nodes[0].target.join(' '))); }"""
 
+TYPING = []  # milliseconds a key costs while the longest recital is typed
+
 def tell(pid, step="minute", ask="type", **k):
     return dict({"step": step, "pid": pid, "ask": ask, "gap": 70, "play": False}, **k)
 
@@ -91,6 +93,11 @@ async def states(page):
     ja = "wfw/jtrip04"
     over, spot = await page.evaluate("() => { const ix = M.wfw.index(M.content); return [ix.over[0].id, ix.lines.find(p => M.wfw.lureSet(p, M.rng.make('stub'))).id]; }")
     piece = await page.evaluate("() => { const pc = M.wfw.index(M.content).pieces[0], l = pc.lines[1]; return { pid: l.id, prev: pc.lines[0].text, p: { id: pc.id, title: pc.title, by: pc.by, line: 1, n: pc.lines.length } }; }")
+    rp = await page.evaluate("() => { let b = null; for (const pc of M.wfw.index(M.content).pieces) for (const r of pc.recite) if (!b || r.words.length > b.n) b = { pid: r.id, n: r.words.length, text: r.text, p: { id: pc.id, title: pc.title, by: pc.by, recital: true, from: r.piece.from, to: r.piece.to, n: pc.lines.length } }; return b; }")
+    recital = {"step": "review", "recital": True, "v1": True, "strip": [], "pid": rp["pid"], "force": "letters", "frame": {"piece": rp["p"]}}
+    async def recited():
+        ms = await page.evaluate("""t => { const f = document.querySelector('textarea.wf-in'), t0 = performance.now(); for (let i = 1; i <= t.length; i++) { f.value = t.slice(0, i); f.dispatchEvent(new InputEvent('input', { inputType: 'insertText', data: t[i - 1], bubbles: true })); f.getBoundingClientRect(); } return (performance.now() - t0) / t.length; }""", rp["text"])
+        TYPING.append(ms)
     async def overdone(): await typ("they said the last bus"); await click('[data-act="check"]')
     async def spotted(ok):
         a = await page.evaluate("() => M.exWfwSpot._cur.answerIdx"); await click(f'.wf-spot-opts .opt[data-i="{a if ok else (a + 1) % 4}"]')
@@ -123,6 +130,7 @@ async def states(page):
         ("sound", [{"step": "setup", "q": "sound"}], none),
         ("piece", [{"step": "look", "pid": piece["pid"], "by": "read", "looks": 1, "gist": False, "prev": piece["prev"], "frame": {"piece": piece["p"]}}], none),
         ("piece-ask", [dict(tell(piece["pid"], "over", "own", gap=90000), frame={"piece": piece["p"], "prev": piece["prev"]})], none),
+        ("recital-long", [recital], none), ("recital-typed-long", [dict(recital, force="type")], recited), ("recital-done-long", [dict(recital, force="type")], lambda: click('[data-act="idk"]')),
         ("over-hear", [dict(OVER, pid=over)], lambda: click('[data-act="next"]:not([disabled])', noclick=True)),
         ("over-ask", [dict(OVER, pid=over, step="ask", fmt="wfw", ago=4)], none), ("over-done", [dict(OVER, pid=over, step="ask", fmt="wfw", ago=4)], overdone),
         ("spot", [dict(SPOT, pid=spot)], none), ("spot-right", [dict(SPOT, pid=spot)], lambda: spotted(True)), ("spot-wrong", [dict(SPOT, pid=spot)], lambda: spotted(False)),
@@ -156,6 +164,7 @@ async def sheet(b, c, vp, scheme):
             v = await page.evaluate(AXE_RUN); c.ok(not v, f"{where}: axe {v[:3]}")
         await page.wait_for_timeout(620 if name in ("done-right", "known") else 0)
         f = OUT / f"wfs-{vp}-{scheme}-{name}.png"; await page.screenshot(path=str(f)); shots.append((name, f))
+    if TYPING: c.ok(max(TYPING) < 4, f"{vp}/{scheme}: a key costs under 4 ms at the end of the longest recital too ({[round(x, 2) for x in TYPING]})"); print(f"{vp}/{scheme}: {round(max(TYPING), 2)} ms a key in the longest recital"); TYPING.clear()
     c.ok(len(mains) <= 1, f"{vp}/{scheme}: the main button has one place ({ {k: v[:4] for k, v in mains.items()} })")
     c.ok(not errors, f"{vp}/{scheme}: errors {errors[:3]}")
     await ctx.close()

@@ -37,6 +37,8 @@
       h('p.wf-bestmark', '★ ' + T().best));
     if (t.step === 'open' && t.call) notes.push(h('p.wf-callback', { data: { wf: 'call' } }, T().callLine(t.call, went(out, vs))));
     if (pre && pre.again && pre.again.length && !out.right) { var ag = pre.again[0]; notes.push(h('p.wf-note', T().again(ag[1], wordAt(p, ag[0])))); }
+    var gave = vs.filter(function (v) { return v.how === 'gave'; }).length;
+    if (gave && !out.idk) notes.push(h('p.wf-sub', T().gave(gave)));
     if (out.first.extra && !out.idk) notes.push(h('p.wf-sub', T().extra(out.first.extra)));
     if (out.sugg && (t.ask === 'type' || o.v1 && t.step === 'cold')) notes.push(h('p.wf-sub', T().suggNote));
     if (t.step === 'held') notes.push(h('p.wf-sub', T().heldNote));

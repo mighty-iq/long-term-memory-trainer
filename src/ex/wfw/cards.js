@@ -40,7 +40,7 @@
   function cards(F, t, host, o, onEnd) {
     var pr = pair(t.cards || [], host.content, T().cardsAsk, function (c) { onEnd({ pick: c.pid, auto: false }); });
     F.show({ step: 'cards', cls: 's-cards', note: M.exWfwFrame.note(t), body: [h('p.wf-big', T().cardsAsk), pr.el],
-      main: { label: T().auto, act: 'auto', plain: true, onClick: function () { pr.stop(); var l = t.cards || [], c = l.filter(function (x) { return !x.heavy; })[0] || l[0]; onEnd({ pick: c ? c.pid : null, auto: true }); } }, say: T().autoSub, focus: pr.buttons[0] });
+      main: { label: T().auto, act: 'auto', plain: true, onClick: function () { pr.stop(); var l = t.cards || [], c = l.filter(function (x) { return !x.heavy; })[0] || l[0]; onEnd({ pick: c ? c.pid : null, auto: true }); } }, say: M.app && M.app.screens && M.app.screens.fields ? T().autoSub : null, focus: pr.buttons[0] });
   }
   function pocket(F, t, host, o, onEnd) {
     var pr = pair((t.options || []).map(function (x) { return Object.assign({ heavy: false }, x); }), host.content, T().pocketTitle, call);

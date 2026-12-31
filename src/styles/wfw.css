@@ -260,7 +260,7 @@
 .is-low .wf-fig svg { width: 36px; height: 36px; }
 .is-low .wf-sub { font-size: 14px; }
 .s-mark .wf-about:not(.is-gist), .is-low.s-tiles .wf-letter-cap { display: none; }
-.is-low.s-letters .wf-about:not(.is-gist) { display: none; } /* with the keyboard open the slots need the room */
+.is-low.s-letters .wf-about:not(.is-gist):not(.is-task) { display: none; } /* with the keyboard open the slots need the room */
 .is-low .wf-grow > .wf-in { min-height: 50px; padding-block: 7px; }
 .is-low .wf-in { font-size: 18px; line-height: 1.35; }
 .is-low .wf-slotbox { padding: 4px 10px; min-height: 46px; }
