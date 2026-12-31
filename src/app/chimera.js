@@ -22,6 +22,7 @@
       title: 'Welcome to Machi', cls: 'welcome', label: 'Welcome',
       body: function (b) {
         b.appendChild(h('p', 'Machi trains memories that come back by themselves, in any context, through learning Japanese. Short sessions, nothing that punishes a missed day, and everything stays on this device.'));
+        if (M.pwa && M.pwa.bringOver && M.pwa.bringOver()) b.appendChild(h('p.bring-over', M.pwa.bringOver())); // the installed app on an iPhone starts empty
         b.appendChild(h('div.chimera-box',
           h('p', 'Machi was built by the Chimera community on Discord. You are invited to join us.'),
           linkBtn('Join the Chimera Discord'),

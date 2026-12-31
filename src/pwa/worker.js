@@ -6,7 +6,9 @@
 // demand (sound packs, the Shelf's import libraries). Every file is checked against the hash the build wrote, so a
 // version is put together from one deploy only: GitHub Pages can serve an older copy for a few minutes after a deploy,
 // and a mismatch makes the install fail and retry later instead of mixing versions. A new version waits until no page
-// uses the old one (the next launch) or until the player taps "Update now" between sessions, never during one.
+// uses the old one (the next launch) or until the player taps "Update now" between sessions, never during one. It takes
+// over only when the old one has nothing left to do, so a long job here (saveAll) ends when a new version waits, and the
+// pages write no message in between (src/app/pwa.js).
 // Expects FILES = { version, shell: [[path, hash, bytes]], lazy: [[path, hash, bytes]] } defined above this text.
 'use strict';
 var PREFIX = 'machi-';
@@ -39,25 +41,28 @@ function keep(cache, f) {
   return fetchChecked(f).then(function (res) { return cache.put(abs(f[0]), res.clone()).then(function () { return res; }); });
 }
 
+// the caches of older versions
+function olds() { return caches.keys().then(function (keys) { return keys.filter(function (k) { return k.indexOf(PREFIX) === 0 && k !== CACHE; }); }); }
+// files an older version has saved carry over when their content is the same, so an update does not download them again
+function carry(cache, files) {
+  return olds().then(function (keys) {
+    return keys.reduce(function (p, k) {
+      return p.then(function () {
+        return caches.open(k).then(function (oc) {
+          return Promise.all(files.map(function (f) {
+            return cache.match(abs(f[0])).then(function (have) {
+              return have ? null : oc.match(abs(f[0])).then(function (r) { return r && r.headers.get('x-machi-hash') === f[1] ? cache.put(abs(f[0]), r) : null; });
+            });
+          }));
+        });
+      });
+    }, Promise.resolve());
+  });
+}
+
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (cache) {
-    // files saved by an older version carry over when their content is the same, so an update does not download them again
-    return caches.keys().then(function (keys) {
-      var old = keys.filter(function (k) { return k.indexOf(PREFIX) === 0 && k !== CACHE; });
-      var all = FILES.shell.concat(FILES.lazy);
-      return old.reduce(function (p, k) {
-        return p.then(function () {
-          return caches.open(k).then(function (oc) {
-            return Promise.all(all.map(function (f) {
-              return oc.match(abs(f[0])).then(function (r) {
-                if (r && r.headers.get('x-machi-hash') === f[1]) return cache.match(abs(f[0])).then(function (have) { return have ? null : cache.put(abs(f[0]), r); });
-                return null;
-              });
-            }));
-          });
-        });
-      }, Promise.resolve());
-    }).then(function () {
+    return carry(cache, FILES.shell.concat(FILES.lazy)).then(function () {
       // the shell in small batches; any failure fails the install, and the browser tries again on a later visit
       var todo = FILES.shell.slice();
       function next() {
@@ -73,9 +78,11 @@ self.addEventListener('install', function (e) {
 });
 
 self.addEventListener('activate', function (e) {
-  e.waitUntil(caches.keys().then(function (keys) {
-    return Promise.all(keys.filter(function (k) { return k.indexOf(PREFIX) === 0 && k !== CACHE; }).map(function (k) { return caches.delete(k); }));
-  }).then(function () { return self.clients.claim(); }));
+  // what the old version saved while this one waited comes along too (a sound played, "Save everything"); a copy that fails
+  // is saved again at its first use
+  e.waitUntil(caches.open(CACHE).then(function (cache) { return carry(cache, FILES.lazy); }).catch(function () { return null; }).then(olds)
+    .then(function (keys) { return Promise.all(keys.map(function (k) { return caches.delete(k); })); })
+    .then(function () { return self.clients.claim(); }));
 });
 
 function keyOf(req) {
@@ -101,13 +108,14 @@ self.addEventListener('fetch', function (e) {
 });
 
 function post(client, msg) { if (client && client.postMessage) client.postMessage(msg); }
+// what this version has saved: Machi itself (the shell) and the files that load on demand
 function status() {
-  return caches.open(CACHE).then(function (cache) {
-    return Promise.all(FILES.lazy.map(function (f) { return cache.match(abs(f[0])).then(function (r) { return r ? f[2] : -f[2]; }); }));
-  }).then(function (got) {
-    var saved = got.filter(function (n) { return n > 0; });
-    return { type: 'status', version: FILES.version, lazyFiles: FILES.lazy.length, lazySaved: saved.length,
-      lazyBytes: got.reduce(function (a, n) { return a + Math.abs(n); }, 0), savedBytes: saved.reduce(function (a, n) { return a + n; }, 0) };
+  return caches.open(CACHE).then(function (cache) { return cache.keys(); }).then(function (reqs) {
+    var have = {};
+    reqs.forEach(function (r) { have[r.url] = 1; });
+    var saved = function (f) { return have[abs(f[0])] === 1; }, size = function (a, f) { return a + f[2]; }, lazy = FILES.lazy.filter(saved);
+    return { type: 'status', version: FILES.version, shellFiles: FILES.shell.length, shellSaved: FILES.shell.filter(saved).length,
+      lazyFiles: FILES.lazy.length, lazySaved: lazy.length, lazyBytes: FILES.lazy.reduce(size, 0), savedBytes: lazy.reduce(size, 0) };
   });
 }
 var saving = null;
@@ -117,12 +125,12 @@ function saveAll(client) {
     var todo = FILES.lazy.slice(), done = 0, failed = 0;
     function next() {
       var f = todo.shift();
-      if (!f) return null;
+      if (!f || self.registration.waiting) return null; // a new version waits for this one to have nothing to do
       return cache.match(abs(f[0])).then(function (have) { return have ? null : keep(cache, f); })
         .catch(function () { failed++; })
         .then(function () { done++; post(client, { type: 'saving', done: done, total: FILES.lazy.length }); return next(); });
     }
-    return next().then(function () { return failed; });
+    return Promise.resolve(next()).then(function () { return failed; });
   }).then(function (failed) {
     saving = null;
     return status().then(function (s) { s.type = 'saved'; s.failed = failed; post(client, s); });
