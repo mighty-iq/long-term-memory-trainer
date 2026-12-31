@@ -15,7 +15,7 @@ test('distances in words: seconds, minutes, hours, overnight, days, a week, week
     [9 * 3600, 'overnight'], [D, 'overnight'], [1.5 * D, 'overnight'], [2 * D, '2 days'], [3 * D, '3 days'], [7 * D, 'a week'], [9 * D, '9 days'], [14 * D, '2 weeks'], [21 * D, '3 weeks'], [42 * D, '6 weeks'], [84 * D, '3 months']];
   for (const [s, w] of want) assert.equal(T.gapWords(s), w, s + ' s');
   assert.equal(T.ago(300), ''); assert.equal(T.ago(D), 'Last seen yesterday.'); assert.equal(T.ago(7 * D), 'Last seen a week ago.');
-  assert.equal(T.stationWords(3), 'overnight'); assert.equal(T.stationWords('week'), 'a week'); assert.equal(T.stationWords(0), 'looked at');
+  assert.equal(T.stationWords(3), 'overnight'); assert.equal(T.stationWords('week'), 'a week'); assert.equal(T.stationWords(0), 'looked at'); assert.equal(T.stationWords('far'), 'three weeks and more', 'earned after 21 days');
 });
 
 test('first letters: an op for every scoring word, in every line of the packs; all right is right', () => {

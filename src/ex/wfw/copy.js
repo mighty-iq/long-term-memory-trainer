@@ -25,7 +25,7 @@
     return d < 0.25 ? '' : d < 1.6 ? 'Last seen yesterday.' : 'Last seen ' + gapWords(s) + ' ago.';
   }
   // The stations as a player hears them (codes never show).
-  var STATION = { minute: 'a minute', five: 'five minutes', over: 'overnight', three: 'three days', week: 'a week', cold: 'known cold', far: 'a month and more' };
+  var STATION = { minute: 'a minute', five: 'five minutes', over: 'overnight', three: 'three days', week: 'a week', cold: 'known cold', far: 'three weeks and more' };
   var CODES = ['', 'minute', 'five', 'over', 'three', 'week', 'cold', 'far'];
   function stationWords(st) { return STATION[typeof st === 'number' ? CODES[st] : st] || 'looked at'; }
   function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
