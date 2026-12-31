@@ -322,12 +322,14 @@
   function experiment(state, now, tz, d) {
     d = d || extData(state, 'wfw', now, tz);
     const recs = state.items || {}, firstOf = {}, rows = [], n = { mf: 0, pl: 0 }, ok = { mf: 0, pl: 0 };
+    // the language comes from the passage, never from the id's prefix (Japanese pack lines are 'wfw/…' as well)
+    const langOf = (id) => { let p = null; try { p = M.wfw && M.wfw.passage && M.content && M.content.wfw ? M.wfw.passage(M.content, id) : null; } catch (e) { p = null; } return p ? (p.lang === 'en' ? 'en' : 'other') : id.indexOf('wfw/') === 0 ? 'en' : 'other'; };
     for (const f of d.firstsAll || []) if (!firstOf[f.id] || f.at < firstOf[f.id].at) firstOf[f.id] = f;
     for (const k of Object.keys(recs).sort()) {
       const r = recs[k];
       if (k.slice(-3) !== '#vb' || !r || (r.arm !== 'mf' && r.arm !== 'pl')) continue;
       const id = k.slice(0, -3), f = firstOf[id] || null, held = !!r.ho, forced = !!r.armForced;
-      rows.push({ arm: r.arm, forced: forced ? 1 : 0, held: held ? 1 : 0, lang: id.indexOf('wfw/') === 0 ? 'en' : 'other', first: f ? Math.round(f.ok * 1000) / 1000 : null, free: f && f.free ? 1 : 0 });
+      rows.push({ arm: r.arm, forced: forced ? 1 : 0, held: held ? 1 : 0, lang: langOf(id), first: f ? Math.round(f.ok * 1000) / 1000 : null, free: f && f.free ? 1 : 0 });
       if (!f || held || forced) continue;
       n[r.arm]++; if (f.ok >= 1) ok[r.arm]++;
     }

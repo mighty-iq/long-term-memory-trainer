@@ -30,7 +30,7 @@
     openerShare: 0.15, openersMax: 0.45, closerShare: 0.06, closersMax: 0.2, coreMinShare: 0.35, coreMinMs: 90000, closeMinMs: 30000,
     tailMinMs: 45000, hardGraceMs: 120000, closerLateMs: 30000, storiesIntake: 0.5, storiesSlots: 2, storiesShareMin: 0.25, calmIntake: 0.5,
     lpGain: 2, lpNovel: 0.25, lpMinTrials: 3, repeatDamp: 0.6, examRetention: 0.95, examGapShare: 0.2, logMax: 2000,
-    breakDays: 4, breakPile: 60, morningFrom: 5, morningTo: 12, calmMinMs: 60000, xKeys: 16
+    breakDays: 4, breakPile: 60, morningFrom: 5, morningTo: 12, calmMinMs: 60000, xKeys: 20
   };
   // Days since the last finished session (null before the first): the welcome-back round starts at params.breakDays.
   function awayDays(state, now) {

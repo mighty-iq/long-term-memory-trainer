@@ -115,6 +115,11 @@
       chunks: jaChunks(toks), en: src.en || '', who: src.who || null, words: src.words || [], audioKey: src.audio || null, nKana: kana,
       band: kana <= params.jaKana[1] ? 1 : kana <= params.jaKana[2] ? 2 : 3, nWords: toks.length };
   }
+  // A line of a Japanese pack (v2.1): track wfw, id 'wfw/<line id>'; its phrase groups come with it.
+  function jaPackPassage(row) {
+    const p = jaPassage({ id: 'wfw/' + row.id, parts: row.parts, en: row.en, words: row.known || [] }, 'pack');
+    return Object.assign(p, { local: row.id, track: 'wfw', level: row.level || null, gloss: row.gloss || [], chunks: Array.isArray(row.chunks) && row.chunks.length ? row.chunks.map((c) => c.slice()) : p.chunks });
+  }
   // A Shelf idea marked "learn word for word" as a passage on track mat (PLAN-v2 §4, CONTRACTS-5 §4): the idea's text as
   // the player has it, in phrase groups cut after , ; : and otherwise every four words; English only (the scorer reads
   // English; Japanese passages need readings). Ids 'mat/<docId>.<ideaId>', like the idea's own records.
@@ -127,25 +132,28 @@
     words.forEach((w, i) => { if (i > s0 && (i - s0 >= 4 || /[,;:]$/.test(words[i - 1]))) { chunkWords.push([s0, i]); s0 = i; } });
     chunkWords.push([s0, words.length]);
     const et = SC().enTokens(text);
-    return { id: 'mat/' + doc.id + '.' + idea.id, local: doc.id + '.' + idea.id, track: 'mat', lang: 'en', kind: 'mat', text, words, toks: et.toks,
+    const p = { id: 'mat/' + doc.id + '.' + idea.id, local: doc.id + '.' + idea.id, track: 'mat', lang: 'en', kind: 'mat', text, words, toks: et.toks,
       chunks: toTokRanges(chunkWords, et.toks), chunkWords, units: [], swaps: [], who: null, nWords: words.length, band: words.length <= 8 ? 1 : words.length <= 13 ? 2 : 3,
       doc: doc.id, idea: idea.id, title: doc.title || '', section: idea.section || null };
+    return M.wfwPacks ? M.wfwPacks.enrichMat(p) : p;
   }
   const ixCache = new WeakMap();
-  // index(content) → { lines, pieces, byId, all } for the English track (and Japanese on demand through jaIndex).
+  // index(content) → { lines (the 60 of v2.0), pieces, byId, over, packs: { <field>: { id, name, blurb, lang, lines } } }: every
+  // line of every field is in byId (Japanese sentences and story lines on demand through jaIndex).
   function index(content) {
     const W = content && content.wfw;
-    if (!W) return { lines: [], pieces: [], byId: {}, quick: null, over: [] };
+    if (!W) return { lines: [], pieces: [], byId: {}, quick: null, over: [], packs: {} };
+    const packs = M.wfwPacks ? content.wfwPacks || [] : [], more = content.wfwPieces || [], sig = packs.length + '/' + more.length + '/' + (content.wfwHard && M.wfwPacks ? 1 : 0);
     let ix = ixCache.get(W);
-    if (ix) return ix;
-    ix = { lines: [], pieces: [], byId: {}, quick: W.quick || null, cast: W.cast || {}, places: W.places || {} };
+    if (ix && ix.sig === sig) return ix;
+    ix = { sig, lines: [], pieces: [], byId: {}, packs: {}, quick: W.quick || null, cast: W.cast || {}, places: W.places || {} };
     for (const row of W.lines || []) {
       const f = row.split('|');
       const markup = f.slice(5).join('|');
       const p = enPassage(f[0], markup, { band: +f[1], who: f[2], place: f[3], cue: f[4] });
       ix.lines.push(p); ix.byId[p.id] = p;
     }
-    for (const pc of W.pieces || []) {
+    for (const pc of (W.pieces || []).concat(more)) {
       const lines = pc.lines.map((mk, k) => {
         const p = enPassage(pc.id + '.' + (k + 1), mk, { kind: 'piece', piece: { id: pc.id, line: k, n: pc.lines.length }, band: 0 });
         p.band = p.nWords <= 8 ? 1 : p.nWords <= 13 ? 2 : 3;
@@ -167,9 +175,10 @@
       const p = enPassage(f[0], f.slice(4).join('|'), { kind: 'over', who: f[1], place: f[2], cue: f[3], band: 0 });
       ix.byId[p.id] = p; return p;
     });
+    if (M.wfwPacks) M.wfwPacks.extend(ix, content, { en: enPassage, jaPack: jaPackPassage, jaList: () => jaIndex(content).list });
     // every word of every passage is a real word for the typo rule
     const lex = SC().lexOf({});
-    if (lex && lex.add) for (const id in ix.byId) for (const t of ix.byId[id].toks) lex.add(t.n.replace(/'s$/, ''));
+    if (lex && lex.add) for (const id in ix.byId) if (ix.byId[id].lang === 'en') for (const t of ix.byId[id].toks) lex.add(t.n.replace(/'s$/, ''));
     ixCache.set(W, ix);
     return ix;
   }
@@ -178,8 +187,9 @@
     let j = jaCache.get(content);
     if (j) return j;
     j = { byId: {}, list: [] };
-    for (const s of content.sents || []) if (s.parts && s.parts.length) { const p = jaPassage(s, 'sent'); j.byId[p.id] = p; j.list.push(p); }
-    for (const st of content.stories || []) for (const l of st.lines || []) if (l.parts && l.parts.length) { const p = jaPassage(l, 'story'); p.story = st.id; j.byId[p.id] = p; j.list.push(p); }
+    const plus = (p) => (M.wfwPacks ? M.wfwPacks.enrichJa(p) : p);
+    for (const s of content.sents || []) if (s.parts && s.parts.length) { const p = plus(jaPassage(s, 'sent')); j.byId[p.id] = p; j.list.push(p); }
+    for (const st of content.stories || []) for (const l of st.lines || []) if (l.parts && l.parts.length) { const p = plus(jaPassage(l, 'story')); p.story = st.id; j.byId[p.id] = p; j.list.push(p); }
     jaCache.set(content, j);
     return j;
   }
@@ -324,6 +334,8 @@
   // Returns { grade, cueTo, cold?: true, known?: true, ev? }.
   function apply(state, id, o) {
     const r = rec(state, id); if (!r) return null;
+    // a line of the rehearsal (v2.1) moves along the stations (src/engine/wfw-station.js); the Shelf's ideas and recitals (o.v1) keep v2.0's rules
+    if (!o.v1 && typeof o.right === 'boolean' && M.wfw.applyLine) return M.wfw.applyLine(state, id, o);
     const now = o.at, out = { grade: grade(o) };
     r.seen = now; r.upd = now;
     // the schedule moves on the day's first attempt only (cross-day FSRS); held-out lines are never trained
@@ -534,7 +546,8 @@
   function measureData(state, now, opts) {
     opts = opts || {};
     const C = opts.content || M.content, tz = opts.tz || 0, items = [], firsts = [], reviews = [], recs = (state && state.items) || {}, log = (state && state.log) || [];
-    const info = (id) => { const p = C && C.wfw ? passage(C, id) : null; return { lang: p ? p.lang : id.indexOf('wfw/') === 0 ? 'en' : 'ja', kind: p ? p.kind : null, band: p ? p.band : null }; };
+    // the language is read from the passage (a Japanese pack line has an id 'wfw/…' too); an id no longer in the content: its form
+    const info = (id) => { const p = C && C.wfw ? passage(C, id) : null; return { lang: p ? p.lang : /^wfw\/j[a-z]+\d/.test(id) || id.indexOf('wfw/') !== 0 ? 'ja' : 'en', kind: p ? p.kind : null, band: p ? p.band : null }; };
     const rowTrack = (k) => (M.track && M.track.rowOf ? M.track.rowOf(k) : 'wfw');
     const r4 = (x) => Math.round(x * 1e4) / 1e4;
     for (const k of Object.keys(recs).sort()) {
@@ -601,7 +614,7 @@
     return { track: 'wfw', items, firsts, reviews: reviews.slice(-params.reviewsKeep), over };
   }
 
-  M.wfw = Object.assign(M.wfw || {}, { params, DIMS, ORDER, DIM_NAME, DIM_EASE, DIM_UP, DIM_DOWN, notice, changeNotice, parseMarkup, enPassage, jaPassage, jaChunks, index, jaIndex, passage, keyOf,
+  M.wfw = Object.assign(M.wfw || {}, { params, DIMS, ORDER, DIM_NAME, DIM_EASE, DIM_UP, DIM_DOWN, notice, changeNotice, parseMarkup, enPassage, jaPassage, jaPackPassage, jaChunks, index, jaIndex, passage, keyOf,
     prof, closeRound, plateauCheck, rec, armOf, newRec, grade, recall, isDue, coldDue, heldDue, cueFree, apply, wouldKnow, listenerFor, softCapMs,
     cueLine, chunkWordsOf, hintFor, applySwaps, lureSet, spotSets, twins, twinDue, gistFor, isHeld, hash, dayOf, measureData, enAudio, enAudioOn, dimsOf, AUDIO_DIMS, matPassage });
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));
