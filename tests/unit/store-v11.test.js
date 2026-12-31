@@ -1,6 +1,6 @@
 // v1.1 save fields (CONTRACTS-3 §4): settings and legacy theme values, the game block state.game.v11 (repair, merge rules
 // with tombstones and unions), the codec round trip, two tabs through the store runtime, and totals derived after merges.
-for (const f of ['src/core/util.js', 'src/core/store-codec.js', 'src/core/store-schema.js', 'src/core/store.js', 'src/engine/fsrs.js', 'src/engine/organic.js', 'src/engine/game.js', 'src/engine/game-board.js']) load(f);
+for (const f of ['src/core/util.js', 'src/core/store-codec.js', 'src/core/store-schema.js', 'src/core/store-join.js', 'src/core/store.js', 'src/engine/fsrs.js', 'src/engine/organic.js', 'src/engine/game.js', 'src/engine/game-board.js']) load(f);
 const S = M.store, SC = M.storeSchema, C = M.storeCodec, G = M.game, DAY = 86400000;
 const T0 = Date.UTC(2026, 11, 10, 9, 0, 0);
 let clock = T0;

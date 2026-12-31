@@ -104,12 +104,14 @@
     function blankState() { return SC.blank(rt.now(), rid(), rt.version); }
 
     // Merge another state into the live one in place, so references held by a running session stay valid.
-    function mergeInto(other) {
+    // origins: the other side has a history of its own (a backup, or a state that has not met the same imports as this
+    // one), so the longer history leads (src/core/store-join.js); else two tabs of one save, where the newer write wins.
+    function mergeInto(other, origins) {
       noteDeletions(rt.state); // deletions made since the last save count before the other side's keys come in
-      var live = rt.state, m = SC.merge(live, other), k, rev = Math.max(live.rev || 0, other.rev || 0);
+      var live = rt.state, m = origins ? SC.mergeOrigins(live, other) : SC.merge(live, other), k, rev = Math.max(live.rev || 0, other.rev || 0), n = { added: 0, joined: 0 };
       for (k in m.items) {
         if (live.items[k] === m.items[k]) continue;
-        if (live.items[k]) assignInPlace(live.items[k], m.items[k]); else live.items[k] = m.items[k];
+        if (live.items[k]) { n.joined++; assignInPlace(live.items[k], m.items[k]); } else { n.added++; live.items[k] = m.items[k]; }
       }
       // records a merge drops (a deleted Shelf document's, by its tombstone) leave the live state too
       for (k in live.items) if (!(k in m.items)) delete live.items[k];
@@ -119,6 +121,7 @@
       if (!m.tombs) delete live.tombs;
       live.rev = rev; // the + 1 comes with the next write
       knowKeys(live);
+      return n;
     }
 
     function read() { try { return rt.storage.getItem(KEY); } catch (e) { return undefined; } }
@@ -274,7 +277,7 @@
       try { var r = readAll(raw); var mm = SC.migrate(r.obj, rt.now()); if (mm.newer) { setMode('memory', 'newer'); return false; } other = mm.state; } catch (e) { other = null; }
       if (other) {
         if (SC.cmpVer(other.writer, rt.version) > 0) { setMode('memory', 'newer'); return false; }
-        mergeInto(other);
+        mergeInto(other, !SC.sameImports(rt.state, other)); // the other tab imported a backup, or this one did
       }
       freshCache(); // storage now holds another tab's parts: the next write rebuilds every part from the merged state
       return true;
@@ -402,12 +405,12 @@
         for (var id in rt.state.runs) { var r = rt.state.runs[id]; if (!r.ended && id !== mineId && (now - (r.last || r.start || 0)) > STALE_RUN_MS) out.push(id); }
         return out;
       },
-      // sessionStorage mirror of this tab's running session: the run plus the records it touched.
+      // sessionStorage mirror of this tab's running session: the run plus the records it touched, and the imports they have met.
       mirror: function (run, keys) {
         if (!rt.session) return false;
         var items = {};
         (keys || []).forEach(function (k) { if (rt.state.items[k]) items[k] = rt.state.items[k]; });
-        try { rt.session.setItem(MIRROR, JSON.stringify({ run: run, items: items })); return true; } catch (e) { return false; }
+        try { rt.session.setItem(MIRROR, JSON.stringify({ run: run, items: items, imports: SC.importMarks(rt.state) })); return true; } catch (e) { return false; }
       },
       mirrorGet: function () {
         if (!rt.session) return null;
@@ -420,7 +423,8 @@
         var part = SC.blank(rt.state.created, rt.state.profile.id, rt.state.writer);
         part.items = mir.items || {}; part.runs = {}; part.runs[mir.run.id] = mir.run;
         part.profile = rt.state.profile; part.updated = 0;
-        mergeInto(part);
+        // written before this device met an import (or after one that never reached storage): its records join instead
+        mergeInto(part, SC.importMarks(rt.state).join('|') !== (Array.isArray(mir.imports) ? mir.imports : []).join('|'));
       },
       exportText: function () {
         var o = SC.exportable(rt.state);
@@ -437,14 +441,22 @@
         return M.docstore.gather(ids).then(function (docs) { if (docs && Object.keys(docs).length) o.matDocs = docs; return JSON.stringify(o); },
           function () { return JSON.stringify(o); });
       },
+      // A backup joins this state (src/core/store-join.js) and leaves its mark in the flags; the same one again changes
+      // nothing (again: true). added: records that are new here; items: the ids of the words, lines and other things that
+      // are; joined: records both sides had where the backup's history went in; sessions: sessions that came in.
       importText: function (text) {
         var r = SC.parseImport(text, rt.now());
         if (!r.ok) return r;
-        var before = Object.keys(rt.state.items).length;
-        mergeInto(r.state);
-        var saved = save('import');
-        emit('change', { from: 'import' });
-        var out = { ok: true, added: Object.keys(rt.state.items).length - before, dropped: r.dropped, saved: saved };
+        var st = rt.state, mark = SC.importMark(text), again = typeof st.flags[mark] === 'number', n = { added: 0, joined: 0 }, had = {}, items = {}, k, s0 = st.sessions.length, saved = rt.mode === 'local';
+        if (!again) {
+          for (k in st.items) had[SC.itemOf(k)] = 1;
+          n = mergeInto(r.state, true);
+          st.flags[mark] = rt.now();
+          for (k in st.items) if (!had[SC.itemOf(k)]) items[SC.itemOf(k)] = 1;
+          saved = save('import');
+          emit('change', { from: 'import' });
+        }
+        var out = { ok: true, again: again, added: n.added, items: Object.keys(items), joined: n.joined, sessions: Math.max(0, st.sessions.length - s0), dropped: r.dropped, saved: saved };
         // a backup's Shelf documents go back to the document store (async: out.docs resolves to { restored, skipped })
         if (r.docs && M.docstore && M.docstore.restore) { out.docsN = Object.keys(r.docs).length; out.docs = M.docstore.restore(r.docs); }
         return out;

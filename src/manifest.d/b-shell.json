@@ -1,1 +1,1 @@
-{ "shell": ["src/app/back.js"] }
+{ "core": ["src/core/store-join.js"], "shell": ["src/app/back.js"] }

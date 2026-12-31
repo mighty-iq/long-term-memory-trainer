@@ -5,6 +5,7 @@
 load('src/core/util.js');
 load('src/core/store-codec.js');
 load('src/core/store-schema.js');
+load('src/core/store-join.js');
 load('src/core/store.js');
 const NEW = M.store, SC = M.storeSchema, CODEC = M.storeCodec;
 const KINDS = ['fresh', 'd10', 'd40'];

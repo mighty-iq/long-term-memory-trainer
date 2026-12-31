@@ -3,6 +3,7 @@
 load('src/core/util.js');
 load('src/core/store-codec.js');
 load('src/core/store-schema.js');
+load('src/core/store-join.js');
 load('src/core/store.js');
 const S = M.store;
 const T0 = Date.UTC(2026, 11, 1, 9, 0, 0);

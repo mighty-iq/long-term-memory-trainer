@@ -238,7 +238,7 @@
     return { state: normalise(s, now, rep), from: from, newer: false, dropped: rep.dropped };
   }
 
-  // ---------- merge rules (two tabs, imports) ----------
+  // ---------- merge rules (two tabs of one save; an imported backup joins by src/core/store-join.js) ----------
   function newerRec(a, b) {
     var ua = num(a && a.upd, 0), ub = num(b && b.upd, 0);
     if (ub !== ua) return ub > ua ? b : a;
@@ -435,7 +435,8 @@
     return out;
   }
 
-  // One rule per top-level field; '*' covers fields added later by other owners (the newer `updated` wins).
+  // One rule per top-level field; '*' covers fields added later by other owners (the newer `updated` wins). Two tabs only:
+  // the rules of an import stand in src/core/store-join.js (RECORD, PROFILE, WFW, GAME, PROBES).
   var RULES = {
     schema: 'current schema (both sides are migrated first)', writer: 'higher version', rev: 'max + 1',
     created: 'min', updated: 'max', profile: 'newer profile.upd (settings: newer settingsUpd; id: older install; tracks: see profile.tracks)',
@@ -472,6 +473,20 @@
     for (k in b) if (!(k in out) && k !== 'by' && k !== 'tombs' && okKey(k)) out[k] = (k in newer ? newer : b)[k];
     return out;
   }
+
+  // ---------- import marks (flags 'import:<length>.<hash>' = time) ----------
+  // An imported backup is another history, not another tab: it joins by src/core/store-join.js. Its mark tells the tabs of
+  // this browser apart that have met it: two states with the same marks merge as two tabs (merge above), else they join.
+  var MARK = 'import:';
+  // The mark one backup leaves in the flags: from its text, so two different exports never share one.
+  function importMark(text) {
+    var s = String(text || '').trim(), h = 0x811c9dc5;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+    return MARK + s.length.toString(36) + '.' + (h >>> 0).toString(36);
+  }
+  function importMarks(st) { return Object.keys((st && st.flags) || {}).filter(function (k) { return k.indexOf(MARK) === 0; }).sort(); }
+  // Have both states met the same imports? Only then are they two tabs of one history.
+  function sameImports(a, b) { return importMarks(a).join('|') === importMarks(b).join('|'); }
 
   // ---------- derived totals (always rebuilt from rows, never stored or added) ----------
   function itemOf(key) {
@@ -617,6 +632,6 @@
   M.storeSchema = { SCHEMA: SCHEMA, LOG_MAX: LOG_MAX, DEFAULT_SETTINGS: DEFAULT_SETTINGS, OK_SETTINGS: OK_SETTINGS, RULES: RULES, okKey: okKey, repairRec: repairRec, applyTombs: applyTombs,
     fixSetting: fixSetting, v11Blank: v11Blank, normV11: normV11, mergeV11: mergeV11, mergeGame: mergeGame, organicIds: organicIds, organicOf: organicOf,
     MIGRATIONS: MIGRATIONS, blank: blank, normalise: normalise, migrate: migrate, merge: merge, derive: derive, compact: compact,
-    exportable: exportable, parseImport: parseImport, cmpVer: cmpVer, itemOf: itemOf, isSecured: isSecured, logId: logId, isObj: isObj,
+    exportable: exportable, parseImport: parseImport, importMark: importMark, importMarks: importMarks, sameImports: sameImports, cmpVer: cmpVer, itemOf: itemOf, isSecured: isSecured, logId: logId, isObj: isObj,
     trackOf: trackOf, rowTrack: rowTrack, trimLog: trimLog, inTrack: inTrack, normTracks: normTracks, mergeTracks: mergeTracks, normMat: normMat, mergeMat: mergeMat, jaTracks: jaTracks };
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

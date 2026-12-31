@@ -1,6 +1,6 @@
 // Code review fixes in the save runtime (rows S1-S5, M1-M3 of the review notes): no orphan log parts, Delete everything
 // removes every key of the app, run rows take a later finish, deleted keys stay deleted, malformed imports are repaired.
-for (const f of ['src/core/util.js', 'src/core/store-codec.js', 'src/core/store-schema.js', 'src/core/store.js', 'src/engine/actr.js']) load(f);
+for (const f of ['src/core/util.js', 'src/core/store-codec.js', 'src/core/store-schema.js', 'src/core/store-join.js', 'src/core/store.js', 'src/engine/actr.js']) load(f);
 const S = M.store, T0 = Date.UTC(2026, 11, 1, 9);
 let clock = T0;
 const now = () => clock;

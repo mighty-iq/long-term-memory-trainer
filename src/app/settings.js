@@ -45,10 +45,26 @@
     M.ui.dialog({ title: 'Your backup', body: function (b) { b.appendChild(h('p.label', 'Select all of this text and keep it in a file.')); b.appendChild(ta); setTimeout(function () { ta.select(); }, 30); },
       actions: [{ label: 'Done', kind: 'primary' }] });
   }
+  // What came in, by kind: '46 kana, 120 words and 12 lines' ('' when nothing is new here).
+  function newHere(ids) {
+    var KINDS = [['k:', 'kana', 'kana'], ['w:', 'word', 'words'], ['g:', 'grammar point', 'grammar points'], ['mat/', 'idea from your Shelf', 'ideas from your Shelf'], ['', 'line', 'lines']], n = {}, out = [];
+    (ids || []).forEach(function (id) { for (var i = 0; i < KINDS.length; i++) if (String(id).indexOf(KINDS[i][0]) === 0) { n[i] = (n[i] || 0) + 1; return; } });
+    [0, 1, 2, 4, 3].forEach(function (i) { if (n[i]) out.push(n[i] + ' ' + KINDS[i][n[i] === 1 ? 1 : 2]); });
+    return out.length < 2 ? out.join('') : out.slice(0, -1).join(', ') + ' and ' + out[out.length - 1];
+  }
+  // What an import did, in plain words (r: M.store.importText)
+  function importNote(r) {
+    var why = { 'not-json': 'That is not a Machi backup.', 'not-machi': 'That file is not a Machi backup.', damaged: 'That backup is damaged and could not be read.', newer: 'That backup comes from a newer version of Machi. Update first, then import it.' };
+    if (!r.ok) return why[r.why] || 'That backup could not be imported.';
+    var list = newHere(r.items), msg = r.again ? 'This backup is already in here. Nothing changed.'
+      : !r.added && !r.joined && !r.sessions ? 'Everything in this backup is already here. Nothing changed.'
+      : 'Backup added.' + (list ? ' New here: ' + list + '.' : '') + (r.joined ? ' What you had in both places keeps its longer history.' : '');
+    if (r.dropped) msg += ' ' + r.dropped + (r.dropped === 1 ? ' damaged part was' : ' damaged parts were') + ' left out.';
+    if (!r.saved) msg += ' This browser does not let Machi save, so it lasts only until you close this page.';
+    return msg;
+  }
   function importText(text, msgEl) {
-    var r = M.store.importText(text);
-    var why = { 'not-json': 'That is not a Machi backup (not readable as JSON).', 'not-machi': 'That file is not a Machi backup.', damaged: 'That backup is damaged and could not be read.', newer: 'That backup comes from a newer version of Machi. Update first, then import it.' };
-    var msg = r.ok ? 'Backup merged: ' + r.added + ' new ' + (r.added === 1 ? 'record' : 'records') + (r.dropped ? ', ' + r.dropped + ' damaged parts skipped' : '') + (r.saved ? '.' : ' (not saved: storage unavailable).') : why[r.why] || 'Import failed.';
+    var r = M.store.importText(text), msg = importNote(r);
     if (msgEl) msgEl.textContent = msg;
     M.ui.announce(msg);
     // the Shelf's texts restore after the merge (IndexedDB, async): say what came back and what was skipped (review C4)
@@ -59,7 +75,7 @@
   }
 
   M.app.exportBackup = exportBackup;
-  M.app.backup = { exportBackup: exportBackup, importText: importText, showText: showText };
+  M.app.backup = { exportBackup: exportBackup, importText: importText, importNote: importNote, showText: showText };
   M.app.settingsUI = { seg: seg, field: field };
   // M.app.settings.extras.push(fn(page)): other owners add fields at the end of Training (CONTRACTS-2 §6)
   M.app.settings = Object.assign(M.app.settings || {}, { extras: (M.app.settings && M.app.settings.extras) || [] });
