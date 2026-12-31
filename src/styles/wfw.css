@@ -28,7 +28,7 @@
 .wf-upper { flex: none; display: flex; flex-direction: column; gap: 6px; }
 .wf-upper:empty { display: none; }
 .wf-coach { margin: 0; font-size: 16px; line-height: 1.35; font-weight: 600; color: var(--glow-ink); text-wrap: balance; }
-.wf-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 10px; padding: 3px; margin: 0 -3px; }
+.wf-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 10px; padding: 5px; margin: 0 -5px; }
 .wf-body > * { flex: 0 0 auto; }
 .wf-body[tabindex="-1"]:focus { outline: none; }
 .wf-foot { flex: none; display: flex; flex-direction: column; gap: 4px; }
