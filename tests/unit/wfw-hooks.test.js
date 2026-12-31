@@ -191,6 +191,25 @@ test('a Piece the player starts himself comes first, a line every other round; o
   p.st.profile.wfw.pieces.knee.done = T0; assert.equal(W.startPiece(p.st, 'knee', T0), false);
 });
 
+test('the line of the week: taken on Play, it is the first new line of the next round, without cards, two looks when it lies above his size, never held out, never drawn; not in the first rehearsal, a short round or a listening round', () => {
+  load('src/engine/cup.js'); load('src/engine/week-line.js'); const K = M.wfwWeek;
+  for (const [seed, A] of [['w1', 11], ['w2', 14], ['w3', 21]]) {
+    const p = M.wfwPlayer.make({ seed, id: seed, A }), st = p.st; W.prof2(st); assert.ok(K.take(st, T0)); const id = K.idOf(K.weekOf(T0)); assert.ok(p.round(T0).every((t) => t.pid !== id), 'not in the first rehearsal'); assert.equal(K.wanted(st), id);
+    assert.ok(p.round(T0 + DAY, { budget: 4 * MIN }).every((t) => t.pid !== id)); assert.ok(p.round(T0 + 2 * DAY, { part: 'hear' }).every((t) => t.pid !== id));
+    const tr = p.round(T0 + 3 * DAY), look = tr.findIndex((t) => t.step === 'look'), t = tr[look], r = st.items[id + '#vb']; assert.equal(t.pid, id); assert.ok(tr[look - 1] === undefined || tr[look - 1].step !== 'cards'); assert.ok(/line of the week/.test(t.note.label)); assert.ok(!r.ho && !r.drawn && (r.cr === 'h' || r.cr === 'm')); assert.equal(t.looks, r.cr === 'h' ? 2 : 1);
+    assert.ok(tr.some((x) => x.pid === id && x.step === 'last')); assert.equal(K.wanted(st), null); assert.ok(!p.round(T0 + 4 * DAY).some((x) => x.pid === id && x.step === 'look'));
+  }
+  assert.equal(M.wfwRound.weekLine, true);
+  // too many older lines wait for a new one: the line he took still comes
+  const q = M.wfwPlayer.make({ seed: 'w4' }); for (let d = 0; d < 24; d++) q.round(T0 + d * DAY); K.take(q.st, T0 + 45 * DAY); const tr = q.round(T0 + 45 * DAY), l = tr.filter((t) => t.step === 'look'); assert.equal(l.length, 1); assert.equal(l[0].pid, K.idOf(K.weekOf(T0 + 45 * DAY)));
+});
+
+test('the quests of this district survive a load and a merge', () => {
+  load('src/core/store-schema.js'); load('src/core/store-join.js'); const SC = M.storeSchema, slot = (id, kind) => ({ id, kind, target: 2, from: T0, base: 0 });
+  const st = (kinds) => ({ schema: SC.SCHEMA || 3, created: T0, updated: T0, items: {}, log: [], sessions: [], flags: {}, runs: {}, probes: {}, profile: { id: 'p' }, game: { v11: { v: 1, upd: T0, quests: { slots: kinds.map((k, i) => slot('q' + i, k)), done: [], gone: {} } } } });
+  const m = SC.merge(st(['carry', 'hard', 'open']), st(['carry', 'hard', 'open'])).game.v11.quests.slots.map((x) => x.kind).sort(); assert.deepEqual(m, ['carry', 'hard', 'open']);
+});
+
 test('the Shelf\u2019s word-for-word ideas (track mat) are never dealt by Word for word\u2019s own segment', () => {
   const st = fresh(); st.items['mat/d1.i1#vb'] = { first: T0 - 3 * DAY, seen: T0 - 3 * DAY, upd: T0, vb: M.fsrs.review(null, 3, T0 - 3 * DAY), cue: 3, arm: 'pl', h: [], cold: [], lastExp: T0 - 3 * DAY };
   assert.equal(SEG.vbRecords(st).length, 0); assert.equal(W.records(st).length, 0); const p = M.wfwPlayer.make({ state: st, seed: 'mat' }); for (let d = 0; d < 3; d++) assert.ok(p.round(T0 + d * DAY).every((t) => t.pid !== 'mat/d1.i1'));

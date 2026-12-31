@@ -357,7 +357,7 @@
   //   wrapOut: { <block id>: [n, ok, how] } (how: 't' ran to its end, 's' cut short, '' or 'x' unknown), wxStart: day|null,
   //   look: { lantern, sky, roof, upd }, seenTabs: t|null }; pts.base = [points, upTo, [folded session ids]]. Totals are
   //   never stored.
-  var V11_KINDS = { back: 1, pair: 1, organic: 1, story: 1, meet: 1 }, V11_SLOTS = 3, V11_DONE = 200;
+  var V11_KINDS = { back: 1, pair: 1, organic: 1, story: 1, meet: 1, carry: 1, hard: 1, open: 1 }, V11_SLOTS = 3, V11_DONE = 200;
   function v11Blank() {
     return { v: 1, upd: 0, pts: {}, got: {}, tw: {}, rare: {}, quests: { slots: [], done: [], gone: {} }, cards: { revealed: {} },
       wrapArm: {}, wrapKeys: {}, wrapOut: {}, wxStart: null, look: { lantern: 'amber', sky: 'plain', roof: 'flat', upd: 0 }, seenTabs: null };

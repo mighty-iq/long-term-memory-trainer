@@ -145,7 +145,10 @@
     const stepS = [cost(typical, 'own'), 0.75 * est(typical, 'quick') + 0.25 * cost(typical, 'own'), est(typical, 'type'), est(typical, 'type')], life = stepS.reduce((a, b) => a + b, 0) * 1.25;
     const ahead = W().records(st).reduce((a, x) => { const n = W().stOf(x.r); return a + (x.r.known || x.r.out === 'knew' || W().heldOpen(x.r) || n > 5 ? 0 : stepS.slice(n < 3 ? 0 : n - 2).reduce((c, d) => c + d, 0)); }, 0);
     const rate = (() => { const d = new Set(); for (let i = (st.log || []).length - 1; i >= 0; i--) { const e = st.log[i]; if (!e || now0 - e.at > 14 * DAY) break; if (e.ex === 'wfw' && e.x) d.add(day(e.at)); } const first = W().records(st).reduce((a, x) => Math.min(a, x.r.first || now0), now0); return clamp(d.size / clamp((now0 - first) / DAY, 3, 14), 0.15, 1); })();
-    const quota = (() => {
+    // the line of the week, taken on Play (src/engine/week-line.js): the first new line of the next round that holds one
+    let weekId = !tutorial && !brief && part !== 'hear' && M.wfwWeek ? M.wfwWeek.wanted(st) : null;
+    if (weekId && (!P(weekId) || recOf(weekId))) weekId = null;
+    const quota = Math.max(weekId ? 1 : 0, (() => {
       if (tutorial) return 3;
       // a new line's cards, look, first recall and last call, and a fifth for what slips; at most three fifths of a round
       const one = (params.est.cards + est(typical, 'look') + cost(typical, 'own') + est(typical, 'quick')) * 1.2, cap = total < 4.5 * MIN ? 1 : clamp(Math.floor(params.newShare * total / one), 1, params.maxNew), room = total - openS - params.est.pocket - Math.min(waitMs, olderCap);
@@ -156,7 +159,7 @@
       // between its look and its recall, so a round without older lines holds two
       const bear = olderCap / life + (olderCap * (1 + 7 * rate) - ahead) / (5 * life), n = Math.floor(bear + clamp(1.6 - 1.2 * waitMs / olderCap, 0, 1.6));
       return clamp(Math.min(n, fit), !recsN && !openS ? 2 : 1, cap);
-    })();
+    })());
     let openTodo = !tutorial && !!openS, soundTodo = !tutorial && reh === 2 && !set.asked.sound && !!clipsAny() && langs.length > 0;
     function clipsAny() { return M.content && M.content.wfwAudio && M.content.wfwAudio.lines && Object.keys(M.content.wfwAudio.lines).length > 0; }
 
@@ -212,6 +215,10 @@
       const re = relook.shift();
       if (re) return { p: re.p, heavy: re.r.cr === 'h', by: re.r.by, again: true };
       const k = newN, out = L.map((l) => l.p).concat(again.map((a) => a.p), Array.from(doneToday).slice(-6).map(P)).filter(Boolean);
+      if (weekId) {
+        const p = P(weekId); weekId = null; note = note || { label: 'The line of the week.', reason: 'Everyone who takes it gets the same one.' };
+        return { p, heavy: p.size > targetOf(p.lang, 'read').aim + PK().params.span, by: 'read', week: true };
+      }
       // a line of the Piece in progress: the last new line of every other round when he started it himself or the round holds
       // three, of every fourth otherwise (the second new line is the one the two courses are compared on)
       const since = reh - (typeof w.pr === 'number' ? w.pr : -9);
@@ -249,10 +256,10 @@
       if (by === 'heard' && !has(clip)) by = 'read';
       let r = r0;
       if (!r) {
-        const held = !tutorial && !x.heavy && !x.piece && reh >= params.holdFrom && p.lang === 'en' && !brief && quota > 1 && !L.some((l) => l.cr === 'o') && W().isHeld(me, p.id);
+        const held = !tutorial && !x.heavy && !x.piece && !x.week && reh >= params.holdFrom && p.lang === 'en' && !brief && quota > 1 && !L.some((l) => l.cr === 'o') && W().isHeld(me, p.id);
         // a line that comes too late for both recalls with five minutes in between gets the last call only, and no draw
         const late = !split && newN >= 1 && left0 < est(p, 'look') + 55000 + cost(p, 'own') + params.fiveMin + est(p, 'quick') + params.est.pocket;
-        const second = newN >= 1 && !late && reh >= params.drawFrom && !x.heavy && !x.piece && !held && !brief && plat() !== 'smaller';
+        const second = newN >= 1 && !late && reh >= params.drawFrom && !x.heavy && !x.piece && !x.week && !held && !brief && plat() !== 'smaller';
         const cr = tutorial ? 'f' : held ? 'o' : x.heavy ? 'h' : second ? (flip('course', p.id, 2) ? 'm' : 'l') : late || (!split && total < 4 * MIN) || (plat() === 'smaller' && newN >= 1) ? 'l' : 'm';
         r = W().newLine(st, p, now, { tz, cr, drawn: second, by, byDrawn: drawn, hold: held, warm: reh < params.warm });
       } else if (r.ho && !r.ho.done) r.ho.met = now;
@@ -625,5 +632,5 @@
       _s: { get L() { return L; }, again, quota, tutorial, reh, waitMs, olderCap, typedCap, ahead, life, rate, waiting: waiting0, events, trips, ix, welcome, est, cost, targetOf } };
   }
   const current = (pid) => (cur && cur.t.pid === pid && !cur.e.done ? { from: cur.from, back: cur.back } : null);
-  M.wfwRound = Object.assign(M.wfwRound || {}, { params, create, last: () => lastRound, current, clipOf, TYPED });
+  M.wfwRound = Object.assign(M.wfwRound || {}, { params, create, weekLine: true, last: () => lastRound, current, clipOf, TYPED });
 })(typeof window !== 'undefined' ? (window.M = window.M || {}) : (globalThis.M = globalThis.M || {}));

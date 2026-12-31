@@ -295,7 +295,7 @@
     reh: maxOf, habits: namesOf, pace: fill, pocket: 'fill', mode: fill,
     // when the last step was, today's pocket offer, a change for a week (wfw-plateau.js), knocks heard, fields that were used up,
     // lines read instead of heard in a row, a second look because the shortest lines slipped
-    at: maxOf, pkd: maxOf, pl: function (l, o) { return num(o && o.at, 0) > num(l && l.at, 0) ? o : l; }, kn: namesOf, used: function (l, o) { return mapOf(l, o, minOf); }, ri: 'own', low: 'own', pr: maxOf,
+    at: maxOf, pkd: maxOf, pl: function (l, o) { return num(o && o.at, 0) > num(l && l.at, 0) ? o : l; }, week: function (l, o) { return num(o && o.at, 0) > num(l && l.at, 0) ? o : l; }, kn: namesOf, used: function (l, o) { return mapOf(l, o, minOf); }, ri: 'own', low: 'own', pr: maxOf,
     size: function (l, o) { return byKey(l, o, function (p, q) { if (!isObj(p) || !isObj(q)) return isObj(p) ? p : q; var out = copy(num(q.n, 0) > num(p.n, 0) ? q : p); out.h = rowsOf(p.h, q.h, 40); out.top = maxOf(p.top, q.top); if (out.top === undefined) delete out.top; return M.wfwSize && M.wfwSize.refresh ? M.wfwSize.refresh(out) : out; }); },
     set: function (l, o) { var out = copy(num(o.upd, 0) > num(l.upd, 0) ? o : l); out.asked = byKey(l.asked, o.asked, function (p, q) { return p || q; }); return out; }
   };
