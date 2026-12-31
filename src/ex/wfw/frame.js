@@ -34,13 +34,13 @@
   }
 
   // ---------- the frame ----------
-  // frame(host, t) → { el, strip, show(spec), light(pid, lit), destroy() }
+  // frame(host, t) → { el, strip, show(spec), light(pid, lit), own(fn), destroy() }; own: called when the step ends
   // spec: { step, mark (data-wf of the frame, for tests), coach, note, body: node | [nodes], main: { label, act, onClick, disabled, cls, aria, data }, side: { … }, quiet: [{ label, act, onClick, aria }],
   //   entry: the text field of the step (its foot moves above the keyboard), focus: node (default: the main button), cls }
   function frame(host, t) {
     var trial = host.el, content = host.content, own = Array.isArray(t.strip) && !t.v1 && (t.strip.length || STRUNG[t.step]) ? t.strip : null, list = own || (t.ex === 'wfw-over' || t.ex === 'wfw-spot' ? M.exWfwStrip.recall() : null), str = list ? M.exWfwStrip.strip(list, content) : null;
     if (own) M.exWfwStrip.keep(own);
-    var top = h('div.wf-upper'), body = h('div.wf-body'), foot = h('div.wf-foot'), entry = null, ro = null, seenKb = false, born = 0, dead = false;
+    var top = h('div.wf-upper'), body = h('div.wf-body'), foot = h('div.wf-foot'), entry = null, seenKb = false, born = 0, dead = false, owned = [];
     var el = h('div.wf-frame2' + (str ? '' : '.no-strip'), str ? str.el : null, top, body, foot);
     M.ui.clear(trial); trial.appendChild(el);
 
@@ -61,6 +61,8 @@
       el.classList.toggle('is-kb', v.kb);
       el.classList.toggle('is-low', room < 340);
       el.classList.toggle('is-tiny', room < 190);
+      // a body that scrolls can be scrolled with the keys too
+      if (body.scrollHeight > body.clientHeight + 1 && !entry) body.setAttribute('tabindex', '0'); else body.removeAttribute('tabindex');
       keepSeen();
     }
     // the slot or the line being typed stays in view inside the body
@@ -71,16 +73,16 @@
       if (x === entry) { if (r.bottom > b.bottom) body.scrollTop += r.bottom - b.bottom; return; }
       if (r.bottom > b.bottom - 6) body.scrollTop += r.bottom - b.bottom + 28; else if (r.top < b.top + 6) body.scrollTop -= b.top - r.top + 28;
     }
-    var later = function () { fit(); setTimeout(fit, 60); };
+    var later = function () { if (!el.isConnected) { destroy(); return; } fit(); setTimeout(fit, 60); };
     window.addEventListener('resize', later);
     if (window.visualViewport) window.visualViewport.addEventListener('resize', later);
     // after the pause sheet the typing goes on where it stopped
-    var un = M.ui.dialog && M.ui.dialog.onChange ? M.ui.dialog.onChange(function (n) { if (!n && entry && entry.isConnected && !entry.readOnly) setTimeout(function () { if (entry && entry.isConnected) { M.ui.focus(entry); later(); } }, 0); }) : null;
+    var un = M.ui.dialog && M.ui.dialog.onChange ? M.ui.dialog.onChange(function (n) { if (!el.isConnected) { setTimeout(destroy, 0); return; } if (!n && entry && entry.isConnected && !entry.readOnly) setTimeout(function () { if (entry && entry.isConnected) { M.ui.focus(entry); later(); } }, 0); }) : null;
 
     function btn(o, cls) {
       var b = M.ui.button(o.label, function (ev) {
-        // the second half of a double tap must not answer the next screen (buttons share one place)
-        if (ev && ev.pointerType === 'touch' && performance.now() - born < GUARD) return;
+        // the second half of a double tap or a double click must not answer the next screen (buttons share one place)
+        if (ev && (ev.pointerType === 'touch' ? performance.now() - born < GUARD : ev.detail > 1 && performance.now() - born < 500)) return;
         o.onClick(ev);
       }, { cls: cls + (o.cls ? ' ' + o.cls : ''), aria: o.aria || null, data: Object.assign({ act: o.act }, o.data || {}) });
       if (o.disabled) b.disabled = true;
@@ -105,17 +107,29 @@
       (s.quiet || []).forEach(function (o) { if (!o) return; var b = btn(o, 'quiet small'); out.quiet.push(b); q.appendChild(b); });
       foot.appendChild(row); foot.appendChild(q);
       fit();
+      // read out with the thing that takes the focus: which line this is; without a field, everything the step says
+      // (feedback speaks for itself through the live region)
+      var hd = body.querySelector('.wf-head'); if (hd) hd.id = 'wf-which';
+      top.id = 'wf-says'; body.id = 'wf-step';
+      if (entry) entry.setAttribute('aria-describedby', (hd ? 'wf-which ' : '') + 'wf-says');
+      else if (out.main && !s.focus && !/s-done|s-fixed/.test(s.cls || '')) out.main.setAttribute('aria-describedby', 'wf-says wf-step');
       // focus at once (a phone opens its keyboard only inside the tap that led here)
       var f = s.focus || entry || out.main;
       if (f && (had || document.activeElement === document.body || !document.activeElement || entry)) M.ui.focus(f);
       fit();
       return out;
     }
+    function destroy() {
+      if (dead) return; dead = true;
+      window.removeEventListener('resize', later); if (window.visualViewport) window.visualViewport.removeEventListener('resize', later);
+      if (typeof un === 'function') un();
+      owned.forEach(function (f) { try { f(); } catch (e) { /* gone already */ } });
+    }
     function onFocus() { setTimeout(fit, 0); setTimeout(fit, 350); }
     el.addEventListener('focusin', onFocus); el.addEventListener('focusout', onFocus);
     return { el: el, body: body, strip: str, show: show, fit: fit, keepSeen: keepSeen,
       light: function (pid, lit) { return str ? str.light(pid, lit) : null; },
-      destroy: function () { dead = true; window.removeEventListener('resize', later); if (window.visualViewport) window.visualViewport.removeEventListener('resize', later); if (typeof un === 'function') un(); } };
+      own: function (fn) { owned.push(fn); }, destroy: destroy };
   }
   // steps that keep the cord even when no lantern hangs on it yet
   var STRUNG = { cards: 1, look: 1, minute: 1, last: 1, again: 1, over: 1, three: 1, week: 1, cold: 1, far: 1, held: 1, held7: 1, twin7: 1, open: 1, knock: 1, pocket: 1 };

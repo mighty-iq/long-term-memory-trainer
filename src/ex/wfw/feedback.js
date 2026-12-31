@@ -33,7 +33,8 @@
     var notes = [], whole = a.text != null && !out.idk && !P().pairs(vs);
     if (known) notes.push(h('p.wf-note.is-known', { role: 'status' }, T().known));
     else if (cold) notes.push(h('p.wf-note', T().coldOne));
-    else if (pre && pre.best && out.right) notes.push(h('p.wf-bestmark', '★ ' + T().best));
+    else if (pre && pre.best && out.right && pre.st >= 3) notes.push( // on its first day every right answer is a line's best: said from overnight on
+      h('p.wf-bestmark', '★ ' + T().best));
     if (t.step === 'open' && t.call) notes.push(h('p.wf-callback', { data: { wf: 'call' } }, T().callLine(t.call, went(out, vs))));
     if (pre && pre.again && pre.again.length && !out.right) { var ag = pre.again[0]; notes.push(h('p.wf-note', T().again(ag[1], wordAt(p, ag[0])))); }
     if (out.first.extra && !out.idk) notes.push(h('p.wf-sub', T().extra(out.first.extra)));

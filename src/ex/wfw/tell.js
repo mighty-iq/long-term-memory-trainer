@@ -15,7 +15,7 @@
   function tell(F, t, p, host, o, onEnd) {
     var J = M.exWfwJudge, S = M.exWfwFrame, watch = S.stopwatch(), beat = S.rhythm(watch), mode = modeOf(t, p), prompts = [], gistSeen = false, over = false, note = S.note(t);
     var free = !t.force && (t.ask === 'own' || t.ask == null) && !t.tut && mode !== 'quick', cur = M.exWfw._cur;
-    cur.ask = t.ask || null;
+    cur.ask = t.ask || null; F.own(watch.stop);
 
     function headNode() {
       var big = t.step === 'open' ? T().openAsk : null, sub = h('p.wf-sub.wf-about', { data: { wf: 'about' } });

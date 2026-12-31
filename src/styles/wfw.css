@@ -27,7 +27,7 @@
 @media (prefers-reduced-motion: no-preference) { .wf-lan-c.is-lighting .wf-lan { transform-origin: 50% 0; animation: wf-lit 560ms ease-out 1; } }
 .wf-upper { flex: none; display: flex; flex-direction: column; gap: 6px; }
 .wf-upper:empty { display: none; }
-.wf-coach { margin: 0; font-size: 16px; line-height: 1.35; font-weight: 600; color: var(--glow-ink); }
+.wf-coach { margin: 0; font-size: 16px; line-height: 1.35; font-weight: 600; color: var(--glow-ink); text-wrap: balance; }
 .wf-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 10px; padding: 3px; margin: 0 -3px; }
 .wf-body > * { flex: 0 0 auto; }
 .wf-foot { flex: none; display: flex; flex-direction: column; gap: 4px; }
@@ -125,11 +125,12 @@
 .wf-mw.is-missed > span { border-bottom: 2.5px dotted var(--ink-2); color: var(--ink-2); }
 .wf-mw.is-missed { background: var(--tide-wash); }
 /* the complete line */
-.wf-badge { margin: 0; font-family: var(--display); font-size: 21px; line-height: 1.25; font-weight: 600; color: var(--ink); }
+.wf-badge { margin: 0; font-family: var(--display); font-size: 23px; line-height: 1.25; font-weight: 600; color: var(--ink); }
 .wf-badge b { font-weight: 700; }
 .wf-badge.is-right b { color: var(--glow-ink); }
 .wf-badge.is-here b, .wf-badge.is-almost b { color: var(--tide-ink); }
-.s-done.is-right .wf-paper { border-color: var(--glow); }
+/* right: the lantern above throws its light on the sheet */
+.s-done.is-right .wf-paper { border-color: var(--glow); background: radial-gradient(130% 75% at 50% 0, color-mix(in srgb, var(--glow) 24%, var(--paper-2)), var(--paper-2)); }
 .wf-final { margin: 0; font-size: clamp(21px, 6vw, 28px); line-height: 1.65; color: var(--ink); overflow-wrap: anywhere; }
 .wf-w { border-radius: 6px; padding: 0 2px; }
 .wf-w.is-ok { color: var(--glow-ink); background: color-mix(in srgb, var(--glow) 18%, transparent); }
@@ -162,9 +163,9 @@
 .wf-pick { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-height: 212px; padding: 14px 14px 12px; border: 1.5px solid var(--rule); border-radius: 16px; background: var(--paper-2); color: var(--ink); text-align: left; cursor: pointer; font: inherit; touch-action: manipulation; box-shadow: 0 4px 0 var(--rule); }
 .wf-pick:hover { border-color: var(--glow); }
 .wf-pick:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--rule); }
-.wf-pick-ico { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 14px; color: var(--glow-ink); background: color-mix(in srgb, var(--glow) 16%, transparent); }
+.wf-pick-ico { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 16px; color: var(--glow-ink); background: color-mix(in srgb, var(--glow) 16%, transparent); }
 .wf-pick-name { font-size: 14px; color: var(--ink-2); line-height: 1.25; }
-.wf-pick-topic { font-family: var(--display); font-weight: 700; font-size: 19px; line-height: 1.2; overflow-wrap: anywhere; }
+.wf-pick-topic { font-family: var(--display); font-weight: 700; font-size: 21px; line-height: 1.2; overflow-wrap: anywhere; }
 .wf-pick-foot { margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 15px; color: var(--ink-2); }
 .wf-pick-heavy { flex-basis: 100%; color: var(--glow-ink); font-weight: 600; font-size: 14px; }
 .wf-pick.is-heavy { border-color: color-mix(in srgb, var(--glow) 60%, var(--rule)); }
@@ -177,8 +178,9 @@
   .wf-pick { transition: transform 220ms ease-in, opacity 200ms ease-in; }
   .wf-pick.is-gone:first-child { transform: translateX(-40%); } .wf-pick.is-gone:last-child { transform: translateX(40%); }
 }
-.s-cards .wf-cards { flex: 0 1 300px; margin-block: auto; }
-.wf-calls { margin-top: auto; display: flex; flex-direction: column; gap: 10px; padding-top: 6px; }
+.s-cards .wf-body, .s-call .wf-body { justify-content: center; }
+.s-cards .wf-cards { flex: 0 1 290px; }
+.wf-calls { display: flex; flex-direction: column; gap: 10px; padding-top: 6px; }
 /* setup */
 .wf-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .wf-field { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 6px 10px; border: 1.5px solid var(--rule); border-radius: 12px; background: var(--paper-2); color: var(--ink); font: 500 15px/1.2 var(--font); text-align: left; cursor: pointer; touch-action: manipulation; }
@@ -196,6 +198,7 @@
 .wf-talk p { margin: 0; }
 .wf-talk .wf-say { font-size: 17px; line-height: 1.35; }
 .choice.wf-knock-opts, .choice.n3.wf-knock-opts { grid-template-columns: 1fr; gap: 8px; }
+.wf-knock-opts .opt.is-picked { background: var(--paper); color: var(--ink); border-style: dashed; }
 .wf-react { display: flex; align-items: center; gap: 10px; }
 .wf-fig { flex: none; }
 .wf-fig svg { width: 46px; height: 46px; display: block; }
@@ -237,9 +240,9 @@
 @media (min-width: 700px) and (min-height: 600px) { .stage > .trial[data-ex^="wfw"] { padding-top: clamp(4px, 4vh, 40px); } .wf-slots { font-size: 22px; } .wf-slot > i { font-size: 13px; } }
 /* the keyboard is open, or little room: the string becomes a row of dots, everything tightens */
 .wf-frame2.is-low { gap: 6px; }
-.is-kb .wf-strip, .is-low .wf-strip { flex-basis: 14px; height: 14px; }
+.is-kb .wf-strip, .is-low .wf-strip { flex-basis: 18px; height: 18px; }
 .is-kb .wf-cord, .is-low .wf-cord, .is-kb .wf-lan, .is-low .wf-lan { display: none; }
-.is-kb .wf-lans, .is-low .wf-lans { padding-top: 0; gap: 10px; align-items: center; height: 14px; }
+.is-kb .wf-lans, .is-low .wf-lans { padding-top: 0; gap: 12px; align-items: center; height: 18px; }
 .is-kb .wf-lan-c, .is-low .wf-lan-c { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--ink-3); }
 .is-kb .wf-lan-c.lit1, .is-low .wf-lan-c.lit1 { border-color: var(--glow); background: color-mix(in srgb, var(--glow) 35%, transparent); }
 .is-kb .wf-lan-c.lit2, .is-low .wf-lan-c.lit2 { border-color: var(--glow); background: var(--glow); }
@@ -248,6 +251,9 @@
 .is-low .wf-main, .is-low .wf-main > .btn.big, .is-kb .wf-main, .is-kb .wf-main > .btn.big { min-height: 48px; }
 .is-low .wf-coach { font-size: 15px; }
 .is-low .wf-big { font-size: 20px; }
+.is-low .wf-say { padding: 3px 10px; font-size: 14px; }
+.is-low .wf-fig svg { width: 36px; height: 36px; }
+.is-low .wf-sub { font-size: 14px; }
 .s-mark .wf-about:not(.is-gist), .is-low.s-tiles .wf-letter-cap { display: none; }
 .is-low.s-letters .wf-about:not(.is-gist) { display: none; } /* with the keyboard open the slots need the room */
 .is-low .wf-grow > .wf-in { min-height: 50px; padding-block: 7px; }

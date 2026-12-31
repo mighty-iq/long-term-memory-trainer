@@ -1,6 +1,6 @@
 // Test only (injected by tests/e2e/ex_wfw.py): a Word for word segment that deals the trials it is given (CONTRACTS-6 §4), so
 // that every step of the screens can be opened by itself. window.__wfw = { deal(trials, opts), outs, line(pack, n) }.
-// Outcomes land in window.__wfw.outs as { step, out, res }. No record is written.
+// Outcomes land in window.__wfw.outs as { step, out, res }; no answer is recorded.
 (function () {
   const M = window.M, api = (window.__wfw = { outs: [], errors: [] });
   // ---- stand-ins until the engine of v2.1 is in the tree (each only when missing) ----
@@ -34,6 +34,14 @@
     const list = trials.map((t, i) => { const p = t.pid ? M.wfw.passage(M.content, t.pid) : null; return Object.assign({ id: 'st' + i, ex: 'wfw', fmt: ['cards', 'look', 'pocket', 'knock', 'setup'].indexOf(t.step) >= 0 ? 'study' : 'wfw', track: 'wfw', tut: null, key: p ? p.id + '#vb' : 'wfw/~', lang: p ? p.lang : 'en', strip: p ? api.strip(t.pid, t.lit, o.more) : [] }, t); });
     // the older steps carry their passage or their four versions with them (wfw-over, wfw-spot)
     list.forEach((t) => { if (t.ex === 'wfw-over') t.passage = M.wfw.passage(M.content, t.pid); if (t.ex === 'wfw-spot' && !t.options) Object.assign(t, M.wfw.lureSet(M.wfw.passage(M.content, t.pid), M.rng.make('stub'))); });
+    // a tell with a gap gets the record it would have: last seen that long ago, at the station before this step
+    const ST = { last: 1, again: 0, over: 2, open: 2, three: 3, week: 4, cold: 5, far: 6 }, now = Date.now(), st = M.store.state;
+    list.forEach((t) => {
+      if (!t.pid || t.gap == null || t.ex !== 'wfw' || !W.newLine) return;
+      const at = now - t.gap * 1000, r = W.newLine(st, W.passage(M.content, t.pid), at - 60000, {});
+      W.looked(st, t.pid, { at }); r.st = r.best = ST[t.step] || 0; if (t.step === 'cold') r.wk = at - 7 * 86400000;
+      if (t.slips) r.slips = t.slips;
+    });
     let k = 0;
     seg.create = () => ({ next: () => (k < list.length ? list[k++] : null), record: (res) => { const t = list[k - 1]; api.outs.push(JSON.parse(JSON.stringify({ step: t.step, out: t.out || null, res }))); return null; }, summary: () => ({ title: 'Word for word', lines: ['stub'], n: k, correct: 0 }) });
     M.app.runner.start({ mode: 'free', pick: 'wfw', minutes: 30 });

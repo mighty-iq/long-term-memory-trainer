@@ -16,7 +16,7 @@
     var row = h('div.wf-cards', { role: 'group', 'aria-label': label, data: { wf: 'cards' } }), btns = list.map(function (c, i) {
       var name = c.name || S.fieldName(c.field, content);
       var b = h('button.wf-pick' + (c.heavy ? '.is-heavy' : ''), { type: 'button', data: { i: i, pid: c.pid, act: 'card' } },
-        h('span.wf-pick-ico', S.icon(c.field, 30)), h('span.wf-pick-name', name), h('span.wf-pick-topic', c.topic || ''),
+        h('span.wf-pick-ico', S.icon(c.field, 34)), h('span.wf-pick-name', name), h('span.wf-pick-topic', c.topic || ''),
         h('span.wf-pick-foot', c.marks ? marks(c.marks) : null, h('span', T().words(c.words || 0)), c.heavy ? h('span.wf-pick-heavy', T().heavy) : null));
       b.addEventListener('click', function () { take(i); });
       row.appendChild(b); return b;
